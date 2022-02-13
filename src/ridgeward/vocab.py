@@ -1,0 +1,109 @@
+"""Controlled vocabularies for the patrol domain.
+
+These tuples are the single home for every enumerated value stored in the
+database. The CLI choices, the validators, and the documentation all read
+from here so they cannot drift apart.
+"""
+
+from __future__ import annotations
+
+MEMBER_ROLES = ("patroller", "medic", "dispatcher", "lead", "candidate")
+MEMBER_STATUSES = ("active", "leave", "inactive")
+
+CERTIFICATION_KINDS = (
+    "patrol",
+    "first_aid",
+    "advanced_medical",
+    "avalanche_level_1",
+    "avalanche_level_2",
+    "rope_rescue",
+    "lift_evacuation",
+    "dispatch",
+)
+
+ZONE_KINDS = ("trail", "lift", "bowl", "road", "building", "terrain_park")
+ZONE_DIFFICULTIES = ("green", "blue", "black", "double_black", "unrated")
+ZONE_STATUSES = ("open", "hold", "closed")
+
+SHIFT_STATUSES = ("planned", "confirmed", "completed", "cancelled")
+ASSIGNMENT_ROLES = ("lead", "patroller", "medic", "dispatcher")
+ASSIGNMENT_STATUSES = ("assigned", "confirmed", "declined", "completed", "no_show")
+
+# Certifications a member must hold, valid on the shift date, to take a role.
+ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
+    "lead": ("patrol", "first_aid"),
+    "patroller": ("patrol",),
+    "medic": ("first_aid", "advanced_medical"),
+    "dispatcher": ("dispatch",),
+}
+
+INCIDENT_SEVERITIES = ("minor", "moderate", "serious", "critical")
+INCIDENT_STATUSES = (
+    "reported",
+    "dispatched",
+    "on_scene",
+    "transporting",
+    "resolved",
+    "cancelled",
+)
+# The incident state machine. Terminal states map to the empty tuple.
+INCIDENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "reported": ("dispatched", "cancelled"),
+    "dispatched": ("on_scene", "cancelled"),
+    "on_scene": ("transporting", "resolved", "cancelled"),
+    "transporting": ("resolved", "cancelled"),
+    "resolved": (),
+    "cancelled": (),
+}
+INCIDENT_MECHANISMS = (
+    "fall",
+    "collision",
+    "medical",
+    "avalanche",
+    "lift_incident",
+    "lost_person",
+    "equipment_failure",
+    "other",
+)
+
+EQUIPMENT_KINDS = (
+    "toboggan",
+    "aed",
+    "oxygen",
+    "radio",
+    "splint_kit",
+    "avalanche_kit",
+    "rope_kit",
+    "snowmobile",
+    "backboard",
+    "first_aid_kit",
+)
+EQUIPMENT_STATUSES = ("in_service", "out_of_service", "retired")
+CHECK_RESULTS = ("pass", "fail")
+# Days between routine checks, by equipment kind.
+EQUIPMENT_CHECK_INTERVAL_DAYS: dict[str, int] = {
+    "toboggan": 30,
+    "aed": 30,
+    "oxygen": 30,
+    "radio": 90,
+    "splint_kit": 90,
+    "avalanche_kit": 90,
+    "rope_kit": 180,
+    "snowmobile": 30,
+    "backboard": 180,
+    "first_aid_kit": 30,
+}
+
+OBSERVATION_KINDS = ("weather", "avalanche", "snowpack")
+DANGER_LEVELS = (1, 2, 3, 4, 5)
+
+CLOSURE_STATUSES = ("active", "lifted")
+CLOSURE_REASONS = (
+    "avalanche_risk",
+    "weather",
+    "maintenance",
+    "incident",
+    "grooming",
+    "competition",
+    "other",
+)
