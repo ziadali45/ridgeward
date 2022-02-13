@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling>=1.11"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ridgeward"
+version = "0.1.0"
+description = "Ski patrol and mountain rescue operations command line tool"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Ziad Ali", email = "ziad@ridgeward.dev" }]
+keywords = ["ski-patrol", "mountain-rescue", "operations", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "coverage>=7.0",
+    "mypy>=0.991",
+    "pytest>=7.2",
+    "flake8>=6.0",
+]
+
+[project.scripts]
+ridgeward = "ridgeward.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ridgeward"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.flake8]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.flake8.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PIE", "RET", "PTH", "ERA", "PLR1714", "DTZ"]
+ignore = ["DTZ001", "DTZ003", "DTZ005", "DTZ011", "DTZ007"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = "src/ridgeward"
+warn_unused_configs = true
+
+[tool.coverage.run]
+source = ["ridgeward"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 91
