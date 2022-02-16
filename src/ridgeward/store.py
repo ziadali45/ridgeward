@@ -1,0 +1,164 @@
+"""SQLite store: connection, migrations, and transaction boundaries.
+
+One transaction boundary per multi-row write. ``write_transaction`` issues
+``BEGIN IMMEDIATE`` so check-then-write rules re-read inside the lock;
+nested calls join the outer transaction instead of committing early.
+The database file is created with 0600 permissions: it holds member
+contact details and incident records.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import os
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
+from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
+from ridgeward.timeutil import format_datetime, now_utc
+
+
+class Store:
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = db_path
+        self._conn: sqlite3.Connection | None = None
+        self._depth = 0
+
+    @property
+    def conn(self) -> sqlite3.Connection:
+        if self._conn is None:
+            raise EnvironmentError_("store is not open")
+        return self._conn
+
+    def open(self, *, create: bool = False) -> Store:
+        exists = self.db_path.exists()
+        if not exists and not create:
+            raise DatabaseNotInitializedError(
+                f"no Ridgeward database at {self.db_path}; run 'ridgeward init' first"
+            )
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if not exists:
+            # Create empty with tight permissions before SQLite writes to it.
+            fd = os.open(self.db_path, os.O_CREAT | os.O_WRONLY, 0o600)
+            os.close(fd)
+        conn = sqlite3.connect(self.db_path, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA busy_timeout = 5000")
+        self._conn = conn
+        if create:
+            self._migrate()
+        else:
+            self._verify_schema()
+        self._tighten_permissions()
+        return self
+
+    def close(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
+    def __enter__(self) -> Store:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def _tighten_permissions(self) -> None:
+        # Some filesystems cannot store POSIX modes; see SECURITY.md.
+        with contextlib.suppress(OSError):
+            self.db_path.chmod(0o600)
+
+    def schema_version(self) -> int:
+        row = self.conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+        if row is None:
+            return 0
+        return int(row["value"])
+
+    def _verify_schema(self) -> None:
+        tables = {
+            row["name"]
+            for row in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        if "meta" not in tables:
+            raise DatabaseNotInitializedError(
+                f"{self.db_path} is not a Ridgeward database; run 'ridgeward init' first"
+            )
+        version = self.schema_version()
+        if version > SCHEMA_VERSION:
+            raise EnvironmentError_(
+                f"database schema version {version} is newer than this tool "
+                f"supports ({SCHEMA_VERSION}); upgrade Ridgeward"
+            )
+        if version < SCHEMA_VERSION:
+            self._migrate()
+
+    def _migrate(self) -> None:
+        versions = [version for version, _ in MIGRATIONS]
+        if versions != list(range(1, len(versions) + 1)):
+            raise EnvironmentError_("migration list is not contiguous")
+        tables = {
+            row["name"]
+            for row in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        current = self.schema_version() if "meta" in tables else 0
+        for version, sql in MIGRATIONS:
+            if version <= current:
+                continue
+            with self.write_transaction():
+                # executescript would commit the transaction first, so run
+                # statements individually to keep the migration atomic.
+                for statement in sql.split(";\n"):
+                    if statement.strip():
+                        self.conn.execute(statement)
+                self.conn.execute(
+                    "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (str(version),),
+                )
+                if version == 1:
+                    self.conn.execute(
+                        "INSERT OR IGNORE INTO meta(key, value) VALUES('created_at', ?)",
+                        (format_datetime(now_utc()),),
+                    )
+
+    @contextmanager
+    def write_transaction(self) -> Iterator[None]:
+        if self._depth > 0:
+            self._depth += 1
+            try:
+                yield
+            finally:
+                self._depth -= 1
+            return
+        self.conn.execute("BEGIN IMMEDIATE")
+        self._depth = 1
+        try:
+            yield
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
+        else:
+            self.conn.execute("COMMIT")
+        finally:
+            self._depth = 0
+
+    @contextmanager
+    def savepoint(self, name: str) -> Iterator[None]:
+        self.conn.execute(f"SAVEPOINT {name}")
+        try:
+            yield
+        except BaseException:
+            self.conn.execute(f"ROLLBACK TO SAVEPOINT {name}")
+            self.conn.execute(f"RELEASE SAVEPOINT {name}")
+            raise
+        else:
+            self.conn.execute(f"RELEASE SAVEPOINT {name}")
