@@ -1,0 +1,89 @@
+"""Shared fixtures: a fresh database and a CLI runner through main()."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from ridgeward.cli import main
+
+ACTOR = "dispatch"
+
+
+class Cli:
+    """Run the real entry point and capture exit code plus parsed JSON."""
+
+    def __init__(self, db_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        self.db_path = db_path
+        self._capsys = capsys
+
+    def run(self, *args: str, actor: str | None = ACTOR) -> tuple[int, str, str]:
+        argv = ["--db", str(self.db_path)]
+        if actor is not None:
+            argv += ["--actor", actor]
+        argv += list(args)
+        code = main(argv)
+        captured = self._capsys.readouterr()
+        return code, captured.out, captured.err
+
+    def json(self, *args: str, actor: str | None = ACTOR) -> tuple[int, object, str]:
+        code, out, err = self.run("--json", *args, actor=actor)
+        payload = json.loads(out) if out.strip() else None
+        return code, payload, err
+
+    def ok(self, *args: str, actor: str | None = ACTOR) -> object:
+        code, payload, err = self.json(*args, actor=actor)
+        assert code == 0, f"expected success, got {code}: {err}"
+        return payload
+
+
+@pytest.fixture()
+def cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Cli:
+    runner = Cli(tmp_path / "ridgeward.db", capsys)
+    code, _, err = runner.run("init")
+    assert code == 0, err
+    return runner
+
+
+def seed_member(
+    cli: Cli,
+    code: str = "M-01",
+    *,
+    role: str = "lead",
+    certs: tuple[str, ...] = ("patrol", "first_aid"),
+    expires_on: str = "2027-06-01",
+) -> None:
+    cli.ok(
+        "member",
+        "add",
+        code,
+        "--name",
+        f"Member {code}",
+        "--role",
+        role,
+        "--joined-on",
+        "2024-11-01",
+    )
+    for kind in certs:
+        cli.ok(
+            "cert",
+            "add",
+            "--member",
+            code,
+            "--kind",
+            kind,
+            "--issued-on",
+            "2025-01-01",
+            "--expires-on",
+            expires_on,
+        )
+
+
+def seed_zone(cli: Cli, code: str = "T-01", *, kind: str = "trail") -> None:
+    cli.ok("zone", "add", code, "--name", f"Zone {code}", "--kind", kind)
+
+
+SeedMember = Callable[..., None]
