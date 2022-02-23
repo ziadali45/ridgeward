@@ -1,0 +1,98 @@
+# Ridgeward
+
+Ridgeward is a command line tool for ski patrol and mountain rescue
+operations: patrol members and certifications, zones (trails, lifts,
+bowls), shift rosters with certification and conflict rules, incidents
+with a rescue state machine, equipment checks, weather and avalanche
+observations, trail closures, operational reports, import/export, and
+backup/restore. It stores everything in a single SQLite database file
+and needs no server and no third-party runtime dependencies.
+
+## Install
+
+Requires Python 3.10 or newer.
+
+```bash
+pip install .
+ridgeward --version
+```
+
+For development:
+
+```bash
+pip install -e ".[dev]"
+python -m pytest
+```
+
+## Quick start
+
+Every mutation needs an actor for the audit trail. Set it once:
+
+```bash
+export RIDGEWARD_ACTOR=dispatch
+ridgeward init
+ridgeward member add M-01 --name "Ana Ruiz" --role lead --joined-on 2024-11-01
+ridgeward cert add --member M-01 --kind patrol --issued-on 2025-01-01 --expires-on 2027-01-01
+ridgeward cert add --member M-01 --kind first_aid --issued-on 2025-01-01 --expires-on 2027-01-01
+ridgeward zone add T-01 --name "North Ridge" --kind trail --difficulty black
+ridgeward shift add S-01 --zone T-01 --starts-at 2026-12-25T08:00 --ends-at 2026-12-25T16:00 --min-staff 2
+ridgeward shift assign S-01 M-01 --role lead
+ridgeward report coverage --from 2026-12-25T00:00 --to 2026-12-26T00:00
+ridgeward dashboard
+```
+
+The coverage report above exits with code 1 because the shift needs two
+patrollers and only one is assigned: a negative answer is never reported
+as success.
+
+## Concepts
+
+- **Members and certifications.** Assignment to a shift role requires the
+  certifications that role demands, valid on the shift date: lead needs
+  `patrol` + `first_aid`, medic needs `first_aid` + `advanced_medical`,
+  patroller needs `patrol`, dispatcher needs `dispatch`.
+- **Shifts.** A member cannot be rostered on two overlapping shifts, and
+  inactive members cannot be assigned.
+- **Incidents.** `reported -> dispatched -> on_scene -> transporting ->
+  resolved`, with cancellation from any open state. Dispatch requires a
+  lead member. Every transition lands on the incident timeline.
+- **Equipment.** Each kind has a check interval (for example 30 days for
+  toboggans and AEDs). A failed check takes the item out of service.
+- **Closures.** Closing a zone records the reason and sets the zone
+  status to `closed`; lifting the last active closure reopens it.
+- **Reports.** Coverage gaps, expiring and expired certifications,
+  incident statistics, equipment due, member workload, zone status.
+
+## Output and exit codes
+
+Add `--json` before the subcommand for machine-readable output. Errors
+carry a stable `error` code in JSON mode.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The command answered successfully |
+| 1 | Negative or partial answer (not found, domain refusal, partial import, gaps found) |
+| 2 | Unusable input or environment (validation, usage, missing database) |
+
+## Configuration
+
+| Setting | Flag | Environment | Default |
+|---|---|---|---|
+| Database path | `--db` | `RIDGEWARD_DB` | `~/.ridgeward/ridgeward.db` |
+| Actor | `--actor` | `RIDGEWARD_ACTOR` | none (required for mutations) |
+| JSON output | `--json` | — | text tables |
+
+Datetimes are UTC, written as `2026-12-25T08:00`. Dates are `YYYY-MM-DD`.
+
+## Documentation
+
+- [Command reference](docs/commands.md)
+- [Architecture](docs/architecture.md)
+- [Operations runbook](docs/runbook.md)
+- [Security](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
