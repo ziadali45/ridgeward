@@ -1,0 +1,83 @@
+"""Strict date and datetime parsing.
+
+All stored datetimes are naive UTC in ``YYYY-MM-DDTHH:MM:SS`` form and all
+stored dates are ISO ``YYYY-MM-DD``. Parsing refuses anything ambiguous
+instead of guessing: a wrong shift time on a patrol roster is worse than a
+loud error at entry time.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+
+from ridgeward.errors import ValidationError
+
+DATE_FORMAT = "%Y-%m-%d"
+DATETIME_FORMAT = "%Y-%m-%dT%H:%M:%S"
+
+
+def parse_date(value: str, field: str) -> date:
+    text = value.strip()
+    try:
+        parsed = datetime.strptime(text, DATE_FORMAT).date()
+    except ValueError:
+        raise ValidationError(
+            f"{field} must be a date in YYYY-MM-DD form, got {value!r}",
+            code="invalid_date",
+        ) from None
+    if parsed.isoformat() != text:
+        raise ValidationError(
+            f"{field} must be a date in YYYY-MM-DD form, got {value!r}",
+            code="invalid_date",
+        )
+    return parsed
+
+
+def parse_datetime(value: str, field: str) -> datetime:
+    text = value.strip()
+    candidate = text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text
+    try:
+        parsed = datetime.fromisoformat(candidate)
+    except ValueError:
+        raise ValidationError(
+            f"{field} must be an ISO datetime like 2026-01-15T08:30, got {value!r}",
+            code="invalid_datetime",
+        ) from None
+    if parsed.tzinfo is not None:
+        offset = parsed.utcoffset()
+        if offset is None or offset != timedelta(0):
+            raise ValidationError(
+                f"{field} must be given in UTC, got {value!r}",
+                code="invalid_datetime",
+            )
+        parsed = parsed.replace(tzinfo=None)
+    if "T" not in text and " " not in text:
+        raise ValidationError(
+            f"{field} must include a time of day, got {value!r}",
+            code="invalid_datetime",
+        )
+    return parsed.replace(microsecond=0)
+
+
+def format_date(value: date) -> str:
+    return value.isoformat()
+
+
+def format_datetime(value: datetime) -> str:
+    return value.strftime(DATETIME_FORMAT)
+
+
+def parse_stored_datetime(value: str) -> datetime:
+    return datetime.strptime(value, DATETIME_FORMAT)
+
+
+def parse_stored_date(value: str) -> date:
+    return datetime.strptime(value, DATE_FORMAT).date()
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+
+
+def today_utc() -> date:
+    return now_utc().date()
