@@ -12,13 +12,15 @@ into a god file as command groups are added.
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
 from ridgeward import __version__, backup, parser_ops, parser_patrol
-from ridgeward.config import resolve_settings
+from ridgeward.config import LOG_LEVELS, resolve_settings
 from ridgeward.errors import RidgewardError
+from ridgeward.observability import configure_logging, log_event
 from ridgeward.render import render
 from ridgeward.store import Store
 
@@ -36,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--actor", help="who is making a change (or $RIDGEWARD_ACTOR)")
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    parser.add_argument(
+        "--log-level",
+        choices=LOG_LEVELS,
+        help="structured log level on stderr (default: $RIDGEWARD_LOG_LEVEL or warning)",
+    )
     parser.add_argument("--version", action="version", version=f"ridgeward {__version__}")
     parser.set_defaults(handler=None, creates_db=False, restore=False)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -54,7 +61,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    settings = resolve_settings(args.db, args.actor, args.json)
+    settings = resolve_settings(args.db, args.actor, args.json, log_level=args.log_level)
+    logger = configure_logging(settings.log_level)
+    log_event(logger, logging.INFO, "command_started", command=args.command)
     try:
         if args.restore:
             payload: object = backup.restore_database(
@@ -69,11 +78,13 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             store.close()
     except RidgewardError as exc:
+        log_event(logger, logging.INFO, "command_failed", command=args.command, error=exc.code)
         if settings.json_output:
             print(render(exc.to_dict(), json_output=True), file=sys.stderr)
         else:
             print(f"error [{exc.code}]: {exc.message}", file=sys.stderr)
         return exc.exit_code
+    log_event(logger, logging.INFO, "command_finished", command=args.command, exit_code=exit_code)
     if isinstance(payload, str):
         sys.stdout.write(payload)
     else:

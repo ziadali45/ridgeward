@@ -11,6 +11,7 @@ from ridgeward import (
     conditions,
     equipment,
     incidents,
+    observability,
     reports,
     transfer,
 )
@@ -29,6 +30,15 @@ def cmd_init(store: Store, settings: Settings, args: argparse.Namespace) -> Resu
 
 def cmd_dashboard(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     return reports.dashboard(store.conn), 0
+
+
+def cmd_health(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    result = observability.health(store.conn, settings.db_path)
+    return result, 0 if result["status"] == "ok" else 1
+
+
+def cmd_metrics(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return observability.metrics(store.conn), 0
 
 
 def cmd_incident_report(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

@@ -176,6 +176,12 @@ def add_core_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) 
     dashboard = sub.add_parser("dashboard", help="operational snapshot counts")
     dashboard.set_defaults(handler=handlers_ops.cmd_dashboard)
 
+    health = sub.add_parser("health", help="database health checks with evidence")
+    health.set_defaults(handler=handlers_ops.cmd_health)
+
+    metrics = sub.add_parser("metrics", help="table counts and open-work gauges")
+    metrics.set_defaults(handler=handlers_ops.cmd_metrics)
+
     audit_parser = sub.add_parser("audit", help="inspect the audit trail")
     audit_sub = audit_parser.add_subparsers(dest="audit_command", required=True)
     audit_list = audit_sub.add_parser("list", help="list recent audit entries")
