@@ -107,3 +107,39 @@ CLOSURE_REASONS = (
     "competition",
     "other",
 )
+
+TEAM_KINDS = ("patrol", "rescue", "medical", "avalanche", "search", "lift")
+TEAM_STATUSES = ("active", "standby", "off_duty", "disbanded")
+TEAM_MEMBER_ROLES = ("lead", "medic", "patroller", "rope_tech", "searcher", "driver")
+TEAM_MEMBER_STATUSES = ("active", "removed")
+# Certifications a member must hold, valid on the joining date, per team role.
+TEAM_ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
+    "lead": ("patrol", "first_aid"),
+    "medic": ("first_aid", "advanced_medical"),
+    "patroller": ("patrol",),
+    "rope_tech": ("rope_rescue", "first_aid"),
+    "searcher": ("patrol",),
+    "driver": ("patrol",),
+}
+
+DISPATCH_STATUSES = ("assigned", "en_route", "on_scene", "returning", "completed", "cancelled")
+DISPATCH_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "assigned": ("en_route", "cancelled"),
+    "en_route": ("on_scene", "cancelled"),
+    "on_scene": ("returning", "completed", "cancelled"),
+    "returning": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+OPEN_DISPATCH_STATUSES = ("assigned", "en_route", "on_scene", "returning")
+
+MUTUAL_AID_KINDS = ("personnel", "equipment", "medical", "air_support", "search_dogs", "other")
+MUTUAL_AID_STATUSES = ("requested", "approved", "declined", "arrived", "completed", "cancelled")
+MUTUAL_AID_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "requested": ("approved", "declined", "cancelled"),
+    "approved": ("arrived", "cancelled"),
+    "arrived": ("completed", "cancelled"),
+    "declined": (),
+    "completed": (),
+    "cancelled": (),
+}

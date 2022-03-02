@@ -7,6 +7,7 @@ import stat
 from pathlib import Path
 
 from conftest import Cli, seed_member, seed_zone
+from ridgeward.migrations import SCHEMA_VERSION
 
 
 def test_export_import_json_round_trip(cli: Cli, tmp_path: Path) -> None:
@@ -91,7 +92,7 @@ def test_backup_and_restore(cli: Cli, tmp_path: Path) -> None:
     seed_member(cli, certs=())
     backup_path = tmp_path / "backup.db"
     result = cli.ok("backup", str(backup_path))
-    assert result["schema_version"] == 5
+    assert result["schema_version"] == SCHEMA_VERSION
     assert result["bytes"] > 0
     mode = stat.S_IMODE(backup_path.stat().st_mode)
     assert mode == 0o600
@@ -108,7 +109,7 @@ def test_backup_and_restore(cli: Cli, tmp_path: Path) -> None:
     assert json.loads(err)["error"] == "destination_exists"
 
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 5
+    assert restored["schema_version"] == SCHEMA_VERSION
     assert [row["code"] for row in cli.ok("member", "list")] == ["M-01"]
 
 

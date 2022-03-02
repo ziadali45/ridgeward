@@ -36,6 +36,10 @@ METRIC_TABLES = (
     "equipment_checks",
     "observations",
     "closures",
+    "teams",
+    "team_members",
+    "dispatch_assignments",
+    "mutual_aid_requests",
     "audit_log",
 )
 
