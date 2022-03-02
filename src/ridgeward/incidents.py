@@ -128,6 +128,17 @@ def _add_event(
     )
 
 
+def record_event(
+    conn: sqlite3.Connection, incident_id: int, actor: str, kind: str, note: str
+) -> None:
+    """Append a timeline event from another domain area (dispatch, care).
+
+    Callers must already hold the write transaction; the event lands or
+    rolls back with the change that caused it.
+    """
+    _add_event(conn, incident_id, actor, kind, note)
+
+
 def advance_incident(
     store: Store,
     actor: str,

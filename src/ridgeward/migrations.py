@@ -189,6 +189,64 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_closures_zone ON closures(zone_id, status);
         """,
     ),
+    (
+        6,
+        """
+        CREATE TABLE teams (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            zone_id INTEGER REFERENCES zones(id),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE team_members (
+            id INTEGER PRIMARY KEY,
+            team_id INTEGER NOT NULL REFERENCES teams(id),
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            team_role TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            joined_at TEXT NOT NULL,
+            left_at TEXT,
+            UNIQUE (team_id, member_id)
+        );
+        CREATE INDEX idx_team_members_member ON team_members(member_id, status);
+        CREATE TABLE dispatch_assignments (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            incident_id INTEGER NOT NULL REFERENCES incidents(id),
+            team_id INTEGER NOT NULL REFERENCES teams(id),
+            status TEXT NOT NULL DEFAULT 'assigned',
+            assigned_at TEXT NOT NULL,
+            en_route_at TEXT,
+            on_scene_at TEXT,
+            completed_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_dispatch_incident ON dispatch_assignments(incident_id, status);
+        CREATE INDEX idx_dispatch_team ON dispatch_assignments(team_id, status);
+        CREATE TABLE mutual_aid_requests (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            incident_id INTEGER NOT NULL REFERENCES incidents(id),
+            agency TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            requested_count INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'requested',
+            requested_at TEXT NOT NULL,
+            needed_by TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_mutual_aid_incident ON mutual_aid_requests(incident_id, status);
+        """,
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
