@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, vocab
-from ridgeward.errors import DuplicateError, NotFoundError, ValidationError
+from ridgeward import audit, records, vocab
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_utc
 from ridgeward.validation import (
@@ -21,14 +21,13 @@ ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "n
 
 
 def _zone_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {field: row[field] for field in ("id", *ZONE_FIELDS, "created_at", "updated_at")}
+    return records.row_dict(row, ("id", *ZONE_FIELDS, "created_at", "updated_at"))
 
 
 def get_zone(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "zone code")
-    row = conn.execute("SELECT * FROM zones WHERE code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no zone with code {normalized}", code="zone_not_found")
+    row = records.fetch_by_code(
+        conn, "SELECT * FROM zones WHERE code = ?", code, label="zone", error_code="zone_not_found"
+    )
     return _zone_dict(row)
 
 
@@ -57,13 +56,9 @@ def create_zone(
     clean_notes = optional_text(notes, "notes")
     stamp = format_datetime(now_utc())
     with store.write_transaction():
-        existing = store.conn.execute(
-            "SELECT id FROM zones WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"zone code {clean_code} already exists", code="duplicate_zone_code"
-            )
+        records.ensure_code_available(
+            store.conn, "zones", clean_code, label="zone", error_code="duplicate_zone_code"
+        )
         cursor = store.conn.execute(
             "INSERT INTO zones(code, name, kind, difficulty, status, elevation_m, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -101,7 +96,7 @@ def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[st
             actor,
             "status",
             "zone",
-            int(str(zone["id"])),
+            records.record_id(zone),
             {"code": zone["code"], "from": zone["status"], "to": clean_status},
         )
     return get_zone(store.conn, code)

@@ -11,11 +11,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, vocab, zones
+from ridgeward import audit, members, records, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
-    DuplicateError,
     NotFoundError,
     ScheduleConflictError,
     ValidationError,
@@ -29,17 +28,20 @@ ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
 
 
 def _shift_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {
-        "id": row["id"],
-        "code": row["code"],
-        "zone_code": row["zone_code"],
-        "starts_at": row["starts_at"],
-        "ends_at": row["ends_at"],
-        "min_staff": row["min_staff"],
-        "status": row["status"],
-        "notes": row["notes"],
-        "assigned_count": row["assigned_count"],
-    }
+    return records.row_dict(
+        row,
+        (
+            "id",
+            "code",
+            "zone_code",
+            "starts_at",
+            "ends_at",
+            "min_staff",
+            "status",
+            "notes",
+            "assigned_count",
+        ),
+    )
 
 
 _SHIFT_SELECT = (
@@ -51,10 +53,9 @@ _SHIFT_SELECT = (
 
 
 def get_shift(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "shift code")
-    row = conn.execute(_SHIFT_SELECT + "WHERE s.code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no shift with code {normalized}", code="shift_not_found")
+    row = records.fetch_by_code(
+        conn, _SHIFT_SELECT + "WHERE s.code = ?", code, label="shift", error_code="shift_not_found"
+    )
     return _shift_dict(row)
 
 
@@ -83,13 +84,9 @@ def create_shift(
     stamp = format_datetime(now_utc())
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
-        existing = store.conn.execute(
-            "SELECT id FROM shifts WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"shift code {clean_code} already exists", code="duplicate_shift_code"
-            )
+        records.ensure_code_available(
+            store.conn, "shifts", clean_code, label="shift", error_code="duplicate_shift_code"
+        )
         cursor = store.conn.execute(
             "INSERT INTO shifts(code, zone_id, starts_at, ends_at, min_staff, status, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'planned', ?, ?, ?)",
@@ -131,7 +128,7 @@ def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[s
             actor,
             "status",
             "shift",
-            int(str(shift["id"])),
+            records.record_id(shift),
             {"code": shift["code"], "from": shift["status"], "to": clean_status},
         )
     return get_shift(store.conn, code)
@@ -195,7 +192,7 @@ def assign_member(
                 code="member_not_active",
             )
         shift_date = parse_stored_datetime(str(shift["starts_at"])).date()
-        held = members.valid_certification_kinds(store.conn, int(str(member["id"])), shift_date)
+        held = members.valid_certification_kinds(store.conn, records.record_id(member), shift_date)
         missing = [
             kind for kind in vocab.ROLE_REQUIRED_CERTIFICATIONS[clean_role] if kind not in held
         ]

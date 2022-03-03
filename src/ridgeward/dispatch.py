@@ -10,12 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, teams, vocab
+from ridgeward import audit, incidents, records, teams, vocab
 from ridgeward.errors import (
     ConflictError,
-    DuplicateError,
-    NotFoundError,
-    StateTransitionError,
     ValidationError,
 )
 from ridgeward.store import Store
@@ -51,10 +48,9 @@ def _dispatch_dict(row: sqlite3.Row) -> dict[str, object]:
 
 
 def get_dispatch(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "dispatch code")
-    row = conn.execute(_DISPATCH_SELECT + "WHERE d.code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no dispatch with code {normalized}", code="dispatch_not_found")
+    row = records.fetch_by_code(
+        conn, _DISPATCH_SELECT + "WHERE d.code = ?", code, "dispatch", "dispatch_not_found"
+    )
     return _dispatch_dict(row)
 
 
@@ -91,13 +87,9 @@ def assign_team(
             )
         if int(str(team["member_count"])) == 0:
             raise ConflictError(f"team {team['code']} has no active members", code="team_empty")
-        existing = store.conn.execute(
-            "SELECT id FROM dispatch_assignments WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"dispatch code {clean_code} already exists", code="duplicate_dispatch_code"
-            )
+        records.ensure_code_available(
+            store.conn, "dispatch_assignments", clean_code, "dispatch", "duplicate_dispatch_code"
+        )
         busy = store.conn.execute(
             f"SELECT code, incident_id FROM dispatch_assignments "
             f"WHERE team_id = ? AND status IN {_OPEN}",
@@ -125,7 +117,7 @@ def assign_team(
         new_id = int(cursor.lastrowid or 0)
         incidents.record_event(
             store.conn,
-            int(str(incident["id"])),
+            records.record_id(incident),
             actor,
             "team_dispatched",
             f"team {team['code']} dispatched ({clean_code})",
@@ -162,12 +154,9 @@ def advance_dispatch(
     with store.write_transaction():
         dispatch = get_dispatch(store.conn, code)
         current = str(dispatch["status"])
-        allowed = vocab.DISPATCH_TRANSITIONS[current]
-        if clean_status not in allowed:
-            raise StateTransitionError(
-                f"dispatch {dispatch['code']} cannot move from {current} to "
-                f"{clean_status}; allowed: {', '.join(allowed) or 'none (terminal)'}"
-            )
+        records.require_transition(
+            vocab.DISPATCH_TRANSITIONS, current, clean_status, "dispatch", str(dispatch["code"])
+        )
         assigned = parse_stored_datetime(str(dispatch["assigned_at"]))
         if when < assigned:
             raise ValidationError(
@@ -187,7 +176,7 @@ def advance_dispatch(
         incident = incidents.get_incident(store.conn, str(dispatch["incident_code"]))
         incidents.record_event(
             store.conn,
-            int(str(incident["id"])),
+            records.record_id(incident),
             actor,
             f"dispatch_{clean_status}",
             clean_note or f"team {dispatch['team_code']} {clean_status}",
@@ -197,7 +186,7 @@ def advance_dispatch(
             actor,
             "status",
             "dispatch",
-            int(str(dispatch["id"])),
+            records.record_id(dispatch),
             {"code": dispatch["code"], "from": current, "to": clean_status},
         )
     return get_dispatch(store.conn, code)

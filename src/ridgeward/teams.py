@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import audit, members, vocab, zones
+from ridgeward import audit, members, records, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -37,23 +37,15 @@ _TEAM_SELECT = (
 
 
 def _team_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {
-        "id": row["id"],
-        "code": row["code"],
-        "name": row["name"],
-        "kind": row["kind"],
-        "status": row["status"],
-        "zone_code": row["zone_code"],
-        "member_count": row["member_count"],
-        "notes": row["notes"],
-    }
+    return records.row_dict(
+        row, ("id", "code", "name", "kind", "status", "zone_code", "member_count", "notes")
+    )
 
 
 def get_team(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "team code")
-    row = conn.execute(_TEAM_SELECT + "WHERE t.code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no team with code {normalized}", code="team_not_found")
+    row = records.fetch_by_code(
+        conn, _TEAM_SELECT + "WHERE t.code = ?", code, label="team", error_code="team_not_found"
+    )
     return _team_dict(row)
 
 
@@ -76,13 +68,9 @@ def create_team(
     stamp = format_datetime(now_utc())
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        existing = store.conn.execute(
-            "SELECT id FROM teams WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"team code {clean_code} already exists", code="duplicate_team_code"
-            )
+        records.ensure_code_available(
+            store.conn, "teams", clean_code, label="team", error_code="duplicate_team_code"
+        )
         cursor = store.conn.execute(
             "INSERT INTO teams(code, name, kind, status, zone_id, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -123,7 +111,7 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
             actor,
             "status",
             "team",
-            int(str(team["id"])),
+            records.record_id(team),
             {"code": team["code"], "from": team["status"], "to": clean_status},
         )
     return get_team(store.conn, code)
@@ -176,7 +164,7 @@ def add_team_member(
                 f"member {member['code']} is {member['status']}, not active",
                 code="member_not_active",
             )
-        held = members.valid_certification_kinds(store.conn, int(str(member["id"])), joining)
+        held = members.valid_certification_kinds(store.conn, records.record_id(member), joining)
         missing = [
             kind for kind in vocab.TEAM_ROLE_REQUIRED_CERTIFICATIONS[clean_role] if kind not in held
         ]
@@ -213,7 +201,7 @@ def add_team_member(
             actor,
             "add_member",
             "team",
-            int(str(team["id"])),
+            records.record_id(team),
             {"team": team["code"], "member": member["code"], "role": clean_role},
         )
     return {
@@ -250,7 +238,7 @@ def remove_team_member(
             actor,
             "remove_member",
             "team",
-            int(str(team["id"])),
+            records.record_id(team),
             {"team": team["code"], "member": member["code"]},
         )
         role = str(row["team_role"])

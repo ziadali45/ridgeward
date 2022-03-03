@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, vocab, zones
+from ridgeward import audit, records, vocab, zones
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
@@ -86,18 +86,21 @@ def add_observation(
 
 
 def _observation_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {
-        "id": row["id"],
-        "zone_code": row["zone_code"],
-        "observed_at": row["observed_at"],
-        "kind": row["kind"],
-        "temperature_c": row["temperature_c"],
-        "wind_kph": row["wind_kph"],
-        "new_snow_cm": row["new_snow_cm"],
-        "danger_level": row["danger_level"],
-        "summary": row["summary"],
-        "observer": row["observer"],
-    }
+    return records.row_dict(
+        row,
+        (
+            "id",
+            "zone_code",
+            "observed_at",
+            "kind",
+            "temperature_c",
+            "wind_kph",
+            "new_snow_cm",
+            "danger_level",
+            "summary",
+            "observer",
+        ),
+    )
 
 
 def list_observations(
@@ -121,15 +124,9 @@ def list_observations(
 
 
 def _closure_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {
-        "id": row["id"],
-        "zone_code": row["zone_code"],
-        "starts_at": row["starts_at"],
-        "ends_at": row["ends_at"],
-        "reason": row["reason"],
-        "status": row["status"],
-        "note": row["note"],
-    }
+    return records.row_dict(
+        row, ("id", "zone_code", "starts_at", "ends_at", "reason", "status", "note")
+    )
 
 
 _CLOSURE_SELECT = (

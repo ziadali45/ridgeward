@@ -4,12 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, vocab
+from ridgeward import audit, incidents, records, vocab
 from ridgeward.errors import (
     ConflictError,
-    DuplicateError,
-    NotFoundError,
-    StateTransitionError,
     ValidationError,
 )
 from ridgeward.store import Store
@@ -45,12 +42,9 @@ def _mutual_dict(row: sqlite3.Row) -> dict[str, object]:
 
 
 def get_mutual_aid(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "mutual aid code")
-    row = conn.execute(_MUTUAL_SELECT + "WHERE m.code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(
-            f"no mutual aid request with code {normalized}", code="mutual_aid_not_found"
-        )
+    row = records.fetch_by_code(
+        conn, _MUTUAL_SELECT + "WHERE m.code = ?", code, "mutual aid", "mutual_aid_not_found"
+    )
     return _mutual_dict(row)
 
 
@@ -84,14 +78,9 @@ def request_mutual_aid(
             raise ValidationError(
                 "needed_by must not precede the incident report", code="date_before_report"
             )
-        existing = store.conn.execute(
-            "SELECT id FROM mutual_aid_requests WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"mutual aid code {clean_code} already exists",
-                code="duplicate_mutual_aid_code",
-            )
+        records.ensure_code_available(
+            store.conn, "mutual_aid_requests", clean_code, "mutual aid", "duplicate_mutual_aid_code"
+        )
         cursor = store.conn.execute(
             "INSERT INTO mutual_aid_requests(code, incident_id, agency, kind, "
             "requested_count, status, requested_at, needed_by, notes, created_at, "
@@ -112,7 +101,7 @@ def request_mutual_aid(
         new_id = int(cursor.lastrowid or 0)
         incidents.record_event(
             store.conn,
-            int(str(incident["id"])),
+            records.record_id(incident),
             actor,
             "mutual_aid_requested",
             f"{clean_kind} x{clean_count} from {clean_agency} ({clean_code})",
@@ -136,12 +125,9 @@ def advance_mutual_aid(
     with store.write_transaction():
         request = get_mutual_aid(store.conn, code)
         current = str(request["status"])
-        allowed = vocab.MUTUAL_AID_TRANSITIONS[current]
-        if clean_status not in allowed:
-            raise StateTransitionError(
-                f"mutual aid {request['code']} cannot move from {current} to "
-                f"{clean_status}; allowed: {', '.join(allowed) or 'none (terminal)'}"
-            )
+        records.require_transition(
+            vocab.MUTUAL_AID_TRANSITIONS, current, clean_status, "mutual aid", str(request["code"])
+        )
         store.conn.execute(
             "UPDATE mutual_aid_requests SET status = ?, updated_at = ? WHERE id = ?",
             (clean_status, format_datetime(now_utc()), request["id"]),
@@ -149,7 +135,7 @@ def advance_mutual_aid(
         incident = incidents.get_incident(store.conn, str(request["incident_code"]))
         incidents.record_event(
             store.conn,
-            int(str(incident["id"])),
+            records.record_id(incident),
             actor,
             f"mutual_aid_{clean_status}",
             clean_note or f"{request['agency']} {clean_status}",
@@ -159,7 +145,7 @@ def advance_mutual_aid(
             actor,
             "status",
             "mutual_aid",
-            int(str(request["id"])),
+            records.record_id(request),
             {"code": request["code"], "from": current, "to": clean_status},
         )
     return get_mutual_aid(store.conn, code)
