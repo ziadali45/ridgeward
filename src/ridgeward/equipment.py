@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, vocab, zones
-from ridgeward.errors import ConflictError, DuplicateError, NotFoundError, ValidationError
+from ridgeward import audit, members, records, vocab, zones
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, today_utc
 from ridgeward.validation import optional_text, require_choice, require_code, require_text
@@ -17,24 +17,26 @@ _EQUIPMENT_SELECT = (
 
 
 def _equipment_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {
-        "id": row["id"],
-        "code": row["code"],
-        "name": row["name"],
-        "kind": row["kind"],
-        "zone_code": row["zone_code"],
-        "status": row["status"],
-        "serial": row["serial"],
-        "last_checked_on": row["last_checked_on"],
-        "next_due_on": row["next_due_on"],
-    }
+    return records.row_dict(
+        row,
+        (
+            "id",
+            "code",
+            "name",
+            "kind",
+            "zone_code",
+            "status",
+            "serial",
+            "last_checked_on",
+            "next_due_on",
+        ),
+    )
 
 
 def get_equipment(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "equipment code")
-    row = conn.execute(_EQUIPMENT_SELECT + "WHERE e.code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no equipment with code {normalized}", code="equipment_not_found")
+    row = records.fetch_by_code(
+        conn, _EQUIPMENT_SELECT + "WHERE e.code = ?", code, "equipment", "equipment_not_found"
+    )
     return _equipment_dict(row)
 
 
@@ -61,14 +63,9 @@ def create_equipment(
     stamp = format_datetime(now_utc())
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        existing = store.conn.execute(
-            "SELECT id FROM equipment WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"equipment code {clean_code} already exists",
-                code="duplicate_equipment_code",
-            )
+        records.ensure_code_available(
+            store.conn, "equipment", clean_code, "equipment", "duplicate_equipment_code"
+        )
         cursor = store.conn.execute(
             "INSERT INTO equipment(code, name, kind, zone_id, status, serial, "
             "last_checked_on, next_due_on, created_at, updated_at) "
@@ -135,7 +132,7 @@ def record_check(
             actor,
             "check",
             "equipment",
-            int(str(item["id"])),
+            records.record_id(item),
             {"code": item["code"], "result": clean_result, "check_id": check_id},
         )
     return get_equipment(store.conn, code)
@@ -155,7 +152,7 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
             actor,
             "retire",
             "equipment",
-            int(str(item["id"])),
+            records.record_id(item),
             {"code": item["code"]},
         )
     return get_equipment(store.conn, code)

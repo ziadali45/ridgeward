@@ -1,0 +1,85 @@
+"""Shared record plumbing for domain modules.
+
+One home for the patterns every entity area needs: fetch-by-code with a
+typed not-found error, duplicate-code refusal, state-machine transition
+checks, and row-to-dict mapping. Domain modules keep their literal SQL
+and their rules; only the repeated mechanics live here.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Mapping
+
+from ridgeward.errors import DuplicateError, NotFoundError, StateTransitionError, ValidationError
+from ridgeward.validation import require_code
+
+# Tables whose rows carry a unique human code. Identifiers cannot be bound
+# parameters, so the table name is checked against this closed allowlist.
+CODE_TABLES = frozenset(
+    {
+        "members",
+        "zones",
+        "shifts",
+        "incidents",
+        "equipment",
+        "teams",
+        "dispatch_assignments",
+        "mutual_aid_requests",
+    }
+)
+
+
+def row_dict(row: sqlite3.Row, fields: tuple[str, ...]) -> dict[str, object]:
+    return {field: row[field] for field in fields}
+
+
+def record_id(record: Mapping[str, object]) -> int:
+    """The integer id of a record dict, without stringly-typed call sites."""
+    return int(str(record["id"]))
+
+
+def fetch_by_code(
+    conn: sqlite3.Connection,
+    select_sql: str,
+    code: str,
+    label: str,
+    error_code: str,
+) -> sqlite3.Row:
+    """Run a literal ``... WHERE <alias>.code = ?`` select or raise not-found."""
+    normalized = require_code(code, f"{label} code")
+    row: sqlite3.Row | None = conn.execute(select_sql, (normalized,)).fetchone()
+    if row is None:
+        raise NotFoundError(f"no {label} with code {normalized}", code=error_code)
+    return row
+
+
+def ensure_code_available(
+    conn: sqlite3.Connection,
+    table: str,
+    code: str,
+    label: str,
+    error_code: str,
+) -> None:
+    """Refuse a human code that is already taken in ``table``."""
+    if table not in CODE_TABLES:
+        raise ValidationError(f"table {table!r} has no code column", code="invalid_table")
+    existing = conn.execute(f"SELECT id FROM {table} WHERE code = ?", (code,)).fetchone()
+    if existing is not None:
+        raise DuplicateError(f"{label} code {code} already exists", code=error_code)
+
+
+def require_transition(
+    transitions: Mapping[str, tuple[str, ...]],
+    current: str,
+    new_status: str,
+    label: str,
+    code: str,
+) -> None:
+    """Refuse a state-machine move the transition table does not allow."""
+    allowed = transitions[current]
+    if new_status not in allowed:
+        raise StateTransitionError(
+            f"{label} {code} cannot move from {current} to {new_status}; "
+            f"allowed: {', '.join(allowed) or 'none (terminal)'}"
+        )
