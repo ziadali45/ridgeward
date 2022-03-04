@@ -143,3 +143,49 @@ MUTUAL_AID_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "completed": (),
     "cancelled": (),
 }
+
+AGE_BANDS = ("child", "teen", "adult", "senior", "unknown")
+TRIAGE_CATEGORIES = ("immediate", "delayed", "minimal", "expectant")
+PATIENT_STATUSES = ("under_care", "transported", "handed_over", "released", "deceased")
+PATIENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "under_care": ("transported", "handed_over", "released", "deceased"),
+    "transported": ("handed_over", "deceased"),
+    "handed_over": (),
+    "released": (),
+    "deceased": (),
+}
+ASSESSMENT_KINDS = ("primary", "secondary", "reassessment")
+TREATMENT_KINDS = (
+    "oxygen",
+    "splint",
+    "bandage",
+    "iv_access",
+    "medication",
+    "warming",
+    "spinal_precaution",
+    "airway",
+    "cpr",
+    "other",
+)
+TRANSPORT_MODES = ("toboggan", "snowmobile", "ambulance", "helicopter", "walk_out", "other")
+HANDOVER_DESTINATIONS = (
+    "base_clinic",
+    "hospital",
+    "ambulance_crew",
+    "air_crew",
+    "family",
+    "other",
+)
+# Plausible vital-sign ranges. Values outside are refused, never clamped:
+# a mistyped pulse of 720 must fail loudly, not become 250.
+VITAL_RANGES: dict[str, tuple[int, int]] = {
+    "breathing_rate": (0, 80),
+    "pulse": (0, 250),
+    "spo2": (0, 100),
+    "systolic_bp": (30, 300),
+    "diastolic_bp": (20, 200),
+    "temperature_tenths_c": (250, 450),
+    "gcs": (3, 15),
+    "pain_score": (0, 10),
+    "glucose_mg_dl": (10, 1000),
+}

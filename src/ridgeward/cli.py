@@ -58,6 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_response.add_team_commands(sub)
     parser_response.add_dispatch_commands(sub)
     parser_response.add_mutual_aid_commands(sub)
+    parser_response.add_patient_commands(sub)
     return parser
 
 
