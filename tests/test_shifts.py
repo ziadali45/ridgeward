@@ -51,47 +51,52 @@ def test_shift_creation_and_roster(cli: Cli) -> None:
 
 def test_shift_window_validation(cli: Cli) -> None:
     seed_zone(cli)
-    code, _, err = cli.json(
-        "shift",
-        "add",
-        "S-01",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-12-25T16:00",
-        "--ends-at",
-        "2026-12-25T08:00",
+    assert (
+        cli.error(
+            "shift",
+            "add",
+            "S-01",
+            "--zone",
+            "T-01",
+            "--starts-at",
+            "2026-12-25T16:00",
+            "--ends-at",
+            "2026-12-25T08:00",
+            exit_code=2,
+        )
+        == "shift_window_invalid"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "shift_window_invalid"
 
-    code, _, err = cli.json(
-        "shift",
-        "add",
-        "S-02",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-12-25T00:00",
-        "--ends-at",
-        "2026-12-26T01:00",
+    assert (
+        cli.error(
+            "shift",
+            "add",
+            "S-02",
+            "--zone",
+            "T-01",
+            "--starts-at",
+            "2026-12-25T00:00",
+            "--ends-at",
+            "2026-12-26T01:00",
+            exit_code=2,
+        )
+        == "shift_too_long"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "shift_too_long"
 
-    code, _, err = cli.json(
-        "shift",
-        "add",
-        "S-03",
-        "--zone",
-        "T-99",
-        "--starts-at",
-        "2026-12-25T08:00",
-        "--ends-at",
-        "2026-12-25T16:00",
+    assert (
+        cli.error(
+            "shift",
+            "add",
+            "S-03",
+            "--zone",
+            "T-99",
+            "--starts-at",
+            "2026-12-25T08:00",
+            "--ends-at",
+            "2026-12-25T16:00",
+        )
+        == "zone_not_found"
     )
-    assert code == 1
-    assert json.loads(err)["error"] == "zone_not_found"
 
 
 def test_assignment_requires_valid_certification(cli: Cli) -> None:
@@ -111,9 +116,10 @@ def test_assignment_rejects_expired_certification(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli, expires_on="2026-12-24")  # lapses the day before the shift
     _shift(cli)
-    code, _, err = cli.json("shift", "assign", "S-01", "M-01", "--role", "patroller")
-    assert code == 1
-    assert json.loads(err)["error"] == "certification_not_valid"
+    assert (
+        cli.error("shift", "assign", "S-01", "M-01", "--role", "patroller")
+        == "certification_not_valid"
+    )
 
 
 def test_assignment_overlap_conflict(cli: Cli) -> None:
@@ -124,9 +130,7 @@ def test_assignment_overlap_conflict(cli: Cli) -> None:
     _shift(cli, "S-03", starts="2026-12-25T16:00", ends="2026-12-25T20:00")
     cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
 
-    code, _, err = cli.json("shift", "assign", "S-02", "M-01", "--role", "lead")
-    assert code == 1
-    assert json.loads(err)["error"] == "schedule_conflict"
+    assert cli.error("shift", "assign", "S-02", "M-01", "--role", "lead") == "schedule_conflict"
 
     # Back-to-back shifts touch but do not overlap.
     assert cli.ok("shift", "assign", "S-03", "M-01", "--role", "lead")["status"] == "assigned"
@@ -142,28 +146,23 @@ def test_assignment_inactive_member_and_cancelled_shift(cli: Cli) -> None:
     seed_member(cli)
     _shift(cli)
     cli.ok("member", "update", "M-01", "--status", "leave")
-    code, _, err = cli.json("shift", "assign", "S-01", "M-01", "--role", "lead")
-    assert code == 1
-    assert json.loads(err)["error"] == "member_not_active"
+    assert cli.error("shift", "assign", "S-01", "M-01", "--role", "lead") == "member_not_active"
 
     cli.ok("member", "update", "M-01", "--status", "active")
     cli.ok("shift", "status", "S-01", "cancelled")
-    code, _, err = cli.json("shift", "assign", "S-01", "M-01", "--role", "lead")
-    assert code == 1
-    assert json.loads(err)["error"] == "shift_not_assignable"
+    assert cli.error("shift", "assign", "S-01", "M-01", "--role", "lead") == "shift_not_assignable"
 
-    code, _, err = cli.json("shift", "status", "S-01", "planned")
-    assert code == 1
-    assert json.loads(err)["error"] == "shift_cancelled"
+    assert cli.error("shift", "status", "S-01", "planned") == "shift_cancelled"
 
 
 def test_assignment_status_not_found(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli)
     _shift(cli)
-    code, _, err = cli.json("shift", "assignment-status", "S-01", "M-01", "confirmed")
-    assert code == 1
-    assert json.loads(err)["error"] == "assignment_not_found"
+    assert (
+        cli.error("shift", "assignment-status", "S-01", "M-01", "confirmed")
+        == "assignment_not_found"
+    )
 
 
 def test_shift_list_window(cli: Cli) -> None:

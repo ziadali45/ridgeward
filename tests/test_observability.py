@@ -71,9 +71,7 @@ def test_structured_logging_on_stderr(cli: Cli) -> None:
     assert events[0]["level"] == "info"
     assert events[1]["exit_code"] == 0
     # Default level keeps stderr clean for the JSON error contract.
-    code, _, err = cli.json("zone", "show", "NOPE-01")
-    assert code == 1
-    assert json.loads(err)["error"] == "zone_not_found"
+    assert cli.error("zone", "show", "NOPE-01") == "zone_not_found"
 
 
 def test_log_level_resolution_and_validation() -> None:

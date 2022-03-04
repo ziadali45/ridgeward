@@ -39,6 +39,12 @@ class Cli:
         assert code == 0, f"expected success, got {code}: {err}"
         return payload
 
+    def error(self, *args: str, exit_code: int = 1, actor: str | None = ACTOR) -> str:
+        """Run a command that must fail; return its stable error code."""
+        code, _, err = self.json(*args, actor=actor)
+        assert code == exit_code, f"expected exit {exit_code}, got {code}: {err}"
+        return str(json.loads(err)["error"])
+
 
 @pytest.fixture()
 def cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Cli:

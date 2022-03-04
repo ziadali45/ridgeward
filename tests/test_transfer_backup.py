@@ -64,15 +64,11 @@ def test_import_csv_and_kind_mismatch(cli: Cli, tmp_path: Path) -> None:
 
     mismatch = tmp_path / "mismatch.json"
     mismatch.write_text(json.dumps({"kind": "zones", "records": []}), encoding="utf-8")
-    code, _, err = cli.json("import", "members", str(mismatch))
-    assert code == 2
-    assert json.loads(err)["error"] == "kind_mismatch"
+    assert cli.error("import", "members", str(mismatch), exit_code=2) == "kind_mismatch"
 
     broken = tmp_path / "broken.json"
     broken.write_text("{not json", encoding="utf-8")
-    code, _, err = cli.json("import", "members", str(broken))
-    assert code == 2
-    assert json.loads(err)["error"] == "invalid_json"
+    assert cli.error("import", "members", str(broken), exit_code=2) == "invalid_json"
 
 
 def test_export_csv(cli: Cli) -> None:
@@ -83,9 +79,7 @@ def test_export_csv(cli: Cli) -> None:
     assert lines[0] == "code,name,kind,difficulty,status,elevation_m,notes"
     assert lines[1].startswith("T-01,Zone T-01,trail")
 
-    code, _, err = cli.json("export", "equipment", "--format", "csv")
-    assert code == 2
-    assert json.loads(err)["error"] == "empty_export"
+    assert cli.error("export", "equipment", "--format", "csv", exit_code=2) == "empty_export"
 
 
 def test_backup_and_restore(cli: Cli, tmp_path: Path) -> None:
@@ -97,16 +91,12 @@ def test_backup_and_restore(cli: Cli, tmp_path: Path) -> None:
     mode = stat.S_IMODE(backup_path.stat().st_mode)
     assert mode == 0o600
 
-    code, _, err = cli.json("backup", str(backup_path))
-    assert code == 1
-    assert json.loads(err)["error"] == "destination_exists"
+    assert cli.error("backup", str(backup_path)) == "destination_exists"
 
     # Mutate, then restore over the live database with --force.
     seed_member(cli, "M-02", role="medic", certs=())
     assert len(cli.ok("member", "list")) == 2
-    code, _, err = cli.json("restore", str(backup_path))
-    assert code == 1
-    assert json.loads(err)["error"] == "destination_exists"
+    assert cli.error("restore", str(backup_path)) == "destination_exists"
 
     restored = cli.ok("restore", str(backup_path), "--force")
     assert restored["schema_version"] == SCHEMA_VERSION
@@ -120,6 +110,7 @@ def test_restore_rejects_garbage(cli: Cli, tmp_path: Path) -> None:
     assert code == 2
     assert json.loads(err)["error"] in ("backup_invalid", "backup_corrupt")
 
-    code, _, err = cli.json("restore", str(tmp_path / "missing.db"), "--force")
-    assert code == 2
-    assert json.loads(err)["error"] == "backup_not_found"
+    assert (
+        cli.error("restore", str(tmp_path / "missing.db"), "--force", exit_code=2)
+        == "backup_not_found"
+    )
