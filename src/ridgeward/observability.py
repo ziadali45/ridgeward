@@ -40,6 +40,10 @@ METRIC_TABLES = (
     "team_members",
     "dispatch_assignments",
     "mutual_aid_requests",
+    "patients",
+    "assessments",
+    "treatments",
+    "handovers",
     "audit_log",
 )
 

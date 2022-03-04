@@ -247,6 +247,65 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_mutual_aid_incident ON mutual_aid_requests(incident_id, status);
         """,
     ),
+    (
+        7,
+        """
+        CREATE TABLE patients (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            incident_id INTEGER NOT NULL REFERENCES incidents(id),
+            age_band TEXT NOT NULL DEFAULT 'unknown',
+            triage TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'under_care',
+            complaint TEXT NOT NULL DEFAULT '',
+            allergies TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_patients_incident ON patients(incident_id, status);
+        CREATE TABLE assessments (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients(id),
+            assessed_at TEXT NOT NULL,
+            assessor_member_id INTEGER REFERENCES members(id),
+            kind TEXT NOT NULL DEFAULT 'primary',
+            breathing_rate INTEGER,
+            pulse INTEGER,
+            spo2 INTEGER,
+            systolic_bp INTEGER,
+            diastolic_bp INTEGER,
+            temperature_tenths_c INTEGER,
+            gcs INTEGER,
+            pain_score INTEGER,
+            glucose_mg_dl INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_assessments_patient ON assessments(patient_id, assessed_at);
+        CREATE TABLE treatments (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients(id),
+            treated_at TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            detail TEXT NOT NULL DEFAULT '',
+            provider_member_id INTEGER REFERENCES members(id),
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_treatments_patient ON treatments(patient_id, treated_at);
+        CREATE TABLE handovers (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients(id),
+            handed_over_at TEXT NOT NULL,
+            destination TEXT NOT NULL,
+            receiving_party TEXT NOT NULL,
+            transport_mode TEXT NOT NULL,
+            summary TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_handovers_patient ON handovers(patient_id);
+        """,
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
