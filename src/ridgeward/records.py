@@ -27,6 +27,9 @@ CODE_TABLES = frozenset(
         "dispatch_assignments",
         "mutual_aid_requests",
         "patients",
+        "control_paths",
+        "control_missions",
+        "material_stock",
     }
 )
 

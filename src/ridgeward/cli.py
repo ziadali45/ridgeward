@@ -17,7 +17,14 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from ridgeward import __version__, backup, parser_ops, parser_patrol, parser_response
+from ridgeward import (
+    __version__,
+    backup,
+    parser_mountain,
+    parser_ops,
+    parser_patrol,
+    parser_response,
+)
 from ridgeward.config import LOG_LEVELS, resolve_settings
 from ridgeward.errors import RidgewardError
 from ridgeward.observability import configure_logging, log_event
@@ -59,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_response.add_dispatch_commands(sub)
     parser_response.add_mutual_aid_commands(sub)
     parser_response.add_patient_commands(sub)
+    parser_mountain.add_avalanche_commands(sub)
     return parser
 
 

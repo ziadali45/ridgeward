@@ -44,6 +44,10 @@ METRIC_TABLES = (
     "assessments",
     "treatments",
     "handovers",
+    "control_paths",
+    "control_missions",
+    "material_stock",
+    "material_movements",
     "audit_log",
 )
 
