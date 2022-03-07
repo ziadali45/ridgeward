@@ -234,7 +234,7 @@ def list_movements(
         "SELECT mv.*, s.code AS stock_code, m.code AS mission_code "
         "FROM material_movements mv JOIN material_stock s ON s.id = mv.stock_id "
         "LEFT JOIN control_missions m ON m.id = mv.mission_id "
-        "WHERE mv.stock_id = ? ORDER BY mv.moved_at, mv.id LIMIT ?",
+        "WHERE mv.stock_id = ? ORDER BY mv.id LIMIT ?",
         (records.record_id(stock), clean_limit),
     ).fetchall()
     return [_movement_dict(row) for row in rows]
