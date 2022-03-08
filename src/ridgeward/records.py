@@ -30,6 +30,8 @@ CODE_TABLES = frozenset(
         "control_paths",
         "control_missions",
         "material_stock",
+        "evacuation_plans",
+        "evacuation_events",
     }
 )
 

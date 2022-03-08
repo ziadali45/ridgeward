@@ -218,3 +218,11 @@ MOVEMENT_SIGNS: dict[str, int] = {
     "returned": 1,
     "destroyed": -1,
 }
+
+EVAC_PLAN_STATUSES = ("active", "retired")
+EVAC_EVENT_STATUSES = ("in_progress", "completed", "cancelled")
+EVAC_EVENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "in_progress": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
