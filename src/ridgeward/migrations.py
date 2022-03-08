@@ -365,6 +365,51 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_movements_stock ON material_movements(stock_id, moved_at);
         """,
     ),
+    (
+        9,
+        """
+        CREATE TABLE evacuation_plans (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            zone_id INTEGER NOT NULL REFERENCES zones(id),
+            name TEXT NOT NULL,
+            chair_count INTEGER NOT NULL,
+            seats_per_chair INTEGER NOT NULL DEFAULT 4,
+            status TEXT NOT NULL DEFAULT 'active',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE evacuation_events (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            plan_id INTEGER NOT NULL REFERENCES evacuation_plans(id),
+            incident_id INTEGER REFERENCES incidents(id),
+            lead_member_id INTEGER NOT NULL REFERENCES members(id),
+            status TEXT NOT NULL DEFAULT 'in_progress',
+            started_at TEXT NOT NULL,
+            completed_at TEXT,
+            chairs_cleared INTEGER NOT NULL DEFAULT 0,
+            evacuees_lowered INTEGER NOT NULL DEFAULT 0,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_evac_events_plan ON evacuation_events(plan_id, status);
+        CREATE TABLE evacuation_batches (
+            id INTEGER PRIMARY KEY,
+            event_id INTEGER NOT NULL REFERENCES evacuation_events(id),
+            chair_number INTEGER NOT NULL,
+            evacuees INTEGER NOT NULL,
+            lowered_at TEXT NOT NULL,
+            recorded_by TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            UNIQUE (event_id, chair_number)
+        );
+        CREATE INDEX idx_evac_batches_event ON evacuation_batches(event_id);
+        """,
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

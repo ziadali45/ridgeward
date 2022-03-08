@@ -83,3 +83,56 @@ def add_avalanche_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
 
     summary = av_sub.add_parser("summary", help="avalanche control summary")
     summary.set_defaults(handler=handlers_mountain.cmd_avalanche_summary)
+
+
+def add_lift_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    lift = sub.add_parser("lift", help="lift evacuation plans and events")
+    lift_sub = lift.add_subparsers(dest="lift_command", required=True)
+
+    plan_add = lift_sub.add_parser("plan-add", help="add an evacuation plan for a lift")
+    plan_add.add_argument("code")
+    plan_add.add_argument("--zone", required=True)
+    plan_add.add_argument("--name", required=True)
+    plan_add.add_argument("--chairs", type=int, required=True)
+    plan_add.add_argument("--seats-per-chair", type=int, default=4)
+    plan_add.add_argument("--notes")
+    plan_add.set_defaults(handler=handlers_mountain.cmd_evac_plan_add)
+
+    plan_list = lift_sub.add_parser("plan-list", help="list evacuation plans")
+    plan_list.add_argument("--status", choices=vocab.EVAC_PLAN_STATUSES)
+    plan_list.set_defaults(handler=handlers_mountain.cmd_evac_plan_list)
+
+    start = lift_sub.add_parser("start", help="start an evacuation event")
+    start.add_argument("code")
+    start.add_argument("--plan", required=True)
+    start.add_argument("--lead", required=True)
+    start.add_argument("--incident")
+    start.add_argument("--started-at")
+    start.add_argument("--notes")
+    start.set_defaults(handler=handlers_mountain.cmd_evac_start)
+
+    listing = lift_sub.add_parser("list", help="list evacuation events")
+    listing.add_argument("--status", choices=vocab.EVAC_EVENT_STATUSES)
+    listing.set_defaults(handler=handlers_mountain.cmd_evac_list)
+
+    show = lift_sub.add_parser("show", help="show one evacuation event")
+    show.add_argument("code")
+    show.set_defaults(handler=handlers_mountain.cmd_evac_show)
+
+    batch = lift_sub.add_parser("batch", help="account for one cleared chair")
+    batch.add_argument("event")
+    batch.add_argument("--chair", type=int, required=True)
+    batch.add_argument("--evacuees", type=int, required=True)
+    batch.add_argument("--lowered-at")
+    batch.add_argument("--note")
+    batch.set_defaults(handler=handlers_mountain.cmd_evac_batch)
+
+    advance = lift_sub.add_parser("advance", help="complete or cancel an evacuation")
+    advance.add_argument("code")
+    advance.add_argument("status", choices=vocab.EVAC_EVENT_STATUSES)
+    advance.add_argument("--at")
+    advance.add_argument("--note")
+    advance.set_defaults(handler=handlers_mountain.cmd_evac_advance)
+
+    summary = lift_sub.add_parser("summary", help="evacuation summary")
+    summary.set_defaults(handler=handlers_mountain.cmd_evac_summary)

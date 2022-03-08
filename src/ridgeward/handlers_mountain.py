@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import avalanche, materials
+from ridgeward import avalanche, evacplans, liftevac, materials
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -105,3 +105,67 @@ def cmd_material_movements(store: Store, settings: Settings, args: argparse.Name
 def cmd_avalanche_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     summary = avalanche.avalanche_summary(store.conn)
     return summary, 1 if summary["low_stock"] else 0
+
+
+def cmd_evac_plan_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    plan = evacplans.create_plan(
+        store,
+        actor(settings),
+        code=args.code,
+        zone_code=args.zone,
+        name=args.name,
+        chair_count=args.chairs,
+        seats_per_chair=args.seats_per_chair,
+        notes=args.notes or "",
+    )
+    return plan, 0
+
+
+def cmd_evac_plan_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return evacplans.list_plans(store.conn, status=args.status), 0
+
+
+def cmd_evac_start(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    event = liftevac.start_event(
+        store,
+        actor(settings),
+        code=args.code,
+        plan_code=args.plan,
+        lead_member_code=args.lead,
+        incident_code=args.incident,
+        started_at=args.started_at,
+        notes=args.notes or "",
+    )
+    return event, 0
+
+
+def cmd_evac_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return liftevac.list_events(store.conn, status=args.status), 0
+
+
+def cmd_evac_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return liftevac.get_event(store.conn, args.code), 0
+
+
+def cmd_evac_batch(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    batch = liftevac.record_batch(
+        store,
+        actor(settings),
+        event_code=args.event,
+        chair_number=args.chair,
+        evacuees=args.evacuees,
+        lowered_at=args.lowered_at,
+        note=args.note or "",
+    )
+    return batch, 0
+
+
+def cmd_evac_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    event = liftevac.advance_event(
+        store, actor(settings), args.code, args.status, at=args.at, note=args.note or ""
+    )
+    return event, 0
+
+
+def cmd_evac_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return liftevac.evac_summary(store.conn), 0

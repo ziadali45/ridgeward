@@ -48,6 +48,9 @@ METRIC_TABLES = (
     "control_missions",
     "material_stock",
     "material_movements",
+    "evacuation_plans",
+    "evacuation_events",
+    "evacuation_batches",
     "audit_log",
 )
 
