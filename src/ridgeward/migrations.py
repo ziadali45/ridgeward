@@ -410,6 +410,55 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_evac_batches_event ON evacuation_batches(event_id);
         """,
     ),
+    (
+        10,
+        """
+        CREATE TABLE search_operations (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            incident_id INTEGER REFERENCES incidents(id),
+            lead_member_id INTEGER NOT NULL REFERENCES members(id),
+            status TEXT NOT NULL DEFAULT 'planning',
+            subject_description TEXT NOT NULL DEFAULT '',
+            started_at TEXT,
+            ended_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE search_areas (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            operation_id INTEGER NOT NULL REFERENCES search_operations(id),
+            zone_id INTEGER REFERENCES zones(id),
+            name TEXT NOT NULL,
+            method TEXT NOT NULL DEFAULT 'grid',
+            status TEXT NOT NULL DEFAULT 'pending',
+            priority INTEGER NOT NULL DEFAULT 3,
+            probability_percent INTEGER NOT NULL DEFAULT 0,
+            coverage_percent INTEGER NOT NULL DEFAULT 0,
+            assigned_team_id INTEGER REFERENCES teams(id),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_search_areas_op ON search_areas(operation_id, status);
+        CREATE TABLE search_clues (
+            id INTEGER PRIMARY KEY,
+            operation_id INTEGER NOT NULL REFERENCES search_operations(id),
+            area_id INTEGER REFERENCES search_areas(id),
+            kind TEXT NOT NULL,
+            significance TEXT NOT NULL DEFAULT 'low',
+            found_at TEXT NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL,
+            reported_by_member_id INTEGER REFERENCES members(id),
+            verified INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_search_clues_op ON search_clues(operation_id, found_at);
+        """,
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

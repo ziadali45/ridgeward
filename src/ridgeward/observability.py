@@ -51,6 +51,9 @@ METRIC_TABLES = (
     "evacuation_plans",
     "evacuation_events",
     "evacuation_batches",
+    "search_operations",
+    "search_areas",
+    "search_clues",
     "audit_log",
 )
 
