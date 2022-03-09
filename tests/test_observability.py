@@ -96,3 +96,13 @@ def test_container_and_env_example_guards() -> None:
         assert key in env_example
     assert "password" not in env_example.lower()
     assert "api_key" not in env_example.lower()
+
+
+def test_metrics_prometheus_format(cli: Cli) -> None:
+    seed_zone(cli)
+    code, out, _ = cli.run("metrics", "--format", "prometheus")
+    assert code == 0
+    assert "# TYPE ridgeward_table_rows gauge" in out
+    assert 'ridgeward_table_rows{table="zones"} 1' in out
+    assert "ridgeward_open_incidents 0" in out
+    assert "ridgeward_active_members 0" in out

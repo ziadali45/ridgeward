@@ -162,3 +162,25 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
             )
         },
     }
+
+
+def render_prometheus(payload: dict[str, object]) -> str:
+    """Render metrics in Prometheus text exposition format.
+
+    Gauges only: table row counts and open-work gauges, each with HELP
+    and TYPE lines so a scraper can ingest them without a mapping file.
+    """
+    lines: list[str] = []
+    counts = payload["table_counts"]
+    if isinstance(counts, dict):
+        lines.append("# HELP ridgeward_table_rows Rows in each Ridgeward table.")
+        lines.append("# TYPE ridgeward_table_rows gauge")
+        for table in sorted(counts):
+            lines.append(f'ridgeward_table_rows{{table="{table}"}} {counts[table]}')
+    gauges = payload["gauges"]
+    if isinstance(gauges, dict):
+        for name in sorted(gauges):
+            lines.append(f"# HELP ridgeward_{name} Open-work gauge: {name}.")
+            lines.append(f"# TYPE ridgeward_{name} gauge")
+            lines.append(f"ridgeward_{name} {gauges[name]}")
+    return "\n".join(lines) + "\n"

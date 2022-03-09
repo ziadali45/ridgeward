@@ -38,7 +38,10 @@ def cmd_health(store: Store, settings: Settings, args: argparse.Namespace) -> Re
 
 
 def cmd_metrics(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return observability.metrics(store.conn), 0
+    payload = observability.metrics(store.conn)
+    if args.format == "prometheus":
+        return observability.render_prometheus(payload), 0
+    return payload, 0
 
 
 def cmd_incident_report(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
