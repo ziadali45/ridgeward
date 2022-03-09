@@ -226,3 +226,23 @@ EVAC_EVENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "completed": (),
     "cancelled": (),
 }
+
+SEARCH_STATUSES = ("planning", "active", "suspended", "completed", "cancelled")
+SEARCH_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planning": ("active", "cancelled"),
+    "active": ("suspended", "completed", "cancelled"),
+    "suspended": ("active", "completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+SEARCH_AREA_STATUSES = ("pending", "assigned", "searching", "cleared", "excluded")
+SEARCH_AREA_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "pending": ("assigned", "excluded"),
+    "assigned": ("searching", "pending", "excluded"),
+    "searching": ("cleared", "assigned"),
+    "cleared": (),
+    "excluded": (),
+}
+SEARCH_METHODS = ("grid", "contour", "trail", "water", "air", "canine", "probe_line", "other")
+CLUE_KINDS = ("track", "clothing", "equipment", "sighting", "sound", "signal", "other")
+CLUE_SIGNIFICANCE = ("low", "medium", "high")

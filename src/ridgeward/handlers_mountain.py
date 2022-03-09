@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import avalanche, evacplans, liftevac, materials
+from ridgeward import (
+    avalanche,
+    evacplans,
+    liftevac,
+    materials,
+    searchareas,
+    searchclues,
+    searchops,
+)
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -169,3 +177,98 @@ def cmd_evac_advance(store: Store, settings: Settings, args: argparse.Namespace)
 
 def cmd_evac_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     return liftevac.evac_summary(store.conn), 0
+
+
+def cmd_search_op_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    operation = searchops.create_operation(
+        store,
+        actor(settings),
+        code=args.code,
+        lead_member_code=args.lead,
+        incident_code=args.incident,
+        subject_description=args.subject or "",
+        notes=args.notes or "",
+    )
+    return operation, 0
+
+
+def cmd_search_op_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return searchops.list_operations(store.conn, status=args.status), 0
+
+
+def cmd_search_op_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    operation = searchops.get_operation(store.conn, args.code)
+    operation["areas"] = searchareas.list_areas(store.conn, operation_code=args.code)
+    operation["summary"] = searchops.operation_summary(store.conn, args.code)
+    return operation, 0
+
+
+def cmd_search_op_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    operation = searchops.advance_operation(
+        store, actor(settings), args.code, args.status, at=args.at, note=args.note or ""
+    )
+    return operation, 0
+
+
+def cmd_search_area_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    area = searchareas.create_area(
+        store,
+        actor(settings),
+        code=args.code,
+        operation_code=args.operation,
+        name=args.name,
+        zone_code=args.zone,
+        method=args.method,
+        priority=args.priority,
+        probability_percent=args.probability,
+        notes=args.notes or "",
+    )
+    return area, 0
+
+
+def cmd_search_area_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    rows = searchareas.list_areas(store.conn, operation_code=args.operation, status=args.status)
+    return rows, 0
+
+
+def cmd_search_area_assign(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    area = searchareas.assign_area(store, actor(settings), area_code=args.area, team_code=args.team)
+    return area, 0
+
+
+def cmd_search_area_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    area = searchareas.advance_area(
+        store,
+        actor(settings),
+        args.code,
+        args.status,
+        coverage_percent=args.coverage,
+        note=args.note or "",
+    )
+    return area, 0
+
+
+def cmd_search_clue_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    clue = searchclues.record_clue(
+        store,
+        actor(settings),
+        operation_code=args.operation,
+        kind=args.kind,
+        description=args.description,
+        area_code=args.area,
+        significance=args.significance,
+        found_at=args.found_at,
+        location=args.location or "",
+        reported_by_member_code=args.reported_by,
+        verified=args.verified,
+    )
+    return clue, 0
+
+
+def cmd_search_clue_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    rows = searchclues.list_clues(store.conn, args.operation, significance=args.significance)
+    return rows, 0
+
+
+def cmd_search_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return searchops.operation_summary(store.conn, args.operation), 0
