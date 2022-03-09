@@ -10,7 +10,7 @@ and needs no server and no third-party runtime dependencies.
 
 ## Install
 
-Requires Python 3.10 or newer.
+Requires Python 3.11 or newer.
 
 ```bash
 pip install .

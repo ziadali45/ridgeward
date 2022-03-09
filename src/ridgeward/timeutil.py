@@ -8,7 +8,7 @@ loud error at entry time.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from ridgeward.errors import ValidationError
 
@@ -76,7 +76,7 @@ def parse_stored_date(value: str) -> date:
 
 
 def now_utc() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+    return datetime.now(UTC).replace(tzinfo=None, microsecond=0)
 
 
 def today_utc() -> date:

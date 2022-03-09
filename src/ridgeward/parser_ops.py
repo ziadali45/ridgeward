@@ -180,6 +180,7 @@ def add_core_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) 
     health.set_defaults(handler=handlers_ops.cmd_health)
 
     metrics = sub.add_parser("metrics", help="table counts and open-work gauges")
+    metrics.add_argument("--format", choices=("text", "prometheus"), default="text")
     metrics.set_defaults(handler=handlers_ops.cmd_metrics)
 
     audit_parser = sub.add_parser("audit", help="inspect the audit trail")

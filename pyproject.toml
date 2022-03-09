@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Ski patrol and mountain rescue operations command line tool"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Ziad Yasser", email = "Yziad845@gmail.com" }]
 keywords = ["ski-patrol", "mountain-rescue", "operations", "cli"]
 classifiers = [
@@ -24,6 +24,7 @@ dependencies = []
 dev = [
     "coverage==7.18.0",
     "mypy==2.5.0",
+    "pip-audit==2.10.1",
     "pytest==9.2.0",
     "ruff==0.17.8",
 ]
@@ -40,7 +41,7 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -49,7 +50,7 @@ ignore = ["DTZ001", "DTZ003", "DTZ005", "DTZ011", "DTZ007"]
 
 [tool.mypy]
 strict = true
-python_version = "3.10"
+python_version = "3.11"
 files = "src/ridgeward"
 warn_unused_configs = true
 
