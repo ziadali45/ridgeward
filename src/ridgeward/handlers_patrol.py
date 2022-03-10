@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import members, shifts, zones
+from ridgeward import competency, members, roster, shifts, training, zones
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -125,7 +125,7 @@ def cmd_shift_list(store: Store, settings: Settings, args: argparse.Namespace) -
 
 def cmd_shift_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     shift = shifts.get_shift(store.conn, args.code)
-    shift["roster"] = shifts.roster(store.conn, args.code)
+    shift["roster"] = shifts.shift_roster(store.conn, args.code)
     return shift, 0
 
 
@@ -155,3 +155,119 @@ def cmd_shift_assignment_status(
         status=args.status,
     )
     return result, 0
+
+
+def cmd_course_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    course = training.create_course(
+        store,
+        actor(settings),
+        code=args.code,
+        title=args.title,
+        certification_kind=args.certification_kind,
+        duration_minutes=args.duration_minutes,
+        provider=args.provider or "",
+    )
+    return course, 0
+
+
+def cmd_course_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return training.list_courses(store.conn, certification_kind=args.certification_kind), 0
+
+
+def cmd_session_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    session = training.create_session(
+        store,
+        actor(settings),
+        code=args.code,
+        course_code=args.course,
+        starts_at=args.starts_at,
+        ends_at=args.ends_at,
+        location=args.location or "",
+        instructor_member_code=args.instructor,
+        capacity=args.capacity,
+    )
+    return session, 0
+
+
+def cmd_session_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return training.list_sessions(store.conn, course_code=args.course), 0
+
+
+def cmd_attendance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    result = training.record_attendance(
+        store,
+        actor(settings),
+        session_code=args.session,
+        member_code=args.member,
+        status=args.status,
+        score_percent=args.score,
+    )
+    return result, 0
+
+
+def cmd_attendance_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    rows = training.list_attendance(store.conn, session_code=args.session, member_code=args.member)
+    return rows, 0
+
+
+def cmd_signoff(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    result = competency.record_signoff(
+        store,
+        actor(settings),
+        member_code=args.member,
+        certification_kind=args.certification_kind,
+        assessor_member_code=args.assessor,
+        result=args.result,
+        signed_off_on=args.signed_off_on,
+        notes=args.notes or "",
+    )
+    return result, 0
+
+
+def cmd_eligibility(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    rows = competency.certification_eligibility(
+        store.conn, certification_kind=args.certification_kind, as_of=args.as_of
+    )
+    return rows, 0
+
+
+def cmd_availability_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    block = roster.add_availability(
+        store,
+        actor(settings),
+        member_code=args.member,
+        kind=args.kind,
+        starts_at=args.starts_at,
+        ends_at=args.ends_at,
+        reason=args.reason or "",
+    )
+    return block, 0
+
+
+def cmd_availability_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return roster.list_availability(store.conn, member_code=args.member), 0
+
+
+def cmd_availability_remove(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return roster.remove_availability(store, actor(settings), args.block_id), 0
+
+
+def cmd_pay_rate_set(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    rate = roster.set_pay_rate(
+        store,
+        actor(settings),
+        member_code=args.member,
+        hourly_rate_cents=args.hourly_rate_cents,
+        effective_from=args.effective_from,
+    )
+    return rate, 0
+
+
+def cmd_pay_rate_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return roster.list_pay_rates(store.conn, member_code=args.member), 0
+
+
+def cmd_payroll_report(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    rows = roster.payroll_summary(store.conn, from_at=args.from_at, to_at=args.to_at)
+    missing_rate = any(row["gross_cents"] is None for row in rows)
+    return rows, 1 if missing_rate else 0

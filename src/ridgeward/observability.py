@@ -54,6 +54,12 @@ METRIC_TABLES = (
     "search_operations",
     "search_areas",
     "search_clues",
+    "courses",
+    "course_sessions",
+    "attendance",
+    "competency_signoffs",
+    "availability_blocks",
+    "pay_rates",
     "audit_log",
 )
 

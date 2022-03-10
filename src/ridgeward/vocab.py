@@ -246,3 +246,9 @@ SEARCH_AREA_TRANSITIONS: dict[str, tuple[str, ...]] = {
 SEARCH_METHODS = ("grid", "contour", "trail", "water", "air", "canine", "probe_line", "other")
 CLUE_KINDS = ("track", "clothing", "equipment", "sighting", "sound", "signal", "other")
 CLUE_SIGNIFICANCE = ("low", "medium", "high")
+
+ATTENDANCE_STATUSES = ("registered", "attended", "absent", "excused")
+SIGNOFF_RESULTS = ("pass", "fail")
+AVAILABILITY_KINDS = ("time_off", "unavailable")
+# Availability kinds that block shift assignment.
+BLOCKING_AVAILABILITY_KINDS = ("time_off", "unavailable")
