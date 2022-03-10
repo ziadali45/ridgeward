@@ -34,6 +34,8 @@ CODE_TABLES = frozenset(
         "evacuation_events",
         "search_operations",
         "search_areas",
+        "courses",
+        "course_sessions",
     }
 )
 

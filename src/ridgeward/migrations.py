@@ -459,6 +459,73 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_search_clues_op ON search_clues(operation_id, found_at);
         """,
     ),
+    (
+        11,
+        """
+        CREATE TABLE courses (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            certification_kind TEXT NOT NULL,
+            duration_minutes INTEGER NOT NULL,
+            provider TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE course_sessions (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            course_id INTEGER NOT NULL REFERENCES courses(id),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            instructor_member_id INTEGER REFERENCES members(id),
+            capacity INTEGER NOT NULL DEFAULT 20,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE attendance (
+            id INTEGER PRIMARY KEY,
+            session_id INTEGER NOT NULL REFERENCES course_sessions(id),
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            status TEXT NOT NULL DEFAULT 'registered',
+            score_percent INTEGER,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (session_id, member_id)
+        );
+        CREATE INDEX idx_attendance_member ON attendance(member_id, status);
+        CREATE TABLE competency_signoffs (
+            id INTEGER PRIMARY KEY,
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            certification_kind TEXT NOT NULL,
+            assessor_member_id INTEGER NOT NULL REFERENCES members(id),
+            signed_off_on TEXT NOT NULL,
+            result TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_signoffs_member ON competency_signoffs(member_id, certification_kind);
+        CREATE TABLE availability_blocks (
+            id INTEGER PRIMARY KEY,
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            kind TEXT NOT NULL,
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_availability_member ON availability_blocks(member_id, starts_at, ends_at);
+        CREATE TABLE pay_rates (
+            id INTEGER PRIMARY KEY,
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            hourly_rate_cents INTEGER NOT NULL,
+            effective_from TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (member_id, effective_from)
+        );
+        """,
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

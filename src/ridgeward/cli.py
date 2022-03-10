@@ -69,6 +69,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_mountain.add_avalanche_commands(sub)
     parser_mountain.add_lift_commands(sub)
     parser_mountain.add_search_commands(sub)
+    parser_patrol.add_training_commands(sub)
+    parser_patrol.add_roster_commands(sub)
     return parser
 
 

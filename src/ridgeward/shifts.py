@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, records, vocab, zones
+from ridgeward import audit, members, records, roster, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -201,6 +201,15 @@ def assign_member(
                 f"member {member['code']} lacks valid {', '.join(missing)} "
                 f"certification on {shift_date.isoformat()} for role {clean_role}"
             )
+        block = roster.blocking_block(
+            store.conn, records.record_id(member), str(shift["starts_at"]), str(shift["ends_at"])
+        )
+        if block is not None:
+            raise ScheduleConflictError(
+                f"member {member['code']} has a {block['kind']} block "
+                f"({block['starts_at']} to {block['ends_at']}) covering shift {shift['code']}",
+                code="member_unavailable",
+            )
         clash = store.conn.execute(
             "SELECT s.code AS code FROM assignments a JOIN shifts s ON s.id = a.shift_id "
             "WHERE a.member_id = ? AND a.status IN ('assigned', 'confirmed') "
@@ -273,7 +282,7 @@ def set_assignment_status(
     }
 
 
-def roster(conn: sqlite3.Connection, shift_code: str) -> list[dict[str, object]]:
+def shift_roster(conn: sqlite3.Connection, shift_code: str) -> list[dict[str, object]]:
     shift = get_shift(conn, shift_code)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, a.assignment_role, a.status "
