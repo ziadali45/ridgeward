@@ -4,10 +4,15 @@ Ridgeward is a single-process Python CLI over one SQLite database. The
 layering is strict, and dependencies only point downward:
 
 ```
-cli.py / commands.py     parse arguments, map to domain calls, render
+cli.py + parser_*.py     parse arguments by operational area
+handlers_*.py            map arguments to domain calls, render
         |
 domain modules           members, zones, shifts, incidents, equipment,
-                         conditions, reports, transfer, backup
+                         conditions, teams, dispatch, mutual, patients,
+                         care, avalanche, materials, evacplans, liftevac,
+                         searchops, searchareas, searchclues, training,
+                         competency, roster, reports, transfer, backup,
+                         observability, records (shared record mechanics)
         |
 store.py / migrations.py SQLite connection, transactions, schema
         |
@@ -17,11 +22,18 @@ vocab, timeutil, config  time parsing, settings
 
 ## Rules the layers keep
 
-- **Thin CLI.** `cli.py` builds the argparse tree from the vocabularies
-  in `vocab.py`; `commands.py` handlers map arguments, enforce the
-  actor requirement, call one domain function, and choose the exit
-  code. `render.py` formats only; every derivation happens in the
-  domain layer.
+- **Thin CLI.** `cli.py` assembles the argparse tree from the
+  `parser_*` modules and vocabularies in `vocab.py`; `handlers_*`
+  modules map arguments, enforce the actor requirement, call one domain
+  function, and choose the exit code. `render.py` formats only; every
+  derivation happens in the domain layer.
+- **One home for record mechanics.** Fetch-by-code, duplicate-code
+  refusal, state-transition checks, and row mapping live in
+  `records.py`; domain modules keep their literal SQL and rules.
+- **Observability.** Structured JSON logs on stderr (`--log-level`),
+  `health` checks with evidence, and `metrics` in text, JSON, or
+  Prometheus format. Logs carry event names and small fields only,
+  never database contents.
 - **Domain owns the rules.** Certification requirements, overlap
   conflicts, the incident state machine, closure/zone status coupling,
   and equipment check intervals are enforced in the domain modules, so
@@ -59,6 +71,15 @@ vocab, timeutil, config  time parsing, settings
 | `equipment_checks` | Inspection history with pass/fail results |
 | `observations` | Weather, snowpack, and avalanche observations |
 | `closures` | Zone closures with reason and window |
+| `teams` / `team_members` | Response teams and certification-checked rosters |
+| `dispatch_assignments` / `mutual_aid_requests` | Team dispatch and outside help per incident |
+| `patients` / `assessments` / `treatments` / `handovers` | Coded patient care records |
+| `control_paths` / `control_missions` | Avalanche control paths and missions |
+| `material_stock` / `material_movements` | Stock ledger with balance after each movement |
+| `evacuation_plans` / `evacuation_events` / `evacuation_batches` | Lift evacuation chair accounting |
+| `search_operations` / `search_areas` / `search_clues` | Search probability, coverage, clues |
+| `courses` / `course_sessions` / `attendance` / `competency_signoffs` | Training and eligibility |
+| `availability_blocks` / `pay_rates` | Roster blocks and hourly rates |
 | `audit_log` | Every mutation: actor, action, entity, detail |
 | `meta` | Schema version and creation stamp |
 
