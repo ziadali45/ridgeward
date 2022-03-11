@@ -200,7 +200,7 @@ def payroll_summary(
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, "
         "strftime('%Y-%W', s.starts_at) AS week, "
-        "SUM(CAST((julianday(s.ends_at) - julianday(s.starts_at)) * 24 * 60 AS INTEGER)) "
+        "SUM(CAST(ROUND((julianday(s.ends_at) - julianday(s.starts_at)) * 24 * 60) AS INTEGER)) "
         "  AS minutes, "
         "(SELECT p.hourly_rate_cents FROM pay_rates p WHERE p.member_id = m.id "
         " AND p.effective_from <= date(?) ORDER BY p.effective_from DESC LIMIT 1) "
