@@ -3,8 +3,10 @@
 ## Data held
 
 The Ridgeward database holds patrol member contact details, shift
-rosters, incident records (which may describe injured people), and an
-audit trail. Treat the database file and its backups as sensitive
+rosters, incident and patient care records, avalanche control material
+stock levels, pay rates, and an audit trail. Patient records are coded
+(age band, triage, clinical picture) with no names or identity
+documents, but treat them as sensitive medical records all the same. Treat the database file and its backups as sensitive
 operational records.
 
 ## File permissions
@@ -35,7 +37,10 @@ on a shared drive to people who should not change patrol records.
 
 ## Secrets
 
-Ridgeward has no credentials of its own and reads no secret files. Do
+Ridgeward has no credentials of its own and reads no secret files.
+Structured logs carry event names and small operational fields only —
+never patient details, contact details, or database contents — but log
+files still reveal operational tempo, so handle them accordingly. Do
 not commit a database, backup, or `.env` file to version control; the
 shipped `.gitignore` and the hygiene test guard against that.
 

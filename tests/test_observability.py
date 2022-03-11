@@ -1,0 +1,108 @@
+"""Health, metrics, structured logging, and container guards."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from conftest import Cli, seed_member, seed_zone
+from ridgeward.config import resolve_settings
+from ridgeward.errors import ValidationError
+from ridgeward.migrations import SCHEMA_VERSION
+
+REPO_ROOT = Path(__file__).parent.parent
+
+
+def test_health_reports_ok_with_evidence(cli: Cli) -> None:
+    seed_zone(cli)
+    code, payload, _ = cli.json("health")
+    assert code == 0
+    assert payload["status"] == "ok"
+    assert payload["schema_version"] == SCHEMA_VERSION
+    assert payload["supported_schema_version"] == SCHEMA_VERSION
+    assert payload["integrity"] == ["ok"]
+    assert payload["foreign_key_violations"] == 0
+    assert payload["checks"] == {
+        "database_exists": True,
+        "integrity_ok": True,
+        "foreign_keys_ok": True,
+        "schema_current": True,
+    }
+
+
+def test_metrics_counts_and_gauges(cli: Cli) -> None:
+    seed_zone(cli)
+    seed_member(cli, "M-01", certs=("patrol",))
+    cli.ok(
+        "incident",
+        "report",
+        "INC-01",
+        "--title",
+        "Skier down",
+        "--severity",
+        "minor",
+        "--zone",
+        "T-01",
+    )
+    metrics = cli.ok("metrics")
+    assert metrics["table_counts"]["members"] == 1
+    assert metrics["table_counts"]["certifications"] == 1
+    assert metrics["table_counts"]["zones"] == 1
+    assert metrics["table_counts"]["incidents"] == 1
+    assert metrics["gauges"] == {
+        "open_incidents": 1,
+        "active_members": 1,
+        "closed_zones": 0,
+        "equipment_out_of_service": 0,
+        "active_closures": 0,
+    }
+
+
+def test_structured_logging_on_stderr(cli: Cli) -> None:
+    seed_zone(cli)
+    code, out, err = cli.run("--log-level", "info", "zone", "list")
+    assert code == 0
+    assert "T-01" in out
+    events = [json.loads(line) for line in err.strip().splitlines()]
+    assert [event["event"] for event in events] == ["command_started", "command_finished"]
+    assert events[0]["command"] == "zone"
+    assert events[0]["level"] == "info"
+    assert events[1]["exit_code"] == 0
+    # Default level keeps stderr clean for the JSON error contract.
+    assert cli.error("zone", "show", "NOPE-01") == "zone_not_found"
+
+
+def test_log_level_resolution_and_validation() -> None:
+    settings = resolve_settings(None, None, False, {"RIDGEWARD_LOG_LEVEL": "INFO"})
+    assert settings.log_level == "info"
+    settings = resolve_settings(
+        None, None, False, {"RIDGEWARD_LOG_LEVEL": "info"}, log_level="debug"
+    )
+    assert settings.log_level == "debug"
+    with pytest.raises(ValidationError) as excinfo:
+        resolve_settings(None, None, False, {"RIDGEWARD_LOG_LEVEL": "verbose"})
+    assert excinfo.value.code == "invalid_choice"
+
+
+def test_container_and_env_example_guards() -> None:
+    dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "USER ridgeward" in dockerfile
+    assert "HEALTHCHECK" in dockerfile
+    assert '"ridgeward", "health"' in dockerfile
+    env_example = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
+    for key in ("RIDGEWARD_DB", "RIDGEWARD_ACTOR", "RIDGEWARD_LOG_LEVEL"):
+        assert key in env_example
+    assert "password" not in env_example.lower()
+    assert "api_key" not in env_example.lower()
+
+
+def test_metrics_prometheus_format(cli: Cli) -> None:
+    seed_zone(cli)
+    code, out, _ = cli.run("metrics", "--format", "prometheus")
+    assert code == 0
+    assert "# TYPE ridgeward_table_rows gauge" in out
+    assert 'ridgeward_table_rows{table="zones"} 1' in out
+    assert "ridgeward_open_incidents 0" in out
+    assert "ridgeward_active_members 0" in out

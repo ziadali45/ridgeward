@@ -5,6 +5,38 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2023-12-24
+
+### Added
+
+- Response teams with certification-checked rosters, dispatch
+  assignments (one open dispatch per team), and mutual-aid requests,
+  all feeding the incident timeline.
+- Patients with triage, age bands, and a declared-count guard;
+  assessments with range-checked vitals, treatments, and handovers.
+- Avalanche control paths and missions (level-2 lead, recorded result)
+  and a materials stock ledger with strict quantity arithmetic and
+  low-stock reporting.
+- Lift evacuation plans and events with per-chair evacuee accounting;
+  completion requires every chair accounted for.
+- Search operations with probability/coverage areas, team assignment,
+  clue log, and probability-weighted coverage summary.
+- Training courses, sessions with capacity, attendance, competency
+  sign-offs, and derived certification eligibility.
+- Availability blocks that block shift assignment, pay rates, and
+  payroll summaries in exact USD cents with weekly overtime.
+- Structured JSON logging (`--log-level`), `health` and `metrics`
+  commands (including Prometheus format), Dockerfile, `.env.example`.
+- Locked dependencies (`uv.lock`); CI installs from the lockfile and
+  runs a dependency audit. Python floor is now 3.11.
+- Export/import for teams and courses; wider dashboard.
+
+### Changed
+
+- CLI parser and handlers split by operational area; shared record
+  mechanics (fetch-by-code, duplicate refusal, transitions) in one
+  module.
+
 ## [0.1.0] - 2023-12-24
 
 ### Added

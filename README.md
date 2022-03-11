@@ -3,14 +3,17 @@
 Ridgeward is a command line tool for ski patrol and mountain rescue
 operations: patrol members and certifications, zones (trails, lifts,
 bowls), shift rosters with certification and conflict rules, incidents
-with a rescue state machine, equipment checks, weather and avalanche
-observations, trail closures, operational reports, import/export, and
-backup/restore. It stores everything in a single SQLite database file
+with a rescue state machine, response-team dispatch and mutual aid,
+patient triage and care records, avalanche control missions and
+materials stock, lift evacuation accounting, search operations with
+weighted coverage, training and competency sign-offs, availability and
+payroll, equipment checks, weather and avalanche observations, trail
+closures, operational reports, import/export, and backup/restore. It stores everything in a single SQLite database file
 and needs no server and no third-party runtime dependencies.
 
 ## Install
 
-Requires Python 3.10 or newer.
+Requires Python 3.11 or newer.
 
 ```bash
 pip install .
@@ -20,8 +23,8 @@ ridgeward --version
 For development:
 
 ```bash
-pip install -e ".[dev]"
-python -m pytest
+pip install -e '.[dev]'
+uv run python -m pytest
 ```
 
 ## Quick start
@@ -62,6 +65,18 @@ as success.
   status to `closed`; lifting the last active closure reopens it.
 - **Reports.** Coverage gaps, expiring and expired certifications,
   incident statistics, equipment due, member workload, zone status.
+- **Dispatch and care.** Response teams hold one open dispatch at a
+  time; patients are coded records (no names) with triage, range-checked
+  vitals, treatments, and handovers that close the care episode.
+- **Avalanche, lift, search.** Control missions need an
+  `avalanche_level_2` lead and a recorded result; materials move through
+  an audited stock ledger that cannot go negative. Lift evacuations
+  account for every chair before completion. Search areas carry
+  probability and coverage; the summary weights coverage by probability.
+- **Training and payroll.** Attendance plus a passing competency
+  sign-off makes a member eligible for certification. Availability
+  blocks stop shift assignment; payroll is exact integer cents with
+  weekly overtime at time-and-a-half.
 
 ## Output and exit codes
 
@@ -81,6 +96,7 @@ carry a stable `error` code in JSON mode.
 | Database path | `--db` | `RIDGEWARD_DB` | `~/.ridgeward/ridgeward.db` |
 | Actor | `--actor` | `RIDGEWARD_ACTOR` | none (required for mutations) |
 | JSON output | `--json` | — | text tables |
+| Log level | `--log-level` | `RIDGEWARD_LOG_LEVEL` | `warning` (structured JSON on stderr) |
 
 Datetimes are UTC, written as `2026-12-25T08:00`. Dates are `YYYY-MM-DD`.
 
@@ -96,3 +112,13 @@ Datetimes are UTC, written as `2026-12-25T08:00`. Dates are `YYYY-MM-DD`.
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## Health, metrics, and containers
+
+`ridgeward health` checks database integrity, foreign keys, and schema
+version with evidence attached. `ridgeward metrics` reports table counts
+and open-work gauges; `--format prometheus` emits Prometheus text
+exposition. The shipped `Dockerfile` runs as a non-root user, installs
+from the committed `uv.lock`, stores the database on a `/data` volume,
+and healthchecks with `ridgeward health`. See `.env.example` for the
+environment variables.

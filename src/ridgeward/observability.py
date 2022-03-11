@@ -1,0 +1,192 @@
+"""Structured logging, health checks, and operational metrics.
+
+Logs are single-line JSON on stderr so stdout stays clean for command
+output and ``--json`` payloads. Log records carry an event name and small
+structured fields only: never database contents, patient details, or
+credentials. The default level is WARNING; ``--log-level info`` (or
+``RIDGEWARD_LOG_LEVEL``) turns on per-command lifecycle events.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+import sys
+from pathlib import Path
+
+from ridgeward import __version__
+from ridgeward.config import LOG_LEVELS
+from ridgeward.errors import ValidationError
+from ridgeward.migrations import SCHEMA_VERSION
+from ridgeward.timeutil import format_datetime, now_utc
+
+# Tables counted by the metrics command. A closed allowlist: table names
+# are identifiers and cannot be bound parameters, so they never come from
+# user input.
+METRIC_TABLES = (
+    "members",
+    "certifications",
+    "zones",
+    "shifts",
+    "assignments",
+    "incidents",
+    "incident_events",
+    "equipment",
+    "equipment_checks",
+    "observations",
+    "closures",
+    "teams",
+    "team_members",
+    "dispatch_assignments",
+    "mutual_aid_requests",
+    "patients",
+    "assessments",
+    "treatments",
+    "handovers",
+    "control_paths",
+    "control_missions",
+    "material_stock",
+    "material_movements",
+    "evacuation_plans",
+    "evacuation_events",
+    "evacuation_batches",
+    "search_operations",
+    "search_areas",
+    "search_clues",
+    "courses",
+    "course_sessions",
+    "attendance",
+    "competency_signoffs",
+    "availability_blocks",
+    "pay_rates",
+    "audit_log",
+)
+
+
+class JsonLogFormatter(logging.Formatter):
+    """Render each record as one JSON object with its structured fields."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload: dict[str, object] = {
+            "at": format_datetime(now_utc()),
+            "level": record.levelname.lower(),
+            "logger": record.name,
+            "event": record.getMessage(),
+        }
+        fields = record.__dict__.get("fields")
+        if isinstance(fields, dict):
+            payload.update(fields)
+        if record.exc_info and record.exc_info[0] is not None:
+            payload["exception"] = record.exc_info[0].__name__
+        return json.dumps(payload, sort_keys=True)
+
+
+def configure_logging(level_name: str) -> logging.Logger:
+    """Configure the ridgeward logger once per process invocation."""
+    clean = level_name.strip().lower()
+    if clean not in LOG_LEVELS:
+        raise ValidationError(
+            f"log level must be one of {', '.join(LOG_LEVELS)}, got {level_name!r}",
+            code="invalid_choice",
+        )
+    logger = logging.getLogger("ridgeward")
+    logger.setLevel(getattr(logging, clean.upper()))
+    logger.propagate = False
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(JsonLogFormatter())
+    logger.addHandler(handler)
+    return logger
+
+
+def log_event(logger: logging.Logger, level: int, event: str, **fields: object) -> None:
+    logger.log(level, event, extra={"fields": fields})
+
+
+def health(conn: sqlite3.Connection, db_path: Path) -> dict[str, object]:
+    """Answer whether the database is usable, with the evidence attached."""
+    integrity_rows = conn.execute("PRAGMA integrity_check").fetchall()
+    integrity = [str(row[0]) for row in integrity_rows]
+    fk_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+    version_row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+    schema_version = int(version_row["value"]) if version_row is not None else 0
+    checks = {
+        "database_exists": db_path.exists(),
+        "integrity_ok": integrity == ["ok"],
+        "foreign_keys_ok": len(fk_violations) == 0,
+        "schema_current": schema_version == SCHEMA_VERSION,
+    }
+    healthy = all(checks.values())
+    return {
+        "status": "ok" if healthy else "degraded",
+        "version": __version__,
+        "database": str(db_path),
+        "schema_version": schema_version,
+        "supported_schema_version": SCHEMA_VERSION,
+        "integrity": integrity,
+        "foreign_key_violations": len(fk_violations),
+        "checks": checks,
+    }
+
+
+def metrics(conn: sqlite3.Connection) -> dict[str, object]:
+    """Row counts and open-work gauges for dashboards and alerting."""
+    existing = {
+        str(row["name"])
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+    }
+    counts: dict[str, int] = {}
+    for table in METRIC_TABLES:
+        if table in existing:
+            row = conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
+            counts[table] = int(row["n"])
+    gauges_row = conn.execute(
+        "SELECT "
+        "(SELECT COUNT(*) FROM incidents WHERE status IN "
+        "  ('reported','dispatched','on_scene','transporting')) AS open_incidents, "
+        "(SELECT COUNT(*) FROM members WHERE status = 'active') AS active_members, "
+        "(SELECT COUNT(*) FROM zones WHERE status = 'closed') AS closed_zones, "
+        "(SELECT COUNT(*) FROM equipment WHERE status = 'out_of_service') "
+        "  AS equipment_out_of_service, "
+        "(SELECT COUNT(*) FROM closures WHERE status = 'active') AS active_closures"
+    ).fetchone()
+    return {
+        "version": __version__,
+        "generated_at": format_datetime(now_utc()),
+        "table_counts": counts,
+        "gauges": {
+            key: int(gauges_row[key])
+            for key in (
+                "open_incidents",
+                "active_members",
+                "closed_zones",
+                "equipment_out_of_service",
+                "active_closures",
+            )
+        },
+    }
+
+
+def render_prometheus(payload: dict[str, object]) -> str:
+    """Render metrics in Prometheus text exposition format.
+
+    Gauges only: table row counts and open-work gauges, each with HELP
+    and TYPE lines so a scraper can ingest them without a mapping file.
+    """
+    lines: list[str] = []
+    counts = payload["table_counts"]
+    if isinstance(counts, dict):
+        lines.append("# HELP ridgeward_table_rows Rows in each Ridgeward table.")
+        lines.append("# TYPE ridgeward_table_rows gauge")
+        for table in sorted(counts):
+            lines.append(f'ridgeward_table_rows{{table="{table}"}} {counts[table]}')
+    gauges = payload["gauges"]
+    if isinstance(gauges, dict):
+        for name in sorted(gauges):
+            lines.append(f"# HELP ridgeward_{name} Open-work gauge: {name}.")
+            lines.append(f"# TYPE ridgeward_{name} gauge")
+            lines.append(f"ridgeward_{name} {gauges[name]}")
+    return "\n".join(lines) + "\n"

@@ -107,3 +107,148 @@ CLOSURE_REASONS = (
     "competition",
     "other",
 )
+
+TEAM_KINDS = ("patrol", "rescue", "medical", "avalanche", "search", "lift")
+TEAM_STATUSES = ("active", "standby", "off_duty", "disbanded")
+TEAM_MEMBER_ROLES = ("lead", "medic", "patroller", "rope_tech", "searcher", "driver")
+TEAM_MEMBER_STATUSES = ("active", "removed")
+# Certifications a member must hold, valid on the joining date, per team role.
+TEAM_ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
+    "lead": ("patrol", "first_aid"),
+    "medic": ("first_aid", "advanced_medical"),
+    "patroller": ("patrol",),
+    "rope_tech": ("rope_rescue", "first_aid"),
+    "searcher": ("patrol",),
+    "driver": ("patrol",),
+}
+
+DISPATCH_STATUSES = ("assigned", "en_route", "on_scene", "returning", "completed", "cancelled")
+DISPATCH_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "assigned": ("en_route", "cancelled"),
+    "en_route": ("on_scene", "cancelled"),
+    "on_scene": ("returning", "completed", "cancelled"),
+    "returning": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+OPEN_DISPATCH_STATUSES = ("assigned", "en_route", "on_scene", "returning")
+
+MUTUAL_AID_KINDS = ("personnel", "equipment", "medical", "air_support", "search_dogs", "other")
+MUTUAL_AID_STATUSES = ("requested", "approved", "declined", "arrived", "completed", "cancelled")
+MUTUAL_AID_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "requested": ("approved", "declined", "cancelled"),
+    "approved": ("arrived", "cancelled"),
+    "arrived": ("completed", "cancelled"),
+    "declined": (),
+    "completed": (),
+    "cancelled": (),
+}
+
+AGE_BANDS = ("child", "teen", "adult", "senior", "unknown")
+TRIAGE_CATEGORIES = ("immediate", "delayed", "minimal", "expectant")
+PATIENT_STATUSES = ("under_care", "transported", "handed_over", "released", "deceased")
+PATIENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "under_care": ("transported", "handed_over", "released", "deceased"),
+    "transported": ("handed_over", "deceased"),
+    "handed_over": (),
+    "released": (),
+    "deceased": (),
+}
+ASSESSMENT_KINDS = ("primary", "secondary", "reassessment")
+TREATMENT_KINDS = (
+    "oxygen",
+    "splint",
+    "bandage",
+    "iv_access",
+    "medication",
+    "warming",
+    "spinal_precaution",
+    "airway",
+    "cpr",
+    "other",
+)
+TRANSPORT_MODES = ("toboggan", "snowmobile", "ambulance", "helicopter", "walk_out", "other")
+HANDOVER_DESTINATIONS = (
+    "base_clinic",
+    "hospital",
+    "ambulance_crew",
+    "air_crew",
+    "family",
+    "other",
+)
+# Plausible vital-sign ranges. Values outside are refused, never clamped:
+# a mistyped pulse of 720 must fail loudly, not become 250.
+VITAL_RANGES: dict[str, tuple[int, int]] = {
+    "breathing_rate": (0, 80),
+    "pulse": (0, 250),
+    "spo2": (0, 100),
+    "systolic_bp": (30, 300),
+    "diastolic_bp": (20, 200),
+    "temperature_tenths_c": (250, 450),
+    "gcs": (3, 15),
+    "pain_score": (0, 10),
+    "glucose_mg_dl": (10, 1000),
+}
+
+CONTROL_PATH_STATUSES = ("active", "retired")
+CONTROL_METHODS = ("hand_charge", "remote_system", "ski_cut", "cornice_drop", "other")
+MISSION_STATUSES = ("planned", "in_progress", "completed", "aborted")
+MISSION_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("in_progress", "aborted"),
+    "in_progress": ("completed", "aborted"),
+    "completed": (),
+    "aborted": (),
+}
+MISSION_RESULTS = ("no_release", "small_release", "large_release", "partial_release", "unknown")
+MATERIAL_KINDS = (
+    "control_charge",
+    "detonator",
+    "booster",
+    "fuse",
+    "remote_unit_battery",
+    "other",
+)
+MOVEMENT_KINDS = ("received", "issued", "used", "returned", "destroyed", "adjusted")
+# Sign each movement kind applies to stock on hand. "adjusted" carries its
+# own signed quantity (stocktake correction) and is handled separately.
+MOVEMENT_SIGNS: dict[str, int] = {
+    "received": 1,
+    "issued": -1,
+    "used": -1,
+    "returned": 1,
+    "destroyed": -1,
+}
+
+EVAC_PLAN_STATUSES = ("active", "retired")
+EVAC_EVENT_STATUSES = ("in_progress", "completed", "cancelled")
+EVAC_EVENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "in_progress": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+
+SEARCH_STATUSES = ("planning", "active", "suspended", "completed", "cancelled")
+SEARCH_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planning": ("active", "cancelled"),
+    "active": ("suspended", "completed", "cancelled"),
+    "suspended": ("active", "completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+SEARCH_AREA_STATUSES = ("pending", "assigned", "searching", "cleared", "excluded")
+SEARCH_AREA_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "pending": ("assigned", "excluded"),
+    "assigned": ("searching", "pending", "excluded"),
+    "searching": ("cleared", "assigned"),
+    "cleared": (),
+    "excluded": (),
+}
+SEARCH_METHODS = ("grid", "contour", "trail", "water", "air", "canine", "probe_line", "other")
+CLUE_KINDS = ("track", "clothing", "equipment", "sighting", "sound", "signal", "other")
+CLUE_SIGNIFICANCE = ("low", "medium", "high")
+
+ATTENDANCE_STATUSES = ("registered", "attended", "absent", "excused")
+SIGNOFF_RESULTS = ("pass", "fail")
+AVAILABILITY_KINDS = ("time_off", "unavailable")
+# Availability kinds that block shift assignment.
+BLOCKING_AVAILABILITY_KINDS = ("time_off", "unavailable")
