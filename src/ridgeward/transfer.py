@@ -14,17 +14,28 @@ import json
 import sqlite3
 from collections.abc import Callable
 
-from ridgeward import equipment, members, zones
+from ridgeward import equipment, materials, members, patients, teams, training, zones
 from ridgeward.errors import RidgewardError, ValidationError
 from ridgeward.store import Store
 from ridgeward.validation import reject_unknown_fields
 
-EXPORT_KINDS = ("members", "zones", "equipment", "certifications")
-IMPORT_KINDS = ("members", "zones", "equipment")
+EXPORT_KINDS = (
+    "members",
+    "zones",
+    "equipment",
+    "certifications",
+    "teams",
+    "patients",
+    "courses",
+    "materials",
+)
+IMPORT_KINDS = ("members", "zones", "equipment", "teams", "courses")
 
 _MEMBER_IMPORT_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
 _ZONE_IMPORT_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
 _EQUIPMENT_IMPORT_FIELDS = ("code", "name", "kind", "zone_code", "serial", "last_checked_on")
+_TEAM_IMPORT_FIELDS = ("code", "name", "kind", "status", "zone_code", "notes")
+_COURSE_IMPORT_FIELDS = ("code", "title", "certification_kind", "duration_minutes", "provider")
 
 
 def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
@@ -51,6 +62,16 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         ]
     if kind == "certifications":
         return members.list_certifications(conn)
+    if kind == "teams":
+        rows = teams.list_teams(conn)
+        return [{field: row[field] for field in _TEAM_IMPORT_FIELDS} for row in rows]
+    if kind == "patients":
+        return patients.list_patients(conn)
+    if kind == "courses":
+        rows = training.list_courses(conn)
+        return [{field: row[field] for field in _COURSE_IMPORT_FIELDS} for row in rows]
+    if kind == "materials":
+        return materials.list_stock(conn)
     raise ValidationError(
         f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}",
         code="invalid_choice",
@@ -158,10 +179,42 @@ def _import_equipment(store: Store, actor: str, record: dict[str, object]) -> di
     )
 
 
+def _import_team(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    reject_unknown_fields(record, _TEAM_IMPORT_FIELDS, "team record")
+    return teams.create_team(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        name=_text_field(record, "name"),
+        kind=_text_field(record, "kind"),
+        status=_text_field(record, "status", "standby") or "standby",
+        zone_code=_optional_text_field(record, "zone_code"),
+        notes=_text_field(record, "notes"),
+    )
+
+
+def _import_course(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    reject_unknown_fields(record, _COURSE_IMPORT_FIELDS, "course record")
+    duration = _optional_int_field(record, "duration_minutes")
+    if duration is None:
+        raise ValidationError("duration_minutes is required", code="missing_field")
+    return training.create_course(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        title=_text_field(record, "title"),
+        certification_kind=_text_field(record, "certification_kind"),
+        duration_minutes=duration,
+        provider=_text_field(record, "provider"),
+    )
+
+
 _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object]]] = {
     "members": _import_member,
     "zones": _import_zone,
     "equipment": _import_equipment,
+    "teams": _import_team,
+    "courses": _import_course,
 }
 
 

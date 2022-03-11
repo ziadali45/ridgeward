@@ -114,3 +114,38 @@ def test_restore_rejects_garbage(cli: Cli, tmp_path: Path) -> None:
         cli.error("restore", str(tmp_path / "missing.db"), "--force", exit_code=2)
         == "backup_not_found"
     )
+
+
+def test_export_import_teams_and_courses(cli: Cli, tmp_path: Path) -> None:
+    seed_zone(cli)
+    cli.ok(
+        "team", "add", "TEAM-01", "--name", "Summit Rescue", "--kind", "rescue", "--zone", "T-01"
+    )
+    cli.ok(
+        "training",
+        "course-add",
+        "CRS-01",
+        "--title",
+        "Rope Rescue",
+        "--certification-kind",
+        "rope_rescue",
+        "--duration-minutes",
+        "480",
+    )
+    for kind in ("teams", "courses"):
+        code, out, _ = cli.run("export", kind)
+        assert code == 0
+        export_file = tmp_path / f"{kind}.json"
+        export_file.write_text(out, encoding="utf-8")
+        other = Cli(tmp_path / f"{kind}.db", cli._capsys)
+        assert other.run("init")[0] == 0
+        if kind == "teams":
+            other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
+        code, result, _ = other.json("import", kind, str(export_file))
+        assert code == 0, result
+        assert result["imported_count"] == 1
+        assert result["failed_count"] == 0
+    dashboard = cli.ok("dashboard")
+    assert dashboard["open_dispatches"] == 0
+    assert dashboard["patients_under_care"] == 0
+    assert dashboard["active_searches"] == 0
