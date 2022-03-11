@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import audit, vocab
-from ridgeward.errors import DuplicateError, NotFoundError, ValidationError
+from ridgeward import audit, records, vocab
+from ridgeward.errors import DuplicateError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, today_utc
 from ridgeward.validation import (
@@ -23,20 +23,19 @@ CERT_FIELDS = ("member_code", "kind", "issued_on", "expires_on", "issuer", "cert
 
 
 def _member_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {field: row[field] for field in ("id", *MEMBER_FIELDS, "created_at", "updated_at")}
+    return records.row_dict(row, ("id", *MEMBER_FIELDS, "created_at", "updated_at"))
 
 
 def get_member(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "member code")
-    row = conn.execute("SELECT * FROM members WHERE code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no member with code {normalized}", code="member_not_found")
+    row = records.fetch_by_code(
+        conn, "SELECT * FROM members WHERE code = ?", code, "member", "member_not_found"
+    )
     return _member_dict(row)
 
 
 def member_id(conn: sqlite3.Connection, code: str) -> int:
     member = get_member(conn, code)
-    return int(str(member["id"]))
+    return records.record_id(member)
 
 
 def create_member(
@@ -64,13 +63,9 @@ def create_member(
     clean_notes = optional_text(notes, "notes")
     stamp = format_datetime(now_utc())
     with store.write_transaction():
-        existing = store.conn.execute(
-            "SELECT id FROM members WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"member code {clean_code} already exists", code="duplicate_member_code"
-            )
+        records.ensure_code_available(
+            store.conn, "members", clean_code, label="member", error_code="duplicate_member_code"
+        )
         cursor = store.conn.execute(
             "INSERT INTO members(code, name, role, status, phone, email, joined_on, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -131,7 +126,7 @@ def update_member(
             actor,
             "update",
             "member",
-            int(str(member["id"])),
+            records.record_id(member),
             {"code": member["code"], "fields": sorted(updates)},
         )
     return get_member(store.conn, code)
@@ -222,15 +217,9 @@ def add_certification(
 
 
 def _cert_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {
-        "id": row["id"],
-        "member_code": row["member_code"],
-        "kind": row["kind"],
-        "issued_on": row["issued_on"],
-        "expires_on": row["expires_on"],
-        "issuer": row["issuer"],
-        "cert_number": row["cert_number"],
-    }
+    return records.row_dict(
+        row, ("id", "member_code", "kind", "issued_on", "expires_on", "issuer", "cert_number")
+    )
 
 
 def list_certifications(

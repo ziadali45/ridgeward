@@ -18,9 +18,12 @@ from ridgeward.cli import build_parser, main
 
 
 def test_mutation_requires_actor(cli: Cli) -> None:
-    code, _, err = cli.json("member", "add", "M-01", "--name", "Ana", "--role", "lead", actor=None)
-    assert code == 2
-    assert json.loads(err)["error"] == "actor_required"
+    assert (
+        cli.error(
+            "member", "add", "M-01", "--name", "Ana", "--role", "lead", actor=None, exit_code=2
+        )
+        == "actor_required"
+    )
     # Reads do not require an actor.
     code, payload, _ = cli.json("member", "list", actor=None)
     assert code == 0
@@ -95,7 +98,7 @@ def test_leaf_command_count() -> None:
                 walk(sub_parser, f"{prefix} {name}".strip())
 
     walk(parser, "")
-    assert len(leaves) == 46
+    assert len(leaves) == 117
     assert "shift assign" in leaves
     assert "report coverage" in leaves
 

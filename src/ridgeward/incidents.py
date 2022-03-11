@@ -4,12 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, vocab, zones
+from ridgeward import audit, members, records, vocab, zones
 from ridgeward.errors import (
     ConflictError,
-    DuplicateError,
-    NotFoundError,
-    StateTransitionError,
     ValidationError,
 )
 from ridgeward.store import Store
@@ -30,27 +27,29 @@ _INCIDENT_SELECT = (
 
 
 def _incident_dict(row: sqlite3.Row) -> dict[str, object]:
-    return {
-        "id": row["id"],
-        "code": row["code"],
-        "zone_code": row["zone_code"],
-        "title": row["title"],
-        "severity": row["severity"],
-        "status": row["status"],
-        "mechanism": row["mechanism"],
-        "patient_count": row["patient_count"],
-        "lead_member_code": row["lead_member_code"],
-        "reported_at": row["reported_at"],
-        "resolved_at": row["resolved_at"],
-        "description": row["description"],
-    }
+    return records.row_dict(
+        row,
+        (
+            "id",
+            "code",
+            "zone_code",
+            "title",
+            "severity",
+            "status",
+            "mechanism",
+            "patient_count",
+            "lead_member_code",
+            "reported_at",
+            "resolved_at",
+            "description",
+        ),
+    )
 
 
 def get_incident(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    normalized = require_code(code, "incident code")
-    row = conn.execute(_INCIDENT_SELECT + "WHERE i.code = ?", (normalized,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no incident with code {normalized}", code="incident_not_found")
+    row = records.fetch_by_code(
+        conn, _INCIDENT_SELECT + "WHERE i.code = ?", code, "incident", "incident_not_found"
+    )
     return _incident_dict(row)
 
 
@@ -81,13 +80,9 @@ def report_incident(
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         lead_pk = members.member_id(store.conn, lead_member_code) if lead_member_code else None
-        existing = store.conn.execute(
-            "SELECT id FROM incidents WHERE code = ?", (clean_code,)
-        ).fetchone()
-        if existing is not None:
-            raise DuplicateError(
-                f"incident code {clean_code} already exists", code="duplicate_incident_code"
-            )
+        records.ensure_code_available(
+            store.conn, "incidents", clean_code, "incident", "duplicate_incident_code"
+        )
         cursor = store.conn.execute(
             "INSERT INTO incidents(code, zone_id, title, severity, status, mechanism, "
             "patient_count, lead_member_id, reported_at, description, created_at, "
@@ -128,6 +123,17 @@ def _add_event(
     )
 
 
+def record_event(
+    conn: sqlite3.Connection, incident_id: int, actor: str, kind: str, note: str
+) -> None:
+    """Append a timeline event from another domain area (dispatch, care).
+
+    Callers must already hold the write transaction; the event lands or
+    rolls back with the change that caused it.
+    """
+    _add_event(conn, incident_id, actor, kind, note)
+
+
 def advance_incident(
     store: Store,
     actor: str,
@@ -143,12 +149,9 @@ def advance_incident(
     with store.write_transaction():
         incident = get_incident(store.conn, code)
         current = str(incident["status"])
-        allowed = vocab.INCIDENT_TRANSITIONS[current]
-        if clean_status not in allowed:
-            raise StateTransitionError(
-                f"incident {incident['code']} cannot move from {current} to "
-                f"{clean_status}; allowed: {', '.join(allowed) or 'none (terminal)'}"
-            )
+        records.require_transition(
+            vocab.INCIDENT_TRANSITIONS, current, clean_status, "incident", str(incident["code"])
+        )
         reported = parse_stored_datetime(str(incident["reported_at"]))
         if when < reported:
             raise ValidationError(
@@ -165,13 +168,13 @@ def advance_incident(
             "updated_at = ? WHERE id = ?",
             (clean_status, resolved_at, format_datetime(now_utc()), incident["id"]),
         )
-        _add_event(store.conn, int(str(incident["id"])), actor, clean_status, clean_note)
+        _add_event(store.conn, records.record_id(incident), actor, clean_status, clean_note)
         audit.record(
             store.conn,
             actor,
             "status",
             "incident",
-            int(str(incident["id"])),
+            records.record_id(incident),
             {"code": incident["code"], "from": current, "to": clean_status},
         )
     return get_incident(store.conn, code)
@@ -197,7 +200,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
         )
         _add_event(
             store.conn,
-            int(str(incident["id"])),
+            records.record_id(incident),
             actor,
             "lead_assigned",
             f"lead: {member['code']}",
@@ -207,7 +210,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
             actor,
             "assign_lead",
             "incident",
-            int(str(incident["id"])),
+            records.record_id(incident),
             {"code": incident["code"], "member": member["code"]},
         )
     return get_incident(store.conn, code)
@@ -217,13 +220,13 @@ def add_note(store: Store, actor: str, code: str, note: str) -> dict[str, object
     clean_note = require_text(note, "note", max_length=1000)
     with store.write_transaction():
         incident = get_incident(store.conn, code)
-        _add_event(store.conn, int(str(incident["id"])), actor, "note", clean_note)
+        _add_event(store.conn, records.record_id(incident), actor, "note", clean_note)
         audit.record(
             store.conn,
             actor,
             "note",
             "incident",
-            int(str(incident["id"])),
+            records.record_id(incident),
             {"code": incident["code"]},
         )
     return get_incident(store.conn, code)

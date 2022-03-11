@@ -71,9 +71,7 @@ def test_dispatch_requires_lead(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli)
     _report(cli)
-    code, _, err = cli.json("incident", "advance", "INC-01", "dispatched")
-    assert code == 1
-    assert json.loads(err)["error"] == "lead_required"
+    assert cli.error("incident", "advance", "INC-01", "dispatched") == "lead_required"
 
     cli.ok("incident", "lead", "INC-01", "M-01")
     assert cli.ok("incident", "advance", "INC-01", "dispatched")["status"] == "dispatched"
@@ -81,40 +79,45 @@ def test_dispatch_requires_lead(cli: Cli) -> None:
 
 def test_incident_validation(cli: Cli) -> None:
     seed_zone(cli)
-    code, _, err = cli.json(
-        "incident",
-        "report",
-        "INC-02",
-        "--title",
-        "Future",
-        "--severity",
-        "minor",
-        "--reported-at",
-        "2999-01-01T00:00",
+    assert (
+        cli.error(
+            "incident",
+            "report",
+            "INC-02",
+            "--title",
+            "Future",
+            "--severity",
+            "minor",
+            "--reported-at",
+            "2999-01-01T00:00",
+            exit_code=2,
+        )
+        == "date_in_future"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "date_in_future"
 
-    code, _, err = cli.json(
-        "incident",
-        "report",
-        "INC-03",
-        "--title",
-        "Negative",
-        "--severity",
-        "minor",
-        "--patient-count",
-        "-1",
+    assert (
+        cli.error(
+            "incident",
+            "report",
+            "INC-03",
+            "--title",
+            "Negative",
+            "--severity",
+            "minor",
+            "--patient-count",
+            "-1",
+            exit_code=2,
+        )
+        == "out_of_range"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "out_of_range"
 
     _report(cli)
-    code, _, err = cli.json(
-        "incident", "advance", "INC-01", "cancelled", "--at", "2026-01-10T09:00"
+    assert (
+        cli.error(
+            "incident", "advance", "INC-01", "cancelled", "--at", "2026-01-10T09:00", exit_code=2
+        )
+        == "date_before_report"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "date_before_report"
 
 
 def test_incident_notes_and_list_filters(cli: Cli) -> None:

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 from conftest import Cli, seed_member, seed_zone
 
 
@@ -38,56 +36,58 @@ def test_member_round_trip(cli: Cli) -> None:
 
 def test_member_duplicate_code_refused(cli: Cli) -> None:
     seed_member(cli, certs=())
-    code, _, err = cli.json("member", "add", "M-01", "--name", "Other", "--role", "patroller")
-    assert code == 1
-    assert json.loads(err)["error"] == "duplicate_member_code"
+    assert (
+        cli.error("member", "add", "M-01", "--name", "Other", "--role", "patroller")
+        == "duplicate_member_code"
+    )
 
 
 def test_member_validation_errors_exit_2(cli: Cli) -> None:
-    code, _, err = cli.json(
-        "member",
-        "add",
-        "M-02",
-        "--name",
-        "Bad Email",
-        "--role",
-        "medic",
-        "--email",
-        "not-an-email",
+    assert (
+        cli.error(
+            "member",
+            "add",
+            "M-02",
+            "--name",
+            "Bad Email",
+            "--role",
+            "medic",
+            "--email",
+            "not-an-email",
+            exit_code=2,
+        )
+        == "invalid_email"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "invalid_email"
 
-    code, _, err = cli.json("member", "add", "x", "--name", "Short Code", "--role", "medic")
-    assert code == 2
-    assert json.loads(err)["error"] == "invalid_code"
-
-    code, _, err = cli.json(
-        "member",
-        "add",
-        "M-03",
-        "--name",
-        "Future",
-        "--role",
-        "medic",
-        "--joined-on",
-        "2999-01-01",
+    assert (
+        cli.error("member", "add", "x", "--name", "Short Code", "--role", "medic", exit_code=2)
+        == "invalid_code"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "date_in_future"
+
+    assert (
+        cli.error(
+            "member",
+            "add",
+            "M-03",
+            "--name",
+            "Future",
+            "--role",
+            "medic",
+            "--joined-on",
+            "2999-01-01",
+            exit_code=2,
+        )
+        == "date_in_future"
+    )
 
 
 def test_member_not_found_exit_1(cli: Cli) -> None:
-    code, _, err = cli.json("member", "show", "M-99")
-    assert code == 1
-    assert json.loads(err)["error"] == "member_not_found"
+    assert cli.error("member", "show", "M-99") == "member_not_found"
 
 
 def test_member_update_without_fields_refused(cli: Cli) -> None:
     seed_member(cli, certs=())
-    code, _, err = cli.json("member", "update", "M-01")
-    assert code == 2
-    assert json.loads(err)["error"] == "no_changes"
+    assert cli.error("member", "update", "M-01", exit_code=2) == "no_changes"
 
 
 def test_member_list_filters_and_search(cli: Cli) -> None:
@@ -108,20 +108,22 @@ def test_member_list_filters_and_search(cli: Cli) -> None:
 
 def test_certification_window_and_overlap(cli: Cli) -> None:
     seed_member(cli, certs=())
-    code, _, err = cli.json(
-        "cert",
-        "add",
-        "--member",
-        "M-01",
-        "--kind",
-        "patrol",
-        "--issued-on",
-        "2026-01-01",
-        "--expires-on",
-        "2026-01-01",
+    assert (
+        cli.error(
+            "cert",
+            "add",
+            "--member",
+            "M-01",
+            "--kind",
+            "patrol",
+            "--issued-on",
+            "2026-01-01",
+            "--expires-on",
+            "2026-01-01",
+            exit_code=2,
+        )
+        == "certification_window_invalid"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "certification_window_invalid"
 
     cert = cli.ok(
         "cert",
@@ -141,20 +143,21 @@ def test_certification_window_and_overlap(cli: Cli) -> None:
     )
     assert cert["cert_number"] == "NP-100"
 
-    code, _, err = cli.json(
-        "cert",
-        "add",
-        "--member",
-        "M-01",
-        "--kind",
-        "patrol",
-        "--issued-on",
-        "2026-06-01",
-        "--expires-on",
-        "2028-06-01",
+    assert (
+        cli.error(
+            "cert",
+            "add",
+            "--member",
+            "M-01",
+            "--kind",
+            "patrol",
+            "--issued-on",
+            "2026-06-01",
+            "--expires-on",
+            "2028-06-01",
+        )
+        == "duplicate_certification"
     )
-    assert code == 1
-    assert json.loads(err)["error"] == "duplicate_certification"
 
     # A renewal starting after the old cert expires is fine.
     renewed = cli.ok(
@@ -194,9 +197,7 @@ def test_zone_round_trip_and_status(cli: Cli) -> None:
     held = cli.ok("zone", "status", "T-01", "hold")
     assert held["status"] == "hold"
 
-    code, _, err = cli.json("zone", "status", "T-01", "hold")
-    assert code == 2
-    assert json.loads(err)["error"] == "no_changes"
+    assert cli.error("zone", "status", "T-01", "hold", exit_code=2) == "no_changes"
 
     seed_zone(cli, "L-01", kind="lift")
     lifts = cli.ok("zone", "list", "--kind", "lift")
@@ -206,16 +207,18 @@ def test_zone_round_trip_and_status(cli: Cli) -> None:
 
 
 def test_zone_elevation_bounds(cli: Cli) -> None:
-    code, _, err = cli.json(
-        "zone",
-        "add",
-        "T-09",
-        "--name",
-        "Too High",
-        "--kind",
-        "bowl",
-        "--elevation-m",
-        "12000",
+    assert (
+        cli.error(
+            "zone",
+            "add",
+            "T-09",
+            "--name",
+            "Too High",
+            "--kind",
+            "bowl",
+            "--elevation-m",
+            "12000",
+            exit_code=2,
+        )
+        == "out_of_range"
     )
-    assert code == 2
-    assert json.loads(err)["error"] == "out_of_range"

@@ -120,10 +120,108 @@ Avalanche observations require `--danger-level`. Closure reasons:
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, or `certifications` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, or `equipment`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, or `materials` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, or `courses`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
 Import records use the same field names as export. Unknown fields are
 refused per row; valid rows still land.
+
+## Health, metrics, logging
+
+| Command | Purpose |
+|---|---|
+| `health` | Integrity, foreign-key, and schema checks; exit 1 when degraded |
+| `metrics [--format text\|prometheus]` | Table counts and open-work gauges |
+
+Global `--log-level debug|info|warning|error` (or `RIDGEWARD_LOG_LEVEL`)
+emits structured JSON log lines on stderr; the default `warning` keeps
+stderr clean for the JSON error contract.
+
+## Teams, dispatch, mutual aid
+
+| Command | Purpose |
+|---|---|
+| `team add CODE --name N --kind K [--status S] [--zone Z]` | Add a response team |
+| `team list [--status S] [--kind K]` / `team show CODE` / `team status CODE S` | Inspect teams |
+| `team member-add TEAM MEMBER --role R [--on-date D]` | Roster a member (certification-checked) |
+| `team member-remove TEAM MEMBER` | Remove a roster member |
+| `dispatch assign CODE --incident I --team T [--assigned-at T]` | Dispatch a team (one open dispatch per team) |
+| `dispatch list [--incident I] [--team T] [--status S]` / `dispatch show CODE` | Inspect dispatches |
+| `dispatch advance CODE STATUS [--at T] [--note T]` | `assigned -> en_route -> on_scene -> returning -> completed` |
+| `dispatch summary` | Dispatch and mutual-aid counts, average response minutes |
+| `mutual-aid request CODE --incident I --agency A --kind K [--count N] [--needed-by T]` | Request outside help |
+| `mutual-aid list [--incident I] [--status S]` / `mutual-aid advance CODE STATUS` | Track requests |
+
+## Patients and care
+
+| Command | Purpose |
+|---|---|
+| `patient add CODE --incident I --triage T [--age-band B] [--complaint T] [--allergies T]` | Add a coded patient record |
+| `patient list [--incident I] [--status S] [--triage T]` / `patient show CODE` | Inspect patients with care records |
+| `patient status CODE STATUS [--triage T]` | `under_care -> transported -> handed_over`, or `released`/`deceased` |
+| `patient summary` | Triage/status counts and care totals |
+| `assessment add PATIENT [--kind K] [--assessed-at T] [--assessor M] [--pulse N] [--spo2 N] ...` | Record range-checked vitals (at least one) |
+| `assessment list PATIENT` | Assessment history |
+| `treatment add PATIENT --kind K [--detail T] [--treated-at T] [--provider M]` | Record a treatment (medication needs `--detail`) |
+| `treatment list PATIENT` | Treatment history |
+| `handover add PATIENT --destination D --receiving-party P --transport-mode M` | Hand over; closes the episode |
+| `handover list PATIENT` | Handover history |
+
+## Avalanche control and materials
+
+| Command | Purpose |
+|---|---|
+| `avalanche path-add CODE --zone Z --name N [--aspect A]` / `path-list` | Control paths |
+| `avalanche mission-add CODE --path P --lead M --method M --planned-at T` | Plan a mission (lead needs `avalanche_level_2`) |
+| `avalanche mission-list` / `mission-show CODE` | Inspect missions |
+| `avalanche mission-advance CODE STATUS [--result R] [--crown-depth-cm N] [--release-width-m N] [--note T]` | Complete needs `--result`; abort needs `--note` |
+| `avalanche material-add CODE --kind K --name N [--quantity N] [--low-threshold N]` | Stock item with opening balance |
+| `avalanche material-list [--kind K] [--low-only]` | Stock levels; `--low-only` exits 1 when any are low |
+| `avalanche material-move STOCK KIND --quantity N [--mission M]` | Ledger movement; `used` needs `--mission`; stock never goes negative |
+| `avalanche material-movements STOCK` | Ledger history with balances |
+| `avalanche summary` | Mission counts, releases, low stock (exit 1 when low) |
+
+## Lift evacuation
+
+| Command | Purpose |
+|---|---|
+| `lift plan-add CODE --zone Z --name N --chairs N [--seats-per-chair N]` | Plan for a lift zone |
+| `lift plan-list [--status S]` | List plans |
+| `lift start CODE --plan P --lead M [--incident I] [--started-at T]` | Start (lead needs `lift_evacuation`) |
+| `lift list [--status S]` / `lift show CODE` | Events with progress |
+| `lift batch EVENT --chair N --evacuees N` | Account for one chair, exactly once |
+| `lift advance CODE completed\|cancelled [--note T]` | Complete only when every chair is accounted for |
+| `lift summary` | Event counts and totals |
+
+## Search operations
+
+| Command | Purpose |
+|---|---|
+| `search op-add CODE --lead M [--incident I] [--subject T]` | Plan an operation |
+| `search op-list` / `op-show CODE` / `op-advance CODE STATUS` | Track operations |
+| `search area-add CODE --operation O --name N [--probability N] [--priority 1-5]` | Area; probabilities total at most 100% |
+| `search area-list [--operation O] [--status S]` | List areas |
+| `search area-assign AREA TEAM` | Assign a team |
+| `search area-advance CODE STATUS [--coverage N] [--note T]` | Coverage never regresses; cleared means 100% |
+| `search clue-add --operation O --kind K --description T [--area A] [--significance S]` | Log a clue |
+| `search clue-list OPERATION [--significance S]` | Clue log |
+| `search summary OPERATION` | Probability-weighted coverage |
+
+## Training, availability, payroll
+
+| Command | Purpose |
+|---|---|
+| `training course-add CODE --title T --certification-kind K --duration-minutes N` | Add a course |
+| `training course-list` / `session-add CODE --course C --starts-at T --ends-at T [--capacity N]` | Courses and sessions |
+| `training session-list [--course C]` | List sessions with enrolment |
+| `training attendance SESSION MEMBER [--status S] [--score N]` | Attendance; capacity and score rules apply |
+| `training attendance-list [--session S] [--member M]` | Attendance history |
+| `training signoff MEMBER --certification-kind K --assessor M --result pass\|fail` | Competency sign-off (no self sign-off) |
+| `training eligibility [--certification-kind K] [--as-of D]` | Recent attendance + passing sign-off |
+| `availability add MEMBER --kind time_off\|unavailable --starts-at T --ends-at T` | Block; stops shift assignment |
+| `availability list [--member M]` / `availability remove ID` | Inspect and remove blocks |
+| `payroll rate-set MEMBER --hourly-rate-cents N --effective-from D` | Set an hourly rate |
+| `payroll rate-list [--member M]` | List rates |
+| `payroll report --from T --to T` | Gross cents with weekly overtime; exit 1 if a rate is missing |
