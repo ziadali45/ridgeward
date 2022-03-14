@@ -1,0 +1,187 @@
+"""Schema migrations 1-5: core patrol operations."""
+
+from __future__ import annotations
+
+CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        1,
+        """
+        CREATE TABLE meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        CREATE TABLE members (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            role TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            phone TEXT NOT NULL DEFAULT '',
+            email TEXT NOT NULL DEFAULT '',
+            joined_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE certifications (
+            id INTEGER PRIMARY KEY,
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            kind TEXT NOT NULL,
+            issued_on TEXT NOT NULL,
+            expires_on TEXT NOT NULL,
+            issuer TEXT NOT NULL DEFAULT '',
+            cert_number TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX idx_certifications_number
+            ON certifications(member_id, kind, cert_number)
+            WHERE cert_number <> '';
+        CREATE INDEX idx_certifications_member ON certifications(member_id);
+        CREATE INDEX idx_certifications_expiry ON certifications(expires_on);
+        CREATE TABLE zones (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            difficulty TEXT NOT NULL DEFAULT 'unrated',
+            status TEXT NOT NULL DEFAULT 'open',
+            elevation_m INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE audit_log (
+            id INTEGER PRIMARY KEY,
+            at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            action TEXT NOT NULL,
+            entity TEXT NOT NULL,
+            entity_id INTEGER,
+            detail TEXT NOT NULL DEFAULT '{}'
+        );
+        CREATE INDEX idx_audit_entity ON audit_log(entity, entity_id);
+        """,
+    ),
+    (
+        2,
+        """
+        CREATE TABLE shifts (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            zone_id INTEGER NOT NULL REFERENCES zones(id),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            min_staff INTEGER NOT NULL DEFAULT 2,
+            status TEXT NOT NULL DEFAULT 'planned',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_shifts_window ON shifts(starts_at, ends_at);
+        CREATE TABLE assignments (
+            id INTEGER PRIMARY KEY,
+            shift_id INTEGER NOT NULL REFERENCES shifts(id),
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            assignment_role TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'assigned',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (shift_id, member_id)
+        );
+        CREATE INDEX idx_assignments_member ON assignments(member_id);
+        CREATE INDEX idx_assignments_shift ON assignments(shift_id);
+        """,
+    ),
+    (
+        3,
+        """
+        CREATE TABLE incidents (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            zone_id INTEGER REFERENCES zones(id),
+            title TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'reported',
+            mechanism TEXT NOT NULL DEFAULT 'other',
+            patient_count INTEGER NOT NULL DEFAULT 1,
+            lead_member_id INTEGER REFERENCES members(id),
+            reported_at TEXT NOT NULL,
+            resolved_at TEXT,
+            description TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_incidents_status ON incidents(status);
+        CREATE INDEX idx_incidents_reported ON incidents(reported_at);
+        CREATE TABLE incident_events (
+            id INTEGER PRIMARY KEY,
+            incident_id INTEGER NOT NULL REFERENCES incidents(id),
+            at TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX idx_incident_events_incident ON incident_events(incident_id, at);
+        """,
+    ),
+    (
+        4,
+        """
+        CREATE TABLE equipment (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            zone_id INTEGER REFERENCES zones(id),
+            status TEXT NOT NULL DEFAULT 'in_service',
+            serial TEXT NOT NULL DEFAULT '',
+            last_checked_on TEXT,
+            next_due_on TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_equipment_due ON equipment(next_due_on);
+        CREATE TABLE equipment_checks (
+            id INTEGER PRIMARY KEY,
+            equipment_id INTEGER NOT NULL REFERENCES equipment(id),
+            checked_on TEXT NOT NULL,
+            result TEXT NOT NULL,
+            checker_member_id INTEGER REFERENCES members(id),
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_equipment_checks_item ON equipment_checks(equipment_id, checked_on);
+        """,
+    ),
+    (
+        5,
+        """
+        CREATE TABLE observations (
+            id INTEGER PRIMARY KEY,
+            zone_id INTEGER REFERENCES zones(id),
+            observed_at TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            temperature_c INTEGER,
+            wind_kph INTEGER,
+            new_snow_cm INTEGER,
+            danger_level INTEGER,
+            summary TEXT NOT NULL,
+            observer TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_observations_at ON observations(observed_at);
+        CREATE TABLE closures (
+            id INTEGER PRIMARY KEY,
+            zone_id INTEGER NOT NULL REFERENCES zones(id),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_closures_zone ON closures(zone_id, status);
+        """,
+    ),
+)
