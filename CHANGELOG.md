@@ -5,6 +5,13 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
+### Changed
+
+- Schema migrations split by era (`migrations_core`, `migrations_ops`)
+  so no module exceeds the size cap; migration SQL is byte-identical.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added
