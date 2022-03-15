@@ -84,7 +84,8 @@ def create_patient(
                 "correct the incident count first",
                 code="patient_count_exceeded",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO patients(code, incident_id, age_band, triage, status, complaint, "
             "allergies, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'under_care', ?, ?, ?, ?, ?)",
@@ -104,7 +105,7 @@ def create_patient(
             actor,
             "create",
             "patient",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "incident": incident["code"], "triage": clean_triage},
         )
     return get_patient(store.conn, clean_code)

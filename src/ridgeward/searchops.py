@@ -88,7 +88,8 @@ def create_operation(
             "search operation",
             "duplicate_search_op_code",
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO search_operations(code, incident_id, lead_member_id, status, "
             "subject_description, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, 'planning', ?, ?, ?, ?)",
@@ -106,7 +107,7 @@ def create_operation(
             actor,
             "create",
             "search_operation",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "lead": lead["code"]},
         )
     return get_operation(store.conn, clean_code)

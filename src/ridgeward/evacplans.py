@@ -70,7 +70,8 @@ def create_plan(
             "evacuation plan",
             "duplicate_evac_plan_code",
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO evacuation_plans(code, zone_id, name, chair_count, "
             "seats_per_chair, status, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)",
@@ -89,7 +90,7 @@ def create_plan(
             actor,
             "create",
             "evacuation_plan",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "zone": zone["code"], "chairs": clean_chairs},
         )
     return get_plan(store.conn, clean_code)

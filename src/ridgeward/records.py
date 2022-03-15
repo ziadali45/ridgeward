@@ -93,3 +93,13 @@ def require_transition(
             f"{label} {code} cannot move from {current} to {new_status}; "
             f"allowed: {', '.join(allowed) or 'none (terminal)'}"
         )
+
+
+def insert(conn: sqlite3.Connection, sql: str, values: tuple[object, ...]) -> int:
+    """Run a literal INSERT and return the new row id.
+
+    The SQL stays literal at the call site; only the cursor/lastrowid
+    mechanics every create path repeated live here.
+    """
+    new_id = records.insert(conn, sql, values)
+    return new_id
