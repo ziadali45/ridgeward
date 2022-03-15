@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, records, searchareas, searchops, vocab
+from ridgeward import members, records, searchareas, searchops, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import optional_text, require_choice, require_text
 
 _CLUE_SELECT = (
@@ -94,12 +94,11 @@ def record_clue(
                 clean_description,
                 reporter_pk,
                 1 if verified else 0,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "clue",
             "search_operation",

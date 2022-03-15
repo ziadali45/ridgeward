@@ -5,10 +5,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, records, vocab, zones
+from ridgeward import members, records, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, today_utc
+from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
 from ridgeward.validation import optional_text, require_choice, require_code, require_text
 
 _EQUIPMENT_SELECT = (
@@ -60,7 +60,7 @@ def create_equipment(
         raise ValidationError("last_checked_on must not be in the future", code="date_in_future")
     interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[clean_kind]
     next_due = checked + timedelta(days=interval) if checked else today_utc()
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -83,7 +83,7 @@ def create_equipment(
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "equipment", new_id, {"code": clean_code})
+        store.audit(actor, "create", "equipment", new_id, {"code": clean_code})
     return get_equipment(store.conn, clean_code)
 
 
@@ -102,7 +102,7 @@ def record_check(
     if checked > today_utc():
         raise ValidationError("checked_on must not be in the future", code="date_in_future")
     clean_note = optional_text(note, "note", max_length=1000)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         item = get_equipment(store.conn, code)
         if item["status"] == "retired":
@@ -127,8 +127,7 @@ def record_check(
             "updated_at = ? WHERE id = ?",
             (new_status, format_date(checked), format_date(next_due), stamp, item["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "check",
             "equipment",
@@ -145,10 +144,9 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
             raise ValidationError(f"equipment {item['code']} is already retired", code="no_changes")
         store.conn.execute(
             "UPDATE equipment SET status = 'retired', updated_at = ? WHERE id = ?",
-            (format_datetime(now_utc()), item["id"]),
+            (now_stamp(), item["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "retire",
             "equipment",

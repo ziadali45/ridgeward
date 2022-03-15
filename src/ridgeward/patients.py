@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, records, vocab
+from ridgeward import incidents, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import optional_text, require_choice, require_code
 
 _PATIENT_SELECT = (
@@ -61,7 +61,7 @@ def create_patient(
     clean_complaint = optional_text(complaint, "complaint", max_length=500)
     clean_allergies = optional_text(allergies, "allergies", max_length=500)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -100,8 +100,7 @@ def create_patient(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "patient",
@@ -130,10 +129,9 @@ def set_patient_status(
         store.conn.execute(
             "UPDATE patients SET status = ?, triage = COALESCE(?, triage), updated_at = ? "
             "WHERE id = ?",
-            (clean_status, clean_triage, format_datetime(now_utc()), records.record_id(patient)),
+            (clean_status, clean_triage, now_stamp(), records.record_id(patient)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "patient",

@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, records, roster, vocab, zones
+from ridgeward import members, records, roster, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -20,7 +20,7 @@ from ridgeward.errors import (
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime, parse_stored_datetime
 from ridgeward.validation import optional_text, require_choice, require_code, require_int
 
 MAX_SHIFT_HOURS = 16
@@ -81,7 +81,7 @@ def create_shift(
         )
     clean_min = require_int(min_staff, "min_staff", minimum=1, maximum=50)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
@@ -102,7 +102,7 @@ def create_shift(
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "shift", new_id, {"code": clean_code})
+        store.audit(actor, "create", "shift", new_id, {"code": clean_code})
     return get_shift(store.conn, clean_code)
 
 
@@ -121,10 +121,9 @@ def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[s
             )
         store.conn.execute(
             "UPDATE shifts SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), shift["id"]),
+            (clean_status, now_stamp(), shift["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "shift",
@@ -177,7 +176,7 @@ def assign_member(
     assignment_role: str,
 ) -> dict[str, object]:
     clean_role = require_choice(assignment_role, "assignment_role", vocab.ASSIGNMENT_ROLES)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         shift = get_shift(store.conn, shift_code)
         if shift["status"] in ("cancelled", "completed"):
@@ -226,8 +225,7 @@ def assign_member(
             (shift["id"], member["id"], clean_role, stamp, stamp),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assign",
             "assignment",
@@ -263,10 +261,9 @@ def set_assignment_status(
             raise ValidationError(f"assignment is already {clean_status}", code="no_changes")
         store.conn.execute(
             "UPDATE assignments SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), row["id"]),
+            (clean_status, now_stamp(), row["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "assignment",

@@ -10,14 +10,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, records, vocab
+from ridgeward import members, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_datetime,
-    now_utc,
-    parse_datetime,
-)
+from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime
 from ridgeward.validation import (
     optional_int,
     optional_text,
@@ -73,7 +69,7 @@ def create_course(
     clean_kind = require_choice(certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS)
     clean_duration = require_int(duration_minutes, "duration_minutes", minimum=15, maximum=10080)
     clean_provider = optional_text(provider, "provider", max_length=120)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "courses", clean_code, "course", "duplicate_course_code"
@@ -83,8 +79,7 @@ def create_course(
             "provider, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_title, clean_kind, clean_duration, clean_provider, stamp, stamp),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "course",
@@ -135,7 +130,7 @@ def create_session(
         raise ValidationError("ends_at must be after starts_at", code="session_window_invalid")
     clean_location = optional_text(location, "location", max_length=120)
     clean_capacity = require_int(capacity, "capacity", minimum=1, maximum=500)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         course = get_course(store.conn, course_code)
         instructor_pk = (
@@ -162,8 +157,7 @@ def create_session(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "course_session",
@@ -199,7 +193,7 @@ def record_attendance(
         raise ValidationError(
             "a score can only be recorded for attended members", code="score_without_attendance"
         )
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         session = get_session(store.conn, session_code)
         member = members.get_member(store.conn, member_code)
@@ -238,8 +232,7 @@ def record_attendance(
                 ),
             )
             row_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "attendance",
             "course_session",

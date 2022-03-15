@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, members, records, vocab
+from ridgeward import incidents, members, records, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
     optional_text,
     require_choice,
@@ -63,7 +63,7 @@ def create_operation(
     clean_code = require_code(code, "search operation code")
     clean_subject = optional_text(subject_description, "subject_description", max_length=1000)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
@@ -102,8 +102,7 @@ def create_operation(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "search_operation",
@@ -171,12 +170,11 @@ def advance_operation(
                 started_at,
                 ended_at,
                 notes,
-                format_datetime(now_utc()),
+                now_stamp(),
                 records.record_id(operation),
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "search_operation",

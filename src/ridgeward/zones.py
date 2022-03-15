@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, vocab
+from ridgeward import records, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
     escape_like,
     optional_int,
@@ -54,7 +54,7 @@ def create_zone(
     clean_status = require_choice(status, "status", vocab.ZONE_STATUSES)
     clean_elevation = optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "zones", clean_code, label="zone", error_code="duplicate_zone_code"
@@ -75,7 +75,7 @@ def create_zone(
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "zone", new_id, {"code": clean_code})
+        store.audit(actor, "create", "zone", new_id, {"code": clean_code})
     return get_zone(store.conn, clean_code)
 
 
@@ -89,10 +89,9 @@ def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[st
             )
         store.conn.execute(
             "UPDATE zones SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), zone["id"]),
+            (clean_status, now_stamp(), zone["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "zone",

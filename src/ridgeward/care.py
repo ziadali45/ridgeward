@@ -10,10 +10,16 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
-from ridgeward import audit, incidents, members, patients, records, vocab
+from ridgeward import incidents, members, patients, records, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import optional_int, optional_text, require_choice, require_text
 
 VITAL_FIELDS = tuple(vocab.VITAL_RANGES)
@@ -107,12 +113,11 @@ def record_assessment(
                 clean_kind,
                 *(clean_vitals[field] for field in VITAL_FIELDS),
                 clean_notes,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assess",
             "patient",
@@ -182,12 +187,11 @@ def record_treatment(
                 clean_kind,
                 clean_detail,
                 provider_pk,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "treat",
             "patient",
@@ -248,13 +252,13 @@ def record_handover(
                 clean_party,
                 clean_mode,
                 clean_summary,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
         store.conn.execute(
             "UPDATE patients SET status = 'handed_over', updated_at = ? WHERE id = ?",
-            (format_datetime(now_utc()), records.record_id(patient)),
+            (now_stamp(), records.record_id(patient)),
         )
         incident = incidents.get_incident(store.conn, str(patient["incident_code"]))
         incidents.record_event(
@@ -264,8 +268,7 @@ def record_handover(
             "patient_handed_over",
             f"patient {patient['code']} to {clean_party} ({clean_destination})",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "handover",
             "patient",

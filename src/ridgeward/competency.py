@@ -5,10 +5,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, records, vocab
+from ridgeward import members, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, today_utc
+from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
 from ridgeward.training import ELIGIBILITY_WINDOW_DAYS
 from ridgeward.validation import optional_text, require_choice
 
@@ -55,12 +55,11 @@ def record_signoff(
                 format_date(signed),
                 clean_result,
                 clean_notes,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "signoff",
             "member",
