@@ -74,7 +74,7 @@ def create_course(
         records.ensure_code_available(
             store.conn, "courses", clean_code, "course", "duplicate_course_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO courses(code, title, certification_kind, duration_minutes, "
             "provider, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_title, clean_kind, clean_duration, clean_provider, stamp, stamp),
@@ -83,7 +83,7 @@ def create_course(
             actor,
             "create",
             "course",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "certification_kind": clean_kind},
         )
     return get_course(store.conn, clean_code)
@@ -141,7 +141,7 @@ def create_session(
         records.ensure_code_available(
             store.conn, "course_sessions", clean_code, "course session", "duplicate_session_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO course_sessions(code, course_id, starts_at, ends_at, location, "
             "instructor_member_id, capacity, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -161,7 +161,7 @@ def create_session(
             actor,
             "create",
             "course_session",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "course": course["code"]},
         )
     return get_session(store.conn, clean_code)
@@ -219,7 +219,7 @@ def record_attendance(
             )
             row_id = int(existing["id"])
         else:
-            cursor = store.conn.execute(
+            row_id = records.insert(store.conn,
                 "INSERT INTO attendance(session_id, member_id, status, score_percent, "
                 "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (
@@ -230,9 +230,7 @@ def record_attendance(
                     stamp,
                     stamp,
                 ),
-            )
-            row_id = int(cursor.lastrowid or 0)
-        store.audit(
+            )        store.audit(
             actor,
             "attendance",
             "course_session",

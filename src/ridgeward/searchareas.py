@@ -91,7 +91,8 @@ def create_area(
                 "over 100%",
                 code="probability_over_100",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO search_areas(code, operation_id, zone_id, name, method, status, "
             "priority, probability_percent, coverage_percent, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, 0, ?, ?, ?)",
@@ -112,7 +113,7 @@ def create_area(
             actor,
             "create",
             "search_area",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "operation": operation["code"]},
         )
     return get_area(store.conn, clean_code)

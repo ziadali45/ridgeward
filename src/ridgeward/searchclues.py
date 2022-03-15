@@ -80,7 +80,7 @@ def record_clue(
             if reported_by_member_code
             else None
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO search_clues(operation_id, area_id, kind, significance, "
             "found_at, location, description, reported_by_member_id, verified, "
             "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -96,9 +96,7 @@ def record_clue(
                 1 if verified else 0,
                 now_stamp(),
             ),
-        )
-        new_id = int(cursor.lastrowid or 0)
-        store.audit(
+        )        store.audit(
             actor,
             "clue",
             "search_operation",

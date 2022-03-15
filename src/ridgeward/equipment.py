@@ -66,7 +66,7 @@ def create_equipment(
         records.ensure_code_available(
             store.conn, "equipment", clean_code, "equipment", "duplicate_equipment_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO equipment(code, name, kind, zone_id, status, serial, "
             "last_checked_on, next_due_on, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'in_service', ?, ?, ?, ?, ?)",
@@ -81,9 +81,7 @@ def create_equipment(
                 stamp,
                 stamp,
             ),
-        )
-        new_id = int(cursor.lastrowid or 0)
-        store.audit(actor, "create", "equipment", new_id, {"code": clean_code})
+        )        store.audit(actor, "create", "equipment", new_id, {"code": clean_code})
     return get_equipment(store.conn, clean_code)
 
 
@@ -113,13 +111,11 @@ def record_check(
         checker_pk = (
             members.member_id(store.conn, checker_member_code) if checker_member_code else None
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO equipment_checks(equipment_id, checked_on, result, "
             "checker_member_id, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (item["id"], format_date(checked), clean_result, checker_pk, clean_note, stamp),
-        )
-        check_id = int(cursor.lastrowid or 0)
-        interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[str(item["kind"])]
+        )        interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[str(item["kind"])]
         new_status = "in_service" if clean_result == "pass" else "out_of_service"
         next_due = checked + timedelta(days=interval)
         store.conn.execute(
@@ -132,7 +128,7 @@ def record_check(
             "check",
             "equipment",
             records.record_id(item),
-            {"code": item["code"], "result": clean_result, "check_id": check_id},
+            {"code": item["code"], "result": clean_result, "check_id": new_id},
         )
     return get_equipment(store.conn, code)
 

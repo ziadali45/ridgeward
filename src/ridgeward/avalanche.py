@@ -84,7 +84,8 @@ def create_path(
         records.ensure_code_available(
             store.conn, "control_paths", clean_code, "control path", "duplicate_control_path_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO control_paths(code, zone_id, name, status, aspect, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?)",
             (clean_code, zone_pk, clean_name, clean_aspect, clean_notes, stamp, stamp),
@@ -93,7 +94,7 @@ def create_path(
             actor,
             "create",
             "control_path",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "zone": zone_code},
         )
     return get_path(store.conn, clean_code)
@@ -166,7 +167,8 @@ def create_mission(
             "control mission",
             "duplicate_control_mission_code",
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO control_missions(code, path_id, lead_member_id, method, status, "
             "planned_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'planned', ?, ?, ?, ?)",
@@ -185,7 +187,7 @@ def create_mission(
             actor,
             "create",
             "control_mission",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "path": path["code"], "method": clean_method},
         )
     return get_mission(store.conn, clean_code)

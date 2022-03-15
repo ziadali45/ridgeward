@@ -87,7 +87,7 @@ def create_shift(
         records.ensure_code_available(
             store.conn, "shifts", clean_code, label="shift", error_code="duplicate_shift_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO shifts(code, zone_id, starts_at, ends_at, min_staff, status, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'planned', ?, ?, ?)",
             (
@@ -100,9 +100,7 @@ def create_shift(
                 stamp,
                 stamp,
             ),
-        )
-        new_id = int(cursor.lastrowid or 0)
-        store.audit(actor, "create", "shift", new_id, {"code": clean_code})
+        )        store.audit(actor, "create", "shift", new_id, {"code": clean_code})
     return get_shift(store.conn, clean_code)
 
 
@@ -219,13 +217,11 @@ def assign_member(
             raise ScheduleConflictError(
                 f"member {member['code']} is already assigned to overlapping shift {clash['code']}"
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO assignments(shift_id, member_id, assignment_role, status, "
             "created_at, updated_at) VALUES (?, ?, ?, 'assigned', ?, ?)",
             (shift["id"], member["id"], clean_role, stamp, stamp),
-        )
-        new_id = int(cursor.lastrowid or 0)
-        store.audit(
+        )        store.audit(
             actor,
             "assign",
             "assignment",

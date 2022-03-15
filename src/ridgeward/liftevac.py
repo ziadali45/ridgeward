@@ -127,7 +127,7 @@ def start_event(
                 f"plan {plan['code']} already has evacuation {running['code']} in progress",
                 code="evacuation_in_progress",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO evacuation_events(code, plan_id, incident_id, lead_member_id, "
             "status, started_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?)",
@@ -146,7 +146,7 @@ def start_event(
             actor,
             "start",
             "evacuation_event",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "plan": plan["code"], "lead": lead["code"]},
         )
     return get_event(store.conn, clean_code)
@@ -197,7 +197,7 @@ def record_batch(
                 f"chair {clean_chair} is already accounted for in evacuation {event['code']}",
                 code="duplicate_chair",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(store.conn,
             "INSERT INTO evacuation_batches(event_id, chair_number, evacuees, lowered_at, "
             "recorded_by, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -209,9 +209,7 @@ def record_batch(
                 clean_note,
                 now_stamp(),
             ),
-        )
-        new_id = int(cursor.lastrowid or 0)
-        store.conn.execute(
+        )        store.conn.execute(
             "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
             "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
             (clean_evacuees, now_stamp(), records.record_id(event)),
