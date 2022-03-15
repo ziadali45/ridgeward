@@ -48,7 +48,8 @@ def add_availability(
                 "overlapping that window",
                 code="availability_overlap",
             )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO availability_blocks(member_id, kind, starts_at, ends_at, "
             "reason, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -59,7 +60,8 @@ def add_availability(
                 clean_reason,
                 now_stamp(),
             ),
-        )        store.audit(
+        )
+        store.audit(
             actor,
             "availability",
             "member",

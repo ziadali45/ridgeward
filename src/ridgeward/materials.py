@@ -72,7 +72,8 @@ def create_stock(
         records.ensure_code_available(
             store.conn, "material_stock", clean_code, "material stock", "duplicate_material_code"
         )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO material_stock(code, kind, name, unit, quantity_on_hand, "
             "storage_location, low_threshold, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -87,7 +88,8 @@ def create_stock(
                 stamp,
                 stamp,
             ),
-        )        if clean_quantity:
+        )
+        if clean_quantity:
             store.conn.execute(
                 "INSERT INTO material_movements(stock_id, movement_kind, quantity, "
                 "balance_after, mission_id, moved_at, recorded_by, note, created_at) "
@@ -164,7 +166,8 @@ def record_movement(
                 f"{clean_kind} of {clean_quantity} would take it to {balance_after}",
                 code="insufficient_stock",
             )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO material_movements(stock_id, movement_kind, quantity, "
             "balance_after, mission_id, moved_at, recorded_by, note, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -179,7 +182,8 @@ def record_movement(
                 clean_note,
                 now_stamp(),
             ),
-        )        store.conn.execute(
+        )
+        store.conn.execute(
             "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
             (balance_after, now_stamp(), records.record_id(stock)),
         )

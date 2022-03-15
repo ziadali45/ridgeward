@@ -106,7 +106,8 @@ def assign_team(
                 f"team {team['code']} already holds open dispatch {busy['code']}",
                 code="team_busy",
             )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO dispatch_assignments(code, incident_id, team_id, status, "
             "assigned_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, 'assigned', ?, ?, ?, ?)",
@@ -119,7 +120,8 @@ def assign_team(
                 stamp,
                 stamp,
             ),
-        )        incidents.record_event(
+        )
+        incidents.record_event(
             store.conn,
             records.record_id(incident),
             actor,

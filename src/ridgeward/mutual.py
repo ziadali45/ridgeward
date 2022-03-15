@@ -81,7 +81,8 @@ def request_mutual_aid(
         records.ensure_code_available(
             store.conn, "mutual_aid_requests", clean_code, "mutual aid", "duplicate_mutual_aid_code"
         )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO mutual_aid_requests(code, incident_id, agency, kind, "
             "requested_count, status, requested_at, needed_by, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, 'requested', ?, ?, ?, ?, ?)",
@@ -97,7 +98,8 @@ def request_mutual_aid(
                 stamp,
                 stamp,
             ),
-        )        incidents.record_event(
+        )
+        incidents.record_event(
             store.conn,
             records.record_id(incident),
             actor,
