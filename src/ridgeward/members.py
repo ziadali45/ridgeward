@@ -5,10 +5,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import audit, records, vocab
+from ridgeward import records, vocab
 from ridgeward.errors import DuplicateError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, today_utc
+from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
 from ridgeward.validation import (
     escape_like,
     optional_text,
@@ -61,7 +61,7 @@ def create_member(
     if joined > today_utc():
         raise ValidationError("joined_on must not be in the future", code="date_in_future")
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "members", clean_code, label="member", error_code="duplicate_member_code"
@@ -83,7 +83,7 @@ def create_member(
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "member", new_id, {"code": clean_code})
+        store.audit(actor, "create", "member", new_id, {"code": clean_code})
     return get_member(store.conn, clean_code)
 
 
@@ -119,10 +119,9 @@ def update_member(
         assignments = ", ".join(f"{field} = ?" for field in updates)
         store.conn.execute(
             f"UPDATE members SET {assignments}, updated_at = ? WHERE id = ?",
-            (*updates.values(), format_datetime(now_utc()), member["id"]),
+            (*updates.values(), now_stamp(), member["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "update",
             "member",
@@ -196,12 +195,11 @@ def add_certification(
                 format_date(expires),
                 clean_issuer,
                 clean_number,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "certification",

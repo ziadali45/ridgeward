@@ -10,13 +10,19 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, records, teams, vocab
+from ridgeward import incidents, records, teams, vocab
 from ridgeward.errors import (
     ConflictError,
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import (
     optional_text,
     require_choice,
@@ -67,7 +73,7 @@ def assign_team(
     clean_code = require_code(code, "dispatch code")
     when = parse_datetime(assigned_at, "assigned_at") if assigned_at else now_utc()
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -122,8 +128,7 @@ def assign_team(
             "team_dispatched",
             f"team {team['code']} dispatched ({clean_code})",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assign",
             "dispatch",
@@ -166,12 +171,12 @@ def advance_dispatch(
             store.conn.execute(
                 f"UPDATE dispatch_assignments SET status = ?, {stamp_column} = ?, "
                 "updated_at = ? WHERE id = ?",
-                (clean_status, format_datetime(when), format_datetime(now_utc()), dispatch["id"]),
+                (clean_status, format_datetime(when), now_stamp(), dispatch["id"]),
             )
         else:
             store.conn.execute(
                 "UPDATE dispatch_assignments SET status = ?, updated_at = ? WHERE id = ?",
-                (clean_status, format_datetime(now_utc()), dispatch["id"]),
+                (clean_status, now_stamp(), dispatch["id"]),
             )
         incident = incidents.get_incident(store.conn, str(dispatch["incident_code"]))
         incidents.record_event(
@@ -181,8 +186,7 @@ def advance_dispatch(
             f"dispatch_{clean_status}",
             clean_note or f"team {dispatch['team_code']} {clean_status}",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "dispatch",

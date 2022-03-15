@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, avalanche, records, vocab
+from ridgeward import avalanche, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
     optional_text,
     require_choice,
@@ -67,7 +67,7 @@ def create_stock(
     clean_quantity = require_int(quantity_on_hand, "quantity_on_hand", minimum=0, maximum=1000000)
     clean_location = optional_text(storage_location, "storage_location", max_length=120)
     clean_threshold = require_int(low_threshold, "low_threshold", minimum=0, maximum=1000000)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "material_stock", clean_code, "material stock", "duplicate_material_code"
@@ -96,8 +96,7 @@ def create_stock(
                 "VALUES (?, 'received', ?, ?, NULL, ?, ?, 'opening balance', ?)",
                 (new_id, clean_quantity, clean_quantity, stamp, actor, stamp),
             )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "material_stock",
@@ -180,16 +179,15 @@ def record_movement(
                 format_datetime(when),
                 actor,
                 clean_note,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
         store.conn.execute(
             "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
-            (balance_after, format_datetime(now_utc()), records.record_id(stock)),
+            (balance_after, now_stamp(), records.record_id(stock)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "movement",
             "material_stock",

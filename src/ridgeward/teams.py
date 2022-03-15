@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import audit, members, records, vocab, zones
+from ridgeward import members, records, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -20,12 +20,7 @@ from ridgeward.errors import (
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_datetime,
-    now_utc,
-    parse_date,
-    today_utc,
-)
+from ridgeward.timeutil import now_stamp, parse_date, today_utc
 from ridgeward.validation import optional_text, require_choice, require_code, require_text
 
 _TEAM_SELECT = (
@@ -65,7 +60,7 @@ def create_team(
     clean_kind = require_choice(kind, "kind", vocab.TEAM_KINDS)
     clean_status = require_choice(status, "status", vocab.TEAM_STATUSES)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -76,9 +71,7 @@ def create_team(
             "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_name, clean_kind, clean_status, zone_pk, clean_notes, stamp, stamp),
         )
-        audit.record(
-            store.conn, actor, "create", "team", int(cursor.lastrowid or 0), {"code": clean_code}
-        )
+        store.audit(actor, "create", "team", int(cursor.lastrowid or 0), {"code": clean_code})
     return get_team(store.conn, clean_code)
 
 
@@ -104,10 +97,9 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
                 )
         store.conn.execute(
             "UPDATE teams SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), team["id"]),
+            (clean_status, now_stamp(), team["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "team",
@@ -153,7 +145,7 @@ def add_team_member(
 ) -> dict[str, object]:
     clean_role = require_choice(team_role, "team_role", vocab.TEAM_MEMBER_ROLES)
     joining: date = parse_date(on_date, "on_date") if on_date else today_utc()
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         team = get_team(store.conn, team_code)
         if team["status"] == "disbanded":
@@ -196,8 +188,7 @@ def add_team_member(
                 (team["id"], member["id"], clean_role, stamp),
             )
             row_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "add_member",
             "team",
@@ -216,7 +207,7 @@ def add_team_member(
 def remove_team_member(
     store: Store, actor: str, *, team_code: str, member_code: str
 ) -> dict[str, object]:
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         team = get_team(store.conn, team_code)
         member = members.get_member(store.conn, member_code)
@@ -233,8 +224,7 @@ def remove_team_member(
             "UPDATE team_members SET status = 'removed', left_at = ? WHERE id = ?",
             (stamp, row["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "remove_member",
             "team",

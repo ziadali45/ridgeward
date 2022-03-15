@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, searchops, teams, vocab, zones
+from ridgeward import records, searchops, teams, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
     optional_int,
     optional_text,
@@ -68,7 +68,7 @@ def create_area(
         probability_percent, "probability_percent", minimum=0, maximum=100
     )
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         operation = searchops.get_operation(store.conn, operation_code)
         if operation["status"] in ("completed", "cancelled"):
@@ -108,8 +108,7 @@ def create_area(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "search_area",
@@ -136,10 +135,9 @@ def assign_area(store: Store, actor: str, *, area_code: str, team_code: str) -> 
         store.conn.execute(
             "UPDATE search_areas SET status = 'assigned', assigned_team_id = ?, "
             "updated_at = ? WHERE id = ?",
-            (records.record_id(team), format_datetime(now_utc()), records.record_id(area)),
+            (records.record_id(team), now_stamp(), records.record_id(area)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assign",
             "search_area",
@@ -188,16 +186,15 @@ def advance_area(
             store.conn.execute(
                 "UPDATE search_areas SET status = ?, coverage_percent = ?, "
                 "assigned_team_id = NULL, updated_at = ? WHERE id = ?",
-                (clean_status, coverage, format_datetime(now_utc()), records.record_id(area)),
+                (clean_status, coverage, now_stamp(), records.record_id(area)),
             )
         else:
             store.conn.execute(
                 "UPDATE search_areas SET status = ?, coverage_percent = ?, "
                 "updated_at = ? WHERE id = ?",
-                (clean_status, coverage, format_datetime(now_utc()), records.record_id(area)),
+                (clean_status, coverage, now_stamp(), records.record_id(area)),
             )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "search_area",

@@ -10,10 +10,16 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, records, vocab, zones
+from ridgeward import members, records, vocab, zones
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import (
     optional_int,
     optional_text,
@@ -72,7 +78,7 @@ def create_path(
     clean_name = require_text(name, "name", max_length=120)
     clean_aspect = optional_text(aspect, "aspect", max_length=40)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
@@ -83,8 +89,7 @@ def create_path(
             "created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?)",
             (clean_code, zone_pk, clean_name, clean_aspect, clean_notes, stamp, stamp),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "control_path",
@@ -133,7 +138,7 @@ def create_mission(
     clean_method = require_choice(method, "method", vocab.CONTROL_METHODS)
     planned = parse_datetime(planned_at, "planned_at")
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         path = get_path(store.conn, path_code)
         if path["status"] != "active":
@@ -176,8 +181,7 @@ def create_mission(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "control_mission",
@@ -252,12 +256,11 @@ def advance_mission(
                 clean_crown,
                 clean_width,
                 notes,
-                format_datetime(now_utc()),
+                now_stamp(),
                 records.record_id(mission),
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "control_mission",

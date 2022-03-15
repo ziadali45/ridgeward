@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, vocab, zones
+from ridgeward import records, vocab, zones
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
     optional_text,
     require_choice,
@@ -54,7 +54,7 @@ def create_plan(
     clean_chairs = require_int(chair_count, "chair_count", minimum=1, maximum=1000)
     clean_seats = require_int(seats_per_chair, "seats_per_chair", minimum=1, maximum=12)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         if zone["kind"] != "lift":
@@ -85,8 +85,7 @@ def create_plan(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "evacuation_plan",

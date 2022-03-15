@@ -10,10 +10,16 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, evacplans, incidents, members, records, vocab
+from ridgeward import evacplans, incidents, members, records, vocab
 from ridgeward.errors import CertificationError, ConflictError, DuplicateError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import (
     optional_text,
     require_choice,
@@ -79,7 +85,7 @@ def start_event(
     if started > now_utc():
         raise ValidationError("started_at must not be in the future", code="date_in_future")
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         plan = evacplans.get_plan(store.conn, plan_code)
         if plan["status"] != "active":
@@ -136,8 +142,7 @@ def start_event(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "start",
             "evacuation_event",
@@ -202,17 +207,16 @@ def record_batch(
                 format_datetime(when),
                 actor,
                 clean_note,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
         store.conn.execute(
             "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
             "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
-            (clean_evacuees, format_datetime(now_utc()), records.record_id(event)),
+            (clean_evacuees, now_stamp(), records.record_id(event)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "batch",
             "evacuation_event",
@@ -272,12 +276,11 @@ def advance_event(
                 clean_status,
                 format_datetime(when),
                 notes,
-                format_datetime(now_utc()),
+                now_stamp(),
                 records.record_id(event),
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "evacuation_event",

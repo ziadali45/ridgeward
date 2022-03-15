@@ -81,3 +81,8 @@ def now_utc() -> datetime:
 
 def today_utc() -> date:
     return now_utc().date()
+
+
+def now_stamp() -> str:
+    """Current UTC time in stored form, for created/updated columns."""
+    return format_datetime(now_utc())

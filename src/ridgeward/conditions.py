@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, vocab, zones
+from ridgeward import records, vocab, zones
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
     optional_int,
     optional_text,
@@ -72,11 +72,11 @@ def add_observation(
                 clean_danger,
                 clean_summary,
                 clean_observer,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
         new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "observation", new_id, {"kind": clean_kind})
+        store.audit(actor, "create", "observation", new_id, {"kind": clean_kind})
     row = store.conn.execute(
         "SELECT o.*, z.code AS zone_code FROM observations o "
         "LEFT JOIN zones z ON z.id = o.zone_id WHERE o.id = ?",
@@ -150,7 +150,7 @@ def create_closure(
     if ends is not None and ends <= starts:
         raise ValidationError("ends_at must be after starts_at", code="closure_window_invalid")
     clean_note = optional_text(note, "note", max_length=1000)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         overlap = store.conn.execute(
@@ -186,8 +186,7 @@ def create_closure(
             "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?",
             (stamp, zone["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "closure",
@@ -200,7 +199,7 @@ def create_closure(
 
 def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]:
     clean_id = require_int(closure_id, "closure_id", minimum=1)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         row = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
         if row is None:
@@ -221,7 +220,7 @@ def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]
                 "WHERE id = ? AND status = 'closed'",
                 (stamp, row["zone_id"]),
             )
-        audit.record(store.conn, actor, "lift", "closure", clean_id, {"zone": row["zone_code"]})
+        store.audit(actor, "lift", "closure", clean_id, {"zone": row["zone_code"]})
     lifted = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
     return _closure_dict(lifted)
 

@@ -19,7 +19,7 @@ from ridgeward import __version__
 from ridgeward.config import LOG_LEVELS
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 
 # Tables counted by the metrics command. A closed allowlist: table names
 # are identifiers and cannot be bound parameters, so they never come from
@@ -69,7 +69,7 @@ class JsonLogFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, object] = {
-            "at": format_datetime(now_utc()),
+            "at": now_stamp(),
             "level": record.levelname.lower(),
             "logger": record.name,
             "event": record.getMessage(),
@@ -155,7 +155,7 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
     ).fetchone()
     return {
         "version": __version__,
-        "generated_at": format_datetime(now_utc()),
+        "generated_at": now_stamp(),
         "table_counts": counts,
         "gauges": {
             key: int(gauges_row[key])
