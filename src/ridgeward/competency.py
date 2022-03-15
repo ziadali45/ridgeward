@@ -44,7 +44,8 @@ def record_signoff(
                 f"certification on {signed.isoformat()}",
                 code="certification_not_valid",
             )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO competency_signoffs(member_id, certification_kind, "
             "assessor_member_id, signed_off_on, result, notes, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -57,7 +58,8 @@ def record_signoff(
                 clean_notes,
                 now_stamp(),
             ),
-        )        store.audit(
+        )
+        store.audit(
             actor,
             "signoff",
             "member",

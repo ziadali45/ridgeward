@@ -66,7 +66,8 @@ def create_member(
         records.ensure_code_available(
             store.conn, "members", clean_code, label="member", error_code="duplicate_member_code"
         )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO members(code, name, role, status, phone, email, joined_on, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -81,7 +82,8 @@ def create_member(
                 stamp,
                 stamp,
             ),
-        )        store.audit(actor, "create", "member", new_id, {"code": clean_code})
+        )
+        store.audit(actor, "create", "member", new_id, {"code": clean_code})
     return get_member(store.conn, clean_code)
 
 
@@ -183,7 +185,8 @@ def add_certification(
                 "covering that window",
                 code="duplicate_certification",
             )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO certifications(member_id, kind, issued_on, expires_on, issuer, "
             "cert_number, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -195,7 +198,8 @@ def add_certification(
                 clean_number,
                 now_stamp(),
             ),
-        )        store.audit(
+        )
+        store.audit(
             actor,
             "create",
             "certification",

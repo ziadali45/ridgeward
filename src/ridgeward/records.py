@@ -101,5 +101,5 @@ def insert(conn: sqlite3.Connection, sql: str, values: tuple[object, ...]) -> in
     The SQL stays literal at the call site; only the cursor/lastrowid
     mechanics every create path repeated live here.
     """
-    new_id = records.insert(conn, sql, values)
-    return new_id
+    cursor = conn.execute(sql, values)
+    return int(cursor.lastrowid or 0)

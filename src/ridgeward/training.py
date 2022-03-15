@@ -74,7 +74,8 @@ def create_course(
         records.ensure_code_available(
             store.conn, "courses", clean_code, "course", "duplicate_course_code"
         )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO courses(code, title, certification_kind, duration_minutes, "
             "provider, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_title, clean_kind, clean_duration, clean_provider, stamp, stamp),
@@ -141,7 +142,8 @@ def create_session(
         records.ensure_code_available(
             store.conn, "course_sessions", clean_code, "course session", "duplicate_session_code"
         )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO course_sessions(code, course_id, starts_at, ends_at, location, "
             "instructor_member_id, capacity, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -219,7 +221,8 @@ def record_attendance(
             )
             row_id = int(existing["id"])
         else:
-            row_id = records.insert(store.conn,
+            row_id = records.insert(
+                store.conn,
                 "INSERT INTO attendance(session_id, member_id, status, score_percent, "
                 "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (
@@ -230,7 +233,8 @@ def record_attendance(
                     stamp,
                     stamp,
                 ),
-            )        store.audit(
+            )
+        store.audit(
             actor,
             "attendance",
             "course_session",

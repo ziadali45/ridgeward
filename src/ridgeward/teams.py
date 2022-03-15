@@ -66,7 +66,8 @@ def create_team(
         records.ensure_code_available(
             store.conn, "teams", clean_code, label="team", error_code="duplicate_team_code"
         )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO teams(code, name, kind, status, zone_id, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_name, clean_kind, clean_status, zone_pk, clean_notes, stamp, stamp),
@@ -182,11 +183,13 @@ def add_team_member(
             )
             row_id = int(existing["id"])
         else:
-            row_id = records.insert(store.conn,
+            row_id = records.insert(
+                store.conn,
                 "INSERT INTO team_members(team_id, member_id, team_role, status, joined_at) "
                 "VALUES (?, ?, ?, 'active', ?)",
                 (team["id"], member["id"], clean_role, stamp),
-            )        store.audit(
+            )
+        store.audit(
             actor,
             "add_member",
             "team",

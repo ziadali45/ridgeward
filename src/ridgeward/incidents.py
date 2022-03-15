@@ -89,7 +89,8 @@ def report_incident(
         records.ensure_code_available(
             store.conn, "incidents", clean_code, "incident", "duplicate_incident_code"
         )
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO incidents(code, zone_id, title, severity, status, mechanism, "
             "patient_count, lead_member_id, reported_at, description, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, 'reported', ?, ?, ?, ?, ?, ?, ?)",
@@ -106,7 +107,8 @@ def report_incident(
                 stamp,
                 stamp,
             ),
-        )        _add_event(store.conn, new_id, actor, "reported", clean_title)
+        )
+        _add_event(store.conn, new_id, actor, "reported", clean_title)
         store.audit(
             actor,
             "create",

@@ -103,7 +103,8 @@ def record_assessment(
         assessor_pk = _checked_provider(store, assessor_member_code, when, "assessor")
         columns = ", ".join(VITAL_FIELDS)
         placeholders = ", ".join("?" for _ in VITAL_FIELDS)
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             f"INSERT INTO assessments(patient_id, assessed_at, assessor_member_id, kind, "
             f"{columns}, notes, created_at) VALUES (?, ?, ?, ?, {placeholders}, ?, ?)",
             (
@@ -115,7 +116,8 @@ def record_assessment(
                 clean_notes,
                 now_stamp(),
             ),
-        )        store.audit(
+        )
+        store.audit(
             actor,
             "assess",
             "patient",
@@ -176,7 +178,8 @@ def record_treatment(
         patient = _open_patient(store, patient_code)
         when = _care_time(store, patient, treated_at, "treated_at")
         provider_pk = _checked_provider(store, provider_member_code, when, "provider")
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO treatments(patient_id, treated_at, kind, detail, "
             "provider_member_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -187,7 +190,8 @@ def record_treatment(
                 provider_pk,
                 now_stamp(),
             ),
-        )        store.audit(
+        )
+        store.audit(
             actor,
             "treat",
             "patient",
@@ -237,7 +241,8 @@ def record_handover(
     with store.write_transaction():
         patient = _open_patient(store, patient_code)
         when = _care_time(store, patient, handed_over_at, "handed_over_at")
-        new_id = records.insert(store.conn,
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO handovers(patient_id, handed_over_at, destination, "
             "receiving_party, transport_mode, summary, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -250,7 +255,8 @@ def record_handover(
                 clean_summary,
                 now_stamp(),
             ),
-        )        store.conn.execute(
+        )
+        store.conn.execute(
             "UPDATE patients SET status = 'handed_over', updated_at = ? WHERE id = ?",
             (now_stamp(), records.record_id(patient)),
         )
