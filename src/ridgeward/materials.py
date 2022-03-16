@@ -14,6 +14,7 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -109,7 +110,7 @@ def create_stock(
 def list_stock(
     conn: sqlite3.Connection, *, kind: str | None = None, low_only: bool = False
 ) -> list[dict[str, object]]:
-    clean_kind = require_choice(kind, "kind", vocab.MATERIAL_KINDS) if kind else None
+    clean_kind = optional_choice(kind, "kind", vocab.MATERIAL_KINDS)
     rows = conn.execute(
         _STOCK_SELECT
         + "WHERE (? IS NULL OR kind = ?) AND (? = 0 OR quantity_on_hand <= low_threshold) "

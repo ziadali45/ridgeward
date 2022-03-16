@@ -103,3 +103,18 @@ def insert(conn: sqlite3.Connection, sql: str, values: tuple[object, ...]) -> in
     """
     cursor = conn.execute(sql, values)
     return int(cursor.lastrowid or 0)
+
+
+def list_rows(
+    conn: sqlite3.Connection,
+    sql: str,
+    values: tuple[object, ...],
+    fields: tuple[str, ...],
+) -> list[dict[str, object]]:
+    """Run a literal SELECT and map every row to a field dict.
+
+    List endpoints all share this fetch-and-map tail; their SQL and
+    filters stay literal and explicit at the call site.
+    """
+    rows = conn.execute(sql, values).fetchall()
+    return [row_dict(row, fields) for row in rows]

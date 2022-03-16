@@ -14,6 +14,7 @@ from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
@@ -110,7 +111,7 @@ def list_observations(
     zone_code: str | None = None,
     limit: int = 200,
 ) -> list[dict[str, object]]:
-    clean_kind = require_choice(kind, "kind", vocab.OBSERVATION_KINDS) if kind else None
+    clean_kind = optional_choice(kind, "kind", vocab.OBSERVATION_KINDS)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     clean_limit = require_int(limit, "limit", minimum=1, maximum=5000)
     rows = conn.execute(
@@ -229,7 +230,7 @@ def list_closures(
     limit: int = 200,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = require_choice(status, "status", vocab.CLOSURE_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.CLOSURE_STATUSES)
     rows = conn.execute(
         _CLOSURE_SELECT + "WHERE (? IS NULL OR c.zone_id = ?) AND (? IS NULL OR c.status = ?) "
         "ORDER BY c.starts_at DESC, c.id DESC LIMIT ?",

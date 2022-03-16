@@ -24,6 +24,7 @@ from ridgeward.timeutil import (
     parse_stored_datetime,
 )
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -207,7 +208,7 @@ def list_dispatches(
         int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
     )
     team_pk = int(str(teams.get_team(conn, team_code)["id"])) if team_code else None
-    clean_status = require_choice(status, "status", vocab.DISPATCH_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.DISPATCH_STATUSES)
     rows = conn.execute(
         _DISPATCH_SELECT
         + "WHERE (? IS NULL OR d.incident_id = ?) AND (? IS NULL OR d.team_id = ?) "

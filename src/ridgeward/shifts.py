@@ -21,7 +21,13 @@ from ridgeward.errors import (
 )
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime, parse_stored_datetime
-from ridgeward.validation import optional_text, require_choice, require_code, require_int
+from ridgeward.validation import (
+    optional_choice,
+    optional_text,
+    require_choice,
+    require_code,
+    require_int,
+)
 
 MAX_SHIFT_HOURS = 16
 ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
@@ -143,7 +149,7 @@ def list_shifts(
     limit: int = 500,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = require_choice(status, "status", vocab.SHIFT_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.SHIFT_STATUSES)
     window_start = format_datetime(parse_datetime(from_at, "from")) if from_at else None
     window_end = format_datetime(parse_datetime(to_at, "to")) if to_at else None
     if window_start and window_end and window_end <= window_start:

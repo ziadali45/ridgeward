@@ -9,7 +9,13 @@ from ridgeward import members, records, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
-from ridgeward.validation import optional_text, require_choice, require_code, require_text
+from ridgeward.validation import (
+    optional_choice,
+    optional_text,
+    require_choice,
+    require_code,
+    require_text,
+)
 
 _EQUIPMENT_SELECT = (
     "SELECT e.*, z.code AS zone_code FROM equipment e LEFT JOIN zones z ON z.id = e.zone_id "
@@ -158,8 +164,8 @@ def list_equipment(
     zone_code: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.EQUIPMENT_STATUSES) if status else None
-    clean_kind = require_choice(kind, "kind", vocab.EQUIPMENT_KINDS) if kind else None
+    clean_status = optional_choice(status, "status", vocab.EQUIPMENT_STATUSES)
+    clean_kind = optional_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     rows = conn.execute(
         _EQUIPMENT_SELECT + "WHERE (? IS NULL OR e.status = ?) AND (? IS NULL OR e.kind = ?) "

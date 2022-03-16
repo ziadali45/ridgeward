@@ -9,8 +9,8 @@ from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
-    require_choice,
     require_code,
     require_int,
     require_text,
@@ -97,9 +97,10 @@ def create_plan(
 
 
 def list_plans(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.EVAC_PLAN_STATUSES) if status else None
-    rows = conn.execute(
+    clean_status = optional_choice(status, "status", vocab.EVAC_PLAN_STATUSES)
+    return records.list_rows(
+        conn,
         _PLAN_SELECT + "WHERE (? IS NULL OR p.status = ?) ORDER BY p.code",
         (clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _PLAN_FIELDS) for row in rows]
+        _PLAN_FIELDS,
+    )

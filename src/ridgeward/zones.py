@@ -9,12 +9,13 @@ from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
-    escape_like,
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
     require_code,
     require_text,
+    search_pattern,
 )
 
 ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
@@ -109,9 +110,9 @@ def list_zones(
     search: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.ZONE_STATUSES) if status else None
-    clean_kind = require_choice(kind, "kind", vocab.ZONE_KINDS) if kind else None
-    pattern = f"%{escape_like(search.strip())}%" if search and search.strip() else None
+    clean_status = optional_choice(status, "status", vocab.ZONE_STATUSES)
+    clean_kind = optional_choice(kind, "kind", vocab.ZONE_KINDS)
+    pattern = search_pattern(search)
     rows = conn.execute(
         "SELECT * FROM zones WHERE (? IS NULL OR status = ?) "
         "AND (? IS NULL OR kind = ?) "

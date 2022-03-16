@@ -14,7 +14,7 @@ from ridgeward import incidents, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import now_stamp
-from ridgeward.validation import optional_text, require_choice, require_code
+from ridgeward.validation import optional_choice, optional_text, require_choice, require_code
 
 _PATIENT_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM patients p JOIN incidents i ON i.id = p.incident_id "
@@ -115,7 +115,7 @@ def set_patient_status(
     store: Store, actor: str, code: str, status: str, *, triage: str | None = None
 ) -> dict[str, object]:
     clean_status = require_choice(status, "status", vocab.PATIENT_STATUSES)
-    clean_triage = require_choice(triage, "triage", vocab.TRIAGE_CATEGORIES) if triage else None
+    clean_triage = optional_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
     with store.write_transaction():
         patient = get_patient(store.conn, code)
         current = str(patient["status"])
@@ -152,8 +152,8 @@ def list_patients(
     incident_pk = (
         records.record_id(incidents.get_incident(conn, incident_code)) if incident_code else None
     )
-    clean_status = require_choice(status, "status", vocab.PATIENT_STATUSES) if status else None
-    clean_triage = require_choice(triage, "triage", vocab.TRIAGE_CATEGORIES) if triage else None
+    clean_status = optional_choice(status, "status", vocab.PATIENT_STATUSES)
+    clean_triage = optional_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
     rows = conn.execute(
         _PATIENT_SELECT + "WHERE (? IS NULL OR p.incident_id = ?) AND (? IS NULL OR p.status = ?) "
         "AND (? IS NULL OR p.triage = ?) ORDER BY p.triage, p.code",

@@ -18,6 +18,7 @@ from ridgeward.timeutil import (
     parse_stored_datetime,
 )
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -234,10 +235,8 @@ def list_incidents(
     zone_code: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.INCIDENT_STATUSES) if status else None
-    clean_severity = (
-        require_choice(severity, "severity", vocab.INCIDENT_SEVERITIES) if severity else None
-    )
+    clean_status = optional_choice(status, "status", vocab.INCIDENT_STATUSES)
+    clean_severity = optional_choice(severity, "severity", vocab.INCIDENT_SEVERITIES)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     rows = conn.execute(
         _INCIDENT_SELECT + "WHERE (? IS NULL OR i.status = ?) AND (? IS NULL OR i.severity = ?) "

@@ -9,6 +9,7 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
@@ -214,10 +215,11 @@ def list_areas(
     operation_pk = (
         records.record_id(searchops.get_operation(conn, operation_code)) if operation_code else None
     )
-    clean_status = require_choice(status, "status", vocab.SEARCH_AREA_STATUSES) if status else None
-    rows = conn.execute(
+    clean_status = optional_choice(status, "status", vocab.SEARCH_AREA_STATUSES)
+    return records.list_rows(
+        conn,
         _AREA_SELECT + "WHERE (? IS NULL OR a.operation_id = ?) AND (? IS NULL OR a.status = ?) "
         "ORDER BY a.priority, a.code",
         (operation_pk, operation_pk, clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _AREA_FIELDS) for row in rows]
+        _AREA_FIELDS,
+    )
