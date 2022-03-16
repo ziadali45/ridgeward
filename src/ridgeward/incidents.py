@@ -110,11 +110,7 @@ def report_incident(
         )
         _add_event(store.conn, new_id, actor, "reported", clean_title)
         store.audit(
-            actor,
-            "create",
-            "incident",
-            new_id,
-            {"code": clean_code, "severity": clean_severity},
+            actor, "create", "incident", new_id, {"code": clean_code, "severity": clean_severity}
         )
     return get_incident(store.conn, clean_code)
 
@@ -225,11 +221,7 @@ def add_note(store: Store, actor: str, code: str, note: str) -> dict[str, object
         incident = get_incident(store.conn, code)
         _add_event(store.conn, records.record_id(incident), actor, "note", clean_note)
         store.audit(
-            actor,
-            "note",
-            "incident",
-            records.record_id(incident),
-            {"code": incident["code"]},
+            actor, "note", "incident", records.record_id(incident), {"code": incident["code"]}
         )
     return get_incident(store.conn, code)
 

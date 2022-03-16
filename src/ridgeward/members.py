@@ -200,11 +200,7 @@ def add_certification(
             ),
         )
         store.audit(
-            actor,
-            "create",
-            "certification",
-            new_id,
-            {"member": member["code"], "kind": clean_kind},
+            actor, "create", "certification", new_id, {"member": member["code"], "kind": clean_kind}
         )
     row = store.conn.execute(
         "SELECT c.*, m.code AS member_code FROM certifications c "

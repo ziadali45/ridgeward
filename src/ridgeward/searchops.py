@@ -104,11 +104,7 @@ def create_operation(
             ),
         )
         store.audit(
-            actor,
-            "create",
-            "search_operation",
-            new_id,
-            {"code": clean_code, "lead": lead["code"]},
+            actor, "create", "search_operation", new_id, {"code": clean_code, "lead": lead["code"]}
         )
     return get_operation(store.conn, clean_code)
 
