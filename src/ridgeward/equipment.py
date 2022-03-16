@@ -113,8 +113,7 @@ def record_check(
         item = get_equipment(store.conn, code)
         if item["status"] == "retired":
             raise ConflictError(
-                f"equipment {item['code']} is retired and takes no checks",
-                code="equipment_retired",
+                f"equipment {item['code']} is retired and takes no checks", code="equipment_retired"
             )
         checker_pk = (
             members.member_id(store.conn, checker_member_code) if checker_member_code else None

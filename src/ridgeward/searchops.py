@@ -69,8 +69,7 @@ def create_operation(
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
             raise ConflictError(
-                f"member {lead['code']} is {lead['status']}, not active",
-                code="member_not_active",
+                f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
             )
         held = members.valid_certification_kinds(
             store.conn, records.record_id(lead), now_utc().date()
@@ -111,13 +110,7 @@ def create_operation(
 
 
 def advance_operation(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.SEARCH_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -163,14 +156,7 @@ def advance_operation(
         store.conn.execute(
             "UPDATE search_operations SET status = ?, started_at = ?, ended_at = ?, "
             "notes = ?, updated_at = ? WHERE id = ?",
-            (
-                clean_status,
-                started_at,
-                ended_at,
-                notes,
-                now_stamp(),
-                records.record_id(operation),
-            ),
+            (clean_status, started_at, ended_at, notes, now_stamp(), records.record_id(operation)),
         )
         store.audit(
             actor,

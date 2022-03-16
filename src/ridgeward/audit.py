@@ -37,10 +37,7 @@ def record(
 
 
 def list_audit(
-    conn: sqlite3.Connection,
-    *,
-    entity: str | None = None,
-    limit: int = 50,
+    conn: sqlite3.Connection, *, entity: str | None = None, limit: int = 50
 ) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT id, at, actor, action, entity, entity_id, detail FROM audit_log "

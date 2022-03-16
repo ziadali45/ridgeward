@@ -38,14 +38,7 @@ ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
 }
 
 INCIDENT_SEVERITIES = ("minor", "moderate", "serious", "critical")
-INCIDENT_STATUSES = (
-    "reported",
-    "dispatched",
-    "on_scene",
-    "transporting",
-    "resolved",
-    "cancelled",
-)
+INCIDENT_STATUSES = ("reported", "dispatched", "on_scene", "transporting", "resolved", "cancelled")
 # The incident state machine. Terminal states map to the empty tuple.
 INCIDENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "reported": ("dispatched", "cancelled"),
@@ -168,14 +161,7 @@ TREATMENT_KINDS = (
     "other",
 )
 TRANSPORT_MODES = ("toboggan", "snowmobile", "ambulance", "helicopter", "walk_out", "other")
-HANDOVER_DESTINATIONS = (
-    "base_clinic",
-    "hospital",
-    "ambulance_crew",
-    "air_crew",
-    "family",
-    "other",
-)
+HANDOVER_DESTINATIONS = ("base_clinic", "hospital", "ambulance_crew", "air_crew", "family", "other")
 # Plausible vital-sign ranges. Values outside are refused, never clamped:
 # a mistyped pulse of 720 must fail loudly, not become 250.
 VITAL_RANGES: dict[str, tuple[int, int]] = {
@@ -200,14 +186,7 @@ MISSION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "aborted": (),
 }
 MISSION_RESULTS = ("no_release", "small_release", "large_release", "partial_release", "unknown")
-MATERIAL_KINDS = (
-    "control_charge",
-    "detonator",
-    "booster",
-    "fuse",
-    "remote_unit_battery",
-    "other",
-)
+MATERIAL_KINDS = ("control_charge", "detonator", "booster", "fuse", "remote_unit_battery", "other")
 MOVEMENT_KINDS = ("received", "issued", "used", "returned", "destroyed", "adjusted")
 # Sign each movement kind applies to stock on hand. "adjusted" carries its
 # own signed quantity (stocktake correction) and is handled separately.

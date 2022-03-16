@@ -96,8 +96,7 @@ def start_event(
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
             raise ConflictError(
-                f"member {lead['code']} is {lead['status']}, not active",
-                code="member_not_active",
+                f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
             )
         held = members.valid_certification_kinds(
             store.conn, records.record_id(lead), started.date()
@@ -238,13 +237,7 @@ def record_batch(
 
 
 def advance_event(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.EVAC_EVENT_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -257,8 +250,7 @@ def advance_event(
         )
         if when < parse_stored_datetime(str(event["started_at"])):
             raise ValidationError(
-                "completion time must not precede the evacuation start",
-                code="date_before_report",
+                "completion time must not precede the evacuation start", code="date_before_report"
             )
         if clean_status == "completed" and int(str(event["chairs_remaining"])) > 0:
             raise ConflictError(
@@ -274,13 +266,7 @@ def advance_event(
         store.conn.execute(
             "UPDATE evacuation_events SET status = ?, completed_at = ?, notes = ?, "
             "updated_at = ? WHERE id = ?",
-            (
-                clean_status,
-                format_datetime(when),
-                notes,
-                now_stamp(),
-                records.record_id(event),
-            ),
+            (clean_status, format_datetime(when), notes, now_stamp(), records.record_id(event)),
         )
         store.audit(
             actor,

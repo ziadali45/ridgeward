@@ -147,8 +147,7 @@ def create_mission(
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
             raise ConflictError(
-                f"member {lead['code']} is {lead['status']}, not active",
-                code="member_not_active",
+                f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
             )
         held = members.valid_certification_kinds(
             store.conn, records.record_id(lead), planned.date()
@@ -229,8 +228,7 @@ def advance_mission(
             raise ValidationError("aborting a mission requires --note", code="missing_field")
         if clean_result is not None and clean_status != "completed":
             raise ValidationError(
-                "a result can only be recorded when completing a mission",
-                code="result_too_early",
+                "a result can only be recorded when completing a mission", code="result_too_early"
             )
         started_at = (
             format_datetime(when) if clean_status == "in_progress" else mission["started_at"]
@@ -271,10 +269,7 @@ def advance_mission(
 
 
 def list_missions(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    path_code: str | None = None,
+    conn: sqlite3.Connection, *, status: str | None = None, path_code: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = optional_choice(status, "status", vocab.MISSION_STATUSES)
     path_pk = records.record_id(get_path(conn, path_code)) if path_code else None

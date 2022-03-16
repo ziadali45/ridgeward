@@ -73,8 +73,7 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
     if kind == "materials":
         return materials.list_stock(conn)
     raise ValidationError(
-        f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}",
-        code="invalid_choice",
+        f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}", code="invalid_choice"
     )
 
 
@@ -221,8 +220,7 @@ _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object
 def parse_import_payload(text: str, kind: str, fmt: str) -> list[dict[str, object]]:
     if kind not in IMPORT_KINDS:
         raise ValidationError(
-            f"kind must be one of {', '.join(IMPORT_KINDS)}, got {kind!r}",
-            code="invalid_choice",
+            f"kind must be one of {', '.join(IMPORT_KINDS)}, got {kind!r}", code="invalid_choice"
         )
     if fmt == "json":
         try:
@@ -273,8 +271,7 @@ def import_records(
     importer = _IMPORTERS.get(kind)
     if importer is None:
         raise ValidationError(
-            f"kind must be one of {', '.join(IMPORT_KINDS)}, got {kind!r}",
-            code="invalid_choice",
+            f"kind must be one of {', '.join(IMPORT_KINDS)}, got {kind!r}", code="invalid_choice"
         )
     if not records:
         raise ValidationError("import contains no records", code="empty_import")

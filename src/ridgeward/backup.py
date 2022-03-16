@@ -22,8 +22,7 @@ from ridgeward.store import Store
 def _check_destination(path: Path, force: bool, what: str) -> None:
     if path.exists() and not force:
         raise ConflictError(
-            f"{what} {path} already exists; pass --force to overwrite it",
-            code="destination_exists",
+            f"{what} {path} already exists; pass --force to overwrite it", code="destination_exists"
         )
     if path.is_dir():
         raise ValidationError(f"{what} path {path} is a directory", code="invalid_path")
@@ -74,8 +73,7 @@ def validate_backup(path: Path) -> int:
         version = int(row[0]) if row else 0
     except sqlite3.DatabaseError as exc:
         raise ValidationError(
-            f"backup {path} is not a readable SQLite database: {exc}",
-            code="backup_invalid",
+            f"backup {path} is not a readable SQLite database: {exc}", code="backup_invalid"
         ) from None
     finally:
         conn.close()

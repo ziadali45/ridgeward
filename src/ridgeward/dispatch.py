@@ -104,8 +104,7 @@ def assign_team(
         ).fetchone()
         if busy is not None:
             raise ConflictError(
-                f"team {team['code']} already holds open dispatch {busy['code']}",
-                code="team_busy",
+                f"team {team['code']} already holds open dispatch {busy['code']}", code="team_busy"
             )
         new_id = records.insert(
             store.conn,
@@ -140,13 +139,7 @@ def assign_team(
 
 
 def advance_dispatch(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.DISPATCH_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)

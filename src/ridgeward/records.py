@@ -50,11 +50,7 @@ def record_id(record: Mapping[str, object]) -> int:
 
 
 def fetch_by_code(
-    conn: sqlite3.Connection,
-    select_sql: str,
-    code: str,
-    label: str,
-    error_code: str,
+    conn: sqlite3.Connection, select_sql: str, code: str, label: str, error_code: str
 ) -> sqlite3.Row:
     """Run a literal ``... WHERE <alias>.code = ?`` select or raise not-found."""
     normalized = require_code(code, f"{label} code")
@@ -65,11 +61,7 @@ def fetch_by_code(
 
 
 def ensure_code_available(
-    conn: sqlite3.Connection,
-    table: str,
-    code: str,
-    label: str,
-    error_code: str,
+    conn: sqlite3.Connection, table: str, code: str, label: str, error_code: str
 ) -> None:
     """Refuse a human code that is already taken in ``table``."""
     if table not in CODE_TABLES:
@@ -80,11 +72,7 @@ def ensure_code_available(
 
 
 def require_transition(
-    transitions: Mapping[str, tuple[str, ...]],
-    current: str,
-    new_status: str,
-    label: str,
-    code: str,
+    transitions: Mapping[str, tuple[str, ...]], current: str, new_status: str, label: str, code: str
 ) -> None:
     """Refuse a state-machine move the transition table does not allow."""
     allowed = transitions[current]
@@ -106,10 +94,7 @@ def insert(conn: sqlite3.Connection, sql: str, values: tuple[object, ...]) -> in
 
 
 def list_rows(
-    conn: sqlite3.Connection,
-    sql: str,
-    values: tuple[object, ...],
-    fields: tuple[str, ...],
+    conn: sqlite3.Connection, sql: str, values: tuple[object, ...], fields: tuple[str, ...]
 ) -> list[dict[str, object]]:
     """Run a literal SELECT and map every row to a field dict.
 

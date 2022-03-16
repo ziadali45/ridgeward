@@ -158,11 +158,7 @@ def create_closure(
             "SELECT id FROM closures WHERE zone_id = ? AND status = 'active' "
             "AND starts_at < COALESCE(?, '9999-12-31T23:59:59') "
             "AND COALESCE(ends_at, '9999-12-31T23:59:59') > ?",
-            (
-                zone["id"],
-                format_datetime(ends) if ends else None,
-                format_datetime(starts),
-            ),
+            (zone["id"], format_datetime(ends) if ends else None, format_datetime(starts)),
         ).fetchone()
         if overlap is not None:
             raise ConflictError(
@@ -184,8 +180,7 @@ def create_closure(
             ),
         )
         store.conn.execute(
-            "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?",
-            (stamp, zone["id"]),
+            "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?", (stamp, zone["id"])
         )
         store.audit(
             actor, "create", "closure", new_id, {"zone": zone["code"], "reason": clean_reason}
@@ -204,8 +199,7 @@ def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]
         if row["status"] == "lifted":
             raise ValidationError(f"closure {clean_id} is already lifted", code="no_changes")
         store.conn.execute(
-            "UPDATE closures SET status = 'lifted', updated_at = ? WHERE id = ?",
-            (stamp, clean_id),
+            "UPDATE closures SET status = 'lifted', updated_at = ? WHERE id = ?", (stamp, clean_id)
         )
         remaining = store.conn.execute(
             "SELECT COUNT(*) AS n FROM closures WHERE zone_id = ? AND status = 'active'",

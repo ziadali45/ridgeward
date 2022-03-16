@@ -137,13 +137,7 @@ def record_event(
 
 
 def advance_incident(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.INCIDENT_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)
