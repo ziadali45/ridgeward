@@ -129,12 +129,7 @@ def blocking_block(
 
 
 def set_pay_rate(
-    store: Store,
-    actor: str,
-    *,
-    member_code: str,
-    hourly_rate_cents: int,
-    effective_from: str,
+    store: Store, actor: str, *, member_code: str, hourly_rate_cents: int, effective_from: str
 ) -> dict[str, object]:
     clean_rate = require_int(hourly_rate_cents, "hourly_rate_cents", minimum=1, maximum=1000000)
     effective = parse_date(effective_from, "effective_from")
@@ -145,12 +140,7 @@ def set_pay_rate(
             "created_at) VALUES (?, ?, ?, ?) "
             "ON CONFLICT(member_id, effective_from) DO UPDATE SET "
             "hourly_rate_cents = excluded.hourly_rate_cents",
-            (
-                records.record_id(member),
-                clean_rate,
-                format_date(effective),
-                now_stamp(),
-            ),
+            (records.record_id(member), clean_rate, format_date(effective), now_stamp()),
         )
         store.audit(
             actor,

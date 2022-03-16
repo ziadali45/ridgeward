@@ -118,8 +118,7 @@ def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[s
         shift = get_shift(store.conn, code)
         if shift["status"] == "cancelled" and clean_status != "cancelled":
             raise ConflictError(
-                f"shift {shift['code']} is cancelled and cannot be reopened",
-                code="shift_cancelled",
+                f"shift {shift['code']} is cancelled and cannot be reopened", code="shift_cancelled"
             )
         if shift["status"] == clean_status:
             raise ValidationError(
@@ -174,12 +173,7 @@ def list_shifts(
 
 
 def assign_member(
-    store: Store,
-    actor: str,
-    *,
-    shift_code: str,
-    member_code: str,
-    assignment_role: str,
+    store: Store, actor: str, *, shift_code: str, member_code: str, assignment_role: str
 ) -> dict[str, object]:
     clean_role = require_choice(assignment_role, "assignment_role", vocab.ASSIGNMENT_ROLES)
     stamp = now_stamp()

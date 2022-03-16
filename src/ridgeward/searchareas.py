@@ -207,10 +207,7 @@ def advance_area(
 
 
 def list_areas(
-    conn: sqlite3.Connection,
-    *,
-    operation_code: str | None = None,
-    status: str | None = None,
+    conn: sqlite3.Connection, *, operation_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     operation_pk = (
         records.record_id(searchops.get_operation(conn, operation_code)) if operation_code else None

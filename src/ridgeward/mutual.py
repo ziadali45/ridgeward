@@ -151,10 +151,7 @@ def advance_mutual_aid(
 
 
 def list_mutual_aid(
-    conn: sqlite3.Connection,
-    *,
-    incident_code: str | None = None,
-    status: str | None = None,
+    conn: sqlite3.Connection, *, incident_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     incident_pk = (
         int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None

@@ -140,8 +140,7 @@ def record_movement(
     else:
         if clean_quantity <= 0:
             raise ValidationError(
-                f"{clean_kind} quantity must be positive, got {clean_quantity}",
-                code="out_of_range",
+                f"{clean_kind} quantity must be positive, got {clean_quantity}", code="out_of_range"
             )
         delta = vocab.MOVEMENT_SIGNS[clean_kind] * clean_quantity
     if clean_kind == "used" and mission_code is None:

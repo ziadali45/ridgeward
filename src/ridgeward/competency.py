@@ -87,10 +87,7 @@ def record_signoff(
 
 
 def certification_eligibility(
-    conn: sqlite3.Connection,
-    *,
-    certification_kind: str | None = None,
-    as_of: str | None = None,
+    conn: sqlite3.Connection, *, certification_kind: str | None = None, as_of: str | None = None
 ) -> list[dict[str, object]]:
     """Members with recent attendance plus a passing sign-off, per kind."""
     clean_kind = (

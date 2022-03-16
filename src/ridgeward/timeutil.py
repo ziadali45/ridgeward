@@ -22,13 +22,11 @@ def parse_date(value: str, field: str) -> date:
         parsed = datetime.strptime(text, DATE_FORMAT).date()
     except ValueError:
         raise ValidationError(
-            f"{field} must be a date in YYYY-MM-DD form, got {value!r}",
-            code="invalid_date",
+            f"{field} must be a date in YYYY-MM-DD form, got {value!r}", code="invalid_date"
         ) from None
     if parsed.isoformat() != text:
         raise ValidationError(
-            f"{field} must be a date in YYYY-MM-DD form, got {value!r}",
-            code="invalid_date",
+            f"{field} must be a date in YYYY-MM-DD form, got {value!r}", code="invalid_date"
         )
     return parsed
 
@@ -47,14 +45,12 @@ def parse_datetime(value: str, field: str) -> datetime:
         offset = parsed.utcoffset()
         if offset is None or offset != timedelta(0):
             raise ValidationError(
-                f"{field} must be given in UTC, got {value!r}",
-                code="invalid_datetime",
+                f"{field} must be given in UTC, got {value!r}", code="invalid_datetime"
             )
         parsed = parsed.replace(tzinfo=None)
     if "T" not in text and " " not in text:
         raise ValidationError(
-            f"{field} must include a time of day, got {value!r}",
-            code="invalid_datetime",
+            f"{field} must include a time of day, got {value!r}", code="invalid_datetime"
         )
     return parsed.replace(microsecond=0)
 

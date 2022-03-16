@@ -36,12 +36,10 @@ Handler = Callable[[Store, object, argparse.Namespace], tuple[object, int]]
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="ridgeward",
-        description="Ski patrol and mountain rescue operations.",
+        prog="ridgeward", description="Ski patrol and mountain rescue operations."
     )
     parser.add_argument(
-        "--db",
-        help="database path (default: $RIDGEWARD_DB or ~/.ridgeward/ridgeward.db)",
+        "--db", help="database path (default: $RIDGEWARD_DB or ~/.ridgeward/ridgeward.db)"
     )
     parser.add_argument("--actor", help="who is making a change (or $RIDGEWARD_ACTOR)")
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")

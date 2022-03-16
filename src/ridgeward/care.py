@@ -56,8 +56,7 @@ def _checked_provider(
     member = members.get_member(store.conn, member_code)
     if member["status"] != "active":
         raise ConflictError(
-            f"member {member['code']} is {member['status']}, not active",
-            code="member_not_active",
+            f"member {member['code']} is {member['status']}, not active", code="member_not_active"
         )
     held = members.valid_certification_kinds(store.conn, records.record_id(member), when.date())
     if "first_aid" not in held:
@@ -93,8 +92,7 @@ def record_assessment(
     diastolic = clean_vitals["diastolic_bp"]
     if systolic is not None and diastolic is not None and diastolic >= systolic:
         raise ValidationError(
-            f"diastolic_bp ({diastolic}) must be below systolic_bp ({systolic})",
-            code="bp_inverted",
+            f"diastolic_bp ({diastolic}) must be below systolic_bp ({systolic})", code="bp_inverted"
         )
     clean_notes = optional_text(notes, "notes", max_length=1000)
     with store.write_transaction():
@@ -172,8 +170,7 @@ def record_treatment(
     clean_detail = optional_text(detail, "detail", max_length=1000)
     if clean_kind == "medication" and not clean_detail:
         raise ValidationError(
-            "medication treatments must record what was given in --detail",
-            code="missing_field",
+            "medication treatments must record what was given in --detail", code="missing_field"
         )
     with store.write_transaction():
         patient = _open_patient(store, patient_code)
@@ -206,8 +203,7 @@ def record_treatment(
         (new_id,),
     ).fetchone()
     return records.row_dict(
-        row,
-        ("id", "patient_code", "treated_at", "kind", "detail", "provider_member_code"),
+        row, ("id", "patient_code", "treated_at", "kind", "detail", "provider_member_code")
     )
 
 
