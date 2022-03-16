@@ -150,11 +150,12 @@ _ASSESSMENT_SELECT = (
 
 def list_assessments(conn: sqlite3.Connection, patient_code: str) -> list[dict[str, object]]:
     patient = patients.get_patient(conn, patient_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _ASSESSMENT_SELECT + "WHERE a.patient_id = ? ORDER BY a.assessed_at, a.id",
         (records.record_id(patient),),
-    ).fetchall()
-    return [records.row_dict(row, _ASSESSMENT_FIELDS) for row in rows]
+        _ASSESSMENT_FIELDS,
+    )
 
 
 def record_treatment(

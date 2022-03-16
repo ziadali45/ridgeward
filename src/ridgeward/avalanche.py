@@ -21,6 +21,7 @@ from ridgeward.timeutil import (
     parse_stored_datetime,
 )
 from ridgeward.validation import (
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
@@ -99,14 +100,15 @@ def create_path(
 def list_paths(
     conn: sqlite3.Connection, *, status: str | None = None, zone_code: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.CONTROL_PATH_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.CONTROL_PATH_STATUSES)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _PATH_SELECT
         + "WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.zone_id = ?) ORDER BY p.code",
         (clean_status, clean_status, zone_pk, zone_pk),
-    ).fetchall()
-    return [records.row_dict(row, _PATH_FIELDS) for row in rows]
+        _PATH_FIELDS,
+    )
 
 
 def get_mission(conn: sqlite3.Connection, code: str) -> dict[str, object]:
@@ -202,7 +204,7 @@ def advance_mission(
     note: str = "",
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.MISSION_STATUSES)
-    clean_result = require_choice(result, "result", vocab.MISSION_RESULTS) if result else None
+    clean_result = optional_choice(result, "result", vocab.MISSION_RESULTS)
     clean_crown = optional_int(crown_depth_cm, "crown_depth_cm", minimum=0, maximum=1000)
     clean_width = optional_int(release_width_m, "release_width_m", minimum=0, maximum=100000)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -274,14 +276,15 @@ def list_missions(
     status: str | None = None,
     path_code: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.MISSION_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.MISSION_STATUSES)
     path_pk = records.record_id(get_path(conn, path_code)) if path_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _MISSION_SELECT + "WHERE (? IS NULL OR m.status = ?) AND (? IS NULL OR m.path_id = ?) "
         "ORDER BY m.planned_at, m.code",
         (clean_status, clean_status, path_pk, path_pk),
-    ).fetchall()
-    return [records.row_dict(row, _MISSION_FIELDS) for row in rows]
+        _MISSION_FIELDS,
+    )
 
 
 def avalanche_summary(conn: sqlite3.Connection) -> dict[str, object]:

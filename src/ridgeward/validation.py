@@ -120,3 +120,17 @@ def reject_unknown_fields(data: Mapping[str, object], allowed: Iterable[str], co
 def escape_like(value: str) -> str:
     """Escape LIKE wildcards so user text matches literally."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def optional_choice(value: str | None, field: str, choices: Iterable[str]) -> str | None:
+    """Validate an optional filter value; absent stays absent (SQL NULL)."""
+    if value is None or value == "":
+        return None
+    return require_choice(value, field, choices)
+
+
+def search_pattern(search: str | None) -> str | None:
+    """LIKE pattern for a free-text search filter, wildcards escaped."""
+    if search is None or not search.strip():
+        return None
+    return f"%{escape_like(search.strip())}%"

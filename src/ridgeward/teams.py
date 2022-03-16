@@ -21,7 +21,13 @@ from ridgeward.errors import (
 )
 from ridgeward.store import Store
 from ridgeward.timeutil import now_stamp, parse_date, today_utc
-from ridgeward.validation import optional_text, require_choice, require_code, require_text
+from ridgeward.validation import (
+    optional_choice,
+    optional_text,
+    require_choice,
+    require_code,
+    require_text,
+)
 
 _TEAM_SELECT = (
     "SELECT t.*, z.code AS zone_code, "
@@ -113,8 +119,8 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
 def list_teams(
     conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.TEAM_STATUSES) if status else None
-    clean_kind = require_choice(kind, "kind", vocab.TEAM_KINDS) if kind else None
+    clean_status = optional_choice(status, "status", vocab.TEAM_STATUSES)
+    clean_kind = optional_choice(kind, "kind", vocab.TEAM_KINDS)
     rows = conn.execute(
         _TEAM_SELECT
         + "WHERE (? IS NULL OR t.status = ?) AND (? IS NULL OR t.kind = ?) ORDER BY t.code",

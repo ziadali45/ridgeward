@@ -15,6 +15,7 @@ from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -184,12 +185,13 @@ def advance_operation(
 def list_operations(
     conn: sqlite3.Connection, *, status: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.SEARCH_STATUSES) if status else None
-    rows = conn.execute(
+    clean_status = optional_choice(status, "status", vocab.SEARCH_STATUSES)
+    return records.list_rows(
+        conn,
         _OP_SELECT + "WHERE (? IS NULL OR o.status = ?) ORDER BY o.code",
         (clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _OP_FIELDS) for row in rows]
+        _OP_FIELDS,
+    )
 
 
 def operation_summary(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:

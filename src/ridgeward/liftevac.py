@@ -21,6 +21,7 @@ from ridgeward.timeutil import (
     parse_stored_datetime,
 )
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -292,7 +293,7 @@ def advance_event(
 
 
 def list_events(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.EVAC_EVENT_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.EVAC_EVENT_STATUSES)
     rows = conn.execute(
         _EVENT_SELECT + "WHERE (? IS NULL OR e.status = ?) ORDER BY e.started_at, e.code",
         (clean_status, clean_status),

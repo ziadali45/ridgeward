@@ -10,12 +10,13 @@ from ridgeward.errors import DuplicateError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
 from ridgeward.validation import (
-    escape_like,
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
     require_email,
     require_text,
+    search_pattern,
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -139,9 +140,9 @@ def list_members(
     search: str | None = None,
     limit: int = 200,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.MEMBER_STATUSES) if status else None
-    clean_role = require_choice(role, "role", vocab.MEMBER_ROLES) if role else None
-    pattern = f"%{escape_like(search.strip())}%" if search and search.strip() else None
+    clean_status = optional_choice(status, "status", vocab.MEMBER_STATUSES)
+    clean_role = optional_choice(role, "role", vocab.MEMBER_ROLES)
+    pattern = search_pattern(search)
     rows = conn.execute(
         "SELECT * FROM members WHERE (? IS NULL OR status = ?) "
         "AND (? IS NULL OR role = ?) "

@@ -98,11 +98,12 @@ def list_courses(
         if certification_kind
         else None
     )
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT * FROM courses WHERE (? IS NULL OR certification_kind = ?) ORDER BY code",
         (clean_kind, clean_kind),
-    ).fetchall()
-    return [records.row_dict(row, _COURSE_FIELDS) for row in rows]
+        _COURSE_FIELDS,
+    )
 
 
 def get_session(conn: sqlite3.Connection, code: str) -> dict[str, object]:
@@ -173,11 +174,12 @@ def list_sessions(
     conn: sqlite3.Connection, *, course_code: str | None = None
 ) -> list[dict[str, object]]:
     course_pk = records.record_id(get_course(conn, course_code)) if course_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _SESSION_SELECT + "WHERE (? IS NULL OR s.course_id = ?) ORDER BY s.starts_at, s.code",
         (course_pk, course_pk),
-    ).fetchall()
-    return [records.row_dict(row, _SESSION_FIELDS) for row in rows]
+        _SESSION_FIELDS,
+    )
 
 
 def record_attendance(

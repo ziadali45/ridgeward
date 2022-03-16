@@ -12,6 +12,7 @@ from ridgeward.errors import (
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime, parse_stored_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -158,7 +159,7 @@ def list_mutual_aid(
     incident_pk = (
         int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
     )
-    clean_status = require_choice(status, "status", vocab.MUTUAL_AID_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.MUTUAL_AID_STATUSES)
     rows = conn.execute(
         _MUTUAL_SELECT + "WHERE (? IS NULL OR m.incident_id = ?) AND (? IS NULL OR m.status = ?) "
         "ORDER BY m.requested_at, m.code",
