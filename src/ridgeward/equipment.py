@@ -146,13 +146,7 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
             "UPDATE equipment SET status = 'retired', updated_at = ? WHERE id = ?",
             (now_stamp(), item["id"]),
         )
-        store.audit(
-            actor,
-            "retire",
-            "equipment",
-            records.record_id(item),
-            {"code": item["code"]},
-        )
+        store.audit(actor, "retire", "equipment", records.record_id(item), {"code": item["code"]})
     return get_equipment(store.conn, code)
 
 

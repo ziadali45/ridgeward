@@ -91,11 +91,7 @@ def create_path(
             (clean_code, zone_pk, clean_name, clean_aspect, clean_notes, stamp, stamp),
         )
         store.audit(
-            actor,
-            "create",
-            "control_path",
-            new_id,
-            {"code": clean_code, "zone": zone_code},
+            actor, "create", "control_path", new_id, {"code": clean_code, "zone": zone_code}
         )
     return get_path(store.conn, clean_code)
 
