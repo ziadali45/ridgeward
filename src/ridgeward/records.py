@@ -36,6 +36,16 @@ CODE_TABLES = frozenset(
         "search_areas",
         "courses",
         "course_sessions",
+        "weather_stations",
+        "snow_pits",
+        "grooming_runs",
+        "vehicles",
+        "radio_channels",
+        "rate_cards",
+        "invoices",
+        "volunteers",
+        "safety_campaigns",
+        "signs",
     }
 )
 

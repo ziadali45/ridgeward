@@ -231,3 +231,29 @@ SIGNOFF_RESULTS = ("pass", "fail")
 AVAILABILITY_KINDS = ("time_off", "unavailable")
 # Availability kinds that block shift assignment.
 BLOCKING_AVAILABILITY_KINDS = ("time_off", "unavailable")
+
+# Weather-station telemetry and threshold alerts.
+STATION_STATUSES = ("active", "maintenance", "retired")
+ALERT_KINDS = ("high_wind", "extreme_cold", "low_battery", "heavy_snowfall")
+ALERT_SEVERITIES = ("watch", "warning", "critical")
+ALERT_STATUSES = ("open", "acknowledged", "resolved")
+ALERT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "open": ("acknowledged", "resolved"),
+    "acknowledged": ("resolved",),
+    "resolved": (),
+}
+# Thresholds that raise an alert from a single reading. Wind and cold
+# escalate with severity; battery and snowfall are operational warnings.
+WIND_ALERT_KPH = 80
+WIND_CRITICAL_KPH = 110
+COLD_ALERT_C = -25
+COLD_CRITICAL_C = -35
+LOW_BATTERY_PCT = 20
+HEAVY_SNOWFALL_CM = 30
+
+# Snowpack profiles.
+ASPECTS = ("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")
+LAYER_HARDNESS = ("fist", "four_finger", "one_finger", "pencil", "knife", "ice")
+GRAIN_TYPES = ("new_snow", "rounded", "faceted", "depth_hoar", "surface_hoar", "melt_crust", "ice")
+STABILITY_TEST_KINDS = ("compression", "extended_column", "propagation_saw", "rutschblock")
+STABILITY_RESULTS = ("no_fracture", "fracture_no_propagation", "propagation", "collapse")
