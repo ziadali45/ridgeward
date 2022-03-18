@@ -257,3 +257,20 @@ LAYER_HARDNESS = ("fist", "four_finger", "one_finger", "pencil", "knife", "ice")
 GRAIN_TYPES = ("new_snow", "rounded", "faceted", "depth_hoar", "surface_hoar", "melt_crust", "ice")
 STABILITY_TEST_KINDS = ("compression", "extended_column", "propagation_saw", "rutschblock")
 STABILITY_RESULTS = ("no_fracture", "fracture_no_propagation", "propagation", "collapse")
+
+# Trail grooming operations.
+GROOMING_STATUSES = ("planned", "in_progress", "completed", "cancelled")
+GROOMING_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("in_progress", "cancelled"),
+    "in_progress": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+GROOMING_PATTERNS = ("corduroy", "classic_track", "skate_lane", "mogul_maintenance", "reset")
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+# Snowcat and vehicle fleet.
+VEHICLE_KINDS = ("snowcat", "snowmobile", "atv", "truck", "loader")
+VEHICLE_STATUSES = ("in_service", "maintenance", "out_of_service", "retired")
+MAINTENANCE_KINDS = ("service", "inspection", "repair", "track", "hydraulics", "safety_check")
+MAINTENANCE_STATUSES = ("scheduled", "completed", "cancelled")
