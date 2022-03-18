@@ -20,6 +20,7 @@ from pathlib import Path
 from ridgeward import (
     __version__,
     backup,
+    parser_field,
     parser_mountain,
     parser_ops,
     parser_patrol,
@@ -69,6 +70,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_mountain.add_search_commands(sub)
     parser_patrol.add_training_commands(sub)
     parser_patrol.add_roster_commands(sub)
+    parser_field.add_weather_commands(sub)
+    parser_field.add_snowpack_commands(sub)
     return parser
 
 
