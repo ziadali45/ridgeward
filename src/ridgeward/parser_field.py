@@ -6,10 +6,8 @@ import argparse
 
 from ridgeward import handlers_field, vocab
 
-SubParsers = "argparse._SubParsersAction[argparse.ArgumentParser]"
 
-
-def add_weather_commands(sub: SubParsers) -> None:
+def add_weather_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     weather = sub.add_parser("weather", help="weather stations, readings, and alerts")
     w_sub = weather.add_subparsers(dest="weather_command", required=True)
 
@@ -76,7 +74,7 @@ def add_weather_commands(sub: SubParsers) -> None:
     summary.set_defaults(handler=handlers_field.cmd_telemetry_summary)
 
 
-def add_snowpack_commands(sub: SubParsers) -> None:
+def add_snowpack_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     snowpack = sub.add_parser("snowpack", help="snow pits, layers, and stability tests")
     s_sub = snowpack.add_subparsers(dest="snowpack_command", required=True)
 
