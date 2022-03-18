@@ -72,6 +72,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_patrol.add_roster_commands(sub)
     parser_field.add_weather_commands(sub)
     parser_field.add_snowpack_commands(sub)
+    parser_field.add_fleet_commands(sub)
+    parser_field.add_grooming_commands(sub)
     return parser
 
 
