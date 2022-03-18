@@ -49,14 +49,14 @@ def test_reading_raises_threshold_alerts_and_lifecycle(cli: Cli) -> None:
     # acknowledged cannot go back to open; resolved is terminal
     resolved = cli.ok("weather", "alert-resolve", str(first))
     assert isinstance(resolved, dict) and resolved["status"] == "resolved"
-    assert cli.error("weather", "alert-ack", str(first)) == "invalid_transition"
+    assert cli.error("weather", "alert-ack", str(first)) == "invalid_state_transition"
     assert cli.error("weather", "alert-resolve", "999") == "alert_not_found"
 
 
 def test_reading_validation_and_duplicates(cli: Cli) -> None:
     seed_zone(cli)
     seed_station(cli)
-    assert cli.error("weather", "reading-add", "--station", "WS-01") == "reading_empty"
+    assert cli.error("weather", "reading-add", "--station", "WS-01", exit_code=2) == "reading_empty"
     assert (
         cli.error(
             "weather",
