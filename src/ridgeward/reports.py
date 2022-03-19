@@ -185,7 +185,18 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM evacuation_events WHERE status = 'in_progress') "
         "  AS evacuations_in_progress, "
         "(SELECT COUNT(*) FROM search_operations WHERE status = 'active') "
-        "  AS active_searches",
-        (today, today),
+        "  AS active_searches, "
+        "(SELECT COUNT(*) FROM weather_alerts WHERE status != 'resolved') "
+        "  AS open_weather_alerts, "
+        "(SELECT COUNT(*) FROM grooming_runs WHERE status = 'in_progress') "
+        "  AS grooming_in_progress, "
+        "(SELECT COUNT(*) FROM maintenance_records WHERE status = 'scheduled' "
+        "  AND due_on IS NOT NULL AND due_on < ?) AS maintenance_overdue, "
+        "(SELECT COUNT(*) FROM signs WHERE status != 'removed' "
+        "  AND next_due_on IS NOT NULL AND next_due_on < ?) AS signs_overdue_inspection, "
+        "(SELECT COUNT(*) FROM volunteers WHERE status = 'active') AS active_volunteers, "
+        "(SELECT COUNT(*) FROM invoices WHERE status IN ('issued', 'partially_paid') "
+        "  AND due_on IS NOT NULL AND due_on < ?) AS invoices_overdue",
+        (today, today, today, today, today),
     ).fetchone()
     return dict(row)

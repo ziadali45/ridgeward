@@ -14,7 +14,20 @@ import json
 import sqlite3
 from collections.abc import Callable
 
-from ridgeward import equipment, materials, members, patients, teams, training, zones
+from ridgeward import (
+    billing,
+    equipment,
+    fleet,
+    materials,
+    members,
+    patients,
+    safety,
+    teams,
+    telemetry,
+    training,
+    volunteers,
+    zones,
+)
 from ridgeward.errors import RidgewardError, ValidationError
 from ridgeward.store import Store
 from ridgeward.validation import reject_unknown_fields
@@ -28,14 +41,59 @@ EXPORT_KINDS = (
     "patients",
     "courses",
     "materials",
+    "stations",
+    "vehicles",
+    "volunteers",
+    "signs",
+    "invoices",
+    "alerts",
 )
-IMPORT_KINDS = ("members", "zones", "equipment", "teams", "courses")
+IMPORT_KINDS = (
+    "members",
+    "zones",
+    "equipment",
+    "teams",
+    "courses",
+    "stations",
+    "vehicles",
+    "volunteers",
+)
 
 _MEMBER_IMPORT_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
 _ZONE_IMPORT_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
 _EQUIPMENT_IMPORT_FIELDS = ("code", "name", "kind", "zone_code", "serial", "last_checked_on")
 _TEAM_IMPORT_FIELDS = ("code", "name", "kind", "status", "zone_code", "notes")
 _COURSE_IMPORT_FIELDS = ("code", "title", "certification_kind", "duration_minutes", "provider")
+_STATION_IMPORT_FIELDS = (
+    "code",
+    "name",
+    "zone_code",
+    "elevation_m",
+    "status",
+    "installed_on",
+    "notes",
+)
+_VEHICLE_IMPORT_FIELDS = (
+    "code",
+    "name",
+    "kind",
+    "status",
+    "odometer_km",
+    "engine_hours",
+    "acquired_on",
+    "notes",
+)
+_VOLUNTEER_IMPORT_FIELDS = (
+    "code",
+    "name",
+    "email",
+    "phone",
+    "joined_on",
+    "orientation_on",
+    "waiver_on",
+    "emergency_contact",
+    "notes",
+)
 
 
 def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
@@ -72,6 +130,21 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         return [{field: row[field] for field in _COURSE_IMPORT_FIELDS} for row in rows]
     if kind == "materials":
         return materials.list_stock(conn)
+    if kind == "stations":
+        rows = telemetry.list_stations(conn)
+        return [{field: row[field] for field in _STATION_IMPORT_FIELDS} for row in rows]
+    if kind == "vehicles":
+        rows = fleet.list_vehicles(conn)
+        return [{field: row[field] for field in _VEHICLE_IMPORT_FIELDS} for row in rows]
+    if kind == "volunteers":
+        rows = volunteers.list_volunteers(conn)
+        return [{field: row[field] for field in _VOLUNTEER_IMPORT_FIELDS} for row in rows]
+    if kind == "signs":
+        return safety.list_signs(conn)
+    if kind == "invoices":
+        return billing.list_invoices(conn)
+    if kind == "alerts":
+        return telemetry.list_alerts(conn)
     raise ValidationError(
         f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}", code="invalid_choice"
     )
@@ -208,12 +281,63 @@ def _import_course(store: Store, actor: str, record: dict[str, object]) -> dict[
     )
 
 
+def _import_station(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    reject_unknown_fields(record, _STATION_IMPORT_FIELDS, "station record")
+    return telemetry.create_station(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        name=_text_field(record, "name"),
+        zone_code=_optional_text_field(record, "zone_code"),
+        elevation_m=_optional_int_field(record, "elevation_m"),
+        status=_text_field(record, "status", "active") or "active",
+        installed_on=_optional_text_field(record, "installed_on"),
+        notes=_text_field(record, "notes"),
+    )
+
+
+def _import_vehicle(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    reject_unknown_fields(record, _VEHICLE_IMPORT_FIELDS, "vehicle record")
+    return fleet.create_vehicle(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        name=_text_field(record, "name"),
+        kind=_text_field(record, "kind"),
+        status=_text_field(record, "status", "in_service") or "in_service",
+        odometer_km=_optional_int_field(record, "odometer_km") or 0,
+        engine_hours=_optional_int_field(record, "engine_hours") or 0,
+        acquired_on=_optional_text_field(record, "acquired_on"),
+        notes=_text_field(record, "notes"),
+    )
+
+
+def _import_volunteer(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    reject_unknown_fields(record, _VOLUNTEER_IMPORT_FIELDS, "volunteer record")
+    return volunteers.create_volunteer(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        name=_text_field(record, "name"),
+        email=_text_field(record, "email"),
+        phone=_text_field(record, "phone"),
+        joined_on=_optional_text_field(record, "joined_on"),
+        orientation_on=_optional_text_field(record, "orientation_on"),
+        waiver_on=_optional_text_field(record, "waiver_on"),
+        emergency_contact=_text_field(record, "emergency_contact"),
+        notes=_text_field(record, "notes"),
+    )
+
+
 _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object]]] = {
     "members": _import_member,
     "zones": _import_zone,
     "equipment": _import_equipment,
     "teams": _import_team,
     "courses": _import_course,
+    "stations": _import_station,
+    "vehicles": _import_vehicle,
+    "volunteers": _import_volunteer,
 }
 
 
