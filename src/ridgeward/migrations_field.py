@@ -254,4 +254,77 @@ FIELD_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_payments_invoice ON invoice_payments(invoice_id, paid_at);
         """,
     ),
+    (
+        15,
+        """
+        CREATE TABLE volunteers (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL DEFAULT '',
+            phone TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'applicant',
+            joined_on TEXT,
+            orientation_on TEXT,
+            waiver_on TEXT,
+            emergency_contact TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE volunteer_hours (
+            id INTEGER PRIMARY KEY,
+            volunteer_id INTEGER NOT NULL REFERENCES volunteers(id),
+            zone_id INTEGER REFERENCES zones(id),
+            worked_on TEXT NOT NULL,
+            minutes INTEGER NOT NULL,
+            activity TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_volunteer_hours ON volunteer_hours(volunteer_id, worked_on);
+        CREATE TABLE safety_campaigns (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            theme TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            starts_on TEXT NOT NULL,
+            ends_on TEXT NOT NULL,
+            audience TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE signs (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            zone_id INTEGER NOT NULL REFERENCES zones(id),
+            campaign_id INTEGER REFERENCES safety_campaigns(id),
+            kind TEXT NOT NULL,
+            message TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'in_place',
+            condition TEXT NOT NULL DEFAULT 'good',
+            installed_on TEXT,
+            last_inspected_on TEXT,
+            next_due_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_signs_zone_status ON signs(zone_id, status);
+        CREATE INDEX idx_signs_due ON signs(status, next_due_on);
+        CREATE TABLE sign_inspections (
+            id INTEGER PRIMARY KEY,
+            sign_id INTEGER NOT NULL REFERENCES signs(id),
+            inspector_member_id INTEGER REFERENCES members(id),
+            inspected_on TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            action TEXT NOT NULL DEFAULT 'none',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_inspections_sign ON sign_inspections(sign_id, inspected_on);
+        """,
+    ),
 )

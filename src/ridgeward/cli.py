@@ -24,6 +24,7 @@ from ridgeward import (
     parser_mountain,
     parser_ops,
     parser_patrol,
+    parser_people,
     parser_response,
 )
 from ridgeward.config import LOG_LEVELS, resolve_settings
@@ -76,6 +77,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_field.add_grooming_commands(sub)
     parser_field.add_radio_commands(sub)
     parser_field.add_billing_commands(sub)
+    parser_people.add_volunteer_commands(sub)
+    parser_people.add_safety_commands(sub)
     return parser
 
 
