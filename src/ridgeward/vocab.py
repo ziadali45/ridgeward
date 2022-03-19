@@ -293,3 +293,23 @@ INVOICE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "void": (),
 }
 PAYMENT_METHODS = ("card", "cash", "transfer", "insurance", "waived")
+
+# Volunteer patrol program.
+VOLUNTEER_STATUSES = ("applicant", "active", "inactive", "suspended")
+VOLUNTEER_ACTIVITIES = (
+    "patrol_support",
+    "lift_line",
+    "education",
+    "events",
+    "trail_work",
+    "office",
+)
+RECOGNITION_TIERS = ((200, "gold"), (100, "silver"), (40, "bronze"))
+
+# Safety campaigns and signage inspections.
+CAMPAIGN_THEMES = ("speed", "tree_wells", "avalanche_awareness", "helmet", "alcohol", "boundaries")
+CAMPAIGN_STATUSES = ("planned", "active", "completed", "cancelled")
+SIGN_KINDS = ("warning", "closure", "direction", "education", "boundary")
+SIGN_CONDITIONS = ("good", "faded", "damaged", "missing", "obscured")
+SIGN_STATUSES = ("in_place", "needs_repair", "removed")
+INSPECTION_ACTIONS = ("none", "cleaned", "repaired", "replaced", "removed")
