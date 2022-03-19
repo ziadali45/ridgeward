@@ -149,3 +149,36 @@ def test_export_import_teams_and_courses(cli: Cli, tmp_path: Path) -> None:
     assert dashboard["open_dispatches"] == 0
     assert dashboard["patients_under_care"] == 0
     assert dashboard["active_searches"] == 0
+
+
+def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> None:
+    seed_zone(cli)
+    cli.ok("weather", "station-add", "WS-01", "--name", "Summit", "--zone", "T-01")
+    cli.ok(
+        "fleet",
+        "vehicle-add",
+        "CAT-01",
+        "--name",
+        "Cat 1",
+        "--kind",
+        "snowcat",
+        "--odometer-km",
+        "12000",
+    )
+    cli.ok("volunteer", "add", "V-01", "--name", "Jamie Helper")
+    other = Cli(tmp_path / "other.db", cli._capsys)
+    assert other.run("init")[0] == 0
+    other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
+    for kind, code in (("stations", "WS-01"), ("vehicles", "CAT-01"), ("volunteers", "V-01")):
+        exit_code, out, _ = cli.run("export", kind)
+        assert exit_code == 0
+        export_file = tmp_path / f"{kind}.json"
+        export_file.write_text(out, encoding="utf-8")
+        result = other.ok("import", kind, str(export_file))
+        assert isinstance(result, dict)
+        assert result["imported"] == [code]
+        assert result["failed_count"] == 0
+    dashboard = other.ok("dashboard")
+    assert isinstance(dashboard, dict)
+    assert dashboard["active_volunteers"] == 0  # imported as applicant
+    assert dashboard["open_weather_alerts"] == 0
