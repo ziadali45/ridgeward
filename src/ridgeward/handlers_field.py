@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import fleet, grooming, snowpack, telemetry
+from ridgeward import billing, fleet, grooming, radio, snowpack, telemetry
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -308,3 +308,162 @@ def cmd_grooming_summary(store: Store, settings: Settings, args: argparse.Namesp
 
     summary = grooming.grooming_summary(store.conn)
     return summary, 1 if summary["open_trails_not_groomed_48h"] else 0
+
+
+def cmd_channel_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    channel = radio.create_channel(
+        store,
+        actor(settings),
+        code=args.code,
+        name=args.name,
+        frequency=args.frequency,
+        purpose=args.purpose,
+        status=args.status,
+        notes=args.notes or "",
+    )
+    return channel, 0
+
+
+def cmd_channel_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return radio.list_channels(store.conn, status=args.status, purpose=args.purpose), 0
+
+
+def cmd_channel_status(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return radio.set_channel_status(store, actor(settings), args.code, args.status), 0
+
+
+def cmd_radio_log_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    entry = radio.log_message(
+        store,
+        actor(settings),
+        channel_code=args.channel,
+        from_call=args.from_call,
+        to_call=args.to_call,
+        message=args.message,
+        kind=args.kind,
+        incident_code=args.incident,
+        logged_at=args.at,
+    )
+    return entry, 1 if entry["kind"] == "emergency" else 0
+
+
+def cmd_radio_log_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    entries = radio.list_log(
+        store.conn,
+        channel_code=args.channel,
+        incident_code=args.incident,
+        kind=args.kind,
+        limit=args.limit,
+    )
+    return entries, 0
+
+
+def cmd_radio_check_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    check = radio.record_check(
+        store,
+        actor(settings),
+        channel_code=args.channel,
+        member_code=args.member,
+        result=args.result,
+        location=args.location or "",
+        checked_at=args.at,
+    )
+    return check, 1 if check["result"] == "unreachable" else 0
+
+
+def cmd_radio_check_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return radio.list_checks(store.conn, member_code=args.member, result=args.result), 0
+
+
+def cmd_radio_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    summary = radio.radio_summary(store.conn, stale_hours=args.stale_hours)
+    return summary, 1 if summary["unreachable_members"] else 0
+
+
+def cmd_rate_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    card = billing.create_rate_card(
+        store,
+        actor(settings),
+        code=args.code,
+        service=args.service,
+        unit=args.unit,
+        rate_cents=args.rate_cents,
+        effective_from=args.effective_from,
+        notes=args.notes or "",
+    )
+    return card, 0
+
+
+def cmd_rate_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return billing.list_rate_cards(store.conn, service=args.service), 0
+
+
+def cmd_rate_current(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return billing.current_rate(store.conn, args.service, args.on), 0
+
+
+def cmd_invoice_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    invoice = billing.create_invoice(
+        store,
+        actor(settings),
+        code=args.code,
+        payer_name=args.payer,
+        incident_code=args.incident,
+        payer_email=args.payer_email or "",
+        notes=args.notes or "",
+    )
+    return invoice, 0
+
+
+def cmd_invoice_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    invoice = billing.get_invoice(store.conn, args.code)
+    invoice["lines"] = billing.list_lines(store.conn, args.code)
+    return invoice, 1 if invoice["overdue"] else 0
+
+
+def cmd_invoice_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    invoices = billing.list_invoices(store.conn, status=args.status, overdue_only=args.overdue_only)
+    return invoices, 1 if any(invoice["overdue"] for invoice in invoices) else 0
+
+
+def cmd_invoice_line_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    line = billing.add_line(
+        store,
+        actor(settings),
+        invoice_code=args.invoice,
+        service=args.service,
+        description=args.description,
+        quantity=args.quantity,
+        unit_rate_cents=args.unit_rate_cents,
+        rate_card_code=args.rate_card,
+    )
+    return line, 0
+
+
+def cmd_invoice_issue(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    invoice = billing.issue_invoice(
+        store, actor(settings), args.code, issued_on=args.issued_on, due_days=args.due_days
+    )
+    return invoice, 0
+
+
+def cmd_invoice_void(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return billing.void_invoice(store, actor(settings), args.code), 0
+
+
+def cmd_invoice_pay(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    payment = billing.record_payment(
+        store,
+        actor(settings),
+        invoice_code=args.invoice,
+        amount_cents=args.amount_cents,
+        method=args.method,
+        paid_at=args.paid_at,
+        reference=args.reference or "",
+    )
+    return payment, 0
+
+
+def cmd_billing_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    summary = billing.billing_summary(store.conn)
+    return summary, 1 if summary["overdue_invoices"] else 0

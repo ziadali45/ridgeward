@@ -74,6 +74,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_field.add_snowpack_commands(sub)
     parser_field.add_fleet_commands(sub)
     parser_field.add_grooming_commands(sub)
+    parser_field.add_radio_commands(sub)
+    parser_field.add_billing_commands(sub)
     return parser
 
 
