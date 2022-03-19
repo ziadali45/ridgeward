@@ -274,3 +274,22 @@ VEHICLE_KINDS = ("snowcat", "snowmobile", "atv", "truck", "loader")
 VEHICLE_STATUSES = ("in_service", "maintenance", "out_of_service", "retired")
 MAINTENANCE_KINDS = ("service", "inspection", "repair", "track", "hydraulics", "safety_check")
 MAINTENANCE_STATUSES = ("scheduled", "completed", "cancelled")
+
+# Radio communications.
+CHANNEL_PURPOSES = ("patrol", "dispatch", "avalanche", "lift", "emergency", "general")
+CHANNEL_STATUSES = ("active", "restricted", "retired")
+RADIO_LOG_KINDS = ("routine", "emergency", "check", "announcement", "medical")
+RADIO_CHECK_RESULTS = ("clear", "weak", "unreachable")
+
+# Incident cost recovery, exact USD cents.
+BILLABLE_SERVICES = ("rescue", "transport", "treatment", "search", "lift_evacuation", "equipment")
+RATE_UNITS = ("hour", "trip", "day", "item", "flat")
+INVOICE_STATUSES = ("draft", "issued", "partially_paid", "paid", "void")
+INVOICE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("issued", "void"),
+    "issued": ("partially_paid", "paid", "void"),
+    "partially_paid": ("paid",),
+    "paid": (),
+    "void": (),
+}
+PAYMENT_METHODS = ("card", "cash", "transfer", "insurance", "waived")
