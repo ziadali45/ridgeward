@@ -13,7 +13,6 @@ def actor(settings: Settings) -> str:
     """Mutations are audited, so a handler must resolve an actor first."""
     if settings.actor is None:
         raise ValidationError(
-            "mutations require an actor: pass --actor or set RIDGEWARD_ACTOR",
-            code="actor_required",
+            "mutations require an actor: pass --actor or set RIDGEWARD_ACTOR", code="actor_required"
         )
     return require_actor(settings.actor)

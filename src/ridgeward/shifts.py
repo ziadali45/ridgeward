@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, records, roster, vocab, zones
+from ridgeward import members, records, roster, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -20,8 +20,14 @@ from ridgeward.errors import (
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
-from ridgeward.validation import optional_text, require_choice, require_code, require_int
+from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime, parse_stored_datetime
+from ridgeward.validation import (
+    optional_choice,
+    optional_text,
+    require_choice,
+    require_code,
+    require_int,
+)
 
 MAX_SHIFT_HOURS = 16
 ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
@@ -81,13 +87,14 @@ def create_shift(
         )
     clean_min = require_int(min_staff, "min_staff", minimum=1, maximum=50)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
             store.conn, "shifts", clean_code, label="shift", error_code="duplicate_shift_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO shifts(code, zone_id, starts_at, ends_at, min_staff, status, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'planned', ?, ?, ?)",
             (
@@ -101,8 +108,7 @@ def create_shift(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "shift", new_id, {"code": clean_code})
+        store.audit(actor, "create", "shift", new_id, {"code": clean_code})
     return get_shift(store.conn, clean_code)
 
 
@@ -112,8 +118,7 @@ def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[s
         shift = get_shift(store.conn, code)
         if shift["status"] == "cancelled" and clean_status != "cancelled":
             raise ConflictError(
-                f"shift {shift['code']} is cancelled and cannot be reopened",
-                code="shift_cancelled",
+                f"shift {shift['code']} is cancelled and cannot be reopened", code="shift_cancelled"
             )
         if shift["status"] == clean_status:
             raise ValidationError(
@@ -121,10 +126,9 @@ def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[s
             )
         store.conn.execute(
             "UPDATE shifts SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), shift["id"]),
+            (clean_status, now_stamp(), shift["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "shift",
@@ -144,7 +148,7 @@ def list_shifts(
     limit: int = 500,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = require_choice(status, "status", vocab.SHIFT_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.SHIFT_STATUSES)
     window_start = format_datetime(parse_datetime(from_at, "from")) if from_at else None
     window_end = format_datetime(parse_datetime(to_at, "to")) if to_at else None
     if window_start and window_end and window_end <= window_start:
@@ -169,15 +173,10 @@ def list_shifts(
 
 
 def assign_member(
-    store: Store,
-    actor: str,
-    *,
-    shift_code: str,
-    member_code: str,
-    assignment_role: str,
+    store: Store, actor: str, *, shift_code: str, member_code: str, assignment_role: str
 ) -> dict[str, object]:
     clean_role = require_choice(assignment_role, "assignment_role", vocab.ASSIGNMENT_ROLES)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         shift = get_shift(store.conn, shift_code)
         if shift["status"] in ("cancelled", "completed"):
@@ -220,14 +219,13 @@ def assign_member(
             raise ScheduleConflictError(
                 f"member {member['code']} is already assigned to overlapping shift {clash['code']}"
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO assignments(shift_id, member_id, assignment_role, status, "
             "created_at, updated_at) VALUES (?, ?, ?, 'assigned', ?, ?)",
             (shift["id"], member["id"], clean_role, stamp, stamp),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assign",
             "assignment",
@@ -263,10 +261,9 @@ def set_assignment_status(
             raise ValidationError(f"assignment is already {clean_status}", code="no_changes")
         store.conn.execute(
             "UPDATE assignments SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), row["id"]),
+            (clean_status, now_stamp(), row["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "assignment",

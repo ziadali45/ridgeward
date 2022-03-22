@@ -115,11 +115,7 @@ def cmd_shift_add(store: Store, settings: Settings, args: argparse.Namespace) ->
 
 def cmd_shift_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     return shifts.list_shifts(
-        store.conn,
-        zone_code=args.zone,
-        status=args.status,
-        from_at=args.from_at,
-        to_at=args.to_at,
+        store.conn, zone_code=args.zone, status=args.status, from_at=args.from_at, to_at=args.to_at
     ), 0
 
 
@@ -148,11 +144,7 @@ def cmd_shift_assignment_status(
     store: Store, settings: Settings, args: argparse.Namespace
 ) -> Result:
     result = shifts.set_assignment_status(
-        store,
-        actor(settings),
-        shift_code=args.shift,
-        member_code=args.member,
-        status=args.status,
+        store, actor(settings), shift_code=args.shift, member_code=args.member, status=args.status
     )
     return result, 0
 

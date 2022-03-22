@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import audit, members, records, vocab, zones
+from ridgeward import members, records, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -20,13 +20,14 @@ from ridgeward.errors import (
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_datetime,
-    now_utc,
-    parse_date,
-    today_utc,
+from ridgeward.timeutil import now_stamp, parse_date, today_utc
+from ridgeward.validation import (
+    optional_choice,
+    optional_text,
+    require_choice,
+    require_code,
+    require_text,
 )
-from ridgeward.validation import optional_text, require_choice, require_code, require_text
 
 _TEAM_SELECT = (
     "SELECT t.*, z.code AS zone_code, "
@@ -65,20 +66,19 @@ def create_team(
     clean_kind = require_choice(kind, "kind", vocab.TEAM_KINDS)
     clean_status = require_choice(status, "status", vocab.TEAM_STATUSES)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
             store.conn, "teams", clean_code, label="team", error_code="duplicate_team_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO teams(code, name, kind, status, zone_id, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_name, clean_kind, clean_status, zone_pk, clean_notes, stamp, stamp),
         )
-        audit.record(
-            store.conn, actor, "create", "team", int(cursor.lastrowid or 0), {"code": clean_code}
-        )
+        store.audit(actor, "create", "team", new_id, {"code": clean_code})
     return get_team(store.conn, clean_code)
 
 
@@ -104,10 +104,9 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
                 )
         store.conn.execute(
             "UPDATE teams SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), team["id"]),
+            (clean_status, now_stamp(), team["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "team",
@@ -120,8 +119,8 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
 def list_teams(
     conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.TEAM_STATUSES) if status else None
-    clean_kind = require_choice(kind, "kind", vocab.TEAM_KINDS) if kind else None
+    clean_status = optional_choice(status, "status", vocab.TEAM_STATUSES)
+    clean_kind = optional_choice(kind, "kind", vocab.TEAM_KINDS)
     rows = conn.execute(
         _TEAM_SELECT
         + "WHERE (? IS NULL OR t.status = ?) AND (? IS NULL OR t.kind = ?) ORDER BY t.code",
@@ -153,7 +152,7 @@ def add_team_member(
 ) -> dict[str, object]:
     clean_role = require_choice(team_role, "team_role", vocab.TEAM_MEMBER_ROLES)
     joining: date = parse_date(on_date, "on_date") if on_date else today_utc()
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         team = get_team(store.conn, team_code)
         if team["status"] == "disbanded":
@@ -190,14 +189,13 @@ def add_team_member(
             )
             row_id = int(existing["id"])
         else:
-            cursor = store.conn.execute(
+            row_id = records.insert(
+                store.conn,
                 "INSERT INTO team_members(team_id, member_id, team_role, status, joined_at) "
                 "VALUES (?, ?, ?, 'active', ?)",
                 (team["id"], member["id"], clean_role, stamp),
             )
-            row_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "add_member",
             "team",
@@ -216,7 +214,7 @@ def add_team_member(
 def remove_team_member(
     store: Store, actor: str, *, team_code: str, member_code: str
 ) -> dict[str, object]:
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         team = get_team(store.conn, team_code)
         member = members.get_member(store.conn, member_code)
@@ -233,8 +231,7 @@ def remove_team_member(
             "UPDATE team_members SET status = 'removed', left_at = ? WHERE id = ?",
             (stamp, row["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "remove_member",
             "team",

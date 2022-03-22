@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, members, records, vocab
+from ridgeward import incidents, members, records, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -63,13 +64,12 @@ def create_operation(
     clean_code = require_code(code, "search operation code")
     clean_subject = optional_text(subject_description, "subject_description", max_length=1000)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
             raise ConflictError(
-                f"member {lead['code']} is {lead['status']}, not active",
-                code="member_not_active",
+                f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
             )
         held = members.valid_certification_kinds(
             store.conn, records.record_id(lead), now_utc().date()
@@ -88,7 +88,8 @@ def create_operation(
             "search operation",
             "duplicate_search_op_code",
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO search_operations(code, incident_id, lead_member_id, status, "
             "subject_description, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, 'planning', ?, ?, ?, ?)",
@@ -102,25 +103,14 @@ def create_operation(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
-            actor,
-            "create",
-            "search_operation",
-            int(cursor.lastrowid or 0),
-            {"code": clean_code, "lead": lead["code"]},
+        store.audit(
+            actor, "create", "search_operation", new_id, {"code": clean_code, "lead": lead["code"]}
         )
     return get_operation(store.conn, clean_code)
 
 
 def advance_operation(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.SEARCH_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -166,17 +156,9 @@ def advance_operation(
         store.conn.execute(
             "UPDATE search_operations SET status = ?, started_at = ?, ended_at = ?, "
             "notes = ?, updated_at = ? WHERE id = ?",
-            (
-                clean_status,
-                started_at,
-                ended_at,
-                notes,
-                format_datetime(now_utc()),
-                records.record_id(operation),
-            ),
+            (clean_status, started_at, ended_at, notes, now_stamp(), records.record_id(operation)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "search_operation",
@@ -189,12 +171,13 @@ def advance_operation(
 def list_operations(
     conn: sqlite3.Connection, *, status: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.SEARCH_STATUSES) if status else None
-    rows = conn.execute(
+    clean_status = optional_choice(status, "status", vocab.SEARCH_STATUSES)
+    return records.list_rows(
+        conn,
         _OP_SELECT + "WHERE (? IS NULL OR o.status = ?) ORDER BY o.code",
         (clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _OP_FIELDS) for row in rows]
+        _OP_FIELDS,
+    )
 
 
 def operation_summary(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:

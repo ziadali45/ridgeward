@@ -10,14 +10,21 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, records, teams, vocab
+from ridgeward import incidents, records, teams, vocab
 from ridgeward.errors import (
     ConflictError,
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -67,7 +74,7 @@ def assign_team(
     clean_code = require_code(code, "dispatch code")
     when = parse_datetime(assigned_at, "assigned_at") if assigned_at else now_utc()
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -97,10 +104,10 @@ def assign_team(
         ).fetchone()
         if busy is not None:
             raise ConflictError(
-                f"team {team['code']} already holds open dispatch {busy['code']}",
-                code="team_busy",
+                f"team {team['code']} already holds open dispatch {busy['code']}", code="team_busy"
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO dispatch_assignments(code, incident_id, team_id, status, "
             "assigned_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, 'assigned', ?, ?, ?, ?)",
@@ -114,7 +121,6 @@ def assign_team(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
         incidents.record_event(
             store.conn,
             records.record_id(incident),
@@ -122,8 +128,7 @@ def assign_team(
             "team_dispatched",
             f"team {team['code']} dispatched ({clean_code})",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assign",
             "dispatch",
@@ -134,13 +139,7 @@ def assign_team(
 
 
 def advance_dispatch(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.DISPATCH_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -166,12 +165,12 @@ def advance_dispatch(
             store.conn.execute(
                 f"UPDATE dispatch_assignments SET status = ?, {stamp_column} = ?, "
                 "updated_at = ? WHERE id = ?",
-                (clean_status, format_datetime(when), format_datetime(now_utc()), dispatch["id"]),
+                (clean_status, format_datetime(when), now_stamp(), dispatch["id"]),
             )
         else:
             store.conn.execute(
                 "UPDATE dispatch_assignments SET status = ?, updated_at = ? WHERE id = ?",
-                (clean_status, format_datetime(now_utc()), dispatch["id"]),
+                (clean_status, now_stamp(), dispatch["id"]),
             )
         incident = incidents.get_incident(store.conn, str(dispatch["incident_code"]))
         incidents.record_event(
@@ -181,8 +180,7 @@ def advance_dispatch(
             f"dispatch_{clean_status}",
             clean_note or f"team {dispatch['team_code']} {clean_status}",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "dispatch",
@@ -203,7 +201,7 @@ def list_dispatches(
         int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
     )
     team_pk = int(str(teams.get_team(conn, team_code)["id"])) if team_code else None
-    clean_status = require_choice(status, "status", vocab.DISPATCH_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.DISPATCH_STATUSES)
     rows = conn.execute(
         _DISPATCH_SELECT
         + "WHERE (? IS NULL OR d.incident_id = ?) AND (? IS NULL OR d.team_id = ?) "

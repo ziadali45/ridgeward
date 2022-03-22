@@ -22,10 +22,7 @@ from ridgeward.store import Store
 
 
 def cmd_init(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return (
-        {"database": str(settings.db_path), "schema_version": store.schema_version()},
-        0,
-    )
+    return ({"database": str(settings.db_path), "schema_version": store.schema_version()}, 0)
 
 
 def cmd_dashboard(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

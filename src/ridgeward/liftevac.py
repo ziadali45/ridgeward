@@ -10,11 +10,18 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, evacplans, incidents, members, records, vocab
+from ridgeward import evacplans, incidents, members, records, vocab
 from ridgeward.errors import CertificationError, ConflictError, DuplicateError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -79,7 +86,7 @@ def start_event(
     if started > now_utc():
         raise ValidationError("started_at must not be in the future", code="date_in_future")
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         plan = evacplans.get_plan(store.conn, plan_code)
         if plan["status"] != "active":
@@ -89,8 +96,7 @@ def start_event(
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
             raise ConflictError(
-                f"member {lead['code']} is {lead['status']}, not active",
-                code="member_not_active",
+                f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
             )
         held = members.valid_certification_kinds(
             store.conn, records.record_id(lead), started.date()
@@ -121,7 +127,8 @@ def start_event(
                 f"plan {plan['code']} already has evacuation {running['code']} in progress",
                 code="evacuation_in_progress",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO evacuation_events(code, plan_id, incident_id, lead_member_id, "
             "status, started_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?)",
@@ -136,12 +143,11 @@ def start_event(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "start",
             "evacuation_event",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "plan": plan["code"], "lead": lead["code"]},
         )
     return get_event(store.conn, clean_code)
@@ -192,7 +198,8 @@ def record_batch(
                 f"chair {clean_chair} is already accounted for in evacuation {event['code']}",
                 code="duplicate_chair",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO evacuation_batches(event_id, chair_number, evacuees, lowered_at, "
             "recorded_by, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -202,17 +209,15 @@ def record_batch(
                 format_datetime(when),
                 actor,
                 clean_note,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
         store.conn.execute(
             "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
             "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
-            (clean_evacuees, format_datetime(now_utc()), records.record_id(event)),
+            (clean_evacuees, now_stamp(), records.record_id(event)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "batch",
             "evacuation_event",
@@ -232,13 +237,7 @@ def record_batch(
 
 
 def advance_event(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.EVAC_EVENT_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -251,8 +250,7 @@ def advance_event(
         )
         if when < parse_stored_datetime(str(event["started_at"])):
             raise ValidationError(
-                "completion time must not precede the evacuation start",
-                code="date_before_report",
+                "completion time must not precede the evacuation start", code="date_before_report"
             )
         if clean_status == "completed" and int(str(event["chairs_remaining"])) > 0:
             raise ConflictError(
@@ -268,16 +266,9 @@ def advance_event(
         store.conn.execute(
             "UPDATE evacuation_events SET status = ?, completed_at = ?, notes = ?, "
             "updated_at = ? WHERE id = ?",
-            (
-                clean_status,
-                format_datetime(when),
-                notes,
-                format_datetime(now_utc()),
-                records.record_id(event),
-            ),
+            (clean_status, format_datetime(when), notes, now_stamp(), records.record_id(event)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "evacuation_event",
@@ -288,7 +279,7 @@ def advance_event(
 
 
 def list_events(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.EVAC_EVENT_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.EVAC_EVENT_STATUSES)
     rows = conn.execute(
         _EVENT_SELECT + "WHERE (? IS NULL OR e.status = ?) ORDER BY e.started_at, e.code",
         (clean_status, clean_status),

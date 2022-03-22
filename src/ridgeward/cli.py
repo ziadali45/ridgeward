@@ -20,9 +20,11 @@ from pathlib import Path
 from ridgeward import (
     __version__,
     backup,
+    parser_field,
     parser_mountain,
     parser_ops,
     parser_patrol,
+    parser_people,
     parser_response,
 )
 from ridgeward.config import LOG_LEVELS, resolve_settings
@@ -36,12 +38,10 @@ Handler = Callable[[Store, object, argparse.Namespace], tuple[object, int]]
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="ridgeward",
-        description="Ski patrol and mountain rescue operations.",
+        prog="ridgeward", description="Ski patrol and mountain rescue operations."
     )
     parser.add_argument(
-        "--db",
-        help="database path (default: $RIDGEWARD_DB or ~/.ridgeward/ridgeward.db)",
+        "--db", help="database path (default: $RIDGEWARD_DB or ~/.ridgeward/ridgeward.db)"
     )
     parser.add_argument("--actor", help="who is making a change (or $RIDGEWARD_ACTOR)")
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
@@ -71,6 +71,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser_mountain.add_search_commands(sub)
     parser_patrol.add_training_commands(sub)
     parser_patrol.add_roster_commands(sub)
+    parser_field.add_weather_commands(sub)
+    parser_field.add_snowpack_commands(sub)
+    parser_field.add_fleet_commands(sub)
+    parser_field.add_grooming_commands(sub)
+    parser_field.add_radio_commands(sub)
+    parser_field.add_billing_commands(sub)
+    parser_people.add_volunteer_commands(sub)
+    parser_people.add_safety_commands(sub)
     return parser
 
 

@@ -57,8 +57,5 @@ def resolve_settings(
             code="invalid_choice",
         )
     return Settings(
-        db_path=path,
-        actor=resolved_actor,
-        json_output=json_output,
-        log_level=resolved_level,
+        db_path=path, actor=resolved_actor, json_output=json_output, log_level=resolved_level
     )

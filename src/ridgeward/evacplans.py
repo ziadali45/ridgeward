@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, vocab, zones
+from ridgeward import records, vocab, zones
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
-    require_choice,
     require_code,
     require_int,
     require_text,
@@ -54,7 +54,7 @@ def create_plan(
     clean_chairs = require_int(chair_count, "chair_count", minimum=1, maximum=1000)
     clean_seats = require_int(seats_per_chair, "seats_per_chair", minimum=1, maximum=12)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         if zone["kind"] != "lift":
@@ -70,7 +70,8 @@ def create_plan(
             "evacuation plan",
             "duplicate_evac_plan_code",
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO evacuation_plans(code, zone_id, name, chair_count, "
             "seats_per_chair, status, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)",
@@ -85,21 +86,21 @@ def create_plan(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "evacuation_plan",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "zone": zone["code"], "chairs": clean_chairs},
         )
     return get_plan(store.conn, clean_code)
 
 
 def list_plans(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.EVAC_PLAN_STATUSES) if status else None
-    rows = conn.execute(
+    clean_status = optional_choice(status, "status", vocab.EVAC_PLAN_STATUSES)
+    return records.list_rows(
+        conn,
         _PLAN_SELECT + "WHERE (? IS NULL OR p.status = ?) ORDER BY p.code",
         (clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _PLAN_FIELDS) for row in rows]
+        _PLAN_FIELDS,
+    )

@@ -4,14 +4,21 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, records, vocab, zones
+from ridgeward import members, records, vocab, zones
 from ridgeward.errors import (
     ConflictError,
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -76,14 +83,15 @@ def report_incident(
     if reported > now_utc():
         raise ValidationError("reported_at must not be in the future", code="date_in_future")
     clean_description = optional_text(description, "description", max_length=2000)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         lead_pk = members.member_id(store.conn, lead_member_code) if lead_member_code else None
         records.ensure_code_available(
             store.conn, "incidents", clean_code, "incident", "duplicate_incident_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO incidents(code, zone_id, title, severity, status, mechanism, "
             "patient_count, lead_member_id, reported_at, description, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, 'reported', ?, ?, ?, ?, ?, ?, ?)",
@@ -101,15 +109,9 @@ def report_incident(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
         _add_event(store.conn, new_id, actor, "reported", clean_title)
-        audit.record(
-            store.conn,
-            actor,
-            "create",
-            "incident",
-            new_id,
-            {"code": clean_code, "severity": clean_severity},
+        store.audit(
+            actor, "create", "incident", new_id, {"code": clean_code, "severity": clean_severity}
         )
     return get_incident(store.conn, clean_code)
 
@@ -119,7 +121,7 @@ def _add_event(
 ) -> None:
     conn.execute(
         "INSERT INTO incident_events(incident_id, at, kind, actor, note) VALUES (?, ?, ?, ?, ?)",
-        (incident_id, format_datetime(now_utc()), kind, actor, note),
+        (incident_id, now_stamp(), kind, actor, note),
     )
 
 
@@ -135,13 +137,7 @@ def record_event(
 
 
 def advance_incident(
-    store: Store,
-    actor: str,
-    code: str,
-    new_status: str,
-    *,
-    at: str | None = None,
-    note: str = "",
+    store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.INCIDENT_STATUSES)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -166,11 +162,10 @@ def advance_incident(
         store.conn.execute(
             "UPDATE incidents SET status = ?, resolved_at = COALESCE(?, resolved_at), "
             "updated_at = ? WHERE id = ?",
-            (clean_status, resolved_at, format_datetime(now_utc()), incident["id"]),
+            (clean_status, resolved_at, now_stamp(), incident["id"]),
         )
         _add_event(store.conn, records.record_id(incident), actor, clean_status, clean_note)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "incident",
@@ -196,7 +191,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
             )
         store.conn.execute(
             "UPDATE incidents SET lead_member_id = ?, updated_at = ? WHERE id = ?",
-            (member["id"], format_datetime(now_utc()), incident["id"]),
+            (member["id"], now_stamp(), incident["id"]),
         )
         _add_event(
             store.conn,
@@ -205,8 +200,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
             "lead_assigned",
             f"lead: {member['code']}",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assign_lead",
             "incident",
@@ -221,13 +215,8 @@ def add_note(store: Store, actor: str, code: str, note: str) -> dict[str, object
     with store.write_transaction():
         incident = get_incident(store.conn, code)
         _add_event(store.conn, records.record_id(incident), actor, "note", clean_note)
-        audit.record(
-            store.conn,
-            actor,
-            "note",
-            "incident",
-            records.record_id(incident),
-            {"code": incident["code"]},
+        store.audit(
+            actor, "note", "incident", records.record_id(incident), {"code": incident["code"]}
         )
     return get_incident(store.conn, code)
 
@@ -240,10 +229,8 @@ def list_incidents(
     zone_code: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.INCIDENT_STATUSES) if status else None
-    clean_severity = (
-        require_choice(severity, "severity", vocab.INCIDENT_SEVERITIES) if severity else None
-    )
+    clean_status = optional_choice(status, "status", vocab.INCIDENT_STATUSES)
+    clean_severity = optional_choice(severity, "severity", vocab.INCIDENT_SEVERITIES)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     rows = conn.execute(
         _INCIDENT_SELECT + "WHERE (? IS NULL OR i.status = ?) AND (? IS NULL OR i.severity = ?) "

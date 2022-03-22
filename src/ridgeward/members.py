@@ -5,17 +5,18 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import audit, records, vocab
+from ridgeward import records, vocab
 from ridgeward.errors import DuplicateError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, today_utc
+from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
 from ridgeward.validation import (
-    escape_like,
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
     require_email,
     require_text,
+    search_pattern,
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -61,12 +62,13 @@ def create_member(
     if joined > today_utc():
         raise ValidationError("joined_on must not be in the future", code="date_in_future")
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "members", clean_code, label="member", error_code="duplicate_member_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO members(code, name, role, status, phone, email, joined_on, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -82,8 +84,7 @@ def create_member(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "member", new_id, {"code": clean_code})
+        store.audit(actor, "create", "member", new_id, {"code": clean_code})
     return get_member(store.conn, clean_code)
 
 
@@ -119,10 +120,9 @@ def update_member(
         assignments = ", ".join(f"{field} = ?" for field in updates)
         store.conn.execute(
             f"UPDATE members SET {assignments}, updated_at = ? WHERE id = ?",
-            (*updates.values(), format_datetime(now_utc()), member["id"]),
+            (*updates.values(), now_stamp(), member["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "update",
             "member",
@@ -140,9 +140,9 @@ def list_members(
     search: str | None = None,
     limit: int = 200,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.MEMBER_STATUSES) if status else None
-    clean_role = require_choice(role, "role", vocab.MEMBER_ROLES) if role else None
-    pattern = f"%{escape_like(search.strip())}%" if search and search.strip() else None
+    clean_status = optional_choice(status, "status", vocab.MEMBER_STATUSES)
+    clean_role = optional_choice(role, "role", vocab.MEMBER_ROLES)
+    pattern = search_pattern(search)
     rows = conn.execute(
         "SELECT * FROM members WHERE (? IS NULL OR status = ?) "
         "AND (? IS NULL OR role = ?) "
@@ -186,7 +186,8 @@ def add_certification(
                 "covering that window",
                 code="duplicate_certification",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO certifications(member_id, kind, issued_on, expires_on, issuer, "
             "cert_number, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -196,17 +197,11 @@ def add_certification(
                 format_date(expires),
                 clean_issuer,
                 clean_number,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
-            actor,
-            "create",
-            "certification",
-            new_id,
-            {"member": member["code"], "kind": clean_kind},
+        store.audit(
+            actor, "create", "certification", new_id, {"member": member["code"], "kind": clean_kind}
         )
     row = store.conn.execute(
         "SELECT c.*, m.code AS member_code FROM certifications c "

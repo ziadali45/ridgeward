@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, avalanche, records, vocab
+from ridgeward import avalanche, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -67,12 +68,13 @@ def create_stock(
     clean_quantity = require_int(quantity_on_hand, "quantity_on_hand", minimum=0, maximum=1000000)
     clean_location = optional_text(storage_location, "storage_location", max_length=120)
     clean_threshold = require_int(low_threshold, "low_threshold", minimum=0, maximum=1000000)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "material_stock", clean_code, "material stock", "duplicate_material_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO material_stock(code, kind, name, unit, quantity_on_hand, "
             "storage_location, low_threshold, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -88,7 +90,6 @@ def create_stock(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
         if clean_quantity:
             store.conn.execute(
                 "INSERT INTO material_movements(stock_id, movement_kind, quantity, "
@@ -96,8 +97,7 @@ def create_stock(
                 "VALUES (?, 'received', ?, ?, NULL, ?, ?, 'opening balance', ?)",
                 (new_id, clean_quantity, clean_quantity, stamp, actor, stamp),
             )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "material_stock",
@@ -110,7 +110,7 @@ def create_stock(
 def list_stock(
     conn: sqlite3.Connection, *, kind: str | None = None, low_only: bool = False
 ) -> list[dict[str, object]]:
-    clean_kind = require_choice(kind, "kind", vocab.MATERIAL_KINDS) if kind else None
+    clean_kind = optional_choice(kind, "kind", vocab.MATERIAL_KINDS)
     rows = conn.execute(
         _STOCK_SELECT
         + "WHERE (? IS NULL OR kind = ?) AND (? = 0 OR quantity_on_hand <= low_threshold) "
@@ -140,8 +140,7 @@ def record_movement(
     else:
         if clean_quantity <= 0:
             raise ValidationError(
-                f"{clean_kind} quantity must be positive, got {clean_quantity}",
-                code="out_of_range",
+                f"{clean_kind} quantity must be positive, got {clean_quantity}", code="out_of_range"
             )
         delta = vocab.MOVEMENT_SIGNS[clean_kind] * clean_quantity
     if clean_kind == "used" and mission_code is None:
@@ -167,7 +166,8 @@ def record_movement(
                 f"{clean_kind} of {clean_quantity} would take it to {balance_after}",
                 code="insufficient_stock",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO material_movements(stock_id, movement_kind, quantity, "
             "balance_after, mission_id, moved_at, recorded_by, note, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -180,16 +180,14 @@ def record_movement(
                 format_datetime(when),
                 actor,
                 clean_note,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
         store.conn.execute(
             "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
-            (balance_after, format_datetime(now_utc()), records.record_id(stock)),
+            (balance_after, now_stamp(), records.record_id(stock)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "movement",
             "material_stock",

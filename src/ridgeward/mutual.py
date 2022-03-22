@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, incidents, records, vocab
+from ridgeward import incidents, records, vocab
 from ridgeward.errors import (
     ConflictError,
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime, parse_stored_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_text,
     require_choice,
     require_code,
@@ -66,7 +67,7 @@ def request_mutual_aid(
     clean_count = require_int(requested_count, "requested_count", minimum=1, maximum=500)
     needed = parse_datetime(needed_by, "needed_by") if needed_by else None
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -81,7 +82,8 @@ def request_mutual_aid(
         records.ensure_code_available(
             store.conn, "mutual_aid_requests", clean_code, "mutual aid", "duplicate_mutual_aid_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO mutual_aid_requests(code, incident_id, agency, kind, "
             "requested_count, status, requested_at, needed_by, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, 'requested', ?, ?, ?, ?, ?)",
@@ -98,7 +100,6 @@ def request_mutual_aid(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
         incidents.record_event(
             store.conn,
             records.record_id(incident),
@@ -106,8 +107,7 @@ def request_mutual_aid(
             "mutual_aid_requested",
             f"{clean_kind} x{clean_count} from {clean_agency} ({clean_code})",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "request",
             "mutual_aid",
@@ -130,7 +130,7 @@ def advance_mutual_aid(
         )
         store.conn.execute(
             "UPDATE mutual_aid_requests SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), request["id"]),
+            (clean_status, now_stamp(), request["id"]),
         )
         incident = incidents.get_incident(store.conn, str(request["incident_code"]))
         incidents.record_event(
@@ -140,8 +140,7 @@ def advance_mutual_aid(
             f"mutual_aid_{clean_status}",
             clean_note or f"{request['agency']} {clean_status}",
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "mutual_aid",
@@ -152,15 +151,12 @@ def advance_mutual_aid(
 
 
 def list_mutual_aid(
-    conn: sqlite3.Connection,
-    *,
-    incident_code: str | None = None,
-    status: str | None = None,
+    conn: sqlite3.Connection, *, incident_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     incident_pk = (
         int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
     )
-    clean_status = require_choice(status, "status", vocab.MUTUAL_AID_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.MUTUAL_AID_STATUSES)
     rows = conn.execute(
         _MUTUAL_SELECT + "WHERE (? IS NULL OR m.incident_id = ?) AND (? IS NULL OR m.status = ?) "
         "ORDER BY m.requested_at, m.code",

@@ -16,9 +16,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from ridgeward import audit
 from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 
 
 class Store:
@@ -127,8 +128,23 @@ class Store:
                 if version == 1:
                     self.conn.execute(
                         "INSERT OR IGNORE INTO meta(key, value) VALUES('created_at', ?)",
-                        (format_datetime(now_utc()),),
+                        (now_stamp(),),
                     )
+
+    def audit(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int | None,
+        detail: dict[str, object] | None = None,
+    ) -> None:
+        """Record a mutation in the audit trail on this connection.
+
+        One home for the audit call every write path makes, so domain
+        modules state who/what instead of threading the connection.
+        """
+        audit.record(self.conn, actor, action, entity, entity_id, detail)
 
     @contextmanager
     def write_transaction(self) -> Iterator[None]:
