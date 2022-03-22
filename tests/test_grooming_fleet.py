@@ -55,13 +55,7 @@ def test_grooming_run_lifecycle_and_overlap(cli: Cli) -> None:
     )
     assert (
         cli.error(
-            "grooming",
-            "run-advance",
-            "GR-01",
-            "completed",
-            "--at",
-            "2026-01-10T21:00",
-            exit_code=2,
+            "grooming", "run-advance", "GR-01", "completed", "--at", "2026-01-10T21:00", exit_code=2
         )
         == "pass_count_required"
     )
@@ -151,13 +145,7 @@ def test_maintenance_due_and_completion(cli: Cli) -> None:
     seed_cat(cli)
     assert (
         cli.error(
-            "fleet",
-            "maintenance-schedule",
-            "--vehicle",
-            "CAT-01",
-            "--kind",
-            "service",
-            exit_code=2,
+            "fleet", "maintenance-schedule", "--vehicle", "CAT-01", "--kind", "service", exit_code=2
         )
         == "maintenance_due_required"
     )

@@ -34,15 +34,7 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         "patrol",
     )
     assert (
-        cli.error(
-            "radio",
-            "channel-add",
-            "CH-02",
-            "--name",
-            "Copy",
-            "--frequency",
-            "146.520",
-        )
+        cli.error("radio", "channel-add", "CH-02", "--name", "Copy", "--frequency", "146.520")
         == "duplicate_frequency"
     )
     assert (
@@ -98,15 +90,7 @@ def test_emergency_traffic_and_radio_checks(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli)
     seed_incident(cli)
-    cli.ok(
-        "radio",
-        "channel-add",
-        "CH-01",
-        "--name",
-        "Patrol main",
-        "--frequency",
-        "146.520",
-    )
+    cli.ok("radio", "channel-add", "CH-01", "--name", "Patrol main", "--frequency", "146.520")
     code, entry, _ = cli.json(
         "radio",
         "log-add",
@@ -211,13 +195,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         "7500",
     )
     issued = cli.ok(
-        "billing",
-        "invoice-issue",
-        "INV-01",
-        "--issued-on",
-        "2026-01-12",
-        "--due-days",
-        "30",
+        "billing", "invoice-issue", "INV-01", "--issued-on", "2026-01-12", "--due-days", "30"
     )
     assert isinstance(issued, dict)
     assert issued["total_cents"] == 37500
