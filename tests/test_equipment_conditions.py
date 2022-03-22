@@ -41,14 +41,7 @@ def test_equipment_check_cycle(cli: Cli) -> None:
     assert payload["status"] == "out_of_service"
 
     code, payload, _ = cli.json(
-        "equipment",
-        "check",
-        "EQ-01",
-        "pass",
-        "--checked-on",
-        "2026-01-22",
-        "--checker",
-        "M-01",
+        "equipment", "check", "EQ-01", "pass", "--checked-on", "2026-01-22", "--checker", "M-01"
     )
     assert code == 0
     assert payload["status"] == "in_service"

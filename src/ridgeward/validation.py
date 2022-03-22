@@ -56,18 +56,13 @@ def require_choice(value: str | None, field: str, choices: Iterable[str]) -> str
     text = require_text(value, field, max_length=64).lower()
     if text not in allowed:
         raise ValidationError(
-            f"{field} must be one of {', '.join(allowed)}, got {value!r}",
-            code="invalid_choice",
+            f"{field} must be one of {', '.join(allowed)}, got {value!r}", code="invalid_choice"
         )
     return text
 
 
 def require_int(
-    value: int | None,
-    field: str,
-    *,
-    minimum: int | None = None,
-    maximum: int | None = None,
+    value: int | None, field: str, *, minimum: int | None = None, maximum: int | None = None
 ) -> int:
     if value is None or isinstance(value, bool) or not isinstance(value, int):
         raise ValidationError(f"{field} must be an integer, got {value!r}", code="invalid_int")
@@ -83,11 +78,7 @@ def require_int(
 
 
 def optional_int(
-    value: int | None,
-    field: str,
-    *,
-    minimum: int | None = None,
-    maximum: int | None = None,
+    value: int | None, field: str, *, minimum: int | None = None, maximum: int | None = None
 ) -> int | None:
     if value is None:
         return None
@@ -112,11 +103,23 @@ def reject_unknown_fields(data: Mapping[str, object], allowed: Iterable[str], co
     allowed_set = set(allowed)
     unknown = sorted(set(data) - allowed_set)
     if unknown:
-        raise UnknownFieldError(
-            f"{context} has unknown field(s): {', '.join(unknown)}",
-        )
+        raise UnknownFieldError(f"{context} has unknown field(s): {', '.join(unknown)}")
 
 
 def escape_like(value: str) -> str:
     """Escape LIKE wildcards so user text matches literally."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def optional_choice(value: str | None, field: str, choices: Iterable[str]) -> str | None:
+    """Validate an optional filter value; absent stays absent (SQL NULL)."""
+    if value is None or value == "":
+        return None
+    return require_choice(value, field, choices)
+
+
+def search_pattern(search: str | None) -> str | None:
+    """LIKE pattern for a free-text search filter, wildcards escaped."""
+    if search is None or not search.strip():
+        return None
+    return f"%{escape_like(search.strip())}%"

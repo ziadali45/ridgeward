@@ -8,9 +8,7 @@ from conftest import Cli, seed_member, seed_zone
 def seed_mission(cli: Cli) -> None:
     seed_zone(cli, "B-01", kind="bowl")
     seed_member(
-        cli,
-        "M-01",
-        certs=("patrol", "first_aid", "avalanche_level_1", "avalanche_level_2"),
+        cli, "M-01", certs=("patrol", "first_aid", "avalanche_level_1", "avalanche_level_2")
     )
     cli.ok(
         "avalanche",
@@ -63,14 +61,7 @@ def test_mission_lifecycle_requires_result(cli: Cli) -> None:
     assert cli.error("avalanche", "mission-advance", "MIS-01", "completed") == (
         "invalid_state_transition"
     )
-    cli.ok(
-        "avalanche",
-        "mission-advance",
-        "MIS-01",
-        "in_progress",
-        "--at",
-        "2026-12-23T05:35:00",
-    )
+    cli.ok("avalanche", "mission-advance", "MIS-01", "in_progress", "--at", "2026-12-23T05:35:00")
     assert (
         cli.error(
             "avalanche",
@@ -127,15 +118,7 @@ def test_materials_ledger_arithmetic(cli: Cli) -> None:
 
     # Used movements must name their mission.
     assert (
-        cli.error(
-            "avalanche",
-            "material-move",
-            "MAT-01",
-            "used",
-            "--quantity",
-            "3",
-            exit_code=2,
-        )
+        cli.error("avalanche", "material-move", "MAT-01", "used", "--quantity", "3", exit_code=2)
         == "missing_field"
     )
     used = cli.ok(

@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, vocab, zones
+from ridgeward import records, vocab, zones
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime
+from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
 from ridgeward.validation import (
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
@@ -58,7 +59,8 @@ def add_observation(
         )
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO observations(zone_id, observed_at, kind, temperature_c, "
             "wind_kph, new_snow_cm, danger_level, summary, observer, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -72,11 +74,10 @@ def add_observation(
                 clean_danger,
                 clean_summary,
                 clean_observer,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "observation", new_id, {"kind": clean_kind})
+        store.audit(actor, "create", "observation", new_id, {"kind": clean_kind})
     row = store.conn.execute(
         "SELECT o.*, z.code AS zone_code FROM observations o "
         "LEFT JOIN zones z ON z.id = o.zone_id WHERE o.id = ?",
@@ -110,7 +111,7 @@ def list_observations(
     zone_code: str | None = None,
     limit: int = 200,
 ) -> list[dict[str, object]]:
-    clean_kind = require_choice(kind, "kind", vocab.OBSERVATION_KINDS) if kind else None
+    clean_kind = optional_choice(kind, "kind", vocab.OBSERVATION_KINDS)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     clean_limit = require_int(limit, "limit", minimum=1, maximum=5000)
     rows = conn.execute(
@@ -150,25 +151,22 @@ def create_closure(
     if ends is not None and ends <= starts:
         raise ValidationError("ends_at must be after starts_at", code="closure_window_invalid")
     clean_note = optional_text(note, "note", max_length=1000)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         overlap = store.conn.execute(
             "SELECT id FROM closures WHERE zone_id = ? AND status = 'active' "
             "AND starts_at < COALESCE(?, '9999-12-31T23:59:59') "
             "AND COALESCE(ends_at, '9999-12-31T23:59:59') > ?",
-            (
-                zone["id"],
-                format_datetime(ends) if ends else None,
-                format_datetime(starts),
-            ),
+            (zone["id"], format_datetime(ends) if ends else None, format_datetime(starts)),
         ).fetchone()
         if overlap is not None:
             raise ConflictError(
                 f"zone {zone['code']} already has an active closure in that window",
                 code="closure_overlap",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO closures(zone_id, starts_at, ends_at, reason, status, note, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
             (
@@ -181,18 +179,11 @@ def create_closure(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
         store.conn.execute(
-            "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?",
-            (stamp, zone["id"]),
+            "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?", (stamp, zone["id"])
         )
-        audit.record(
-            store.conn,
-            actor,
-            "create",
-            "closure",
-            new_id,
-            {"zone": zone["code"], "reason": clean_reason},
+        store.audit(
+            actor, "create", "closure", new_id, {"zone": zone["code"], "reason": clean_reason}
         )
     row = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (new_id,)).fetchone()
     return _closure_dict(row)
@@ -200,7 +191,7 @@ def create_closure(
 
 def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]:
     clean_id = require_int(closure_id, "closure_id", minimum=1)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         row = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
         if row is None:
@@ -208,8 +199,7 @@ def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]
         if row["status"] == "lifted":
             raise ValidationError(f"closure {clean_id} is already lifted", code="no_changes")
         store.conn.execute(
-            "UPDATE closures SET status = 'lifted', updated_at = ? WHERE id = ?",
-            (stamp, clean_id),
+            "UPDATE closures SET status = 'lifted', updated_at = ? WHERE id = ?", (stamp, clean_id)
         )
         remaining = store.conn.execute(
             "SELECT COUNT(*) AS n FROM closures WHERE zone_id = ? AND status = 'active'",
@@ -221,7 +211,7 @@ def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]
                 "WHERE id = ? AND status = 'closed'",
                 (stamp, row["zone_id"]),
             )
-        audit.record(store.conn, actor, "lift", "closure", clean_id, {"zone": row["zone_code"]})
+        store.audit(actor, "lift", "closure", clean_id, {"zone": row["zone_code"]})
     lifted = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
     return _closure_dict(lifted)
 
@@ -234,7 +224,7 @@ def list_closures(
     limit: int = 200,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = require_choice(status, "status", vocab.CLOSURE_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.CLOSURE_STATUSES)
     rows = conn.execute(
         _CLOSURE_SELECT + "WHERE (? IS NULL OR c.zone_id = ?) AND (? IS NULL OR c.status = ?) "
         "ORDER BY c.starts_at DESC, c.id DESC LIMIT ?",

@@ -43,12 +43,7 @@ def _roster(cli: Cli) -> None:
 def test_coverage_gaps_report(cli: Cli) -> None:
     _roster(cli)
     code, gaps, _ = cli.json(
-        "report",
-        "coverage",
-        "--from",
-        "2026-12-25T00:00",
-        "--to",
-        "2026-12-27T00:00",
+        "report", "coverage", "--from", "2026-12-25T00:00", "--to", "2026-12-27T00:00"
     )
     assert code == 1  # gaps found is a negative answer
     assert gaps == [
@@ -64,12 +59,7 @@ def test_coverage_gaps_report(cli: Cli) -> None:
     ]
     cli.ok("shift", "assign", "S-01", "M-02", "--role", "patroller")
     code, gaps, _ = cli.json(
-        "report",
-        "coverage",
-        "--from",
-        "2026-12-25T00:00",
-        "--to",
-        "2026-12-27T00:00",
+        "report", "coverage", "--from", "2026-12-25T00:00", "--to", "2026-12-27T00:00"
     )
     assert code == 0
     assert gaps == []
@@ -77,14 +67,7 @@ def test_coverage_gaps_report(cli: Cli) -> None:
 
 def test_workload_report(cli: Cli) -> None:
     _roster(cli)
-    rows = cli.ok(
-        "report",
-        "workload",
-        "--from",
-        "2026-12-25T00:00",
-        "--to",
-        "2026-12-27T00:00",
-    )
+    rows = cli.ok("report", "workload", "--from", "2026-12-25T00:00", "--to", "2026-12-27T00:00")
     assert rows == [
         {"member_code": "M-01", "member_name": "Member M-01", "shifts": 2, "hours": 12.0},
         {"member_code": "M-02", "member_name": "Member M-02", "shifts": 1, "hours": 4.0},

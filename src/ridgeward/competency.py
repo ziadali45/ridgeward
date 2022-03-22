@@ -5,10 +5,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import audit, members, records, vocab
+from ridgeward import members, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, today_utc
+from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
 from ridgeward.training import ELIGIBILITY_WINDOW_DAYS
 from ridgeward.validation import optional_text, require_choice
 
@@ -44,7 +44,8 @@ def record_signoff(
                 f"certification on {signed.isoformat()}",
                 code="certification_not_valid",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO competency_signoffs(member_id, certification_kind, "
             "assessor_member_id, signed_off_on, result, notes, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -55,12 +56,10 @@ def record_signoff(
                 format_date(signed),
                 clean_result,
                 clean_notes,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "signoff",
             "member",
@@ -88,10 +87,7 @@ def record_signoff(
 
 
 def certification_eligibility(
-    conn: sqlite3.Connection,
-    *,
-    certification_kind: str | None = None,
-    as_of: str | None = None,
+    conn: sqlite3.Connection, *, certification_kind: str | None = None, as_of: str | None = None
 ) -> list[dict[str, object]]:
     """Members with recent attendance plus a passing sign-off, per kind."""
     clean_kind = (

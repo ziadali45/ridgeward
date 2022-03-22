@@ -73,12 +73,7 @@ def test_write_transaction_rolls_back_on_error(store: Store) -> None:
 def test_nested_write_transaction_joins_outer(store: Store) -> None:
     with pytest.raises(RuntimeError), store.write_transaction():
         members.create_member(
-            store,
-            "dispatch",
-            code="M-01",
-            name="Ana",
-            role="lead",
-            joined_on="2024-11-01",
+            store, "dispatch", code="M-01", name="Ana", role="lead", joined_on="2024-11-01"
         )
         raise RuntimeError("outer failure must roll back the inner write")
     count = store.conn.execute("SELECT COUNT(*) AS n FROM members").fetchone()["n"]

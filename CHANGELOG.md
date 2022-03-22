@@ -5,6 +5,45 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2023-12-24
+
+### Added
+
+- Weather stations and telemetry readings; threshold crossings (wind,
+  extreme cold, low battery, heavy snowfall) raise alerts in the same
+  transaction, with an acknowledge/resolve lifecycle.
+- Snowpack pits with non-overlapping layers bounded by pit depth,
+  stability tests with result/depth consistency rules, and profile
+  summaries flagging weak layers and propagation.
+- Trail grooming runs (one in progress per trail, snowcat/loader and
+  in-service checks, pass/fuel completion record) and weekly plans.
+- Vehicle fleet with maintenance scheduling by date or odometer,
+  completion costs in exact cents, fuel logs, and forward-only
+  odometer rules.
+- Radio channels (unique live frequencies, restricted-channel
+  discipline), a communications log where emergency/medical traffic
+  must name its incident, and member radio checks.
+- Incident cost recovery: rate cards, draft invoices with snapshotted
+  line rates, issue/due dates, payments that cannot exceed the
+  balance, void rules, and overdue reporting. All money is integer
+  USD cents.
+- Volunteer program: activation requires orientation, waiver, and an
+  emergency contact; hours are bounded per day and recognition tiers
+  derive from total hours.
+- Safety campaigns and signage: inspections drive sign condition and
+  status, next-due dates derive from the last inspection, and overdue
+  inspections are reported.
+- Export/import for stations, vehicles, and volunteers; exports for
+  signs, invoices, and alerts; dashboard covers the new areas.
+- Schema migrations 12-15 (`migrations_field`).
+
+### Changed
+
+- Duplication pass: audit writes route through `Store.audit`, insert
+  and list mechanics share one home in `records`, optional-choice and
+  search-pattern validation are shared, and signatures/value tuples
+  pack at natural width. No behaviour change intended.
+
 ## [0.2.1] - 2023-12-24
 
 ### Changed

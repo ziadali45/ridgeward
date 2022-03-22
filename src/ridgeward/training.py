@@ -10,14 +10,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, records, vocab
+from ridgeward import members, records, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_datetime,
-    now_utc,
-    parse_datetime,
-)
+from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime
 from ridgeward.validation import (
     optional_int,
     optional_text,
@@ -73,22 +69,22 @@ def create_course(
     clean_kind = require_choice(certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS)
     clean_duration = require_int(duration_minutes, "duration_minutes", minimum=15, maximum=10080)
     clean_provider = optional_text(provider, "provider", max_length=120)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "courses", clean_code, "course", "duplicate_course_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO courses(code, title, certification_kind, duration_minutes, "
             "provider, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_title, clean_kind, clean_duration, clean_provider, stamp, stamp),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "course",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "certification_kind": clean_kind},
         )
     return get_course(store.conn, clean_code)
@@ -102,11 +98,12 @@ def list_courses(
         if certification_kind
         else None
     )
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT * FROM courses WHERE (? IS NULL OR certification_kind = ?) ORDER BY code",
         (clean_kind, clean_kind),
-    ).fetchall()
-    return [records.row_dict(row, _COURSE_FIELDS) for row in rows]
+        _COURSE_FIELDS,
+    )
 
 
 def get_session(conn: sqlite3.Connection, code: str) -> dict[str, object]:
@@ -135,7 +132,7 @@ def create_session(
         raise ValidationError("ends_at must be after starts_at", code="session_window_invalid")
     clean_location = optional_text(location, "location", max_length=120)
     clean_capacity = require_int(capacity, "capacity", minimum=1, maximum=500)
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         course = get_course(store.conn, course_code)
         instructor_pk = (
@@ -146,7 +143,8 @@ def create_session(
         records.ensure_code_available(
             store.conn, "course_sessions", clean_code, "course session", "duplicate_session_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO course_sessions(code, course_id, starts_at, ends_at, location, "
             "instructor_member_id, capacity, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -162,12 +160,11 @@ def create_session(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "course_session",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "course": course["code"]},
         )
     return get_session(store.conn, clean_code)
@@ -177,11 +174,12 @@ def list_sessions(
     conn: sqlite3.Connection, *, course_code: str | None = None
 ) -> list[dict[str, object]]:
     course_pk = records.record_id(get_course(conn, course_code)) if course_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _SESSION_SELECT + "WHERE (? IS NULL OR s.course_id = ?) ORDER BY s.starts_at, s.code",
         (course_pk, course_pk),
-    ).fetchall()
-    return [records.row_dict(row, _SESSION_FIELDS) for row in rows]
+        _SESSION_FIELDS,
+    )
 
 
 def record_attendance(
@@ -199,7 +197,7 @@ def record_attendance(
         raise ValidationError(
             "a score can only be recorded for attended members", code="score_without_attendance"
         )
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         session = get_session(store.conn, session_code)
         member = members.get_member(store.conn, member_code)
@@ -225,7 +223,8 @@ def record_attendance(
             )
             row_id = int(existing["id"])
         else:
-            cursor = store.conn.execute(
+            row_id = records.insert(
+                store.conn,
                 "INSERT INTO attendance(session_id, member_id, status, score_percent, "
                 "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (
@@ -237,9 +236,7 @@ def record_attendance(
                     stamp,
                 ),
             )
-            row_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "attendance",
             "course_session",

@@ -8,7 +8,12 @@ patient triage and care records, avalanche control missions and
 materials stock, lift evacuation accounting, search operations with
 weighted coverage, training and competency sign-offs, availability and
 payroll, equipment checks, weather and avalanche observations, trail
-closures, operational reports, import/export, and backup/restore. It stores everything in a single SQLite database file
+closures, weather-station telemetry with threshold alerts, snowpack
+profiles and stability tests, trail grooming runs and plans, snowcat
+fleet maintenance and fuel logs, radio channels/log/checks, incident
+cost-recovery invoicing in exact USD cents, a volunteer program with
+onboarding gates, safety campaigns and signage inspections,
+operational reports, import/export, and backup/restore. It stores everything in a single SQLite database file
 and needs no server and no third-party runtime dependencies.
 
 ## Install

@@ -10,11 +10,18 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, records, vocab, zones
+from ridgeward import members, records, vocab, zones
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc, parse_datetime, parse_stored_datetime
+from ridgeward.timeutil import (
+    format_datetime,
+    now_stamp,
+    now_utc,
+    parse_datetime,
+    parse_stored_datetime,
+)
 from ridgeward.validation import (
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
@@ -72,24 +79,20 @@ def create_path(
     clean_name = require_text(name, "name", max_length=120)
     clean_aspect = optional_text(aspect, "aspect", max_length=40)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
             store.conn, "control_paths", clean_code, "control path", "duplicate_control_path_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO control_paths(code, zone_id, name, status, aspect, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?)",
             (clean_code, zone_pk, clean_name, clean_aspect, clean_notes, stamp, stamp),
         )
-        audit.record(
-            store.conn,
-            actor,
-            "create",
-            "control_path",
-            int(cursor.lastrowid or 0),
-            {"code": clean_code, "zone": zone_code},
+        store.audit(
+            actor, "create", "control_path", new_id, {"code": clean_code, "zone": zone_code}
         )
     return get_path(store.conn, clean_code)
 
@@ -97,14 +100,15 @@ def create_path(
 def list_paths(
     conn: sqlite3.Connection, *, status: str | None = None, zone_code: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.CONTROL_PATH_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.CONTROL_PATH_STATUSES)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _PATH_SELECT
         + "WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.zone_id = ?) ORDER BY p.code",
         (clean_status, clean_status, zone_pk, zone_pk),
-    ).fetchall()
-    return [records.row_dict(row, _PATH_FIELDS) for row in rows]
+        _PATH_FIELDS,
+    )
 
 
 def get_mission(conn: sqlite3.Connection, code: str) -> dict[str, object]:
@@ -133,7 +137,7 @@ def create_mission(
     clean_method = require_choice(method, "method", vocab.CONTROL_METHODS)
     planned = parse_datetime(planned_at, "planned_at")
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         path = get_path(store.conn, path_code)
         if path["status"] != "active":
@@ -143,8 +147,7 @@ def create_mission(
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
             raise ConflictError(
-                f"member {lead['code']} is {lead['status']}, not active",
-                code="member_not_active",
+                f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
             )
         held = members.valid_certification_kinds(
             store.conn, records.record_id(lead), planned.date()
@@ -161,7 +164,8 @@ def create_mission(
             "control mission",
             "duplicate_control_mission_code",
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO control_missions(code, path_id, lead_member_id, method, status, "
             "planned_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'planned', ?, ?, ?, ?)",
@@ -176,12 +180,11 @@ def create_mission(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "control_mission",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "path": path["code"], "method": clean_method},
         )
     return get_mission(store.conn, clean_code)
@@ -200,7 +203,7 @@ def advance_mission(
     note: str = "",
 ) -> dict[str, object]:
     clean_status = require_choice(new_status, "status", vocab.MISSION_STATUSES)
-    clean_result = require_choice(result, "result", vocab.MISSION_RESULTS) if result else None
+    clean_result = optional_choice(result, "result", vocab.MISSION_RESULTS)
     clean_crown = optional_int(crown_depth_cm, "crown_depth_cm", minimum=0, maximum=1000)
     clean_width = optional_int(release_width_m, "release_width_m", minimum=0, maximum=100000)
     clean_note = optional_text(note, "note", max_length=1000)
@@ -225,8 +228,7 @@ def advance_mission(
             raise ValidationError("aborting a mission requires --note", code="missing_field")
         if clean_result is not None and clean_status != "completed":
             raise ValidationError(
-                "a result can only be recorded when completing a mission",
-                code="result_too_early",
+                "a result can only be recorded when completing a mission", code="result_too_early"
             )
         started_at = (
             format_datetime(when) if clean_status == "in_progress" else mission["started_at"]
@@ -252,12 +254,11 @@ def advance_mission(
                 clean_crown,
                 clean_width,
                 notes,
-                format_datetime(now_utc()),
+                now_stamp(),
                 records.record_id(mission),
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "control_mission",
@@ -268,19 +269,17 @@ def advance_mission(
 
 
 def list_missions(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    path_code: str | None = None,
+    conn: sqlite3.Connection, *, status: str | None = None, path_code: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.MISSION_STATUSES) if status else None
+    clean_status = optional_choice(status, "status", vocab.MISSION_STATUSES)
     path_pk = records.record_id(get_path(conn, path_code)) if path_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _MISSION_SELECT + "WHERE (? IS NULL OR m.status = ?) AND (? IS NULL OR m.path_id = ?) "
         "ORDER BY m.planned_at, m.code",
         (clean_status, clean_status, path_pk, path_pk),
-    ).fetchall()
-    return [records.row_dict(row, _MISSION_FIELDS) for row in rows]
+        _MISSION_FIELDS,
+    )
 
 
 def avalanche_summary(conn: sqlite3.Connection) -> dict[str, object]:

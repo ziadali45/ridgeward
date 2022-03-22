@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import require_actor
 
 
@@ -26,7 +26,7 @@ def record(
         "INSERT INTO audit_log(at, actor, action, entity, entity_id, detail) "
         "VALUES (?, ?, ?, ?, ?, ?)",
         (
-            format_datetime(now_utc()),
+            now_stamp(),
             checked_actor,
             action,
             entity,
@@ -37,10 +37,7 @@ def record(
 
 
 def list_audit(
-    conn: sqlite3.Connection,
-    *,
-    entity: str | None = None,
-    limit: int = 50,
+    conn: sqlite3.Connection, *, entity: str | None = None, limit: int = 50
 ) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT id, at, actor, action, entity, entity_id, detail FROM audit_log "

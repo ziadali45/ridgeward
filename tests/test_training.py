@@ -87,12 +87,7 @@ def test_training_to_certification_eligibility(cli: Cli) -> None:
     )
     assert signoff["result"] == "pass"
     eligible = cli.ok(
-        "training",
-        "eligibility",
-        "--certification-kind",
-        "rope_rescue",
-        "--as-of",
-        "2026-12-24",
+        "training", "eligibility", "--certification-kind", "rope_rescue", "--as-of", "2026-12-24"
     )
     assert len(eligible) == 1
     assert eligible[0]["member_code"] == "M-01"
@@ -195,12 +190,7 @@ def test_payroll_overtime_arithmetic(cli: Cli) -> None:
     cli.ok("shift", "assign", "SH-06", "M-02", "--role", "patroller")
 
     code, rows, _ = cli.json(
-        "payroll",
-        "report",
-        "--from",
-        "2026-12-21T00:00:00",
-        "--to",
-        "2026-12-28T00:00:00",
+        "payroll", "report", "--from", "2026-12-21T00:00:00", "--to", "2026-12-28T00:00:00"
     )
     assert code == 1  # partial: one member has no rate
     by_member = {row["member_code"]: row for row in rows}

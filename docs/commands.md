@@ -225,3 +225,73 @@ stderr clean for the JSON error contract.
 | `payroll rate-set MEMBER --hourly-rate-cents N --effective-from D` | Set an hourly rate |
 | `payroll rate-list [--member M]` | List rates |
 | `payroll report --from T --to T` | Gross cents with weekly overtime; exit 1 if a rate is missing |
+
+## Weather telemetry and snowpack
+
+| Command | Purpose |
+|---|---|
+| `weather station-add CODE --name N [--zone Z] [--elevation-m N]` | Add a station |
+| `weather station-list [--status S] [--zone Z]` / `station-show CODE` / `station-status CODE STATUS` | Inspect stations |
+| `weather reading-add --station S [--at T] [--temperature-c N] [--wind-kph N] [--gust-kph N] [--battery-pct N] ...` | Record a reading; threshold alerts exit 1 |
+| `weather reading-list [--station S]` / `reading-latest` | Readings; newest per station |
+| `weather alert-list [--status S] [--severity S]` / `alert-ack ID` / `alert-resolve ID` | Alert lifecycle |
+| `weather summary` | Stations, open alerts, silent stations |
+| `snowpack pit-add CODE --aspect A --slope-degrees N --total-depth-cm N [--zone Z] [--observer M]` | Record a pit |
+| `snowpack pit-list` / `pit-show CODE` | Pits with layers and tests |
+| `snowpack layer-add --pit P --depth-top-cm N --thickness-cm N --hardness H --grain-type G` | Layers must not overlap or exceed pit depth |
+| `snowpack layer-list --pit P` | Layers by depth |
+| `snowpack test-add --pit P --kind K --result R [--fracture-depth-cm N]` | Stability test; propagation exits 1 |
+| `snowpack test-list --pit P` / `summary --pit P` | Tests; profile coverage and weak layers |
+
+## Grooming and fleet
+
+| Command | Purpose |
+|---|---|
+| `grooming run-add CODE --zone Z --planned-start T [--vehicle V] [--operator M]` | Plan a run on a groomable zone |
+| `grooming run-list` / `run-show CODE` / `run-advance CODE STATUS [--pass-count N]` | Run lifecycle; one in progress per trail |
+| `grooming plan-set --zone Z --weekday D --target-time HH:MM` / `plan-list` | Weekly plans |
+| `grooming summary` | Runs, passes, stale trails |
+| `fleet vehicle-add CODE --name N --kind K [--odometer-km N]` | Add a vehicle |
+| `fleet vehicle-list` / `vehicle-show CODE` / `vehicle-status CODE STATUS` | Inspect vehicles |
+| `fleet maintenance-schedule --vehicle V --kind K [--due-on D] [--due-odometer-km N]` | Schedule by date and/or odometer |
+| `fleet maintenance-complete ID --cost-cents N [--odometer-km N]` | Complete with exact cost |
+| `fleet maintenance-list` / `maintenance-due [--within-days N]` | Records; due/overdue exits 1 |
+| `fleet fuel-log --vehicle V --litres-tenths N --odometer-km N --cost-cents N` | Fuel; odometer only moves forward |
+| `fleet summary` | Fleet status, spend, due work |
+
+## Radio and billing
+
+| Command | Purpose |
+|---|---|
+| `radio channel-add CODE --name N --frequency 146.520 [--purpose P]` | Add a channel; live frequencies are unique |
+| `radio channel-list` / `channel-status CODE STATUS` | Channels; restricted refuses routine traffic |
+| `radio log-add --channel C --from-call A --to-call B --message T [--kind K] [--incident I]` | Log traffic; emergency/medical need an incident |
+| `radio log-list [--channel C] [--incident I] [--kind K]` | Traffic log |
+| `radio check-add --channel C --member M --result R` / `check-list` | Member radio checks |
+| `radio summary [--stale-hours N]` | Traffic by kind, stale/unreachable members |
+| `billing rate-add CODE --service S --unit U --rate-cents N --effective-from D` | Add a rate card |
+| `billing rate-list` / `rate-current --service S --on D` | Rate cards; rate in force |
+| `billing invoice-add CODE --payer N [--incident I]` | Draft invoice |
+| `billing line-add --invoice I --service S --description T [--quantity N] [--unit-rate-cents N \| --rate-card C]` | Draft-only lines, rate snapshotted |
+| `billing invoice-show CODE` / `invoice-list [--overdue-only]` | Totals, balance, overdue flag |
+| `billing invoice-issue CODE [--due-days N]` / `invoice-void CODE` | Issue or void (unpaid only) |
+| `billing invoice-pay --invoice I --amount-cents N --method M` | Payment cannot exceed balance |
+| `billing summary` | Billed/collected/outstanding cents, overdue invoices |
+
+## Volunteers and safety
+
+| Command | Purpose |
+|---|---|
+| `volunteer add CODE --name N [--orientation-on D] [--waiver-on D] [--emergency-contact T]` | Register an applicant |
+| `volunteer update CODE [--orientation-on D] [--waiver-on D] [--emergency-contact T]` | Onboarding milestones |
+| `volunteer status CODE STATUS` | Activation requires orientation, waiver, contact |
+| `volunteer list [--status S]` | Volunteers |
+| `volunteer hours-log --volunteer V --worked-on D --minutes N --activity A` | Active only; bounded per day |
+| `volunteer hours-list` / `summary` | Hours, leaders, recognition tiers |
+| `safety campaign-add CODE --name N --theme T --starts-on D --ends-on D` | Add a campaign |
+| `safety campaign-list` / `campaign-status CODE STATUS` | Campaigns |
+| `safety sign-add CODE --zone Z --kind K --message T [--campaign C] [--interval-days N]` | Install a sign |
+| `safety sign-list` / `sign-show CODE` | Signs with inspections |
+| `safety sign-inspect --sign S --condition C [--action A] [--inspector M]` | Inspection drives status and next due |
+| `safety sign-inspections --sign S` / `sign-overdue` | History; overdue exits 1 |
+| `safety summary` | Campaigns, signs, overdue and needs-repair |

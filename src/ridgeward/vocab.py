@@ -38,14 +38,7 @@ ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
 }
 
 INCIDENT_SEVERITIES = ("minor", "moderate", "serious", "critical")
-INCIDENT_STATUSES = (
-    "reported",
-    "dispatched",
-    "on_scene",
-    "transporting",
-    "resolved",
-    "cancelled",
-)
+INCIDENT_STATUSES = ("reported", "dispatched", "on_scene", "transporting", "resolved", "cancelled")
 # The incident state machine. Terminal states map to the empty tuple.
 INCIDENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "reported": ("dispatched", "cancelled"),
@@ -168,14 +161,7 @@ TREATMENT_KINDS = (
     "other",
 )
 TRANSPORT_MODES = ("toboggan", "snowmobile", "ambulance", "helicopter", "walk_out", "other")
-HANDOVER_DESTINATIONS = (
-    "base_clinic",
-    "hospital",
-    "ambulance_crew",
-    "air_crew",
-    "family",
-    "other",
-)
+HANDOVER_DESTINATIONS = ("base_clinic", "hospital", "ambulance_crew", "air_crew", "family", "other")
 # Plausible vital-sign ranges. Values outside are refused, never clamped:
 # a mistyped pulse of 720 must fail loudly, not become 250.
 VITAL_RANGES: dict[str, tuple[int, int]] = {
@@ -200,14 +186,7 @@ MISSION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "aborted": (),
 }
 MISSION_RESULTS = ("no_release", "small_release", "large_release", "partial_release", "unknown")
-MATERIAL_KINDS = (
-    "control_charge",
-    "detonator",
-    "booster",
-    "fuse",
-    "remote_unit_battery",
-    "other",
-)
+MATERIAL_KINDS = ("control_charge", "detonator", "booster", "fuse", "remote_unit_battery", "other")
 MOVEMENT_KINDS = ("received", "issued", "used", "returned", "destroyed", "adjusted")
 # Sign each movement kind applies to stock on hand. "adjusted" carries its
 # own signed quantity (stocktake correction) and is handled separately.
@@ -252,3 +231,85 @@ SIGNOFF_RESULTS = ("pass", "fail")
 AVAILABILITY_KINDS = ("time_off", "unavailable")
 # Availability kinds that block shift assignment.
 BLOCKING_AVAILABILITY_KINDS = ("time_off", "unavailable")
+
+# Weather-station telemetry and threshold alerts.
+STATION_STATUSES = ("active", "maintenance", "retired")
+ALERT_KINDS = ("high_wind", "extreme_cold", "low_battery", "heavy_snowfall")
+ALERT_SEVERITIES = ("watch", "warning", "critical")
+ALERT_STATUSES = ("open", "acknowledged", "resolved")
+ALERT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "open": ("acknowledged", "resolved"),
+    "acknowledged": ("resolved",),
+    "resolved": (),
+}
+# Thresholds that raise an alert from a single reading. Wind and cold
+# escalate with severity; battery and snowfall are operational warnings.
+WIND_ALERT_KPH = 80
+WIND_CRITICAL_KPH = 110
+COLD_ALERT_C = -25
+COLD_CRITICAL_C = -35
+LOW_BATTERY_PCT = 20
+HEAVY_SNOWFALL_CM = 30
+
+# Snowpack profiles.
+ASPECTS = ("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")
+LAYER_HARDNESS = ("fist", "four_finger", "one_finger", "pencil", "knife", "ice")
+GRAIN_TYPES = ("new_snow", "rounded", "faceted", "depth_hoar", "surface_hoar", "melt_crust", "ice")
+STABILITY_TEST_KINDS = ("compression", "extended_column", "propagation_saw", "rutschblock")
+STABILITY_RESULTS = ("no_fracture", "fracture_no_propagation", "propagation", "collapse")
+
+# Trail grooming operations.
+GROOMING_STATUSES = ("planned", "in_progress", "completed", "cancelled")
+GROOMING_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("in_progress", "cancelled"),
+    "in_progress": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+GROOMING_PATTERNS = ("corduroy", "classic_track", "skate_lane", "mogul_maintenance", "reset")
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+# Snowcat and vehicle fleet.
+VEHICLE_KINDS = ("snowcat", "snowmobile", "atv", "truck", "loader")
+VEHICLE_STATUSES = ("in_service", "maintenance", "out_of_service", "retired")
+MAINTENANCE_KINDS = ("service", "inspection", "repair", "track", "hydraulics", "safety_check")
+MAINTENANCE_STATUSES = ("scheduled", "completed", "cancelled")
+
+# Radio communications.
+CHANNEL_PURPOSES = ("patrol", "dispatch", "avalanche", "lift", "emergency", "general")
+CHANNEL_STATUSES = ("active", "restricted", "retired")
+RADIO_LOG_KINDS = ("routine", "emergency", "check", "announcement", "medical")
+RADIO_CHECK_RESULTS = ("clear", "weak", "unreachable")
+
+# Incident cost recovery, exact USD cents.
+BILLABLE_SERVICES = ("rescue", "transport", "treatment", "search", "lift_evacuation", "equipment")
+RATE_UNITS = ("hour", "trip", "day", "item", "flat")
+INVOICE_STATUSES = ("draft", "issued", "partially_paid", "paid", "void")
+INVOICE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("issued", "void"),
+    "issued": ("partially_paid", "paid", "void"),
+    "partially_paid": ("paid",),
+    "paid": (),
+    "void": (),
+}
+PAYMENT_METHODS = ("card", "cash", "transfer", "insurance", "waived")
+
+# Volunteer patrol program.
+VOLUNTEER_STATUSES = ("applicant", "active", "inactive", "suspended")
+VOLUNTEER_ACTIVITIES = (
+    "patrol_support",
+    "lift_line",
+    "education",
+    "events",
+    "trail_work",
+    "office",
+)
+RECOGNITION_TIERS = ((200, "gold"), (100, "silver"), (40, "bronze"))
+
+# Safety campaigns and signage inspections.
+CAMPAIGN_THEMES = ("speed", "tree_wells", "avalanche_awareness", "helmet", "alcohol", "boundaries")
+CAMPAIGN_STATUSES = ("planned", "active", "completed", "cancelled")
+SIGN_KINDS = ("warning", "closure", "direction", "education", "boundary")
+SIGN_CONDITIONS = ("good", "faded", "damaged", "missing", "obscured")
+SIGN_STATUSES = ("in_place", "needs_repair", "removed")
+INSPECTION_ACTIONS = ("none", "cleaned", "repaired", "replaced", "removed")

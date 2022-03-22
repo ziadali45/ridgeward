@@ -10,15 +10,7 @@ def seed_search(cli: Cli) -> None:
     seed_member(cli, "M-01")
     cli.ok("team", "add", "TEAM-01", "--name", "Search Team", "--kind", "search")
     cli.ok("team", "member-add", "TEAM-01", "M-01", "--role", "searcher")
-    cli.ok(
-        "search",
-        "op-add",
-        "SRCH-01",
-        "--lead",
-        "M-01",
-        "--subject",
-        "skier in red jacket",
-    )
+    cli.ok("search", "op-add", "SRCH-01", "--lead", "M-01", "--subject", "skier in red jacket")
     cli.ok(
         "search",
         "area-add",
@@ -78,15 +70,7 @@ def test_area_assignment_and_coverage_rules(cli: Cli) -> None:
     cli.ok("search", "area-advance", "AREA-01", "searching", "--coverage", "50")
     # Coverage never goes backwards.
     assert (
-        cli.error(
-            "search",
-            "area-advance",
-            "AREA-01",
-            "assigned",
-            "--coverage",
-            "40",
-            exit_code=2,
-        )
+        cli.error("search", "area-advance", "AREA-01", "assigned", "--coverage", "40", exit_code=2)
         == "coverage_regressed"
     )
     cleared = cli.ok("search", "area-advance", "AREA-01", "cleared")
@@ -131,12 +115,7 @@ def test_operation_completion_gate_and_clues(cli: Cli) -> None:
     cli.ok("search", "area-advance", "AREA-01", "searching")
     cli.ok("search", "area-advance", "AREA-01", "cleared")
     cli.ok(
-        "search",
-        "area-advance",
-        "AREA-02",
-        "excluded",
-        "--note",
-        "crevasse field, no safe access",
+        "search", "area-advance", "AREA-02", "excluded", "--note", "crevasse field, no safe access"
     )
     done = cli.ok("search", "op-advance", "SRCH-01", "completed", "--at", "2026-12-23T12:00:00")
     assert done["status"] == "completed"

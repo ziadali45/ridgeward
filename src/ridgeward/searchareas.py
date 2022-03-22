@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, searchops, teams, vocab, zones
+from ridgeward import records, searchops, teams, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
@@ -68,7 +69,7 @@ def create_area(
         probability_percent, "probability_percent", minimum=0, maximum=100
     )
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         operation = searchops.get_operation(store.conn, operation_code)
         if operation["status"] in ("completed", "cancelled"):
@@ -91,7 +92,8 @@ def create_area(
                 "over 100%",
                 code="probability_over_100",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO search_areas(code, operation_id, zone_id, name, method, status, "
             "priority, probability_percent, coverage_percent, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, 0, ?, ?, ?)",
@@ -108,12 +110,11 @@ def create_area(
                 stamp,
             ),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "create",
             "search_area",
-            int(cursor.lastrowid or 0),
+            new_id,
             {"code": clean_code, "operation": operation["code"]},
         )
     return get_area(store.conn, clean_code)
@@ -136,10 +137,9 @@ def assign_area(store: Store, actor: str, *, area_code: str, team_code: str) -> 
         store.conn.execute(
             "UPDATE search_areas SET status = 'assigned', assigned_team_id = ?, "
             "updated_at = ? WHERE id = ?",
-            (records.record_id(team), format_datetime(now_utc()), records.record_id(area)),
+            (records.record_id(team), now_stamp(), records.record_id(area)),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "assign",
             "search_area",
@@ -188,16 +188,15 @@ def advance_area(
             store.conn.execute(
                 "UPDATE search_areas SET status = ?, coverage_percent = ?, "
                 "assigned_team_id = NULL, updated_at = ? WHERE id = ?",
-                (clean_status, coverage, format_datetime(now_utc()), records.record_id(area)),
+                (clean_status, coverage, now_stamp(), records.record_id(area)),
             )
         else:
             store.conn.execute(
                 "UPDATE search_areas SET status = ?, coverage_percent = ?, "
                 "updated_at = ? WHERE id = ?",
-                (clean_status, coverage, format_datetime(now_utc()), records.record_id(area)),
+                (clean_status, coverage, now_stamp(), records.record_id(area)),
             )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "search_area",
@@ -208,18 +207,16 @@ def advance_area(
 
 
 def list_areas(
-    conn: sqlite3.Connection,
-    *,
-    operation_code: str | None = None,
-    status: str | None = None,
+    conn: sqlite3.Connection, *, operation_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     operation_pk = (
         records.record_id(searchops.get_operation(conn, operation_code)) if operation_code else None
     )
-    clean_status = require_choice(status, "status", vocab.SEARCH_AREA_STATUSES) if status else None
-    rows = conn.execute(
+    clean_status = optional_choice(status, "status", vocab.SEARCH_AREA_STATUSES)
+    return records.list_rows(
+        conn,
         _AREA_SELECT + "WHERE (? IS NULL OR a.operation_id = ?) AND (? IS NULL OR a.status = ?) "
         "ORDER BY a.priority, a.code",
         (operation_pk, operation_pk, clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _AREA_FIELDS) for row in rows]
+        _AREA_FIELDS,
+    )

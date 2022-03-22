@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, records, vocab
+from ridgeward import records, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_utc
+from ridgeward.timeutil import now_stamp
 from ridgeward.validation import (
-    escape_like,
+    optional_choice,
     optional_int,
     optional_text,
     require_choice,
     require_code,
     require_text,
+    search_pattern,
 )
 
 ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
@@ -54,12 +55,13 @@ def create_zone(
     clean_status = require_choice(status, "status", vocab.ZONE_STATUSES)
     clean_elevation = optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
     clean_notes = optional_text(notes, "notes")
-    stamp = format_datetime(now_utc())
+    stamp = now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "zones", clean_code, label="zone", error_code="duplicate_zone_code"
         )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO zones(code, name, kind, difficulty, status, elevation_m, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -74,8 +76,7 @@ def create_zone(
                 stamp,
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(store.conn, actor, "create", "zone", new_id, {"code": clean_code})
+        store.audit(actor, "create", "zone", new_id, {"code": clean_code})
     return get_zone(store.conn, clean_code)
 
 
@@ -89,10 +90,9 @@ def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[st
             )
         store.conn.execute(
             "UPDATE zones SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, format_datetime(now_utc()), zone["id"]),
+            (clean_status, now_stamp(), zone["id"]),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "status",
             "zone",
@@ -110,9 +110,9 @@ def list_zones(
     search: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = require_choice(status, "status", vocab.ZONE_STATUSES) if status else None
-    clean_kind = require_choice(kind, "kind", vocab.ZONE_KINDS) if kind else None
-    pattern = f"%{escape_like(search.strip())}%" if search and search.strip() else None
+    clean_status = optional_choice(status, "status", vocab.ZONE_STATUSES)
+    clean_kind = optional_choice(kind, "kind", vocab.ZONE_KINDS)
+    pattern = search_pattern(search)
     rows = conn.execute(
         "SELECT * FROM zones WHERE (? IS NULL OR status = ?) "
         "AND (? IS NULL OR kind = ?) "

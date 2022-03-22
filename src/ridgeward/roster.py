@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import audit, members, records, vocab
+from ridgeward import members, records, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, format_datetime, now_utc, parse_date, parse_datetime
+from ridgeward.timeutil import format_date, format_datetime, now_stamp, parse_date, parse_datetime
 from ridgeward.validation import optional_text, require_choice, require_int
 
 OVERTIME_WEEKLY_MINUTES = 40 * 60
@@ -48,7 +48,8 @@ def add_availability(
                 "overlapping that window",
                 code="availability_overlap",
             )
-        cursor = store.conn.execute(
+        new_id = records.insert(
+            store.conn,
             "INSERT INTO availability_blocks(member_id, kind, starts_at, ends_at, "
             "reason, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -57,12 +58,10 @@ def add_availability(
                 format_datetime(starts),
                 format_datetime(ends),
                 clean_reason,
-                format_datetime(now_utc()),
+                now_stamp(),
             ),
         )
-        new_id = int(cursor.lastrowid or 0)
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "availability",
             "member",
@@ -106,8 +105,7 @@ def remove_availability(store: Store, actor: str, block_id: int) -> dict[str, ob
                 f"no availability block with id {clean_id}", code="availability_not_found"
             )
         store.conn.execute("DELETE FROM availability_blocks WHERE id = ?", (clean_id,))
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "availability_remove",
             "member",
@@ -131,12 +129,7 @@ def blocking_block(
 
 
 def set_pay_rate(
-    store: Store,
-    actor: str,
-    *,
-    member_code: str,
-    hourly_rate_cents: int,
-    effective_from: str,
+    store: Store, actor: str, *, member_code: str, hourly_rate_cents: int, effective_from: str
 ) -> dict[str, object]:
     clean_rate = require_int(hourly_rate_cents, "hourly_rate_cents", minimum=1, maximum=1000000)
     effective = parse_date(effective_from, "effective_from")
@@ -147,15 +140,9 @@ def set_pay_rate(
             "created_at) VALUES (?, ?, ?, ?) "
             "ON CONFLICT(member_id, effective_from) DO UPDATE SET "
             "hourly_rate_cents = excluded.hourly_rate_cents",
-            (
-                records.record_id(member),
-                clean_rate,
-                format_date(effective),
-                format_datetime(now_utc()),
-            ),
+            (records.record_id(member), clean_rate, format_date(effective), now_stamp()),
         )
-        audit.record(
-            store.conn,
+        store.audit(
             actor,
             "pay_rate",
             "member",
