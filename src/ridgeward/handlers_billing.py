@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import billing
+from ridgeward import billing, rates
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
 
 
 def cmd_rate_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    card = billing.create_rate_card(
+    card = rates.create_rate_card(
         store,
         actor(settings),
         code=args.code,
@@ -25,11 +25,11 @@ def cmd_rate_add(store: Store, settings: Settings, args: argparse.Namespace) -> 
 
 
 def cmd_rate_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return billing.list_rate_cards(store.conn, service=args.service), 0
+    return rates.list_rate_cards(store.conn, service=args.service), 0
 
 
 def cmd_rate_current(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return billing.current_rate(store.conn, args.service, args.on), 0
+    return rates.current_rate(store.conn, args.service, args.on), 0
 
 
 def cmd_invoice_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
