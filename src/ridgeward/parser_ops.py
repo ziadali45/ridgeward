@@ -5,7 +5,8 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_ops, vocab
-from ridgeward.transfer import EXPORT_KINDS, IMPORT_KINDS
+from ridgeward.exports import EXPORT_KINDS
+from ridgeward.transfer import IMPORT_KINDS
 
 
 def add_incident_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
