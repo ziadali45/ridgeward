@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import billing, rates
+from ridgeward import billing, payments, rates
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -82,7 +82,7 @@ def cmd_invoice_void(store: Store, settings: Settings, args: argparse.Namespace)
 
 
 def cmd_invoice_pay(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    payment = billing.record_payment(
+    payment = payments.record_payment(
         store,
         actor(settings),
         invoice_code=args.invoice,
