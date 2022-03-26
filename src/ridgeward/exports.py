@@ -23,6 +23,7 @@ from ridgeward import (
     telemetry,
     training,
     volunteers,
+    weather_alerts,
     zones,
 )
 from ridgeward.errors import ValidationError
@@ -136,7 +137,7 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
     if kind == "invoices":
         return billing.list_invoices(conn)
     if kind == "alerts":
-        return telemetry.list_alerts(conn)
+        return weather_alerts.list_alerts(conn)
     raise ValidationError(
         f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}", code="invalid_choice"
     )

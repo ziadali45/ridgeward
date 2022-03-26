@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import snowpack, telemetry
+from ridgeward import snowpack, telemetry, weather_alerts
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -64,22 +64,22 @@ def cmd_reading_latest(store: Store, settings: Settings, args: argparse.Namespac
 
 
 def cmd_alert_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    alerts = telemetry.list_alerts(
+    alerts = weather_alerts.list_alerts(
         store.conn, status=args.status, severity=args.severity, station_code=args.station
     )
     return alerts, 1 if any(alert["status"] != "resolved" for alert in alerts) else 0
 
 
 def cmd_alert_ack(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return telemetry.advance_alert(store, actor(settings), args.alert_id, "acknowledged"), 0
+    return weather_alerts.advance_alert(store, actor(settings), args.alert_id, "acknowledged"), 0
 
 
 def cmd_alert_resolve(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return telemetry.advance_alert(store, actor(settings), args.alert_id, "resolved"), 0
+    return weather_alerts.advance_alert(store, actor(settings), args.alert_id, "resolved"), 0
 
 
 def cmd_telemetry_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    summary = telemetry.telemetry_summary(store.conn)
+    summary = weather_alerts.telemetry_summary(store.conn)
     open_alerts = summary["open_alerts_by_severity"]
     return summary, 1 if isinstance(open_alerts, dict) and open_alerts else 0
 
