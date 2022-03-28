@@ -295,3 +295,38 @@ stderr clean for the JSON error contract.
 | `safety sign-inspect --sign S --condition C [--action A] [--inspector M]` | Inspection drives status and next due |
 | `safety sign-inspections --sign S` / `sign-overdue` | History; overdue exits 1 |
 | `safety summary` | Campaigns, signs, overdue and needs-repair |
+
+## Show, status, and summary commands
+
+Every leaf command is named in full here so this reference can be
+checked mechanically against the parser.
+
+| Command | Purpose |
+|---|---|
+| `avalanche path-list [--status S] [--zone Z]` | Avalanche paths |
+| `avalanche mission-show CODE` | One control mission |
+| `search op-show CODE` | One search operation |
+| `search op-advance CODE STATUS [--at T] [--note T]` | Move a search operation |
+| `training session-add CODE --course C --starts-at T --ends-at T [--location T] [--instructor M] [--capacity N]` | Schedule a session |
+| `weather station-show CODE` | One weather station |
+| `weather station-status CODE STATUS` | `active`, `maintenance`, or `retired` |
+| `weather reading-latest` | Newest reading per station |
+| `weather alert-ack ALERT_ID` | Acknowledge a threshold alert |
+| `weather alert-resolve ALERT_ID` | Resolve a threshold alert |
+| `snowpack pit-show CODE` | One snow pit with layers |
+| `snowpack summary --pit P` | Profile summary with weak layers |
+| `fleet vehicle-show CODE` | One vehicle |
+| `fleet vehicle-status CODE STATUS` | `in_service`, `maintenance`, `out_of_service`, `retired` |
+| `fleet maintenance-due [--within-days N]` | Maintenance due or overdue |
+| `grooming run-show CODE` | One grooming run |
+| `grooming run-advance CODE STATUS [--at T] [--pass-count N] [--fuel-litres-tenths N]` | Move a run; completion records passes and fuel |
+| `grooming plan-list [--weekday D]` | Weekly grooming plans |
+| `radio channel-status CODE STATUS` | `active`, `restricted`, or `retired` |
+| `radio check-list [--member M] [--result R]` | Member radio checks |
+| `billing rate-current --service S --on D` | Rate card in force on a date |
+| `billing invoice-list [--status S] [--overdue-only]` | Invoices with balances |
+| `billing invoice-void CODE` | Void an unpaid invoice |
+| `volunteer summary` | Hours leaders and recognition tiers |
+| `safety campaign-status CODE STATUS` | `planned`, `active`, `completed`, `cancelled` |
+| `safety sign-show CODE` | One sign with inspections |
+| `safety sign-overdue` | Signs past inspection due; exits 1 when any |
