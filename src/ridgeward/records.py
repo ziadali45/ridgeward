@@ -46,6 +46,8 @@ CODE_TABLES = frozenset(
         "volunteers",
         "safety_campaigns",
         "signs",
+        "command_posts",
+        "resource_orders",
     }
 )
 

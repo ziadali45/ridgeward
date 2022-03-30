@@ -313,3 +313,38 @@ SIGN_KINDS = ("warning", "closure", "direction", "education", "boundary")
 SIGN_CONDITIONS = ("good", "faded", "damaged", "missing", "obscured")
 SIGN_STATUSES = ("in_place", "needs_repair", "removed")
 INSPECTION_ACTIONS = ("none", "cleaned", "repaired", "replaced", "removed")
+
+# Incident command system: posts, roles, periods, resource orders.
+COMMAND_POST_STATUSES = ("planned", "active", "demobilized")
+COMMAND_POST_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("active", "demobilized"),
+    "active": ("demobilized",),
+    "demobilized": (),
+}
+COMMAND_ROLES = (
+    "incident_commander",
+    "operations",
+    "planning",
+    "logistics",
+    "safety_officer",
+    "liaison",
+    "public_information",
+    "finance",
+)
+PERIOD_STATUSES = ("planned", "active", "closed")
+PERIOD_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("active", "closed"),
+    "active": ("closed",),
+    "closed": (),
+}
+OBJECTIVE_PRIORITIES = ("low", "normal", "high", "critical")
+OBJECTIVE_STATUSES = ("open", "met", "dropped")
+RESOURCE_KINDS = ("personnel", "equipment", "aircraft", "supplies", "vehicles")
+RESOURCE_ORDER_STATUSES = ("requested", "approved", "ordered", "filled", "cancelled")
+RESOURCE_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "requested": ("approved", "cancelled"),
+    "approved": ("ordered", "filled", "cancelled"),
+    "ordered": ("filled", "cancelled"),
+    "filled": (),
+    "cancelled": (),
+}
