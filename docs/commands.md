@@ -330,3 +330,25 @@ checked mechanically against the parser.
 | `safety campaign-status CODE STATUS` | `planned`, `active`, `completed`, `cancelled` |
 | `safety sign-show CODE` | One sign with inspections |
 | `safety sign-overdue` | Signs past inspection due; exits 1 when any |
+
+## Incident command
+
+| Command | Purpose |
+|---|---|
+| `command post-add CODE --incident I --name N [--location T]` | Create a command post |
+| `command post-list [--status S] [--incident I]` | Command posts |
+| `command post-show CODE` | One command post |
+| `command post-status CODE STATUS` | Activate (one per incident) or demobilize |
+| `command role-assign --post P --role R [--member M \| --agency A]` | Assign a command role |
+| `command role-relieve --post P --role R` | Relieve the active holder |
+| `command role-list --post P [--include-relieved]` | Role holders |
+| `command period-add --post P --starts-at T --ends-at T` | Next operational period (max 24h) |
+| `command period-status --post P --number N STATUS` | Activate or close a period |
+| `command period-list --post P` | Operational periods |
+| `command objective-add --post P --period N --text T [--priority P]` | Add an objective |
+| `command objective-status ID STATUS` | Mark `met` or `dropped` |
+| `command objective-list --post P --period N [--status S]` | Objectives; open exits 1 |
+| `command order-add CODE --post P --kind K --description T [--quantity N]` | Request a resource |
+| `command order-advance CODE STATUS` | Approve, order, fill, or cancel |
+| `command order-list [--post P] [--status S] [--kind K]` | Orders; open exits 1 |
+| `command summary` | Posts, open orders, open objectives |
