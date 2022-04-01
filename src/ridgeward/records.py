@@ -48,6 +48,8 @@ CODE_TABLES = frozenset(
         "signs",
         "command_posts",
         "resource_orders",
+        "landing_zones",
+        "flight_requests",
     }
 )
 

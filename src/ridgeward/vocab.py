@@ -348,3 +348,32 @@ RESOURCE_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "filled": (),
     "cancelled": (),
 }
+
+# Helicopter operations: landing zones, flight requests, hoist legs.
+LANDING_ZONE_SURFACES = ("snow", "ice", "gravel", "grass", "paved", "rock")
+LANDING_ZONE_STATUSES = ("active", "restricted", "closed")
+FLIGHT_KINDS = ("medevac", "rescue", "recon", "supply", "training")
+FLIGHT_STATUSES = (
+    "requested",
+    "approved",
+    "launched",
+    "completed",
+    "declined",
+    "cancelled",
+)
+FLIGHT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "requested": ("approved", "declined", "cancelled"),
+    "approved": ("launched", "cancelled"),
+    "launched": ("completed",),
+    "completed": (),
+    "declined": (),
+    "cancelled": (),
+}
+FLIGHT_LEG_KINDS = ("hoist", "short_haul", "landing", "hover", "ferry")
+# Weather minima for approval and per-leg load limits, in the open so a
+# refusal can cite the exact number that failed.
+FLIGHT_MAX_WIND_KPH = 60
+FLIGHT_MIN_VISIBILITY_M = 800
+FLIGHT_MIN_CEILING_M = 300
+HOIST_MAX_LOAD_KG = 270
+SHORT_HAUL_MAX_LOAD_KG = 450

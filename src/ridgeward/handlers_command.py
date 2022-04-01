@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import command, command_orders, command_periods
+from ridgeward import command, command_orders, command_periods, heli, heli_legs
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -139,3 +139,107 @@ def cmd_command_summary(store: Store, settings: Settings, args: argparse.Namespa
     summary = command_orders.command_summary(store.conn)
     open_orders = summary["open_orders_by_priority"]
     return summary, 1 if isinstance(open_orders, dict) and open_orders else 0
+
+
+def cmd_lz_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    landing_zone = heli.create_landing_zone(
+        store,
+        actor(settings),
+        code=args.code,
+        name=args.name,
+        zone_code=args.zone,
+        elevation_m=args.elevation_m,
+        surface=args.surface,
+        max_weight_kg=args.max_weight_kg,
+        notes=args.notes or "",
+    )
+    return landing_zone, 0
+
+
+def cmd_lz_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return heli.list_landing_zones(store.conn, status=args.status), 0
+
+
+def cmd_lz_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return heli.get_landing_zone(store.conn, args.code), 0
+
+
+def cmd_lz_status(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return heli.set_landing_zone_status(store, actor(settings), args.code, args.status), 0
+
+
+def cmd_flight_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    flight = heli.create_flight(
+        store,
+        actor(settings),
+        code=args.code,
+        kind=args.kind,
+        incident_code=args.incident,
+        priority=args.priority,
+        patient_count=args.patient_count,
+        pickup_lz=args.pickup_lz,
+        dropoff_lz=args.dropoff_lz,
+        aircraft_weight_kg=args.aircraft_weight_kg,
+        wind_kph=args.wind_kph,
+        visibility_m=args.visibility_m,
+        ceiling_m=args.ceiling_m,
+        notes=args.notes or "",
+    )
+    return flight, 0
+
+
+def cmd_flight_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    flights = heli.list_flights(store.conn, status=args.status, kind=args.kind)
+    open_flights = [f for f in flights if f["status"] in ("requested", "approved", "launched")]
+    return flights, 1 if open_flights else 0
+
+
+def cmd_flight_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return heli.get_flight(store.conn, args.code), 0
+
+
+def cmd_flight_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    flight = heli.advance_flight(
+        store,
+        actor(settings),
+        code=args.code,
+        status=args.status,
+        reason=args.reason or "",
+    )
+    return flight, 0
+
+
+def cmd_leg_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    leg = heli_legs.add_leg(
+        store,
+        actor(settings),
+        flight_code=args.flight,
+        kind=args.kind,
+        started_at=args.started_at,
+        ended_at=args.ended_at,
+        load_kg=args.load_kg,
+        notes=args.notes or "",
+    )
+    return leg, 0
+
+
+def cmd_leg_close(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    leg = heli_legs.close_leg(
+        store, actor(settings), flight_code=args.flight, ended_at=args.ended_at
+    )
+    return leg, 0
+
+
+def cmd_leg_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return heli_legs.list_legs(store.conn, args.flight), 0
+
+
+def cmd_heli_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    summary = heli.heli_summary(store.conn)
+    flights = summary["flights_by_status"]
+    open_count = 0
+    if isinstance(flights, dict):
+        open_count = sum(
+            int(flights.get(status, 0)) for status in ("requested", "approved", "launched")
+        )
+    return summary, 1 if open_count else 0

@@ -352,3 +352,20 @@ checked mechanically against the parser.
 | `command order-advance CODE STATUS` | Approve, order, fill, or cancel |
 | `command order-list [--post P] [--status S] [--kind K]` | Orders; open exits 1 |
 | `command summary` | Posts, open orders, open objectives |
+
+## Helicopter operations
+
+| Command | Purpose |
+|---|---|
+| `heli lz-add CODE --name N [--zone Z] [--surface S] [--max-weight-kg N]` | Add a landing zone |
+| `heli lz-list [--status S]` | Landing zones |
+| `heli lz-show CODE` | One landing zone |
+| `heli lz-status CODE STATUS` | `active`, `restricted`, or `closed` |
+| `heli flight-add CODE --kind K [--incident I] [--pickup-lz L] [--dropoff-lz L]` | Request a flight with recorded weather |
+| `heli flight-list [--status S] [--kind K]` | Flights; open exits 1 |
+| `heli flight-show CODE` | One flight request |
+| `heli flight-advance CODE STATUS [--reason T]` | Approve (weather minima), launch, complete, decline (reason required) |
+| `heli leg-add --flight F --kind K [--load-kg N]` | Record a hoist/short-haul/landing leg |
+| `heli leg-close --flight F [--ended-at T]` | Close the open leg |
+| `heli leg-list --flight F` | Flight legs |
+| `heli summary` | Flights, legs and loads, landing zones |
