@@ -377,3 +377,15 @@ FLIGHT_MIN_VISIBILITY_M = 800
 FLIGHT_MIN_CEILING_M = 300
 HOIST_MAX_LOAD_KG = 270
 SHORT_HAUL_MAX_LOAD_KG = 450
+
+# Backcountry permits and trailhead registers.
+TRAILHEAD_STATUSES = ("open", "restricted", "closed")
+PERMIT_STATUSES = ("issued", "active", "returned", "overdue", "cancelled")
+PERMIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "issued": ("active", "cancelled"),
+    "active": ("returned", "overdue"),
+    "overdue": ("returned",),
+    "returned": (),
+    "cancelled": (),
+}
+MAX_PARTY_SIZE = 12

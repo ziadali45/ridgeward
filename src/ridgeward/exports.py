@@ -18,6 +18,7 @@ from ridgeward import (
     materials,
     members,
     patients,
+    permits,
     safety,
     teams,
     telemetry,
@@ -43,6 +44,7 @@ EXPORT_KINDS = (
     "signs",
     "invoices",
     "alerts",
+    "permits",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -136,6 +138,8 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         return safety.list_signs(conn)
     if kind == "invoices":
         return billing.list_invoices(conn)
+    if kind == "permits":
+        return permits.list_permits(conn)
     if kind == "alerts":
         return weather_alerts.list_alerts(conn)
     raise ValidationError(

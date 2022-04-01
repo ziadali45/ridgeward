@@ -50,6 +50,8 @@ CODE_TABLES = frozenset(
         "resource_orders",
         "landing_zones",
         "flight_requests",
+        "trailheads",
+        "backcountry_permits",
     }
 )
 

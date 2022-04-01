@@ -369,3 +369,20 @@ checked mechanically against the parser.
 | `heli leg-close --flight F [--ended-at T]` | Close the open leg |
 | `heli leg-list --flight F` | Flight legs |
 | `heli summary` | Flights, legs and loads, landing zones |
+
+## Backcountry permits
+
+| Command | Purpose |
+|---|---|
+| `permit trailhead-add CODE --name N [--zone Z] [--capacity-parties N]` | Add a trailhead register |
+| `permit trailhead-list [--status S]` | Trailheads |
+| `permit trailhead-show CODE` | One trailhead |
+| `permit trailhead-status CODE STATUS` | `open`, `restricted`, or `closed` |
+| `permit issue CODE --trailhead T --leader N --contact C --party-size N --route R` | Issue a permit (capacity enforced) |
+| `permit list [--status S] [--trailhead T]` | Permits |
+| `permit show CODE` | One permit |
+| `permit advance CODE STATUS [--members-returned N]` | Activate, return (all accounted), or cancel |
+| `permit partial-return CODE --members-returned N` | Some members back; exits 1 |
+| `permit overdue` | Parties past expected return; exits 1 when any |
+| `permit mark-overdue` | Sweep active parties into overdue |
+| `permit summary` | Permits, people, overdue, unaccounted members |

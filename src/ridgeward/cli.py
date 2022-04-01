@@ -82,6 +82,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_people.add_safety_commands(sub)
     parser_command.add_command_commands(sub)
     parser_command.add_heli_commands(sub)
+    parser_command.add_permit_commands(sub)
     return parser
 
 
