@@ -78,4 +78,56 @@ COMMAND_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_resource_orders_post ON resource_orders(post_id, status);
         """,
     ),
+    (
+        17,
+        """
+        CREATE TABLE landing_zones (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            zone_id INTEGER REFERENCES zones(id),
+            name TEXT NOT NULL,
+            elevation_m INTEGER,
+            surface TEXT NOT NULL DEFAULT 'snow',
+            status TEXT NOT NULL DEFAULT 'active',
+            max_weight_kg INTEGER NOT NULL DEFAULT 6000,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE flight_requests (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            incident_id INTEGER REFERENCES incidents(id),
+            kind TEXT NOT NULL,
+            priority TEXT NOT NULL DEFAULT 'normal',
+            status TEXT NOT NULL DEFAULT 'requested',
+            patient_count INTEGER NOT NULL DEFAULT 0,
+            pickup_lz_id INTEGER REFERENCES landing_zones(id),
+            dropoff_lz_id INTEGER REFERENCES landing_zones(id),
+            aircraft_weight_kg INTEGER,
+            wind_kph INTEGER,
+            visibility_m INTEGER,
+            ceiling_m INTEGER,
+            decision_reason TEXT NOT NULL DEFAULT '',
+            requested_at TEXT NOT NULL,
+            launched_at TEXT,
+            completed_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_flight_requests_status ON flight_requests(status, priority);
+        CREATE TABLE flight_legs (
+            id INTEGER PRIMARY KEY,
+            request_id INTEGER NOT NULL REFERENCES flight_requests(id),
+            kind TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            ended_at TEXT,
+            load_kg INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_flight_legs_request ON flight_legs(request_id, started_at);
+        """,
+    ),
 )
