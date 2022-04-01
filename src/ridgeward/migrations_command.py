@@ -130,4 +130,41 @@ COMMAND_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_flight_legs_request ON flight_legs(request_id, started_at);
         """,
     ),
+    (
+        18,
+        """
+        CREATE TABLE trailheads (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            zone_id INTEGER REFERENCES zones(id),
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            capacity_parties INTEGER NOT NULL DEFAULT 20,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE backcountry_permits (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            trailhead_id INTEGER NOT NULL REFERENCES trailheads(id),
+            leader_name TEXT NOT NULL,
+            contact TEXT NOT NULL,
+            party_size INTEGER NOT NULL,
+            members_returned INTEGER NOT NULL DEFAULT 0,
+            route TEXT NOT NULL,
+            starts_on TEXT NOT NULL,
+            expected_return_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued',
+            vehicle_plate TEXT NOT NULL DEFAULT '',
+            checked_in_at TEXT,
+            returned_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_permits_trailhead ON backcountry_permits(trailhead_id, status);
+        CREATE INDEX idx_permits_return ON backcountry_permits(status, expected_return_at);
+        """,
+    ),
 )

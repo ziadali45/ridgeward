@@ -202,7 +202,10 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM resource_orders "
         "  WHERE status IN ('requested', 'approved', 'ordered')) AS open_resource_orders, "
         "(SELECT COUNT(*) FROM flight_requests "
-        "  WHERE status IN ('requested', 'approved', 'launched')) AS open_flight_requests",
+        "  WHERE status IN ('requested', 'approved', 'launched')) AS open_flight_requests, "
+        "(SELECT COUNT(*) FROM backcountry_permits "
+        "  WHERE status IN ('active', 'overdue') "
+        "  AND expected_return_at < datetime('now')) AS overdue_parties",
         (today, today, today, today, today),
     ).fetchone()
     return dict(row)
