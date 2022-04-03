@@ -42,15 +42,9 @@ _ORDER_FIELDS = (
 )
 
 
-def get_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        _ORDER_SELECT + "WHERE o.code = ?",
-        code,
-        "resource order",
-        "resource_order_not_found",
-    )
-    return records.row_dict(row, _ORDER_FIELDS)
+get_order = records.code_getter(
+    _ORDER_SELECT + "WHERE o.code = ?", _ORDER_FIELDS, "resource order", "resource_order_not_found"
+)
 
 
 def create_order(
@@ -83,8 +77,7 @@ def create_order(
         post = command.get_post(store.conn, post_code)
         if post["status"] == "demobilized":
             raise ConflictError(
-                f"command post {post['code']} is demobilized",
-                code="command_post_demobilized",
+                f"command post {post['code']} is demobilized", code="command_post_demobilized"
             )
         records.ensure_code_available(
             store.conn,

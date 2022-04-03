@@ -86,8 +86,7 @@ def _get_period(conn: sqlite3.Connection, post_code: str, number: int) -> dict[s
     clean_number = require_int(number, "number", minimum=1)
     post = command.get_post(conn, post_code)
     row = conn.execute(
-        _PERIOD_SELECT + "WHERE op.post_id = ? AND op.number = ?",
-        (post["id"], clean_number),
+        _PERIOD_SELECT + "WHERE op.post_id = ? AND op.number = ?", (post["id"], clean_number)
     ).fetchone()
     if row is None:
         raise NotFoundError(
@@ -206,8 +205,7 @@ def set_objective_status(
             raise NotFoundError(f"no objective with id {clean_id}", code="objective_not_found")
         if row["status"] != "open":
             raise ConflictError(
-                f"objective {clean_id} is already {row['status']}",
-                code="objective_closed",
+                f"objective {clean_id} is already {row['status']}", code="objective_closed"
             )
         if clean_status == "open":
             raise ValidationError("objective is already open", code="no_changes")

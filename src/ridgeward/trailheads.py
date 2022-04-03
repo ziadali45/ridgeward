@@ -42,15 +42,9 @@ _TRAILHEAD_FIELDS = (
 )
 
 
-def get_trailhead(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        _TRAILHEAD_SELECT + "WHERE t.code = ?",
-        code,
-        "trailhead",
-        "trailhead_not_found",
-    )
-    return records.row_dict(row, _TRAILHEAD_FIELDS)
+get_trailhead = records.code_getter(
+    _TRAILHEAD_SELECT + "WHERE t.code = ?", _TRAILHEAD_FIELDS, "trailhead", "trailhead_not_found"
+)
 
 
 def create_trailhead(
@@ -93,8 +87,7 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
         trailhead = get_trailhead(store.conn, code)
         if trailhead["status"] == clean_status:
             raise ValidationError(
-                f"trailhead {trailhead['code']} is already {clean_status}",
-                code="no_changes",
+                f"trailhead {trailhead['code']} is already {clean_status}", code="no_changes"
             )
         if clean_status == "closed":
             out = store.conn.execute(

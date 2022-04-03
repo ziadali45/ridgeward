@@ -45,15 +45,12 @@ _CHECK_FIELDS = ("id", "channel_code", "member_code", "checked_at", "result", "l
 FREQUENCY_PATTERN = re.compile(r"^\d{2,3}\.\d{1,4}$")
 
 
-def get_channel(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        "SELECT * FROM radio_channels WHERE code = ?",
-        code,
-        "radio channel",
-        "channel_not_found",
-    )
-    return records.row_dict(row, _CHANNEL_FIELDS)
+get_channel = records.code_getter(
+    "SELECT * FROM radio_channels WHERE code = ?",
+    _CHANNEL_FIELDS,
+    "radio channel",
+    "channel_not_found",
+)
 
 
 def create_channel(

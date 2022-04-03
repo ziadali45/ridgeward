@@ -92,14 +92,7 @@ def test_command_roles_holder_rules(cli: Cli) -> None:
     )
     assert (
         cli.error(
-            "command",
-            "role-assign",
-            "--post",
-            "CP-01",
-            "--role",
-            "operations",
-            "--member",
-            "M-01",
+            "command", "role-assign", "--post", "CP-01", "--role", "operations", "--member", "M-01"
         )
         == "member_already_in_command"
     )
@@ -127,15 +120,7 @@ def test_command_roles_holder_rules(cli: Cli) -> None:
     everyone = cli.ok("command", "role-list", "--post", "CP-01", "--include-relieved")
     assert len(everyone) == 2
     assert (
-        cli.error(
-            "command",
-            "role-assign",
-            "--post",
-            "CP-01",
-            "--role",
-            "finance",
-            exit_code=2,
-        )
+        cli.error("command", "role-assign", "--post", "CP-01", "--role", "finance", exit_code=2)
         == "role_holder_required"
     )
 

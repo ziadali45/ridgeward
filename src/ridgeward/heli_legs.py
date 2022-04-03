@@ -109,8 +109,7 @@ def close_leg(
         if format_datetime(ended) < str(row["started_at"]):
             raise ValidationError("ended_at must not precede started_at", code="leg_window_invalid")
         store.conn.execute(
-            "UPDATE flight_legs SET ended_at = ? WHERE id = ?",
-            (format_datetime(ended), row["id"]),
+            "UPDATE flight_legs SET ended_at = ? WHERE id = ?", (format_datetime(ended), row["id"])
         )
         store.audit(
             actor,

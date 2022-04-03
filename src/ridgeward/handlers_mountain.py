@@ -4,15 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import (
-    avalanche,
-    evacplans,
-    liftevac,
-    materials,
-    searchareas,
-    searchclues,
-    searchops,
-)
+from ridgeward import avalanche, evacplans, liftevac, materials, searchareas, searchclues, searchops
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store

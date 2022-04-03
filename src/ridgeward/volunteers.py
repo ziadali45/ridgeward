@@ -54,11 +54,9 @@ _HOURS_FIELDS = (
 MAX_DAILY_MINUTES = 16 * 60
 
 
-def get_volunteer(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, "SELECT * FROM volunteers WHERE code = ?", code, "volunteer", "volunteer_not_found"
-    )
-    return records.row_dict(row, _VOLUNTEER_FIELDS)
+get_volunteer = records.code_getter(
+    "SELECT * FROM volunteers WHERE code = ?", _VOLUNTEER_FIELDS, "volunteer", "volunteer_not_found"
+)
 
 
 def _clean_date(value: str | None, field: str) -> str | None:

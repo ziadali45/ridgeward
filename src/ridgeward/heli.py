@@ -69,15 +69,9 @@ _FLIGHT_FIELDS = (
 )
 
 
-def get_landing_zone(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        _LZ_SELECT + "WHERE lz.code = ?",
-        code,
-        "landing zone",
-        "landing_zone_not_found",
-    )
-    return records.row_dict(row, _LZ_FIELDS)
+get_landing_zone = records.code_getter(
+    _LZ_SELECT + "WHERE lz.code = ?", _LZ_FIELDS, "landing zone", "landing_zone_not_found"
+)
 
 
 def create_landing_zone(
@@ -135,8 +129,7 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
         landing_zone = get_landing_zone(store.conn, code)
         if landing_zone["status"] == clean_status:
             raise ValidationError(
-                f"landing zone {landing_zone['code']} is already {clean_status}",
-                code="no_changes",
+                f"landing zone {landing_zone['code']} is already {clean_status}", code="no_changes"
             )
         if clean_status == "closed":
             open_flights = store.conn.execute(
@@ -177,15 +170,12 @@ def list_landing_zones(
     )
 
 
-def get_flight(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        _FLIGHT_SELECT + "WHERE f.code = ?",
-        code,
-        "flight request",
-        "flight_request_not_found",
-    )
-    return records.row_dict(row, _FLIGHT_FIELDS)
+get_flight = records.code_getter(
+    _FLIGHT_SELECT + "WHERE f.code = ?",
+    _FLIGHT_FIELDS,
+    "flight request",
+    "flight_request_not_found",
+)
 
 
 def create_flight(
@@ -227,8 +217,7 @@ def create_flight(
             incident = incidents.get_incident(store.conn, incident_code)
             if incident["status"] in ("resolved", "cancelled"):
                 raise ConflictError(
-                    f"incident {incident['code']} is {incident['status']}",
-                    code="incident_terminal",
+                    f"incident {incident['code']} is {incident['status']}", code="incident_terminal"
                 )
             incident_pk = records.record_id(incident)
         pickup_pk = _usable_lz(store.conn, pickup_lz)
@@ -302,8 +291,7 @@ def _check_minima(flight: dict[str, object]) -> None:
         )
     if wind is None or visibility is None or ceiling is None:
         raise ConflictError(
-            "weather must be recorded before a flight can be approved",
-            code="weather_not_recorded",
+            "weather must be recorded before a flight can be approved", code="weather_not_recorded"
         )
 
 
@@ -347,8 +335,7 @@ def advance_flight(
             )
         if clean_status == "completed" and flight["kind"] in ("rescue", "medevac"):
             legs = store.conn.execute(
-                "SELECT COUNT(*) AS n FROM flight_legs WHERE request_id = ?",
-                (flight["id"],),
+                "SELECT COUNT(*) AS n FROM flight_legs WHERE request_id = ?", (flight["id"],)
             ).fetchone()
             if int(legs["n"]) == 0:
                 raise ConflictError(

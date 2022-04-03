@@ -61,11 +61,9 @@ _MAINTENANCE_FIELDS = (
 _FUEL_FIELDS = ("id", "vehicle_code", "logged_at", "litres_tenths", "odometer_km", "cost_cents")
 
 
-def get_vehicle(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, "SELECT * FROM vehicles WHERE code = ?", code, "vehicle", "vehicle_not_found"
-    )
-    return records.row_dict(row, _VEHICLE_FIELDS)
+get_vehicle = records.code_getter(
+    "SELECT * FROM vehicles WHERE code = ?", _VEHICLE_FIELDS, "vehicle", "vehicle_not_found"
+)
 
 
 def create_vehicle(
@@ -182,8 +180,7 @@ def schedule_maintenance(
         vehicle = get_vehicle(store.conn, vehicle_code)
         if vehicle["status"] == "retired":
             raise ConflictError(
-                f"vehicle {vehicle['code']} is retired; no new maintenance",
-                code="vehicle_retired",
+                f"vehicle {vehicle['code']} is retired; no new maintenance", code="vehicle_retired"
             )
         if clean_due_km is not None and clean_due_km < int(str(vehicle["odometer_km"])):
             raise ValidationError(

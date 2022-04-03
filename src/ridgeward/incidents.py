@@ -5,10 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import members, records, vocab, zones
-from ridgeward.errors import (
-    ConflictError,
-    ValidationError,
-)
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import (
     format_datetime,
