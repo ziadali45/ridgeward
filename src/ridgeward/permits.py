@@ -54,11 +54,9 @@ _PERMIT_FIELDS = (
 )
 
 
-def get_permit(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _PERMIT_SELECT + "WHERE p.code = ?", code, "permit", "permit_not_found"
-    )
-    return records.row_dict(row, _PERMIT_FIELDS)
+get_permit = records.code_getter(
+    _PERMIT_SELECT + "WHERE p.code = ?", _PERMIT_FIELDS, "permit", "permit_not_found"
+)
 
 
 def issue_permit(
@@ -217,10 +215,7 @@ def record_partial_return(
                 code="permit_not_active",
             )
         returned = require_int(
-            members_returned,
-            "members_returned",
-            minimum=0,
-            maximum=int(str(permit["party_size"])),
+            members_returned, "members_returned", minimum=0, maximum=int(str(permit["party_size"]))
         )
         if returned < int(str(permit["members_returned"])):
             raise ValidationError(

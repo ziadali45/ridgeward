@@ -47,11 +47,9 @@ _SESSION_FIELDS = (
 )
 
 
-def get_course(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, "SELECT * FROM courses WHERE code = ?", code, "course", "course_not_found"
-    )
-    return records.row_dict(row, _COURSE_FIELDS)
+get_course = records.code_getter(
+    "SELECT * FROM courses WHERE code = ?", _COURSE_FIELDS, "course", "course_not_found"
+)
 
 
 def create_course(
@@ -106,11 +104,9 @@ def list_courses(
     )
 
 
-def get_session(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _SESSION_SELECT + "WHERE s.code = ?", code, "course session", "session_not_found"
-    )
-    return records.row_dict(row, _SESSION_FIELDS)
+get_session = records.code_getter(
+    _SESSION_SELECT + "WHERE s.code = ?", _SESSION_FIELDS, "course session", "session_not_found"
+)
 
 
 def create_session(

@@ -55,11 +55,9 @@ _TEST_FIELDS = ("id", "pit_code", "kind", "result", "score", "fracture_depth_cm"
 WEAK_GRAINS = ("faceted", "depth_hoar", "surface_hoar")
 
 
-def get_pit(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _PIT_SELECT + "WHERE p.code = ?", code, "snow pit", "pit_not_found"
-    )
-    return records.row_dict(row, _PIT_FIELDS)
+get_pit = records.code_getter(
+    _PIT_SELECT + "WHERE p.code = ?", _PIT_FIELDS, "snow pit", "pit_not_found"
+)
 
 
 def create_pit(

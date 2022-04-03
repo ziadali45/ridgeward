@@ -62,11 +62,9 @@ _READING_SELECT = (
 )
 
 
-def get_station(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _STATION_SELECT + "WHERE s.code = ?", code, "weather station", "station_not_found"
-    )
-    return records.row_dict(row, _STATION_FIELDS)
+get_station = records.code_getter(
+    _STATION_SELECT + "WHERE s.code = ?", _STATION_FIELDS, "weather station", "station_not_found"
+)
 
 
 def create_station(

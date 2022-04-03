@@ -24,11 +24,9 @@ from ridgeward.validation import (
 _RATE_FIELDS = ("id", "code", "service", "unit", "rate_cents", "effective_from", "notes")
 
 
-def get_rate_card(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, "SELECT * FROM rate_cards WHERE code = ?", code, "rate card", "rate_card_not_found"
-    )
-    return records.row_dict(row, _RATE_FIELDS)
+get_rate_card = records.code_getter(
+    "SELECT * FROM rate_cards WHERE code = ?", _RATE_FIELDS, "rate card", "rate_card_not_found"
+)
 
 
 def create_rate_card(

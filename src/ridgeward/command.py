@@ -73,11 +73,9 @@ _ORDER_FIELDS = (
 )
 
 
-def get_post(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _POST_SELECT + "WHERE p.code = ?", code, "command post", "command_post_not_found"
-    )
-    return records.row_dict(row, _POST_FIELDS)
+get_post = records.code_getter(
+    _POST_SELECT + "WHERE p.code = ?", _POST_FIELDS, "command post", "command_post_not_found"
+)
 
 
 def create_post(
@@ -254,8 +252,7 @@ def assign_role(
                 )
             if clean_role == "incident_commander" and member["role"] != "lead":
                 raise ConflictError(
-                    "the incident commander must be a lead member",
-                    code="commander_must_be_lead",
+                    "the incident commander must be a lead member", code="commander_must_be_lead"
                 )
             member_pk = records.record_id(member)
             busy = store.conn.execute(

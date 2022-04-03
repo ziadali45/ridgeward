@@ -59,11 +59,7 @@ def cmd_role_list(store: Store, settings: Settings, args: argparse.Namespace) ->
 
 def cmd_period_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     period = command_periods.add_period(
-        store,
-        actor(settings),
-        post_code=args.post,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
+        store, actor(settings), post_code=args.post, starts_at=args.starts_at, ends_at=args.ends_at
     )
     return period, 0
 
@@ -200,11 +196,7 @@ def cmd_flight_show(store: Store, settings: Settings, args: argparse.Namespace) 
 
 def cmd_flight_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     flight = heli.advance_flight(
-        store,
-        actor(settings),
-        code=args.code,
-        status=args.status,
-        reason=args.reason or "",
+        store, actor(settings), code=args.code, status=args.status, reason=args.reason or ""
     )
     return flight, 0
 

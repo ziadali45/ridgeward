@@ -13,16 +13,7 @@ import io
 import json
 from collections.abc import Callable
 
-from ridgeward import (
-    equipment,
-    fleet,
-    members,
-    teams,
-    telemetry,
-    training,
-    volunteers,
-    zones,
-)
+from ridgeward import equipment, fleet, members, teams, telemetry, training, volunteers, zones
 from ridgeward.errors import RidgewardError, ValidationError
 from ridgeward.exports import (
     COURSE_FIELDS,
