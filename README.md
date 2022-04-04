@@ -13,7 +13,11 @@ profiles and stability tests, trail grooming runs and plans, snowcat
 fleet maintenance and fuel logs, radio channels/log/checks, incident
 cost-recovery invoicing in exact USD cents, a volunteer program with
 onboarding gates, safety campaigns and signage inspections,
-operational reports, import/export, and backup/restore. It stores everything in a single SQLite database file
+incident command posts with operational periods and resource
+orders, helicopter flight requests gated on weather minima with
+hoist/short-haul legs, backcountry permits with party accounting
+and overdue detection, operational reports, import/export, and
+backup/restore. It stores everything in a single SQLite database file
 and needs no server and no third-party runtime dependencies.
 
 ## Install
@@ -78,6 +82,11 @@ as success.
   an audited stock ledger that cannot go negative. Lift evacuations
   account for every chair before completion. Search areas carry
   probability and coverage; the summary weights coverage by probability.
+- **Command, helicopter, permits.** One active command post per
+  incident; periods close only when objectives are met or dropped.
+  Flights need recorded weather inside minima and a recorded leg to
+  complete. Permits close only when the whole party is accounted for;
+  parties past expected return are overdue until they check in.
 - **Training and payroll.** Attendance plus a passing competency
   sign-off makes a member eligible for certification. Availability
   blocks stop shift assignment; payroll is exact integer cents with
