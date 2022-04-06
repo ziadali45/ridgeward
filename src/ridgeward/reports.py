@@ -196,7 +196,16 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "  AND next_due_on IS NOT NULL AND next_due_on < ?) AS signs_overdue_inspection, "
         "(SELECT COUNT(*) FROM volunteers WHERE status = 'active') AS active_volunteers, "
         "(SELECT COUNT(*) FROM invoices WHERE status IN ('issued', 'partially_paid') "
-        "  AND due_on IS NOT NULL AND due_on < ?) AS invoices_overdue",
+        "  AND due_on IS NOT NULL AND due_on < ?) AS invoices_overdue, "
+        "(SELECT COUNT(*) FROM command_posts WHERE status = 'active') "
+        "  AS active_command_posts, "
+        "(SELECT COUNT(*) FROM resource_orders "
+        "  WHERE status IN ('requested', 'approved', 'ordered')) AS open_resource_orders, "
+        "(SELECT COUNT(*) FROM flight_requests "
+        "  WHERE status IN ('requested', 'approved', 'launched')) AS open_flight_requests, "
+        "(SELECT COUNT(*) FROM backcountry_permits "
+        "  WHERE status IN ('active', 'overdue') "
+        "  AND expected_return_at < datetime('now')) AS overdue_parties",
         (today, today, today, today, today),
     ).fetchone()
     return dict(row)

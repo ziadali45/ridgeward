@@ -11,10 +11,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import incidents, records, teams, vocab
-from ridgeward.errors import (
-    ConflictError,
-    ValidationError,
-)
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import (
     format_datetime,
@@ -23,12 +20,7 @@ from ridgeward.timeutil import (
     parse_datetime,
     parse_stored_datetime,
 )
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-)
+from ridgeward.validation import optional_choice, optional_text, require_choice, require_code
 
 _DISPATCH_SELECT = (
     "SELECT d.*, i.code AS incident_code, t.code AS team_code "

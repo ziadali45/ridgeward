@@ -1,9 +1,8 @@
-"""Weather-station telemetry and threshold alerts.
+"""Weather stations and their readings.
 
-Stations report readings; a reading that crosses a threshold in
-``vocab`` raises an alert in the same transaction, so the alert log can
-never disagree with the readings that caused it. Alerts move
-open -> acknowledged -> resolved; a resolved alert is terminal.
+A reading that crosses a threshold in ``vocab`` raises an alert in the
+same transaction, so the alert log can never disagree with the
+readings that caused it; alert lifecycle lives in weather_alerts.
 """
 
 from __future__ import annotations
@@ -11,7 +10,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, vocab, zones
-from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import (
     format_date,
@@ -57,34 +56,15 @@ _READING_FIELDS = (
     "new_snow_cm",
     "battery_pct",
 )
-_ALERT_FIELDS = (
-    "id",
-    "station_code",
-    "reading_id",
-    "kind",
-    "severity",
-    "status",
-    "detail",
-    "acknowledged_by",
-    "acknowledged_at",
-    "resolved_at",
-    "created_at",
-)
 _READING_SELECT = (
     "SELECT r.*, s.code AS station_code FROM weather_readings r "
     "JOIN weather_stations s ON s.id = r.station_id "
 )
-_ALERT_SELECT = (
-    "SELECT a.*, s.code AS station_code FROM weather_alerts a "
-    "JOIN weather_stations s ON s.id = a.station_id "
+
+
+get_station = records.code_getter(
+    _STATION_SELECT + "WHERE s.code = ?", _STATION_FIELDS, "weather station", "station_not_found"
 )
-
-
-def get_station(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _STATION_SELECT + "WHERE s.code = ?", code, "weather station", "station_not_found"
-    )
-    return records.row_dict(row, _STATION_FIELDS)
 
 
 def create_station(
@@ -310,82 +290,3 @@ def latest_readings(conn: sqlite3.Connection) -> list[dict[str, object]]:
         (),
         _READING_FIELDS,
     )
-
-
-def list_alerts(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    severity: str | None = None,
-    station_code: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.ALERT_STATUSES)
-    clean_severity = optional_choice(severity, "severity", vocab.ALERT_SEVERITIES)
-    station_pk = records.record_id(get_station(conn, station_code)) if station_code else None
-    return records.list_rows(
-        conn,
-        _ALERT_SELECT + "WHERE (? IS NULL OR a.status = ?) AND (? IS NULL OR a.severity = ?) "
-        "AND (? IS NULL OR a.station_id = ?) ORDER BY a.id DESC",
-        (clean_status, clean_status, clean_severity, clean_severity, station_pk, station_pk),
-        _ALERT_FIELDS,
-    )
-
-
-def advance_alert(
-    store: Store, actor: str, alert_id: int, status: str, *, at: str | None = None
-) -> dict[str, object]:
-    clean_id = require_int(alert_id, "alert_id", minimum=1)
-    clean_status = require_choice(status, "status", vocab.ALERT_STATUSES)
-    when = parse_datetime(at, "at") if at else now_utc()
-    if when > now_utc():
-        raise ValidationError("at must not be in the future", code="date_in_future")
-    with store.write_transaction():
-        row = store.conn.execute(_ALERT_SELECT + "WHERE a.id = ?", (clean_id,)).fetchone()
-        if row is None:
-            raise NotFoundError(f"no weather alert with id {clean_id}", code="alert_not_found")
-        alert = records.row_dict(row, _ALERT_FIELDS)
-        records.require_transition(
-            vocab.ALERT_TRANSITIONS, str(alert["status"]), clean_status, "alert", str(clean_id)
-        )
-        if clean_status == "acknowledged":
-            store.conn.execute(
-                "UPDATE weather_alerts SET status = ?, acknowledged_by = ?, "
-                "acknowledged_at = ?, updated_at = ? WHERE id = ?",
-                (clean_status, actor, format_datetime(when), now_stamp(), clean_id),
-            )
-        else:
-            store.conn.execute(
-                "UPDATE weather_alerts SET status = ?, resolved_at = ?, updated_at = ? "
-                "WHERE id = ?",
-                (clean_status, format_datetime(when), now_stamp(), clean_id),
-            )
-        store.audit(
-            actor,
-            "alert_status",
-            "weather_alert",
-            clean_id,
-            {"from": alert["status"], "to": clean_status, "kind": alert["kind"]},
-        )
-    row = store.conn.execute(_ALERT_SELECT + "WHERE a.id = ?", (clean_id,)).fetchone()
-    return records.row_dict(row, _ALERT_FIELDS)
-
-
-def telemetry_summary(conn: sqlite3.Connection) -> dict[str, object]:
-    """Station counts, open alerts by severity, and silent stations."""
-    stations = conn.execute(
-        "SELECT status, COUNT(*) AS n FROM weather_stations GROUP BY status"
-    ).fetchall()
-    alerts = conn.execute(
-        "SELECT severity, COUNT(*) AS n FROM weather_alerts WHERE status != 'resolved' "
-        "GROUP BY severity"
-    ).fetchall()
-    silent = conn.execute(
-        "SELECT s.code FROM weather_stations s WHERE s.status = 'active' AND NOT EXISTS "
-        "(SELECT 1 FROM weather_readings r WHERE r.station_id = s.id "
-        "AND r.recorded_at >= datetime('now', '-1 day')) ORDER BY s.code"
-    ).fetchall()
-    return {
-        "stations_by_status": {row["status"]: row["n"] for row in stations},
-        "open_alerts_by_severity": {row["severity"]: row["n"] for row in alerts},
-        "silent_stations_24h": [row["code"] for row in silent],
-    }

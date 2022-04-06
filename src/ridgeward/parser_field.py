@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import handlers_field, vocab
+from ridgeward import handlers_billing, handlers_field, handlers_ground, vocab
 
 
 def add_weather_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -144,21 +144,21 @@ def add_fleet_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     vehicle_add.add_argument("--engine-hours", type=int, default=0)
     vehicle_add.add_argument("--acquired-on")
     vehicle_add.add_argument("--notes")
-    vehicle_add.set_defaults(handler=handlers_field.cmd_vehicle_add)
+    vehicle_add.set_defaults(handler=handlers_ground.cmd_vehicle_add)
 
     vehicle_list = f_sub.add_parser("vehicle-list", help="list vehicles")
     vehicle_list.add_argument("--status", choices=vocab.VEHICLE_STATUSES)
     vehicle_list.add_argument("--kind", choices=vocab.VEHICLE_KINDS)
-    vehicle_list.set_defaults(handler=handlers_field.cmd_vehicle_list)
+    vehicle_list.set_defaults(handler=handlers_ground.cmd_vehicle_list)
 
     vehicle_show = f_sub.add_parser("vehicle-show", help="show one vehicle")
     vehicle_show.add_argument("code")
-    vehicle_show.set_defaults(handler=handlers_field.cmd_vehicle_show)
+    vehicle_show.set_defaults(handler=handlers_ground.cmd_vehicle_show)
 
     vehicle_status = f_sub.add_parser("vehicle-status", help="change a vehicle status")
     vehicle_status.add_argument("code")
     vehicle_status.add_argument("status", choices=vocab.VEHICLE_STATUSES)
-    vehicle_status.set_defaults(handler=handlers_field.cmd_vehicle_status)
+    vehicle_status.set_defaults(handler=handlers_ground.cmd_vehicle_status)
 
     schedule = f_sub.add_parser("maintenance-schedule", help="schedule maintenance")
     schedule.add_argument("--vehicle", required=True)
@@ -167,23 +167,23 @@ def add_fleet_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     schedule.add_argument("--due-odometer-km", type=int)
     schedule.add_argument("--vendor")
     schedule.add_argument("--notes")
-    schedule.set_defaults(handler=handlers_field.cmd_maintenance_schedule)
+    schedule.set_defaults(handler=handlers_ground.cmd_maintenance_schedule)
 
     complete = f_sub.add_parser("maintenance-complete", help="complete maintenance")
     complete.add_argument("maintenance_id", type=int)
     complete.add_argument("--cost-cents", type=int, required=True)
     complete.add_argument("--completed-on")
     complete.add_argument("--odometer-km", type=int)
-    complete.set_defaults(handler=handlers_field.cmd_maintenance_complete)
+    complete.set_defaults(handler=handlers_ground.cmd_maintenance_complete)
 
     maint_list = f_sub.add_parser("maintenance-list", help="list maintenance records")
     maint_list.add_argument("--vehicle")
     maint_list.add_argument("--status", choices=vocab.MAINTENANCE_STATUSES)
-    maint_list.set_defaults(handler=handlers_field.cmd_maintenance_list)
+    maint_list.set_defaults(handler=handlers_ground.cmd_maintenance_list)
 
     due = f_sub.add_parser("maintenance-due", help="maintenance due soon or overdue")
     due.add_argument("--within-days", type=int, default=14)
-    due.set_defaults(handler=handlers_field.cmd_maintenance_due)
+    due.set_defaults(handler=handlers_ground.cmd_maintenance_due)
 
     fuel = f_sub.add_parser("fuel-log", help="log a fuel purchase")
     fuel.add_argument("--vehicle", required=True)
@@ -191,10 +191,10 @@ def add_fleet_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     fuel.add_argument("--odometer-km", type=int, required=True)
     fuel.add_argument("--cost-cents", type=int, required=True)
     fuel.add_argument("--at")
-    fuel.set_defaults(handler=handlers_field.cmd_fuel_log)
+    fuel.set_defaults(handler=handlers_ground.cmd_fuel_log)
 
     summary = f_sub.add_parser("summary", help="fleet summary")
-    summary.set_defaults(handler=handlers_field.cmd_fleet_summary)
+    summary.set_defaults(handler=handlers_ground.cmd_fleet_summary)
 
 
 def add_grooming_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -209,16 +209,16 @@ def add_grooming_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     run_add.add_argument("--operator")
     run_add.add_argument("--pattern", default="corduroy", choices=vocab.GROOMING_PATTERNS)
     run_add.add_argument("--notes")
-    run_add.set_defaults(handler=handlers_field.cmd_grooming_add)
+    run_add.set_defaults(handler=handlers_ground.cmd_grooming_add)
 
     run_list = g_sub.add_parser("run-list", help="list grooming runs")
     run_list.add_argument("--zone")
     run_list.add_argument("--status", choices=vocab.GROOMING_STATUSES)
-    run_list.set_defaults(handler=handlers_field.cmd_grooming_list)
+    run_list.set_defaults(handler=handlers_ground.cmd_grooming_list)
 
     run_show = g_sub.add_parser("run-show", help="show one grooming run")
     run_show.add_argument("code")
-    run_show.set_defaults(handler=handlers_field.cmd_grooming_show)
+    run_show.set_defaults(handler=handlers_ground.cmd_grooming_show)
 
     advance = g_sub.add_parser("run-advance", help="start, complete, or cancel a run")
     advance.add_argument("code")
@@ -226,7 +226,7 @@ def add_grooming_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     advance.add_argument("--at")
     advance.add_argument("--pass-count", type=int)
     advance.add_argument("--fuel-litres-tenths", type=int)
-    advance.set_defaults(handler=handlers_field.cmd_grooming_advance)
+    advance.set_defaults(handler=handlers_ground.cmd_grooming_advance)
 
     plan_set = g_sub.add_parser("plan-set", help="set a weekly grooming plan")
     plan_set.add_argument("--zone", required=True)
@@ -234,14 +234,14 @@ def add_grooming_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     plan_set.add_argument("--target-time", required=True)
     plan_set.add_argument("--pattern", default="corduroy", choices=vocab.GROOMING_PATTERNS)
     plan_set.add_argument("--priority", type=int, default=3)
-    plan_set.set_defaults(handler=handlers_field.cmd_grooming_plan_set)
+    plan_set.set_defaults(handler=handlers_ground.cmd_grooming_plan_set)
 
     plan_list = g_sub.add_parser("plan-list", help="list grooming plans")
     plan_list.add_argument("--weekday", choices=vocab.WEEKDAYS)
-    plan_list.set_defaults(handler=handlers_field.cmd_grooming_plan_list)
+    plan_list.set_defaults(handler=handlers_ground.cmd_grooming_plan_list)
 
     summary = g_sub.add_parser("summary", help="grooming summary")
-    summary.set_defaults(handler=handlers_field.cmd_grooming_summary)
+    summary.set_defaults(handler=handlers_ground.cmd_grooming_summary)
 
 
 def add_radio_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -255,17 +255,17 @@ def add_radio_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     channel_add.add_argument("--purpose", default="patrol", choices=vocab.CHANNEL_PURPOSES)
     channel_add.add_argument("--status", default="active", choices=vocab.CHANNEL_STATUSES)
     channel_add.add_argument("--notes")
-    channel_add.set_defaults(handler=handlers_field.cmd_channel_add)
+    channel_add.set_defaults(handler=handlers_ground.cmd_channel_add)
 
     channel_list = r_sub.add_parser("channel-list", help="list radio channels")
     channel_list.add_argument("--status", choices=vocab.CHANNEL_STATUSES)
     channel_list.add_argument("--purpose", choices=vocab.CHANNEL_PURPOSES)
-    channel_list.set_defaults(handler=handlers_field.cmd_channel_list)
+    channel_list.set_defaults(handler=handlers_ground.cmd_channel_list)
 
     channel_status = r_sub.add_parser("channel-status", help="change a channel status")
     channel_status.add_argument("code")
     channel_status.add_argument("status", choices=vocab.CHANNEL_STATUSES)
-    channel_status.set_defaults(handler=handlers_field.cmd_channel_status)
+    channel_status.set_defaults(handler=handlers_ground.cmd_channel_status)
 
     log_add = r_sub.add_parser("log-add", help="log a radio transmission")
     log_add.add_argument("--channel", required=True)
@@ -275,14 +275,14 @@ def add_radio_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     log_add.add_argument("--kind", default="routine", choices=vocab.RADIO_LOG_KINDS)
     log_add.add_argument("--incident")
     log_add.add_argument("--at")
-    log_add.set_defaults(handler=handlers_field.cmd_radio_log_add)
+    log_add.set_defaults(handler=handlers_ground.cmd_radio_log_add)
 
     log_list = r_sub.add_parser("log-list", help="list radio traffic")
     log_list.add_argument("--channel")
     log_list.add_argument("--incident")
     log_list.add_argument("--kind", choices=vocab.RADIO_LOG_KINDS)
     log_list.add_argument("--limit", type=int, default=200)
-    log_list.set_defaults(handler=handlers_field.cmd_radio_log_list)
+    log_list.set_defaults(handler=handlers_ground.cmd_radio_log_list)
 
     check_add = r_sub.add_parser("check-add", help="record a member radio check")
     check_add.add_argument("--channel", required=True)
@@ -290,16 +290,16 @@ def add_radio_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     check_add.add_argument("--result", required=True, choices=vocab.RADIO_CHECK_RESULTS)
     check_add.add_argument("--location")
     check_add.add_argument("--at")
-    check_add.set_defaults(handler=handlers_field.cmd_radio_check_add)
+    check_add.set_defaults(handler=handlers_ground.cmd_radio_check_add)
 
     check_list = r_sub.add_parser("check-list", help="list radio checks")
     check_list.add_argument("--member")
     check_list.add_argument("--result", choices=vocab.RADIO_CHECK_RESULTS)
-    check_list.set_defaults(handler=handlers_field.cmd_radio_check_list)
+    check_list.set_defaults(handler=handlers_ground.cmd_radio_check_list)
 
     summary = r_sub.add_parser("summary", help="radio traffic summary")
     summary.add_argument("--stale-hours", type=int, default=12)
-    summary.set_defaults(handler=handlers_field.cmd_radio_summary)
+    summary.set_defaults(handler=handlers_ground.cmd_radio_summary)
 
 
 def add_billing_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -313,16 +313,16 @@ def add_billing_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     rate_add.add_argument("--rate-cents", type=int, required=True)
     rate_add.add_argument("--effective-from", required=True)
     rate_add.add_argument("--notes")
-    rate_add.set_defaults(handler=handlers_field.cmd_rate_add)
+    rate_add.set_defaults(handler=handlers_billing.cmd_rate_add)
 
     rate_list = b_sub.add_parser("rate-list", help="list rate cards")
     rate_list.add_argument("--service", choices=vocab.BILLABLE_SERVICES)
-    rate_list.set_defaults(handler=handlers_field.cmd_rate_list)
+    rate_list.set_defaults(handler=handlers_billing.cmd_rate_list)
 
     rate_current = b_sub.add_parser("rate-current", help="rate in force on a date")
     rate_current.add_argument("--service", required=True, choices=vocab.BILLABLE_SERVICES)
     rate_current.add_argument("--on", required=True)
-    rate_current.set_defaults(handler=handlers_field.cmd_rate_current)
+    rate_current.set_defaults(handler=handlers_billing.cmd_rate_current)
 
     invoice_add = b_sub.add_parser("invoice-add", help="create a draft invoice")
     invoice_add.add_argument("code")
@@ -330,16 +330,16 @@ def add_billing_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     invoice_add.add_argument("--incident")
     invoice_add.add_argument("--payer-email")
     invoice_add.add_argument("--notes")
-    invoice_add.set_defaults(handler=handlers_field.cmd_invoice_add)
+    invoice_add.set_defaults(handler=handlers_billing.cmd_invoice_add)
 
     invoice_show = b_sub.add_parser("invoice-show", help="show an invoice with lines")
     invoice_show.add_argument("code")
-    invoice_show.set_defaults(handler=handlers_field.cmd_invoice_show)
+    invoice_show.set_defaults(handler=handlers_billing.cmd_invoice_show)
 
     invoice_list = b_sub.add_parser("invoice-list", help="list invoices")
     invoice_list.add_argument("--status", choices=vocab.INVOICE_STATUSES)
     invoice_list.add_argument("--overdue-only", action="store_true")
-    invoice_list.set_defaults(handler=handlers_field.cmd_invoice_list)
+    invoice_list.set_defaults(handler=handlers_billing.cmd_invoice_list)
 
     line_add = b_sub.add_parser("line-add", help="add a line to a draft invoice")
     line_add.add_argument("--invoice", required=True)
@@ -348,17 +348,17 @@ def add_billing_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     line_add.add_argument("--quantity", type=int, default=1)
     line_add.add_argument("--unit-rate-cents", type=int)
     line_add.add_argument("--rate-card")
-    line_add.set_defaults(handler=handlers_field.cmd_invoice_line_add)
+    line_add.set_defaults(handler=handlers_billing.cmd_invoice_line_add)
 
     issue = b_sub.add_parser("invoice-issue", help="issue a draft invoice")
     issue.add_argument("code")
     issue.add_argument("--issued-on")
     issue.add_argument("--due-days", type=int, default=30)
-    issue.set_defaults(handler=handlers_field.cmd_invoice_issue)
+    issue.set_defaults(handler=handlers_billing.cmd_invoice_issue)
 
     void = b_sub.add_parser("invoice-void", help="void an unpaid invoice")
     void.add_argument("code")
-    void.set_defaults(handler=handlers_field.cmd_invoice_void)
+    void.set_defaults(handler=handlers_billing.cmd_invoice_void)
 
     pay = b_sub.add_parser("invoice-pay", help="record an invoice payment")
     pay.add_argument("--invoice", required=True)
@@ -366,7 +366,7 @@ def add_billing_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     pay.add_argument("--method", required=True, choices=vocab.PAYMENT_METHODS)
     pay.add_argument("--paid-at")
     pay.add_argument("--reference")
-    pay.set_defaults(handler=handlers_field.cmd_invoice_pay)
+    pay.set_defaults(handler=handlers_billing.cmd_invoice_pay)
 
     summary = b_sub.add_parser("summary", help="billing summary")
-    summary.set_defaults(handler=handlers_field.cmd_billing_summary)
+    summary.set_defaults(handler=handlers_billing.cmd_billing_summary)

@@ -41,11 +41,9 @@ _AREA_FIELDS = (
 )
 
 
-def get_area(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _AREA_SELECT + "WHERE a.code = ?", code, "search area", "search_area_not_found"
-    )
-    return records.row_dict(row, _AREA_FIELDS)
+get_area = records.code_getter(
+    _AREA_SELECT + "WHERE a.code = ?", _AREA_FIELDS, "search area", "search_area_not_found"
+)
 
 
 def create_area(

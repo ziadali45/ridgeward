@@ -11,7 +11,8 @@ domain modules           members, zones, shifts, incidents, equipment,
                          conditions, teams, dispatch, mutual, patients,
                          care, avalanche, materials, evacplans, liftevac,
                          searchops, searchareas, searchclues, training,
-                         competency, roster, reports, transfer, backup,
+                         competency, roster, reports, transfer, exports,
+                         command, heli, permits, trailheads, backup,
                          observability, records (shared record mechanics)
         |
 store.py / migrations.py SQLite connection, transactions, schema

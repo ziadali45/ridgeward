@@ -9,7 +9,7 @@ and their rules; only the repeated mechanics live here.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from ridgeward.errors import DuplicateError, NotFoundError, StateTransitionError, ValidationError
 from ridgeward.validation import require_code
@@ -46,6 +46,12 @@ CODE_TABLES = frozenset(
         "volunteers",
         "safety_campaigns",
         "signs",
+        "command_posts",
+        "resource_orders",
+        "landing_zones",
+        "flight_requests",
+        "trailheads",
+        "backcountry_permits",
     }
 )
 
@@ -113,3 +119,19 @@ def list_rows(
     """
     rows = conn.execute(sql, values).fetchall()
     return [row_dict(row, fields) for row in rows]
+
+
+def code_getter(
+    select_sql: str, fields: tuple[str, ...], label: str, error_code: str
+) -> Callable[[sqlite3.Connection, str], dict[str, object]]:
+    """Build a get-by-code function from a literal select and field list.
+
+    Every entity area needs the same fetch-or-refuse shape; the SQL,
+    fields, label, and error code stay explicit at the definition site.
+    """
+
+    def get(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+        row = fetch_by_code(conn, select_sql, code, label, error_code)
+        return row_dict(row, fields)
+
+    return get
