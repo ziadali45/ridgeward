@@ -49,11 +49,9 @@ _RUN_FIELDS = (
 _PLAN_FIELDS = ("id", "zone_code", "weekday", "target_time", "pattern", "priority", "active")
 
 
-def get_run(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _RUN_SELECT + "WHERE g.code = ?", code, "grooming run", "grooming_run_not_found"
-    )
-    return records.row_dict(row, _RUN_FIELDS)
+get_run = records.code_getter(
+    _RUN_SELECT + "WHERE g.code = ?", _RUN_FIELDS, "grooming run", "grooming_run_not_found"
+)
 
 
 def create_run(

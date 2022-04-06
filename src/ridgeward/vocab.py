@@ -313,3 +313,79 @@ SIGN_KINDS = ("warning", "closure", "direction", "education", "boundary")
 SIGN_CONDITIONS = ("good", "faded", "damaged", "missing", "obscured")
 SIGN_STATUSES = ("in_place", "needs_repair", "removed")
 INSPECTION_ACTIONS = ("none", "cleaned", "repaired", "replaced", "removed")
+
+# Incident command system: posts, roles, periods, resource orders.
+COMMAND_POST_STATUSES = ("planned", "active", "demobilized")
+COMMAND_POST_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("active", "demobilized"),
+    "active": ("demobilized",),
+    "demobilized": (),
+}
+COMMAND_ROLES = (
+    "incident_commander",
+    "operations",
+    "planning",
+    "logistics",
+    "safety_officer",
+    "liaison",
+    "public_information",
+    "finance",
+)
+PERIOD_STATUSES = ("planned", "active", "closed")
+PERIOD_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("active", "closed"),
+    "active": ("closed",),
+    "closed": (),
+}
+OBJECTIVE_PRIORITIES = ("low", "normal", "high", "critical")
+OBJECTIVE_STATUSES = ("open", "met", "dropped")
+RESOURCE_KINDS = ("personnel", "equipment", "aircraft", "supplies", "vehicles")
+RESOURCE_ORDER_STATUSES = ("requested", "approved", "ordered", "filled", "cancelled")
+RESOURCE_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "requested": ("approved", "cancelled"),
+    "approved": ("ordered", "filled", "cancelled"),
+    "ordered": ("filled", "cancelled"),
+    "filled": (),
+    "cancelled": (),
+}
+
+# Helicopter operations: landing zones, flight requests, hoist legs.
+LANDING_ZONE_SURFACES = ("snow", "ice", "gravel", "grass", "paved", "rock")
+LANDING_ZONE_STATUSES = ("active", "restricted", "closed")
+FLIGHT_KINDS = ("medevac", "rescue", "recon", "supply", "training")
+FLIGHT_STATUSES = (
+    "requested",
+    "approved",
+    "launched",
+    "completed",
+    "declined",
+    "cancelled",
+)
+FLIGHT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "requested": ("approved", "declined", "cancelled"),
+    "approved": ("launched", "cancelled"),
+    "launched": ("completed",),
+    "completed": (),
+    "declined": (),
+    "cancelled": (),
+}
+FLIGHT_LEG_KINDS = ("hoist", "short_haul", "landing", "hover", "ferry")
+# Weather minima for approval and per-leg load limits, in the open so a
+# refusal can cite the exact number that failed.
+FLIGHT_MAX_WIND_KPH = 60
+FLIGHT_MIN_VISIBILITY_M = 800
+FLIGHT_MIN_CEILING_M = 300
+HOIST_MAX_LOAD_KG = 270
+SHORT_HAUL_MAX_LOAD_KG = 450
+
+# Backcountry permits and trailhead registers.
+TRAILHEAD_STATUSES = ("open", "restricted", "closed")
+PERMIT_STATUSES = ("issued", "active", "returned", "overdue", "cancelled")
+PERMIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "issued": ("active", "cancelled"),
+    "active": ("returned", "overdue"),
+    "overdue": ("returned",),
+    "returned": (),
+    "cancelled": (),
+}
+MAX_PARTY_SIZE = 12

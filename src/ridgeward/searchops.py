@@ -14,12 +14,7 @@ from ridgeward import incidents, members, records, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-)
+from ridgeward.validation import optional_choice, optional_text, require_choice, require_code
 
 _OP_SELECT = (
     "SELECT o.*, lead.code AS lead_member_code, i.code AS incident_code, "
@@ -44,11 +39,9 @@ _OP_FIELDS = (
 )
 
 
-def get_operation(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _OP_SELECT + "WHERE o.code = ?", code, "search operation", "search_op_not_found"
-    )
-    return records.row_dict(row, _OP_FIELDS)
+get_operation = records.code_getter(
+    _OP_SELECT + "WHERE o.code = ?", _OP_FIELDS, "search operation", "search_op_not_found"
+)
 
 
 def create_operation(

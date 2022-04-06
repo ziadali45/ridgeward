@@ -66,15 +66,12 @@ _INSPECTION_FIELDS = (
 DEFAULT_INSPECTION_INTERVAL_DAYS = 90
 
 
-def get_campaign(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        "SELECT * FROM safety_campaigns WHERE code = ?",
-        code,
-        "safety campaign",
-        "campaign_not_found",
-    )
-    return records.row_dict(row, _CAMPAIGN_FIELDS)
+get_campaign = records.code_getter(
+    "SELECT * FROM safety_campaigns WHERE code = ?",
+    _CAMPAIGN_FIELDS,
+    "safety campaign",
+    "campaign_not_found",
+)
 
 
 def create_campaign(
@@ -171,11 +168,9 @@ def list_campaigns(
     )
 
 
-def get_sign(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _SIGN_SELECT + "WHERE s.code = ?", code, "sign", "sign_not_found"
-    )
-    return records.row_dict(row, _SIGN_FIELDS)
+get_sign = records.code_getter(
+    _SIGN_SELECT + "WHERE s.code = ?", _SIGN_FIELDS, "sign", "sign_not_found"
+)
 
 
 def create_sign(

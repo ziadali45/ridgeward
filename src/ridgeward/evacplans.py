@@ -31,11 +31,9 @@ _PLAN_FIELDS = (
 )
 
 
-def get_plan(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _PLAN_SELECT + "WHERE p.code = ?", code, "evacuation plan", "evac_plan_not_found"
-    )
-    return records.row_dict(row, _PLAN_FIELDS)
+get_plan = records.code_getter(
+    _PLAN_SELECT + "WHERE p.code = ?", _PLAN_FIELDS, "evacuation plan", "evac_plan_not_found"
+)
 
 
 def create_plan(

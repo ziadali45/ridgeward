@@ -10,6 +10,7 @@ from ridgeward import (
     backup,
     conditions,
     equipment,
+    exports,
     incidents,
     observability,
     reports,
@@ -214,9 +215,9 @@ def cmd_audit_list(store: Store, settings: Settings, args: argparse.Namespace) -
 
 def cmd_export(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     if args.format == "csv":
-        text = transfer.export_csv(store.conn, args.kind)
+        text = exports.export_csv(store.conn, args.kind)
     else:
-        text = transfer.export_json(store.conn, args.kind)
+        text = exports.export_json(store.conn, args.kind)
     if args.output:
         Path(args.output).write_text(text, encoding="utf-8")
         return {"written": args.output, "kind": args.kind, "format": args.format}, 0

@@ -58,11 +58,9 @@ _MISSION_FIELDS = (
 )
 
 
-def get_path(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _PATH_SELECT + "WHERE p.code = ?", code, "control path", "control_path_not_found"
-    )
-    return records.row_dict(row, _PATH_FIELDS)
+get_path = records.code_getter(
+    _PATH_SELECT + "WHERE p.code = ?", _PATH_FIELDS, "control path", "control_path_not_found"
+)
 
 
 def create_path(
@@ -111,15 +109,12 @@ def list_paths(
     )
 
 
-def get_mission(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        _MISSION_SELECT + "WHERE m.code = ?",
-        code,
-        "control mission",
-        "control_mission_not_found",
-    )
-    return records.row_dict(row, _MISSION_FIELDS)
+get_mission = records.code_getter(
+    _MISSION_SELECT + "WHERE m.code = ?",
+    _MISSION_FIELDS,
+    "control mission",
+    "control_mission_not_found",
+)
 
 
 def create_mission(

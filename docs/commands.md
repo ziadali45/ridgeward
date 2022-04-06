@@ -295,3 +295,94 @@ stderr clean for the JSON error contract.
 | `safety sign-inspect --sign S --condition C [--action A] [--inspector M]` | Inspection drives status and next due |
 | `safety sign-inspections --sign S` / `sign-overdue` | History; overdue exits 1 |
 | `safety summary` | Campaigns, signs, overdue and needs-repair |
+
+## Show, status, and summary commands
+
+Every leaf command is named in full here so this reference can be
+checked mechanically against the parser.
+
+| Command | Purpose |
+|---|---|
+| `avalanche path-list [--status S] [--zone Z]` | Avalanche paths |
+| `avalanche mission-show CODE` | One control mission |
+| `search op-show CODE` | One search operation |
+| `search op-advance CODE STATUS [--at T] [--note T]` | Move a search operation |
+| `training session-add CODE --course C --starts-at T --ends-at T [--location T] [--instructor M] [--capacity N]` | Schedule a session |
+| `weather station-show CODE` | One weather station |
+| `weather station-status CODE STATUS` | `active`, `maintenance`, or `retired` |
+| `weather reading-latest` | Newest reading per station |
+| `weather alert-ack ALERT_ID` | Acknowledge a threshold alert |
+| `weather alert-resolve ALERT_ID` | Resolve a threshold alert |
+| `snowpack pit-show CODE` | One snow pit with layers |
+| `snowpack summary --pit P` | Profile summary with weak layers |
+| `fleet vehicle-show CODE` | One vehicle |
+| `fleet vehicle-status CODE STATUS` | `in_service`, `maintenance`, `out_of_service`, `retired` |
+| `fleet maintenance-due [--within-days N]` | Maintenance due or overdue |
+| `grooming run-show CODE` | One grooming run |
+| `grooming run-advance CODE STATUS [--at T] [--pass-count N] [--fuel-litres-tenths N]` | Move a run; completion records passes and fuel |
+| `grooming plan-list [--weekday D]` | Weekly grooming plans |
+| `radio channel-status CODE STATUS` | `active`, `restricted`, or `retired` |
+| `radio check-list [--member M] [--result R]` | Member radio checks |
+| `billing rate-current --service S --on D` | Rate card in force on a date |
+| `billing invoice-list [--status S] [--overdue-only]` | Invoices with balances |
+| `billing invoice-void CODE` | Void an unpaid invoice |
+| `volunteer summary` | Hours leaders and recognition tiers |
+| `safety campaign-status CODE STATUS` | `planned`, `active`, `completed`, `cancelled` |
+| `safety sign-show CODE` | One sign with inspections |
+| `safety sign-overdue` | Signs past inspection due; exits 1 when any |
+
+## Incident command
+
+| Command | Purpose |
+|---|---|
+| `command post-add CODE --incident I --name N [--location T]` | Create a command post |
+| `command post-list [--status S] [--incident I]` | Command posts |
+| `command post-show CODE` | One command post |
+| `command post-status CODE STATUS` | Activate (one per incident) or demobilize |
+| `command role-assign --post P --role R [--member M \| --agency A]` | Assign a command role |
+| `command role-relieve --post P --role R` | Relieve the active holder |
+| `command role-list --post P [--include-relieved]` | Role holders |
+| `command period-add --post P --starts-at T --ends-at T` | Next operational period (max 24h) |
+| `command period-status --post P --number N STATUS` | Activate or close a period |
+| `command period-list --post P` | Operational periods |
+| `command objective-add --post P --period N --text T [--priority P]` | Add an objective |
+| `command objective-status ID STATUS` | Mark `met` or `dropped` |
+| `command objective-list --post P --period N [--status S]` | Objectives; open exits 1 |
+| `command order-add CODE --post P --kind K --description T [--quantity N]` | Request a resource |
+| `command order-advance CODE STATUS` | Approve, order, fill, or cancel |
+| `command order-list [--post P] [--status S] [--kind K]` | Orders; open exits 1 |
+| `command summary` | Posts, open orders, open objectives |
+
+## Helicopter operations
+
+| Command | Purpose |
+|---|---|
+| `heli lz-add CODE --name N [--zone Z] [--surface S] [--max-weight-kg N]` | Add a landing zone |
+| `heli lz-list [--status S]` | Landing zones |
+| `heli lz-show CODE` | One landing zone |
+| `heli lz-status CODE STATUS` | `active`, `restricted`, or `closed` |
+| `heli flight-add CODE --kind K [--incident I] [--pickup-lz L] [--dropoff-lz L]` | Request a flight with recorded weather |
+| `heli flight-list [--status S] [--kind K]` | Flights; open exits 1 |
+| `heli flight-show CODE` | One flight request |
+| `heli flight-advance CODE STATUS [--reason T]` | Approve (weather minima), launch, complete, decline (reason required) |
+| `heli leg-add --flight F --kind K [--load-kg N]` | Record a hoist/short-haul/landing leg |
+| `heli leg-close --flight F [--ended-at T]` | Close the open leg |
+| `heli leg-list --flight F` | Flight legs |
+| `heli summary` | Flights, legs and loads, landing zones |
+
+## Backcountry permits
+
+| Command | Purpose |
+|---|---|
+| `permit trailhead-add CODE --name N [--zone Z] [--capacity-parties N]` | Add a trailhead register |
+| `permit trailhead-list [--status S]` | Trailheads |
+| `permit trailhead-show CODE` | One trailhead |
+| `permit trailhead-status CODE STATUS` | `open`, `restricted`, or `closed` |
+| `permit issue CODE --trailhead T --leader N --contact C --party-size N --route R` | Issue a permit (capacity enforced) |
+| `permit list [--status S] [--trailhead T]` | Permits |
+| `permit show CODE` | One permit |
+| `permit advance CODE STATUS [--members-returned N]` | Activate, return (all accounted), or cancel |
+| `permit partial-return CODE --members-returned N` | Some members back; exits 1 |
+| `permit overdue` | Parties past expected return; exits 1 when any |
+| `permit mark-overdue` | Sweep active parties into overdue |
+| `permit summary` | Permits, people, overdue, unaccounted members |

@@ -5,6 +5,36 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Added
+
+- Incident command system: command posts (one active per incident),
+  multi-agency role assignment with relief, operational periods with
+  objectives that must be met or dropped before closing, and resource
+  orders that block demobilization while open.
+- Helicopter operations: landing zones with weight limits, flight
+  requests gated on recorded weather minima, decline reasons, and
+  hoist/short-haul/landing legs with load limits; rescue and medevac
+  flights cannot complete without a recorded leg.
+- Backcountry permits and trailhead registers: per-day party
+  capacity, whole-party accounting with partial returns, and overdue
+  detection with a mark-overdue sweep.
+- Duplication gate in CI (`scripts/check_duplication.py`) with
+  ratcheting ceilings; the gate is currently red on repeated-block
+  counts after this release's growth and is reported as red.
+
+### Changed
+
+- Split oversized modules at real seams: field handlers into ground
+  and billing handlers, rate cards and payments out of billing,
+  exports out of transfer, alert lifecycle out of telemetry, and a
+  shared `records.code_getter` for fetch-by-code wrappers.
+- Deeper tests: transaction failure injection, seeded fuzz over
+  parsers/money/CLI input, exhaustive listing past the page size,
+  documented commands executed end to end, and structural guards
+  (documented flags vs parser, import hygiene, single version source).
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
