@@ -102,8 +102,10 @@ def create_landing_zone(
             label="landing zone",
             error_code="duplicate_landing_zone_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "landing_zone",
             "INSERT INTO landing_zones(code, zone_id, name, elevation_m, surface, "
             "status, max_weight_kg, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
@@ -118,8 +120,8 @@ def create_landing_zone(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "landing_zone", new_id, {"code": clean_code})
     return get_landing_zone(store.conn, clean_code)
 
 
@@ -229,8 +231,10 @@ def create_flight(
             label="flight request",
             error_code="duplicate_flight_request_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "flight_request",
             "INSERT INTO flight_requests(code, incident_id, kind, priority, status, "
             "patient_count, pickup_lz_id, dropoff_lz_id, aircraft_weight_kg, wind_kph, "
             "visibility_m, ceiling_m, requested_at, notes, created_at, updated_at) "
@@ -252,9 +256,7 @@ def create_flight(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor, "create", "flight_request", new_id, {"code": clean_code, "kind": clean_kind}
+            {"code": clean_code, "kind": clean_kind},
         )
     return get_flight(store.conn, clean_code)
 

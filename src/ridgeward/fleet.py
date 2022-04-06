@@ -92,8 +92,10 @@ def create_vehicle(
         records.ensure_code_available(
             store.conn, "vehicles", clean_code, label="vehicle", error_code="duplicate_vehicle_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "vehicle",
             "INSERT INTO vehicles(code, name, kind, status, odometer_km, engine_hours, "
             "acquired_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -108,8 +110,8 @@ def create_vehicle(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code, "kind": clean_kind},
         )
-        store.audit(actor, "create", "vehicle", new_id, {"code": clean_code, "kind": clean_kind})
     return get_vehicle(store.conn, clean_code)
 
 

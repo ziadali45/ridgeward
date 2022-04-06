@@ -107,8 +107,10 @@ def create_post(
             label="command post",
             error_code="duplicate_command_post_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "command_post",
             "INSERT INTO command_posts(code, incident_id, name, location, status, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'planned', ?, ?, ?)",
             (
@@ -120,12 +122,6 @@ def create_post(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "command_post",
-            new_id,
             {"code": clean_code, "incident": incident["code"]},
         )
     return get_post(store.conn, clean_code)

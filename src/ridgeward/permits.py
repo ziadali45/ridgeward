@@ -110,8 +110,10 @@ def issue_permit(
             label="permit",
             error_code="duplicate_permit_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "issue",
+            "permit",
             "INSERT INTO backcountry_permits(code, trailhead_id, leader_name, contact, "
             "party_size, route, starts_on, expected_return_at, status, vehicle_plate, "
             "notes, created_at, updated_at) "
@@ -130,12 +132,6 @@ def issue_permit(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "issue",
-            "permit",
-            new_id,
             {"code": clean_code, "trailhead": trailhead["code"], "party_size": clean_party},
         )
     return get_permit(store.conn, clean_code)

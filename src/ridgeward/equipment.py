@@ -72,8 +72,10 @@ def create_equipment(
         records.ensure_code_available(
             store.conn, "equipment", clean_code, "equipment", "duplicate_equipment_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "equipment",
             "INSERT INTO equipment(code, name, kind, zone_id, status, serial, "
             "last_checked_on, next_due_on, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'in_service', ?, ?, ?, ?, ?)",
@@ -88,8 +90,8 @@ def create_equipment(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "equipment", new_id, {"code": clean_code})
     return get_equipment(store.conn, clean_code)
 
 

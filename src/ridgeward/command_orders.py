@@ -86,8 +86,10 @@ def create_order(
             label="resource order",
             error_code="duplicate_resource_order_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "resource_order",
             "INSERT INTO resource_orders(code, post_id, kind, description, quantity, "
             "priority, status, needed_by, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?, ?)",
@@ -103,12 +105,6 @@ def create_order(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "resource_order",
-            new_id,
             {"code": clean_code, "post": post["code"], "kind": clean_kind},
         )
     return get_order(store.conn, clean_code)

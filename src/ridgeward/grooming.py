@@ -97,8 +97,10 @@ def create_run(
             label="grooming run",
             error_code="duplicate_grooming_run_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "grooming_run",
             "INSERT INTO grooming_runs(code, zone_id, vehicle_id, operator_member_id, "
             "status, pattern, planned_start, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'planned', ?, ?, ?, ?, ?)",
@@ -113,9 +115,7 @@ def create_run(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor, "create", "grooming_run", new_id, {"code": clean_code, "zone": zone_code}
+            {"code": clean_code, "zone": zone_code},
         )
     return get_run(store.conn, clean_code)
 

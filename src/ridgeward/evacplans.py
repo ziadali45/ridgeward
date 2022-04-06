@@ -68,8 +68,10 @@ def create_plan(
             "evacuation plan",
             "duplicate_evac_plan_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "evacuation_plan",
             "INSERT INTO evacuation_plans(code, zone_id, name, chair_count, "
             "seats_per_chair, status, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)",
@@ -83,12 +85,6 @@ def create_plan(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "evacuation_plan",
-            new_id,
             {"code": clean_code, "zone": zone["code"], "chairs": clean_chairs},
         )
     return get_plan(store.conn, clean_code)

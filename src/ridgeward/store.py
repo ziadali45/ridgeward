@@ -146,6 +146,27 @@ class Store:
         """
         audit.record(self.conn, actor, action, entity, entity_id, detail)
 
+    def insert_audited(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | None = None,
+    ) -> int:
+        """Insert one row and audit it as a single mechanics step.
+
+        Every create path used to repeat insert-then-audit with the new
+        id threaded between them; the literal SQL, values, and detail
+        stay explicit at the call site, only the pairing lives here.
+        Runs inside the caller's write transaction.
+        """
+        cursor = self.conn.execute(sql, values)
+        new_id = int(cursor.lastrowid or 0)
+        self.audit(actor, action, entity, new_id, detail)
+        return new_id
+
     @contextmanager
     def write_transaction(self) -> Iterator[None]:
         if self._depth > 0:

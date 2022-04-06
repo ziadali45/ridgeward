@@ -97,8 +97,10 @@ def create_station(
             label="weather station",
             error_code="duplicate_station_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "weather_station",
             "INSERT INTO weather_stations(code, zone_id, name, elevation_m, status, "
             "installed_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -112,8 +114,8 @@ def create_station(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "weather_station", new_id, {"code": clean_code})
     return get_station(store.conn, clean_code)
 
 

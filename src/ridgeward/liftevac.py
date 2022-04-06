@@ -127,8 +127,10 @@ def start_event(
                 f"plan {plan['code']} already has evacuation {running['code']} in progress",
                 code="evacuation_in_progress",
             )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "start",
+            "evacuation_event",
             "INSERT INTO evacuation_events(code, plan_id, incident_id, lead_member_id, "
             "status, started_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?)",
@@ -142,12 +144,6 @@ def start_event(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "start",
-            "evacuation_event",
-            new_id,
             {"code": clean_code, "plan": plan["code"], "lead": lead["code"]},
         )
     return get_event(store.conn, clean_code)
