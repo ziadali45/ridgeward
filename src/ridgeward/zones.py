@@ -60,8 +60,10 @@ def create_zone(
         records.ensure_code_available(
             store.conn, "zones", clean_code, label="zone", error_code="duplicate_zone_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "zone",
             "INSERT INTO zones(code, name, kind, difficulty, status, elevation_m, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -75,8 +77,8 @@ def create_zone(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "zone", new_id, {"code": clean_code})
     return get_zone(store.conn, clean_code)
 
 

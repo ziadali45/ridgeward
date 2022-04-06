@@ -81,8 +81,10 @@ def create_operation(
             "search operation",
             "duplicate_search_op_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "search_operation",
             "INSERT INTO search_operations(code, incident_id, lead_member_id, status, "
             "subject_description, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, 'planning', ?, ?, ?, ?)",
@@ -95,9 +97,7 @@ def create_operation(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor, "create", "search_operation", new_id, {"code": clean_code, "lead": lead["code"]}
+            {"code": clean_code, "lead": lead["code"]},
         )
     return get_operation(store.conn, clean_code)
 

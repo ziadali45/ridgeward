@@ -100,8 +100,10 @@ def create_volunteer(
             label="volunteer",
             error_code="duplicate_volunteer_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "volunteer",
             "INSERT INTO volunteers(code, name, email, phone, status, joined_on, "
             "orientation_on, waiver_on, emergency_contact, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'applicant', ?, ?, ?, ?, ?, ?, ?)",
@@ -118,8 +120,8 @@ def create_volunteer(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "volunteer", new_id, {"code": clean_code})
     return get_volunteer(store.conn, clean_code)
 
 

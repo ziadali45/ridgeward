@@ -90,8 +90,10 @@ def create_pit(
         records.ensure_code_available(
             store.conn, "snow_pits", clean_code, label="snow pit", error_code="duplicate_pit_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "snow_pit",
             "INSERT INTO snow_pits(code, zone_id, observer_member_id, dug_at, elevation_m, "
             "aspect, slope_degrees, total_depth_cm, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -108,8 +110,8 @@ def create_pit(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "snow_pit", new_id, {"code": clean_code})
     return get_pit(store.conn, clean_code)
 
 

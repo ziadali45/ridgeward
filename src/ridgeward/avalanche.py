@@ -83,14 +83,14 @@ def create_path(
         records.ensure_code_available(
             store.conn, "control_paths", clean_code, "control path", "duplicate_control_path_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "control_path",
             "INSERT INTO control_paths(code, zone_id, name, status, aspect, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?)",
             (clean_code, zone_pk, clean_name, clean_aspect, clean_notes, stamp, stamp),
-        )
-        store.audit(
-            actor, "create", "control_path", new_id, {"code": clean_code, "zone": zone_code}
+            {"code": clean_code, "zone": zone_code},
         )
     return get_path(store.conn, clean_code)
 
@@ -159,8 +159,10 @@ def create_mission(
             "control mission",
             "duplicate_control_mission_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "control_mission",
             "INSERT INTO control_missions(code, path_id, lead_member_id, method, status, "
             "planned_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'planned', ?, ?, ?, ?)",
@@ -174,12 +176,6 @@ def create_mission(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "control_mission",
-            new_id,
             {"code": clean_code, "path": path["code"], "method": clean_method},
         )
     return get_mission(store.conn, clean_code)

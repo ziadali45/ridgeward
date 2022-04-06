@@ -90,8 +90,10 @@ def create_area(
                 "over 100%",
                 code="probability_over_100",
             )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "search_area",
             "INSERT INTO search_areas(code, operation_id, zone_id, name, method, status, "
             "priority, probability_percent, coverage_percent, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, 0, ?, ?, ?)",
@@ -107,12 +109,6 @@ def create_area(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "search_area",
-            new_id,
             {"code": clean_code, "operation": operation["code"]},
         )
     return get_area(store.conn, clean_code)

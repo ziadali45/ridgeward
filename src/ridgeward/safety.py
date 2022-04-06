@@ -106,8 +106,10 @@ def create_campaign(
             label="safety campaign",
             error_code="duplicate_campaign_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "safety_campaign",
             "INSERT INTO safety_campaigns(code, name, theme, status, starts_on, ends_on, "
             "audience, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -122,8 +124,8 @@ def create_campaign(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "safety_campaign", new_id, {"code": clean_code})
     return get_campaign(store.conn, clean_code)
 
 
@@ -205,8 +207,10 @@ def create_sign(
         records.ensure_code_available(
             store.conn, "signs", clean_code, label="sign", error_code="duplicate_sign_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "sign",
             "INSERT INTO signs(code, zone_id, campaign_id, kind, message, status, condition, "
             "installed_on, next_due_on, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, 'in_place', 'good', ?, ?, ?, ?, ?)",
@@ -222,8 +226,8 @@ def create_sign(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code, "zone": zone_code},
         )
-        store.audit(actor, "create", "sign", new_id, {"code": clean_code, "zone": zone_code})
     return get_sign(store.conn, clean_code)
 
 

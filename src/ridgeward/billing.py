@@ -102,13 +102,15 @@ def create_invoice(
         records.ensure_code_available(
             store.conn, "invoices", clean_code, label="invoice", error_code="duplicate_invoice_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "invoice",
             "INSERT INTO invoices(code, incident_id, payer_name, payer_email, status, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)",
             (clean_code, incident_pk, clean_payer, clean_email, clean_notes, stamp, stamp),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "invoice", new_id, {"code": clean_code})
     return get_invoice(store.conn, clean_code)
 
 

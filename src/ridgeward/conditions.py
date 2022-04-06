@@ -59,8 +59,10 @@ def add_observation(
         )
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "create",
+            "observation",
             "INSERT INTO observations(zone_id, observed_at, kind, temperature_c, "
             "wind_kph, new_snow_cm, danger_level, summary, observer, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -76,8 +78,8 @@ def add_observation(
                 clean_observer,
                 now_stamp(),
             ),
+            {"kind": clean_kind},
         )
-        store.audit(actor, "create", "observation", new_id, {"kind": clean_kind})
     row = store.conn.execute(
         "SELECT o.*, z.code AS zone_code FROM observations o "
         "LEFT JOIN zones z ON z.id = o.zone_id WHERE o.id = ?",

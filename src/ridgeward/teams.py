@@ -72,13 +72,15 @@ def create_team(
         records.ensure_code_available(
             store.conn, "teams", clean_code, label="team", error_code="duplicate_team_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "team",
             "INSERT INTO teams(code, name, kind, status, zone_id, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (clean_code, clean_name, clean_kind, clean_status, zone_pk, clean_notes, stamp, stamp),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "team", new_id, {"code": clean_code})
     return get_team(store.conn, clean_code)
 
 

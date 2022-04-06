@@ -92,8 +92,10 @@ def create_channel(
             label="radio channel",
             error_code="duplicate_channel_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "radio_channel",
             "INSERT INTO radio_channels(code, name, frequency, purpose, status, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -106,8 +108,8 @@ def create_channel(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "radio_channel", new_id, {"code": clean_code})
     return get_channel(store.conn, clean_code)
 
 

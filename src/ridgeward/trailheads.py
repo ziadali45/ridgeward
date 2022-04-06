@@ -71,13 +71,15 @@ def create_trailhead(
             label="trailhead",
             error_code="duplicate_trailhead_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "trailhead",
             "INSERT INTO trailheads(code, zone_id, name, status, capacity_parties, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, 'open', ?, ?, ?, ?)",
             (clean_code, zone_pk, clean_name, clean_capacity, clean_notes, stamp, stamp),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "trailhead", new_id, {"code": clean_code})
     return get_trailhead(store.conn, clean_code)
 
 

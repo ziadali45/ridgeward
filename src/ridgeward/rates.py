@@ -55,8 +55,10 @@ def create_rate_card(
             label="rate card",
             error_code="duplicate_rate_card_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "rate_card",
             "INSERT INTO rate_cards(code, service, unit, rate_cents, effective_from, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -69,8 +71,8 @@ def create_rate_card(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "rate_card", new_id, {"code": clean_code})
     return get_rate_card(store.conn, clean_code)
 
 
