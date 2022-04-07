@@ -16,10 +16,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from ridgeward import audit
+from ridgeward import audit, timeutil
 from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
-from ridgeward.timeutil import now_stamp
 
 
 class Store:
@@ -128,7 +127,7 @@ class Store:
                 if version == 1:
                     self.conn.execute(
                         "INSERT OR IGNORE INTO meta(key, value) VALUES('created_at', ?)",
-                        (now_stamp(),),
+                        (timeutil.now_stamp(),),
                     )
 
     def audit(

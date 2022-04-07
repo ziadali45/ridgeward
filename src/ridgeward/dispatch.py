@@ -10,17 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import incidents, records, teams, vocab
+from ridgeward import incidents, records, teams, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_datetime,
-    now_stamp,
-    now_utc,
-    parse_datetime,
-    parse_stored_datetime,
-)
-from ridgeward.validation import optional_choice, optional_text, require_choice, require_code
 
 _DISPATCH_SELECT = (
     "SELECT d.*, i.code AS incident_code, t.code AS team_code "
@@ -63,10 +55,12 @@ def assign_team(
     assigned_at: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "dispatch code")
-    when = parse_datetime(assigned_at, "assigned_at") if assigned_at else now_utc()
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "dispatch code")
+    when = (
+        timeutil.parse_datetime(assigned_at, "assigned_at") if assigned_at else timeutil.now_utc()
+    )
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -74,7 +68,7 @@ def assign_team(
                 f"incident {incident['code']} is {incident['status']} and takes no dispatch",
                 code="incident_terminal",
             )
-        if when < parse_stored_datetime(str(incident["reported_at"])):
+        if when < timeutil.parse_stored_datetime(str(incident["reported_at"])):
             raise ValidationError(
                 "assigned_at must not precede the incident report", code="date_before_report"
             )
@@ -107,7 +101,7 @@ def assign_team(
                 clean_code,
                 incident["id"],
                 team["id"],
-                format_datetime(when),
+                timeutil.format_datetime(when),
                 clean_notes,
                 stamp,
                 stamp,
@@ -133,9 +127,9 @@ def assign_team(
 def advance_dispatch(
     store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
-    clean_status = require_choice(new_status, "status", vocab.DISPATCH_STATUSES)
-    clean_note = optional_text(note, "note", max_length=1000)
-    when = parse_datetime(at, "at") if at else now_utc()
+    clean_status = validation.require_choice(new_status, "status", vocab.DISPATCH_STATUSES)
+    clean_note = validation.optional_text(note, "note", max_length=1000)
+    when = timeutil.parse_datetime(at, "at") if at else timeutil.now_utc()
     stamp_column = {
         "en_route": "en_route_at",
         "on_scene": "on_scene_at",
@@ -148,7 +142,7 @@ def advance_dispatch(
         records.require_transition(
             vocab.DISPATCH_TRANSITIONS, current, clean_status, "dispatch", str(dispatch["code"])
         )
-        assigned = parse_stored_datetime(str(dispatch["assigned_at"]))
+        assigned = timeutil.parse_stored_datetime(str(dispatch["assigned_at"]))
         if when < assigned:
             raise ValidationError(
                 "transition time must not precede assigned_at", code="date_before_report"
@@ -157,12 +151,17 @@ def advance_dispatch(
             store.conn.execute(
                 f"UPDATE dispatch_assignments SET status = ?, {stamp_column} = ?, "
                 "updated_at = ? WHERE id = ?",
-                (clean_status, format_datetime(when), now_stamp(), dispatch["id"]),
+                (
+                    clean_status,
+                    timeutil.format_datetime(when),
+                    timeutil.now_stamp(),
+                    dispatch["id"],
+                ),
             )
         else:
             store.conn.execute(
                 "UPDATE dispatch_assignments SET status = ?, updated_at = ? WHERE id = ?",
-                (clean_status, now_stamp(), dispatch["id"]),
+                (clean_status, timeutil.now_stamp(), dispatch["id"]),
             )
         incident = incidents.get_incident(store.conn, str(dispatch["incident_code"]))
         incidents.record_event(
@@ -193,7 +192,7 @@ def list_dispatches(
         int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
     )
     team_pk = int(str(teams.get_team(conn, team_code)["id"])) if team_code else None
-    clean_status = optional_choice(status, "status", vocab.DISPATCH_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.DISPATCH_STATUSES)
     rows = conn.execute(
         _DISPATCH_SELECT
         + "WHERE (? IS NULL OR d.incident_id = ?) AND (? IS NULL OR d.team_id = ?) "

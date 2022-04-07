@@ -5,17 +5,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import members, records, vocab, zones
+from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_text,
-)
 
 _EQUIPMENT_SELECT = (
     "SELECT e.*, z.code AS zone_code FROM equipment e LEFT JOIN zones z ON z.id = e.zone_id "
@@ -57,16 +49,16 @@ def create_equipment(
     serial: str = "",
     last_checked_on: str | None = None,
 ) -> dict[str, object]:
-    clean_code = require_code(code, "equipment code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_kind = require_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
-    clean_serial = optional_text(serial, "serial", max_length=64)
-    checked = parse_date(last_checked_on, "last_checked_on") if last_checked_on else None
-    if checked is not None and checked > today_utc():
+    clean_code = validation.require_code(code, "equipment code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_kind = validation.require_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
+    clean_serial = validation.optional_text(serial, "serial", max_length=64)
+    checked = timeutil.parse_date(last_checked_on, "last_checked_on") if last_checked_on else None
+    if checked is not None and checked > timeutil.today_utc():
         raise ValidationError("last_checked_on must not be in the future", code="date_in_future")
     interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[clean_kind]
-    next_due = checked + timedelta(days=interval) if checked else today_utc()
-    stamp = now_stamp()
+    next_due = checked + timedelta(days=interval) if checked else timeutil.today_utc()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -85,8 +77,8 @@ def create_equipment(
                 clean_kind,
                 zone_pk,
                 clean_serial,
-                format_date(checked) if checked else None,
-                format_date(next_due),
+                timeutil.format_date(checked) if checked else None,
+                timeutil.format_date(next_due),
                 stamp,
                 stamp,
             ),
@@ -105,12 +97,12 @@ def record_check(
     checker_member_code: str | None = None,
     note: str = "",
 ) -> dict[str, object]:
-    clean_result = require_choice(result, "result", vocab.CHECK_RESULTS)
-    checked = parse_date(checked_on, "checked_on") if checked_on else today_utc()
-    if checked > today_utc():
+    clean_result = validation.require_choice(result, "result", vocab.CHECK_RESULTS)
+    checked = timeutil.parse_date(checked_on, "checked_on") if checked_on else timeutil.today_utc()
+    if checked > timeutil.today_utc():
         raise ValidationError("checked_on must not be in the future", code="date_in_future")
-    clean_note = optional_text(note, "note", max_length=1000)
-    stamp = now_stamp()
+    clean_note = validation.optional_text(note, "note", max_length=1000)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         item = get_equipment(store.conn, code)
         if item["status"] == "retired":
@@ -124,7 +116,14 @@ def record_check(
             store.conn,
             "INSERT INTO equipment_checks(equipment_id, checked_on, result, "
             "checker_member_id, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (item["id"], format_date(checked), clean_result, checker_pk, clean_note, stamp),
+            (
+                item["id"],
+                timeutil.format_date(checked),
+                clean_result,
+                checker_pk,
+                clean_note,
+                stamp,
+            ),
         )
         interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[str(item["kind"])]
         new_status = "in_service" if clean_result == "pass" else "out_of_service"
@@ -132,7 +131,13 @@ def record_check(
         store.conn.execute(
             "UPDATE equipment SET status = ?, last_checked_on = ?, next_due_on = ?, "
             "updated_at = ? WHERE id = ?",
-            (new_status, format_date(checked), format_date(next_due), stamp, item["id"]),
+            (
+                new_status,
+                timeutil.format_date(checked),
+                timeutil.format_date(next_due),
+                stamp,
+                item["id"],
+            ),
         )
         store.audit(
             actor,
@@ -151,7 +156,7 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
             raise ValidationError(f"equipment {item['code']} is already retired", code="no_changes")
         store.conn.execute(
             "UPDATE equipment SET status = 'retired', updated_at = ? WHERE id = ?",
-            (now_stamp(), item["id"]),
+            (timeutil.now_stamp(), item["id"]),
         )
         store.audit(actor, "retire", "equipment", records.record_id(item), {"code": item["code"]})
     return get_equipment(store.conn, code)
@@ -165,8 +170,8 @@ def list_equipment(
     zone_code: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.EQUIPMENT_STATUSES)
-    clean_kind = optional_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
+    clean_status = validation.optional_choice(status, "status", vocab.EQUIPMENT_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     rows = conn.execute(
         _EQUIPMENT_SELECT + "WHERE (? IS NULL OR e.status = ?) AND (? IS NULL OR e.kind = ?) "

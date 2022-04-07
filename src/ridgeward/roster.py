@@ -10,11 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import members, records, vocab
+from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, format_datetime, now_stamp, parse_date, parse_datetime
-from ridgeward.validation import optional_text, require_choice, require_int
 
 OVERTIME_WEEKLY_MINUTES = 40 * 60
 
@@ -29,18 +27,22 @@ def add_availability(
     ends_at: str,
     reason: str = "",
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.AVAILABILITY_KINDS)
-    starts = parse_datetime(starts_at, "starts_at")
-    ends = parse_datetime(ends_at, "ends_at")
+    clean_kind = validation.require_choice(kind, "kind", vocab.AVAILABILITY_KINDS)
+    starts = timeutil.parse_datetime(starts_at, "starts_at")
+    ends = timeutil.parse_datetime(ends_at, "ends_at")
     if ends <= starts:
         raise ValidationError("ends_at must be after starts_at", code="shift_window_invalid")
-    clean_reason = optional_text(reason, "reason", max_length=500)
+    clean_reason = validation.optional_text(reason, "reason", max_length=500)
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)
         overlap = store.conn.execute(
             "SELECT id, kind FROM availability_blocks WHERE member_id = ? "
             "AND starts_at < ? AND ends_at > ?",
-            (records.record_id(member), format_datetime(ends), format_datetime(starts)),
+            (
+                records.record_id(member),
+                timeutil.format_datetime(ends),
+                timeutil.format_datetime(starts),
+            ),
         ).fetchone()
         if overlap is not None:
             raise ConflictError(
@@ -55,10 +57,10 @@ def add_availability(
             (
                 records.record_id(member),
                 clean_kind,
-                format_datetime(starts),
-                format_datetime(ends),
+                timeutil.format_datetime(starts),
+                timeutil.format_datetime(ends),
                 clean_reason,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -72,8 +74,8 @@ def add_availability(
         "id": new_id,
         "member_code": member["code"],
         "kind": clean_kind,
-        "starts_at": format_datetime(starts),
-        "ends_at": format_datetime(ends),
+        "starts_at": timeutil.format_datetime(starts),
+        "ends_at": timeutil.format_datetime(ends),
         "reason": clean_reason,
     }
 
@@ -93,7 +95,7 @@ def list_availability(
 
 
 def remove_availability(store: Store, actor: str, block_id: int) -> dict[str, object]:
-    clean_id = require_int(block_id, "block_id", minimum=1)
+    clean_id = validation.require_int(block_id, "block_id", minimum=1)
     with store.write_transaction():
         row = store.conn.execute(
             "SELECT b.*, m.code AS member_code FROM availability_blocks b "
@@ -131,8 +133,10 @@ def blocking_block(
 def set_pay_rate(
     store: Store, actor: str, *, member_code: str, hourly_rate_cents: int, effective_from: str
 ) -> dict[str, object]:
-    clean_rate = require_int(hourly_rate_cents, "hourly_rate_cents", minimum=1, maximum=1000000)
-    effective = parse_date(effective_from, "effective_from")
+    clean_rate = validation.require_int(
+        hourly_rate_cents, "hourly_rate_cents", minimum=1, maximum=1000000
+    )
+    effective = timeutil.parse_date(effective_from, "effective_from")
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)
         store.conn.execute(
@@ -140,7 +144,12 @@ def set_pay_rate(
             "created_at) VALUES (?, ?, ?, ?) "
             "ON CONFLICT(member_id, effective_from) DO UPDATE SET "
             "hourly_rate_cents = excluded.hourly_rate_cents",
-            (records.record_id(member), clean_rate, format_date(effective), now_stamp()),
+            (
+                records.record_id(member),
+                clean_rate,
+                timeutil.format_date(effective),
+                timeutil.now_stamp(),
+            ),
         )
         store.audit(
             actor,
@@ -152,7 +161,7 @@ def set_pay_rate(
     return {
         "member_code": member["code"],
         "hourly_rate_cents": clean_rate,
-        "effective_from": format_date(effective),
+        "effective_from": timeutil.format_date(effective),
     }
 
 
@@ -180,8 +189,8 @@ def payroll_summary(
     is the latest one effective on or before the window start; members
     without a rate are reported with null pay, never silently zero.
     """
-    start = parse_datetime(from_at, "from")
-    end = parse_datetime(to_at, "to")
+    start = timeutil.parse_datetime(from_at, "from")
+    end = timeutil.parse_datetime(to_at, "to")
     if end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     rows = conn.execute(
@@ -197,7 +206,11 @@ def payroll_summary(
         "WHERE a.status IN ('assigned', 'confirmed', 'completed') "
         "AND s.status != 'cancelled' AND s.starts_at >= ? AND s.starts_at < ? "
         "GROUP BY m.id, week ORDER BY m.code, week",
-        (format_datetime(start), format_datetime(start), format_datetime(end)),
+        (
+            timeutil.format_datetime(start),
+            timeutil.format_datetime(start),
+            timeutil.format_datetime(end),
+        ),
     ).fetchall()
     by_member: dict[str, dict[str, object]] = {}
     for row in rows:

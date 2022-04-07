@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import members, records, roster, vocab, zones
+from ridgeward import members, records, roster, timeutil, validation, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -20,14 +20,6 @@ from ridgeward.errors import (
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime, parse_stored_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-)
 
 MAX_SHIFT_HOURS = 16
 ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
@@ -76,18 +68,18 @@ def create_shift(
     min_staff: int = 2,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "shift code")
-    starts = parse_datetime(starts_at, "starts_at")
-    ends = parse_datetime(ends_at, "ends_at")
+    clean_code = validation.require_code(code, "shift code")
+    starts = timeutil.parse_datetime(starts_at, "starts_at")
+    ends = timeutil.parse_datetime(ends_at, "ends_at")
     if ends <= starts:
         raise ValidationError("ends_at must be after starts_at", code="shift_window_invalid")
     if ends - starts > timedelta(hours=MAX_SHIFT_HOURS):
         raise ValidationError(
             f"a shift may not exceed {MAX_SHIFT_HOURS} hours", code="shift_too_long"
         )
-    clean_min = require_int(min_staff, "min_staff", minimum=1, maximum=50)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_min = validation.require_int(min_staff, "min_staff", minimum=1, maximum=50)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
@@ -102,8 +94,8 @@ def create_shift(
             (
                 clean_code,
                 zone_pk,
-                format_datetime(starts),
-                format_datetime(ends),
+                timeutil.format_datetime(starts),
+                timeutil.format_datetime(ends),
                 clean_min,
                 clean_notes,
                 stamp,
@@ -115,7 +107,7 @@ def create_shift(
 
 
 def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.SHIFT_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.SHIFT_STATUSES)
     with store.write_transaction():
         shift = get_shift(store.conn, code)
         if shift["status"] == "cancelled" and clean_status != "cancelled":
@@ -128,7 +120,7 @@ def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[s
             )
         store.conn.execute(
             "UPDATE shifts SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), shift["id"]),
+            (clean_status, timeutil.now_stamp(), shift["id"]),
         )
         store.audit(
             actor,
@@ -150,9 +142,11 @@ def list_shifts(
     limit: int = 500,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = optional_choice(status, "status", vocab.SHIFT_STATUSES)
-    window_start = format_datetime(parse_datetime(from_at, "from")) if from_at else None
-    window_end = format_datetime(parse_datetime(to_at, "to")) if to_at else None
+    clean_status = validation.optional_choice(status, "status", vocab.SHIFT_STATUSES)
+    window_start = (
+        timeutil.format_datetime(timeutil.parse_datetime(from_at, "from")) if from_at else None
+    )
+    window_end = timeutil.format_datetime(timeutil.parse_datetime(to_at, "to")) if to_at else None
     if window_start and window_end and window_end <= window_start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     rows = conn.execute(
@@ -177,8 +171,10 @@ def list_shifts(
 def assign_member(
     store: Store, actor: str, *, shift_code: str, member_code: str, assignment_role: str
 ) -> dict[str, object]:
-    clean_role = require_choice(assignment_role, "assignment_role", vocab.ASSIGNMENT_ROLES)
-    stamp = now_stamp()
+    clean_role = validation.require_choice(
+        assignment_role, "assignment_role", vocab.ASSIGNMENT_ROLES
+    )
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         shift = get_shift(store.conn, shift_code)
         if shift["status"] in ("cancelled", "completed"):
@@ -192,7 +188,7 @@ def assign_member(
                 f"member {member['code']} is {member['status']}, not active",
                 code="member_not_active",
             )
-        shift_date = parse_stored_datetime(str(shift["starts_at"])).date()
+        shift_date = timeutil.parse_stored_datetime(str(shift["starts_at"])).date()
         held = members.valid_certification_kinds(store.conn, records.record_id(member), shift_date)
         missing = [
             kind for kind in vocab.ROLE_REQUIRED_CERTIFICATIONS[clean_role] if kind not in held
@@ -242,7 +238,7 @@ def assign_member(
 def set_assignment_status(
     store: Store, actor: str, *, shift_code: str, member_code: str, status: str
 ) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.ASSIGNMENT_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.ASSIGNMENT_STATUSES)
     with store.write_transaction():
         shift = get_shift(store.conn, shift_code)
         member = members.get_member(store.conn, member_code)
@@ -259,7 +255,7 @@ def set_assignment_status(
             raise ValidationError(f"assignment is already {clean_status}", code="no_changes")
         store.conn.execute(
             "UPDATE assignments SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), row["id"]),
+            (clean_status, timeutil.now_stamp(), row["id"]),
         )
         store.audit(
             actor,

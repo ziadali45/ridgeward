@@ -13,7 +13,17 @@ import io
 import json
 from collections.abc import Callable
 
-from ridgeward import equipment, fleet, members, teams, telemetry, training, volunteers, zones
+from ridgeward import (
+    equipment,
+    fleet,
+    members,
+    teams,
+    telemetry,
+    training,
+    validation,
+    volunteers,
+    zones,
+)
 from ridgeward.errors import RidgewardError, ValidationError
 from ridgeward.exports import (
     COURSE_FIELDS,
@@ -26,7 +36,6 @@ from ridgeward.exports import (
     ZONE_FIELDS,
 )
 from ridgeward.store import Store
-from ridgeward.validation import reject_unknown_fields
 
 IMPORT_KINDS = (
     "members",
@@ -77,7 +86,7 @@ def _optional_int_field(record: dict[str, object], field: str) -> int | None:
 
 
 def _import_member(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, MEMBER_FIELDS, "member record")
+    validation.reject_unknown_fields(record, MEMBER_FIELDS, "member record")
     return members.create_member(
         store,
         actor,
@@ -93,7 +102,7 @@ def _import_member(store: Store, actor: str, record: dict[str, object]) -> dict[
 
 
 def _import_zone(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, ZONE_FIELDS, "zone record")
+    validation.reject_unknown_fields(record, ZONE_FIELDS, "zone record")
     return zones.create_zone(
         store,
         actor,
@@ -108,7 +117,7 @@ def _import_zone(store: Store, actor: str, record: dict[str, object]) -> dict[st
 
 
 def _import_equipment(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, EQUIPMENT_FIELDS, "equipment record")
+    validation.reject_unknown_fields(record, EQUIPMENT_FIELDS, "equipment record")
     return equipment.create_equipment(
         store,
         actor,
@@ -122,7 +131,7 @@ def _import_equipment(store: Store, actor: str, record: dict[str, object]) -> di
 
 
 def _import_team(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, TEAM_FIELDS, "team record")
+    validation.reject_unknown_fields(record, TEAM_FIELDS, "team record")
     return teams.create_team(
         store,
         actor,
@@ -136,7 +145,7 @@ def _import_team(store: Store, actor: str, record: dict[str, object]) -> dict[st
 
 
 def _import_course(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, COURSE_FIELDS, "course record")
+    validation.reject_unknown_fields(record, COURSE_FIELDS, "course record")
     duration = _optional_int_field(record, "duration_minutes")
     if duration is None:
         raise ValidationError("duration_minutes is required", code="missing_field")
@@ -152,7 +161,7 @@ def _import_course(store: Store, actor: str, record: dict[str, object]) -> dict[
 
 
 def _import_station(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, STATION_FIELDS, "station record")
+    validation.reject_unknown_fields(record, STATION_FIELDS, "station record")
     return telemetry.create_station(
         store,
         actor,
@@ -167,7 +176,7 @@ def _import_station(store: Store, actor: str, record: dict[str, object]) -> dict
 
 
 def _import_vehicle(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, VEHICLE_FIELDS, "vehicle record")
+    validation.reject_unknown_fields(record, VEHICLE_FIELDS, "vehicle record")
     return fleet.create_vehicle(
         store,
         actor,
@@ -183,7 +192,7 @@ def _import_vehicle(store: Store, actor: str, record: dict[str, object]) -> dict
 
 
 def _import_volunteer(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    reject_unknown_fields(record, VOLUNTEER_FIELDS, "volunteer record")
+    validation.reject_unknown_fields(record, VOLUNTEER_FIELDS, "volunteer record")
     return volunteers.create_volunteer(
         store,
         actor,

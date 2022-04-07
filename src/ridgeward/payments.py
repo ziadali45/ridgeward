@@ -6,11 +6,9 @@ status follows the money: issued -> partially_paid -> paid.
 
 from __future__ import annotations
 
-from ridgeward import billing, records, vocab
+from ridgeward import billing, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
-from ridgeward.validation import optional_text, require_choice, require_int
 
 _PAYMENT_FIELDS = ("id", "invoice_code", "paid_at", "amount_cents", "method", "reference")
 
@@ -25,12 +23,14 @@ def record_payment(
     paid_at: str | None = None,
     reference: str = "",
 ) -> dict[str, object]:
-    clean_amount = require_int(amount_cents, "amount_cents", minimum=1, maximum=100_000_000)
-    clean_method = require_choice(method, "method", vocab.PAYMENT_METHODS)
-    paid = parse_date(paid_at, "paid_at") if paid_at else today_utc()
-    if paid > today_utc():
+    clean_amount = validation.require_int(
+        amount_cents, "amount_cents", minimum=1, maximum=100_000_000
+    )
+    clean_method = validation.require_choice(method, "method", vocab.PAYMENT_METHODS)
+    paid = timeutil.parse_date(paid_at, "paid_at") if paid_at else timeutil.today_utc()
+    if paid > timeutil.today_utc():
         raise ValidationError("paid_at must not be in the future", code="date_in_future")
-    clean_reference = optional_text(reference, "reference", max_length=120)
+    clean_reference = validation.optional_text(reference, "reference", max_length=120)
     with store.write_transaction():
         invoice = billing.get_invoice(store.conn, invoice_code)
         if invoice["status"] not in ("issued", "partially_paid"):
@@ -51,17 +51,17 @@ def record_payment(
             "reference, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
                 invoice["id"],
-                format_date(paid),
+                timeutil.format_date(paid),
                 clean_amount,
                 clean_method,
                 clean_reference,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         new_status = "paid" if clean_amount == balance else "partially_paid"
         store.conn.execute(
             "UPDATE invoices SET status = ?, updated_at = ? WHERE id = ?",
-            (new_status, now_stamp(), invoice["id"]),
+            (new_status, timeutil.now_stamp(), invoice["id"]),
         )
         store.audit(
             actor,

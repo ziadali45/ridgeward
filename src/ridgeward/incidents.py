@@ -4,24 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import members, records, vocab, zones
+from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_datetime,
-    now_stamp,
-    now_utc,
-    parse_datetime,
-    parse_stored_datetime,
-)
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _INCIDENT_SELECT = (
     "SELECT i.*, z.code AS zone_code, m.code AS lead_member_code "
@@ -71,16 +56,18 @@ def report_incident(
     lead_member_code: str | None = None,
     description: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "incident code")
-    clean_title = require_text(title, "title", max_length=160)
-    clean_severity = require_choice(severity, "severity", vocab.INCIDENT_SEVERITIES)
-    clean_mechanism = require_choice(mechanism, "mechanism", vocab.INCIDENT_MECHANISMS)
-    clean_patients = require_int(patient_count, "patient_count", minimum=0, maximum=500)
-    reported = parse_datetime(reported_at, "reported_at") if reported_at else now_utc()
-    if reported > now_utc():
+    clean_code = validation.require_code(code, "incident code")
+    clean_title = validation.require_text(title, "title", max_length=160)
+    clean_severity = validation.require_choice(severity, "severity", vocab.INCIDENT_SEVERITIES)
+    clean_mechanism = validation.require_choice(mechanism, "mechanism", vocab.INCIDENT_MECHANISMS)
+    clean_patients = validation.require_int(patient_count, "patient_count", minimum=0, maximum=500)
+    reported = (
+        timeutil.parse_datetime(reported_at, "reported_at") if reported_at else timeutil.now_utc()
+    )
+    if reported > timeutil.now_utc():
         raise ValidationError("reported_at must not be in the future", code="date_in_future")
-    clean_description = optional_text(description, "description", max_length=2000)
-    stamp = now_stamp()
+    clean_description = validation.optional_text(description, "description", max_length=2000)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         lead_pk = members.member_id(store.conn, lead_member_code) if lead_member_code else None
@@ -100,7 +87,7 @@ def report_incident(
                 clean_mechanism,
                 clean_patients,
                 lead_pk,
-                format_datetime(reported),
+                timeutil.format_datetime(reported),
                 clean_description,
                 stamp,
                 stamp,
@@ -118,7 +105,7 @@ def _add_event(
 ) -> None:
     conn.execute(
         "INSERT INTO incident_events(incident_id, at, kind, actor, note) VALUES (?, ?, ?, ?, ?)",
-        (incident_id, now_stamp(), kind, actor, note),
+        (incident_id, timeutil.now_stamp(), kind, actor, note),
     )
 
 
@@ -136,16 +123,16 @@ def record_event(
 def advance_incident(
     store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
-    clean_status = require_choice(new_status, "status", vocab.INCIDENT_STATUSES)
-    clean_note = optional_text(note, "note", max_length=1000)
-    when = parse_datetime(at, "at") if at else now_utc()
+    clean_status = validation.require_choice(new_status, "status", vocab.INCIDENT_STATUSES)
+    clean_note = validation.optional_text(note, "note", max_length=1000)
+    when = timeutil.parse_datetime(at, "at") if at else timeutil.now_utc()
     with store.write_transaction():
         incident = get_incident(store.conn, code)
         current = str(incident["status"])
         records.require_transition(
             vocab.INCIDENT_TRANSITIONS, current, clean_status, "incident", str(incident["code"])
         )
-        reported = parse_stored_datetime(str(incident["reported_at"]))
+        reported = timeutil.parse_stored_datetime(str(incident["reported_at"]))
         if when < reported:
             raise ValidationError(
                 "transition time must not precede reported_at", code="date_before_report"
@@ -155,11 +142,11 @@ def advance_incident(
                 f"incident {incident['code']} needs a lead member before dispatch",
                 code="lead_required",
             )
-        resolved_at = format_datetime(when) if clean_status == "resolved" else None
+        resolved_at = timeutil.format_datetime(when) if clean_status == "resolved" else None
         store.conn.execute(
             "UPDATE incidents SET status = ?, resolved_at = COALESCE(?, resolved_at), "
             "updated_at = ? WHERE id = ?",
-            (clean_status, resolved_at, now_stamp(), incident["id"]),
+            (clean_status, resolved_at, timeutil.now_stamp(), incident["id"]),
         )
         _add_event(store.conn, records.record_id(incident), actor, clean_status, clean_note)
         store.audit(
@@ -188,7 +175,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
             )
         store.conn.execute(
             "UPDATE incidents SET lead_member_id = ?, updated_at = ? WHERE id = ?",
-            (member["id"], now_stamp(), incident["id"]),
+            (member["id"], timeutil.now_stamp(), incident["id"]),
         )
         _add_event(
             store.conn,
@@ -208,7 +195,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
 
 
 def add_note(store: Store, actor: str, code: str, note: str) -> dict[str, object]:
-    clean_note = require_text(note, "note", max_length=1000)
+    clean_note = validation.require_text(note, "note", max_length=1000)
     with store.write_transaction():
         incident = get_incident(store.conn, code)
         _add_event(store.conn, records.record_id(incident), actor, "note", clean_note)
@@ -226,8 +213,8 @@ def list_incidents(
     zone_code: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.INCIDENT_STATUSES)
-    clean_severity = optional_choice(severity, "severity", vocab.INCIDENT_SEVERITIES)
+    clean_status = validation.optional_choice(status, "status", vocab.INCIDENT_STATUSES)
+    clean_severity = validation.optional_choice(severity, "severity", vocab.INCIDENT_SEVERITIES)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     rows = conn.execute(
         _INCIDENT_SELECT + "WHERE (? IS NULL OR i.status = ?) AND (? IS NULL OR i.severity = ?) "

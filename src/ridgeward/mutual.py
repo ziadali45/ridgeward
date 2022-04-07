@@ -4,18 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import incidents, records, vocab
+from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime, parse_stored_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _MUTUAL_SELECT = (
     "SELECT m.*, i.code AS incident_code FROM mutual_aid_requests m "
@@ -58,13 +49,13 @@ def request_mutual_aid(
     needed_by: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "mutual aid code")
-    clean_agency = require_text(agency, "agency", max_length=120)
-    clean_kind = require_choice(kind, "kind", vocab.MUTUAL_AID_KINDS)
-    clean_count = require_int(requested_count, "requested_count", minimum=1, maximum=500)
-    needed = parse_datetime(needed_by, "needed_by") if needed_by else None
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "mutual aid code")
+    clean_agency = validation.require_text(agency, "agency", max_length=120)
+    clean_kind = validation.require_choice(kind, "kind", vocab.MUTUAL_AID_KINDS)
+    clean_count = validation.require_int(requested_count, "requested_count", minimum=1, maximum=500)
+    needed = timeutil.parse_datetime(needed_by, "needed_by") if needed_by else None
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -72,7 +63,9 @@ def request_mutual_aid(
                 f"incident {incident['code']} is {incident['status']} and takes no mutual aid",
                 code="incident_terminal",
             )
-        if needed is not None and needed < parse_stored_datetime(str(incident["reported_at"])):
+        if needed is not None and needed < timeutil.parse_stored_datetime(
+            str(incident["reported_at"])
+        ):
             raise ValidationError(
                 "needed_by must not precede the incident report", code="date_before_report"
             )
@@ -91,7 +84,7 @@ def request_mutual_aid(
                 clean_kind,
                 clean_count,
                 stamp,
-                format_datetime(needed) if needed else None,
+                timeutil.format_datetime(needed) if needed else None,
                 clean_notes,
                 stamp,
                 stamp,
@@ -117,8 +110,8 @@ def request_mutual_aid(
 def advance_mutual_aid(
     store: Store, actor: str, code: str, new_status: str, *, note: str = ""
 ) -> dict[str, object]:
-    clean_status = require_choice(new_status, "status", vocab.MUTUAL_AID_STATUSES)
-    clean_note = optional_text(note, "note", max_length=1000)
+    clean_status = validation.require_choice(new_status, "status", vocab.MUTUAL_AID_STATUSES)
+    clean_note = validation.optional_text(note, "note", max_length=1000)
     with store.write_transaction():
         request = get_mutual_aid(store.conn, code)
         current = str(request["status"])
@@ -127,7 +120,7 @@ def advance_mutual_aid(
         )
         store.conn.execute(
             "UPDATE mutual_aid_requests SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), request["id"]),
+            (clean_status, timeutil.now_stamp(), request["id"]),
         )
         incident = incidents.get_incident(store.conn, str(request["incident_code"]))
         incidents.record_event(
@@ -153,7 +146,7 @@ def list_mutual_aid(
     incident_pk = (
         int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
     )
-    clean_status = optional_choice(status, "status", vocab.MUTUAL_AID_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.MUTUAL_AID_STATUSES)
     rows = conn.execute(
         _MUTUAL_SELECT + "WHERE (? IS NULL OR m.incident_id = ?) AND (? IS NULL OR m.status = ?) "
         "ORDER BY m.requested_at, m.code",

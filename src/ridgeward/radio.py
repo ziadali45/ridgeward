@@ -11,18 +11,9 @@ from __future__ import annotations
 import re
 import sqlite3
 
-from ridgeward import incidents, members, records, vocab
+from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _CHANNEL_FIELDS = ("id", "code", "name", "frequency", "purpose", "status", "notes")
 _LOG_SELECT = (
@@ -64,17 +55,17 @@ def create_channel(
     status: str = "active",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "channel code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_frequency = require_text(frequency, "frequency", max_length=16)
+    clean_code = validation.require_code(code, "channel code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_frequency = validation.require_text(frequency, "frequency", max_length=16)
     if not FREQUENCY_PATTERN.match(clean_frequency):
         raise ValidationError(
             f"frequency must look like 146.520 MHz, got {frequency!r}", code="invalid_frequency"
         )
-    clean_purpose = require_choice(purpose, "purpose", vocab.CHANNEL_PURPOSES)
-    clean_status = require_choice(status, "status", vocab.CHANNEL_STATUSES)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_purpose = validation.require_choice(purpose, "purpose", vocab.CHANNEL_PURPOSES)
+    clean_status = validation.require_choice(status, "status", vocab.CHANNEL_STATUSES)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         clash = store.conn.execute(
             "SELECT code FROM radio_channels WHERE frequency = ? AND status != 'retired'",
@@ -114,7 +105,7 @@ def create_channel(
 
 
 def set_channel_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.CHANNEL_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.CHANNEL_STATUSES)
     with store.write_transaction():
         channel = get_channel(store.conn, code)
         if channel["status"] == clean_status:
@@ -123,7 +114,7 @@ def set_channel_status(store: Store, actor: str, code: str, status: str) -> dict
             )
         store.conn.execute(
             "UPDATE radio_channels SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), channel["id"]),
+            (clean_status, timeutil.now_stamp(), channel["id"]),
         )
         store.audit(
             actor,
@@ -138,8 +129,8 @@ def set_channel_status(store: Store, actor: str, code: str, status: str) -> dict
 def list_channels(
     conn: sqlite3.Connection, *, status: str | None = None, purpose: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.CHANNEL_STATUSES)
-    clean_purpose = optional_choice(purpose, "purpose", vocab.CHANNEL_PURPOSES)
+    clean_status = validation.optional_choice(status, "status", vocab.CHANNEL_STATUSES)
+    clean_purpose = validation.optional_choice(purpose, "purpose", vocab.CHANNEL_PURPOSES)
     return records.list_rows(
         conn,
         "SELECT * FROM radio_channels WHERE (? IS NULL OR status = ?) "
@@ -173,18 +164,18 @@ def log_message(
     incident_code: str | None = None,
     logged_at: str | None = None,
 ) -> dict[str, object]:
-    clean_from = require_text(from_call, "from_call", max_length=60)
-    clean_to = require_text(to_call, "to_call", max_length=60)
+    clean_from = validation.require_text(from_call, "from_call", max_length=60)
+    clean_to = validation.require_text(to_call, "to_call", max_length=60)
     if clean_from.casefold() == clean_to.casefold():
         raise ValidationError("from_call and to_call must differ", code="radio_self_call")
-    clean_message = require_text(message, "message", max_length=1000)
-    clean_kind = require_choice(kind, "kind", vocab.RADIO_LOG_KINDS)
+    clean_message = validation.require_text(message, "message", max_length=1000)
+    clean_kind = validation.require_choice(kind, "kind", vocab.RADIO_LOG_KINDS)
     if clean_kind in ("emergency", "medical") and not incident_code:
         raise ValidationError(
             f"{clean_kind} traffic must name its incident", code="incident_required"
         )
-    logged = parse_datetime(logged_at, "logged_at") if logged_at else now_utc()
-    if logged > now_utc():
+    logged = timeutil.parse_datetime(logged_at, "logged_at") if logged_at else timeutil.now_utc()
+    if logged > timeutil.now_utc():
         raise ValidationError("logged_at must not be in the future", code="date_in_future")
     with store.write_transaction():
         channel = _usable_channel(store, channel_code, routine=clean_kind == "routine")
@@ -198,12 +189,12 @@ def log_message(
             (
                 channel["id"],
                 incident_pk,
-                format_datetime(logged),
+                timeutil.format_datetime(logged),
                 clean_from,
                 clean_to,
                 clean_kind,
                 clean_message,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -229,8 +220,8 @@ def list_log(
     incident_pk = (
         records.record_id(incidents.get_incident(conn, incident_code)) if incident_code else None
     )
-    clean_kind = optional_choice(kind, "kind", vocab.RADIO_LOG_KINDS)
-    clean_limit = require_int(limit, "limit", minimum=1, maximum=5000)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.RADIO_LOG_KINDS)
+    clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=5000)
     return records.list_rows(
         conn,
         _LOG_SELECT + "WHERE (? IS NULL OR l.channel_id = ?) AND (? IS NULL OR l.incident_id = ?) "
@@ -258,10 +249,12 @@ def record_check(
     location: str = "",
     checked_at: str | None = None,
 ) -> dict[str, object]:
-    clean_result = require_choice(result, "result", vocab.RADIO_CHECK_RESULTS)
-    clean_location = optional_text(location, "location", max_length=200)
-    checked = parse_datetime(checked_at, "checked_at") if checked_at else now_utc()
-    if checked > now_utc():
+    clean_result = validation.require_choice(result, "result", vocab.RADIO_CHECK_RESULTS)
+    clean_location = validation.optional_text(location, "location", max_length=200)
+    checked = (
+        timeutil.parse_datetime(checked_at, "checked_at") if checked_at else timeutil.now_utc()
+    )
+    if checked > timeutil.now_utc():
         raise ValidationError("checked_at must not be in the future", code="date_in_future")
     with store.write_transaction():
         channel = _usable_channel(store, channel_code, routine=False)
@@ -273,10 +266,10 @@ def record_check(
             (
                 channel["id"],
                 member["id"],
-                format_datetime(checked),
+                timeutil.format_datetime(checked),
                 clean_result,
                 clean_location,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -299,7 +292,7 @@ def list_checks(
     conn: sqlite3.Connection, *, member_code: str | None = None, result: str | None = None
 ) -> list[dict[str, object]]:
     member_pk = members.member_id(conn, member_code) if member_code else None
-    clean_result = optional_choice(result, "result", vocab.RADIO_CHECK_RESULTS)
+    clean_result = validation.optional_choice(result, "result", vocab.RADIO_CHECK_RESULTS)
     return records.list_rows(
         conn,
         "SELECT c.*, ch.code AS channel_code, m.code AS member_code FROM radio_checks c "
@@ -314,7 +307,7 @@ def list_checks(
 
 def radio_summary(conn: sqlite3.Connection, *, stale_hours: int = 12) -> dict[str, object]:
     """Traffic by kind and active members with no recent clear check."""
-    clean_hours = require_int(stale_hours, "stale_hours", minimum=1, maximum=168)
+    clean_hours = validation.require_int(stale_hours, "stale_hours", minimum=1, maximum=168)
     traffic = conn.execute("SELECT kind, COUNT(*) AS n FROM radio_log GROUP BY kind").fetchall()
     stale = conn.execute(
         "SELECT m.code FROM members m WHERE m.status = 'active' AND NOT EXISTS "

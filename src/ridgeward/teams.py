@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import members, records, vocab, zones
+from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -20,14 +20,6 @@ from ridgeward.errors import (
     ValidationError,
 )
 from ridgeward.store import Store
-from ridgeward.timeutil import now_stamp, parse_date, today_utc
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_text,
-)
 
 _TEAM_SELECT = (
     "SELECT t.*, z.code AS zone_code, "
@@ -61,12 +53,12 @@ def create_team(
     zone_code: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "team code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_kind = require_choice(kind, "kind", vocab.TEAM_KINDS)
-    clean_status = require_choice(status, "status", vocab.TEAM_STATUSES)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "team code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_kind = validation.require_choice(kind, "kind", vocab.TEAM_KINDS)
+    clean_status = validation.require_choice(status, "status", vocab.TEAM_STATUSES)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -85,7 +77,7 @@ def create_team(
 
 
 def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.TEAM_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.TEAM_STATUSES)
     with store.write_transaction():
         team = get_team(store.conn, code)
         if team["status"] == clean_status:
@@ -106,7 +98,7 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
                 )
         store.conn.execute(
             "UPDATE teams SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), team["id"]),
+            (clean_status, timeutil.now_stamp(), team["id"]),
         )
         store.audit(
             actor,
@@ -121,8 +113,8 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
 def list_teams(
     conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.TEAM_STATUSES)
-    clean_kind = optional_choice(kind, "kind", vocab.TEAM_KINDS)
+    clean_status = validation.optional_choice(status, "status", vocab.TEAM_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.TEAM_KINDS)
     rows = conn.execute(
         _TEAM_SELECT
         + "WHERE (? IS NULL OR t.status = ?) AND (? IS NULL OR t.kind = ?) ORDER BY t.code",
@@ -152,9 +144,9 @@ def add_team_member(
     team_role: str,
     on_date: str | None = None,
 ) -> dict[str, object]:
-    clean_role = require_choice(team_role, "team_role", vocab.TEAM_MEMBER_ROLES)
-    joining: date = parse_date(on_date, "on_date") if on_date else today_utc()
-    stamp = now_stamp()
+    clean_role = validation.require_choice(team_role, "team_role", vocab.TEAM_MEMBER_ROLES)
+    joining: date = timeutil.parse_date(on_date, "on_date") if on_date else timeutil.today_utc()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         team = get_team(store.conn, team_code)
         if team["status"] == "disbanded":
@@ -216,7 +208,7 @@ def add_team_member(
 def remove_team_member(
     store: Store, actor: str, *, team_code: str, member_code: str
 ) -> dict[str, object]:
-    stamp = now_stamp()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         team = get_team(store.conn, team_code)
         member = members.get_member(store.conn, member_code)

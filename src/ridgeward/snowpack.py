@@ -10,18 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import members, records, vocab, zones
+from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-)
 
 _PIT_SELECT = (
     "SELECT p.*, z.code AS zone_code, m.code AS observer_code FROM snow_pits p "
@@ -74,16 +65,16 @@ def create_pit(
     elevation_m: int | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "pit code")
-    clean_aspect = require_choice(aspect, "aspect", vocab.ASPECTS)
-    clean_slope = require_int(slope_degrees, "slope_degrees", minimum=0, maximum=60)
-    clean_depth = require_int(total_depth_cm, "total_depth_cm", minimum=10, maximum=1000)
-    dug = parse_datetime(dug_at, "dug_at") if dug_at else now_utc()
-    if dug > now_utc():
+    clean_code = validation.require_code(code, "pit code")
+    clean_aspect = validation.require_choice(aspect, "aspect", vocab.ASPECTS)
+    clean_slope = validation.require_int(slope_degrees, "slope_degrees", minimum=0, maximum=60)
+    clean_depth = validation.require_int(total_depth_cm, "total_depth_cm", minimum=10, maximum=1000)
+    dug = timeutil.parse_datetime(dug_at, "dug_at") if dug_at else timeutil.now_utc()
+    if dug > timeutil.now_utc():
         raise ValidationError("dug_at must not be in the future", code="date_in_future")
-    clean_elevation = optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         observer_pk = members.member_id(store.conn, observer_code) if observer_code else None
@@ -101,7 +92,7 @@ def create_pit(
                 clean_code,
                 zone_pk,
                 observer_pk,
-                format_datetime(dug),
+                timeutil.format_datetime(dug),
                 clean_elevation,
                 clean_aspect,
                 clean_slope,
@@ -119,7 +110,7 @@ def list_pits(
     conn: sqlite3.Connection, *, zone_code: str | None = None, aspect: str | None = None
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_aspect = optional_choice(aspect, "aspect", vocab.ASPECTS)
+    clean_aspect = validation.optional_choice(aspect, "aspect", vocab.ASPECTS)
     return records.list_rows(
         conn,
         _PIT_SELECT + "WHERE (? IS NULL OR p.zone_id = ?) AND (? IS NULL OR p.aspect = ?) "
@@ -141,12 +132,12 @@ def add_layer(
     temperature_c: int | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_top = require_int(depth_top_cm, "depth_top_cm", minimum=0, maximum=1000)
-    clean_thickness = require_int(thickness_cm, "thickness_cm", minimum=1, maximum=1000)
-    clean_hardness = require_choice(hardness, "hardness", vocab.LAYER_HARDNESS)
-    clean_grain = require_choice(grain_type, "grain_type", vocab.GRAIN_TYPES)
-    clean_temp = optional_int(temperature_c, "temperature_c", minimum=-40, maximum=5)
-    clean_notes = optional_text(notes, "notes")
+    clean_top = validation.require_int(depth_top_cm, "depth_top_cm", minimum=0, maximum=1000)
+    clean_thickness = validation.require_int(thickness_cm, "thickness_cm", minimum=1, maximum=1000)
+    clean_hardness = validation.require_choice(hardness, "hardness", vocab.LAYER_HARDNESS)
+    clean_grain = validation.require_choice(grain_type, "grain_type", vocab.GRAIN_TYPES)
+    clean_temp = validation.optional_int(temperature_c, "temperature_c", minimum=-40, maximum=5)
+    clean_notes = validation.optional_text(notes, "notes")
     with store.write_transaction():
         pit = get_pit(store.conn, pit_code)
         bottom = clean_top + clean_thickness
@@ -177,7 +168,7 @@ def add_layer(
                 clean_grain,
                 clean_temp,
                 clean_notes,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -217,11 +208,13 @@ def add_stability_test(
     fracture_depth_cm: int | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.STABILITY_TEST_KINDS)
-    clean_result = require_choice(result, "result", vocab.STABILITY_RESULTS)
-    clean_score = optional_int(score, "score", minimum=0, maximum=100)
-    clean_fracture = optional_int(fracture_depth_cm, "fracture_depth_cm", minimum=0, maximum=1000)
-    clean_notes = optional_text(notes, "notes")
+    clean_kind = validation.require_choice(kind, "kind", vocab.STABILITY_TEST_KINDS)
+    clean_result = validation.require_choice(result, "result", vocab.STABILITY_RESULTS)
+    clean_score = validation.optional_int(score, "score", minimum=0, maximum=100)
+    clean_fracture = validation.optional_int(
+        fracture_depth_cm, "fracture_depth_cm", minimum=0, maximum=1000
+    )
+    clean_notes = validation.optional_text(notes, "notes")
     if clean_result == "propagation" and clean_fracture is None:
         raise ValidationError(
             "a propagation result needs the fracture_depth_cm it propagated on",
@@ -249,7 +242,7 @@ def add_stability_test(
                 clean_score,
                 clean_fracture,
                 clean_notes,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(

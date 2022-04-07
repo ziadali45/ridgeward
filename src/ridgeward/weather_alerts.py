@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, telemetry, vocab
+from ridgeward import records, telemetry, timeutil, validation, vocab
 from ridgeward.errors import NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import optional_choice, require_choice, require_int
 
 _ALERT_FIELDS = (
     "id",
@@ -42,8 +40,8 @@ def list_alerts(
     severity: str | None = None,
     station_code: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.ALERT_STATUSES)
-    clean_severity = optional_choice(severity, "severity", vocab.ALERT_SEVERITIES)
+    clean_status = validation.optional_choice(status, "status", vocab.ALERT_STATUSES)
+    clean_severity = validation.optional_choice(severity, "severity", vocab.ALERT_SEVERITIES)
     station_pk = (
         records.record_id(telemetry.get_station(conn, station_code)) if station_code else None
     )
@@ -59,10 +57,10 @@ def list_alerts(
 def advance_alert(
     store: Store, actor: str, alert_id: int, status: str, *, at: str | None = None
 ) -> dict[str, object]:
-    clean_id = require_int(alert_id, "alert_id", minimum=1)
-    clean_status = require_choice(status, "status", vocab.ALERT_STATUSES)
-    when = parse_datetime(at, "at") if at else now_utc()
-    if when > now_utc():
+    clean_id = validation.require_int(alert_id, "alert_id", minimum=1)
+    clean_status = validation.require_choice(status, "status", vocab.ALERT_STATUSES)
+    when = timeutil.parse_datetime(at, "at") if at else timeutil.now_utc()
+    if when > timeutil.now_utc():
         raise ValidationError("at must not be in the future", code="date_in_future")
     with store.write_transaction():
         row = store.conn.execute(_ALERT_SELECT + "WHERE a.id = ?", (clean_id,)).fetchone()
@@ -76,13 +74,19 @@ def advance_alert(
             store.conn.execute(
                 "UPDATE weather_alerts SET status = ?, acknowledged_by = ?, "
                 "acknowledged_at = ?, updated_at = ? WHERE id = ?",
-                (clean_status, actor, format_datetime(when), now_stamp(), clean_id),
+                (
+                    clean_status,
+                    actor,
+                    timeutil.format_datetime(when),
+                    timeutil.now_stamp(),
+                    clean_id,
+                ),
             )
         else:
             store.conn.execute(
                 "UPDATE weather_alerts SET status = ?, resolved_at = ?, updated_at = ? "
                 "WHERE id = ?",
-                (clean_status, format_datetime(when), now_stamp(), clean_id),
+                (clean_status, timeutil.format_datetime(when), timeutil.now_stamp(), clean_id),
             )
         store.audit(
             actor,

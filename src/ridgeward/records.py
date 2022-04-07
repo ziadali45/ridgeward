@@ -11,8 +11,8 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Mapping
 
+from ridgeward import validation
 from ridgeward.errors import DuplicateError, NotFoundError, StateTransitionError, ValidationError
-from ridgeward.validation import require_code
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -69,7 +69,7 @@ def fetch_by_code(
     conn: sqlite3.Connection, select_sql: str, code: str, label: str, error_code: str
 ) -> sqlite3.Row:
     """Run a literal ``... WHERE <alias>.code = ?`` select or raise not-found."""
-    normalized = require_code(code, f"{label} code")
+    normalized = validation.require_code(code, f"{label} code")
     row: sqlite3.Row | None = conn.execute(select_sql, (normalized,)).fetchone()
     if row is None:
         raise NotFoundError(f"no {label} with code {normalized}", code=error_code)
