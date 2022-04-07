@@ -10,18 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import command, records, vocab
+from ridgeward import command, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _ORDER_SELECT = (
     "SELECT o.*, p.code AS post_code FROM resource_orders o "
@@ -60,19 +51,19 @@ def create_order(
     needed_by: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "resource order code")
-    clean_kind = require_choice(kind, "kind", vocab.RESOURCE_KINDS)
-    clean_description = require_text(description, "description", max_length=300)
-    clean_quantity = require_int(quantity, "quantity", minimum=1, maximum=10000)
-    clean_priority = require_choice(priority, "priority", vocab.OBJECTIVE_PRIORITIES)
+    clean_code = validation.require_code(code, "resource order code")
+    clean_kind = validation.require_choice(kind, "kind", vocab.RESOURCE_KINDS)
+    clean_description = validation.require_text(description, "description", max_length=300)
+    clean_quantity = validation.require_int(quantity, "quantity", minimum=1, maximum=10000)
+    clean_priority = validation.require_choice(priority, "priority", vocab.OBJECTIVE_PRIORITIES)
     clean_needed = None
     if needed_by:
-        needed = parse_datetime(needed_by, "needed_by")
-        if needed < now_utc():
+        needed = timeutil.parse_datetime(needed_by, "needed_by")
+        if needed < timeutil.now_utc():
             raise ValidationError("needed_by must not be in the past", code="date_in_past")
-        clean_needed = format_datetime(needed)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+        clean_needed = timeutil.format_datetime(needed)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         post = command.get_post(store.conn, post_code)
         if post["status"] == "demobilized":
@@ -111,8 +102,8 @@ def create_order(
 
 
 def advance_order(store: Store, actor: str, *, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.RESOURCE_ORDER_STATUSES)
-    stamp = now_stamp()
+    clean_status = validation.require_choice(status, "status", vocab.RESOURCE_ORDER_STATUSES)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         order = get_order(store.conn, code)
         records.require_transition(
@@ -149,8 +140,8 @@ def list_orders(
     status: str | None = None,
     kind: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.RESOURCE_ORDER_STATUSES)
-    clean_kind = optional_choice(kind, "kind", vocab.RESOURCE_KINDS)
+    clean_status = validation.optional_choice(status, "status", vocab.RESOURCE_ORDER_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.RESOURCE_KINDS)
     post_pk = records.record_id(command.get_post(conn, post_code)) if post_code else None
     return records.list_rows(
         conn,

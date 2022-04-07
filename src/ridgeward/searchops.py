@@ -10,11 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import incidents, members, records, vocab
+from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import optional_choice, optional_text, require_choice, require_code
 
 _OP_SELECT = (
     "SELECT o.*, lead.code AS lead_member_code, i.code AS incident_code, "
@@ -54,10 +52,12 @@ def create_operation(
     subject_description: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "search operation code")
-    clean_subject = optional_text(subject_description, "subject_description", max_length=1000)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "search operation code")
+    clean_subject = validation.optional_text(
+        subject_description, "subject_description", max_length=1000
+    )
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         lead = members.get_member(store.conn, lead_member_code)
         if lead["status"] != "active":
@@ -65,7 +65,7 @@ def create_operation(
                 f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
             )
         held = members.valid_certification_kinds(
-            store.conn, records.record_id(lead), now_utc().date()
+            store.conn, records.record_id(lead), timeutil.now_utc().date()
         )
         if "patrol" not in held:
             raise CertificationError(f"search lead {lead['code']} lacks valid patrol certification")
@@ -105,9 +105,9 @@ def create_operation(
 def advance_operation(
     store: Store, actor: str, code: str, new_status: str, *, at: str | None = None, note: str = ""
 ) -> dict[str, object]:
-    clean_status = require_choice(new_status, "status", vocab.SEARCH_STATUSES)
-    clean_note = optional_text(note, "note", max_length=1000)
-    when = parse_datetime(at, "at") if at else now_utc()
+    clean_status = validation.require_choice(new_status, "status", vocab.SEARCH_STATUSES)
+    clean_note = validation.optional_text(note, "note", max_length=1000)
+    when = timeutil.parse_datetime(at, "at") if at else timeutil.now_utc()
     with store.write_transaction():
         operation = get_operation(store.conn, code)
         current = str(operation["status"])
@@ -137,9 +137,9 @@ def advance_operation(
             )
         started_at = operation["started_at"]
         if clean_status == "active" and started_at is None:
-            started_at = format_datetime(when)
+            started_at = timeutil.format_datetime(when)
         ended_at = (
-            format_datetime(when)
+            timeutil.format_datetime(when)
             if clean_status in ("completed", "cancelled")
             else operation["ended_at"]
         )
@@ -149,7 +149,14 @@ def advance_operation(
         store.conn.execute(
             "UPDATE search_operations SET status = ?, started_at = ?, ended_at = ?, "
             "notes = ?, updated_at = ? WHERE id = ?",
-            (clean_status, started_at, ended_at, notes, now_stamp(), records.record_id(operation)),
+            (
+                clean_status,
+                started_at,
+                ended_at,
+                notes,
+                timeutil.now_stamp(),
+                records.record_id(operation),
+            ),
         )
         store.audit(
             actor,
@@ -164,7 +171,7 @@ def advance_operation(
 def list_operations(
     conn: sqlite3.Connection, *, status: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.SEARCH_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.SEARCH_STATUSES)
     return records.list_rows(
         conn,
         _OP_SELECT + "WHERE (? IS NULL OR o.status = ?) ORDER BY o.code",

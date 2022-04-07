@@ -9,17 +9,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, vocab
+from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, now_stamp, parse_date
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-)
 
 _RATE_FIELDS = ("id", "code", "service", "unit", "rate_cents", "effective_from", "notes")
 
@@ -40,13 +32,13 @@ def create_rate_card(
     effective_from: str,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "rate card code")
-    clean_service = require_choice(service, "service", vocab.BILLABLE_SERVICES)
-    clean_unit = require_choice(unit, "unit", vocab.RATE_UNITS)
-    clean_rate = require_int(rate_cents, "rate_cents", minimum=0, maximum=100_000_000)
-    clean_effective = format_date(parse_date(effective_from, "effective_from"))
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "rate card code")
+    clean_service = validation.require_choice(service, "service", vocab.BILLABLE_SERVICES)
+    clean_unit = validation.require_choice(unit, "unit", vocab.RATE_UNITS)
+    clean_rate = validation.require_int(rate_cents, "rate_cents", minimum=0, maximum=100_000_000)
+    clean_effective = timeutil.format_date(timeutil.parse_date(effective_from, "effective_from"))
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn,
@@ -79,7 +71,7 @@ def create_rate_card(
 def list_rate_cards(
     conn: sqlite3.Connection, *, service: str | None = None
 ) -> list[dict[str, object]]:
-    clean_service = optional_choice(service, "service", vocab.BILLABLE_SERVICES)
+    clean_service = validation.optional_choice(service, "service", vocab.BILLABLE_SERVICES)
     return records.list_rows(
         conn,
         "SELECT * FROM rate_cards WHERE (? IS NULL OR service = ?) "
@@ -91,8 +83,8 @@ def list_rate_cards(
 
 def current_rate(conn: sqlite3.Connection, service: str, on_date: str) -> dict[str, object]:
     """The rate card in force for a service on a date, or a loud refusal."""
-    clean_service = require_choice(service, "service", vocab.BILLABLE_SERVICES)
-    clean_date = format_date(parse_date(on_date, "on_date"))
+    clean_service = validation.require_choice(service, "service", vocab.BILLABLE_SERVICES)
+    clean_date = timeutil.format_date(timeutil.parse_date(on_date, "on_date"))
     row = conn.execute(
         "SELECT * FROM rate_cards WHERE service = ? AND effective_from <= ? "
         "ORDER BY effective_from DESC, id DESC LIMIT 1",

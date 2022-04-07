@@ -5,12 +5,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import members, records, vocab
+from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
 from ridgeward.training import ELIGIBILITY_WINDOW_DAYS
-from ridgeward.validation import optional_text, require_choice
 
 
 def record_signoff(
@@ -24,12 +22,18 @@ def record_signoff(
     signed_off_on: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_kind = require_choice(certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS)
-    clean_result = require_choice(result, "result", vocab.SIGNOFF_RESULTS)
-    signed = parse_date(signed_off_on, "signed_off_on") if signed_off_on else today_utc()
-    if signed > today_utc():
+    clean_kind = validation.require_choice(
+        certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS
+    )
+    clean_result = validation.require_choice(result, "result", vocab.SIGNOFF_RESULTS)
+    signed = (
+        timeutil.parse_date(signed_off_on, "signed_off_on")
+        if signed_off_on
+        else timeutil.today_utc()
+    )
+    if signed > timeutil.today_utc():
         raise ValidationError("signed_off_on must not be in the future", code="date_in_future")
-    clean_notes = optional_text(notes, "notes", max_length=1000)
+    clean_notes = validation.optional_text(notes, "notes", max_length=1000)
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)
         assessor = members.get_member(store.conn, assessor_member_code)
@@ -53,10 +57,10 @@ def record_signoff(
                 records.record_id(member),
                 clean_kind,
                 records.record_id(assessor),
-                format_date(signed),
+                timeutil.format_date(signed),
                 clean_result,
                 clean_notes,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -91,11 +95,13 @@ def certification_eligibility(
 ) -> list[dict[str, object]]:
     """Members with recent attendance plus a passing sign-off, per kind."""
     clean_kind = (
-        require_choice(certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS)
+        validation.require_choice(
+            certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS
+        )
         if certification_kind
         else None
     )
-    base = parse_date(as_of, "as_of") if as_of else today_utc()
+    base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     window_start = base - timedelta(days=ELIGIBILITY_WINDOW_DAYS)
     rows = conn.execute(
         "SELECT m.code AS member_code, c.certification_kind, "
@@ -114,12 +120,12 @@ def certification_eligibility(
         "GROUP BY m.id, c.certification_kind HAVING last_pass_on IS NOT NULL "
         "ORDER BY c.certification_kind, m.code",
         (
-            format_date(window_start),
-            format_date(base),
-            format_date(base),
-            format_date(base),
-            format_date(window_start),
-            format_date(base),
+            timeutil.format_date(window_start),
+            timeutil.format_date(base),
+            timeutil.format_date(base),
+            timeutil.format_date(base),
+            timeutil.format_date(window_start),
+            timeutil.format_date(base),
             clean_kind,
             clean_kind,
         ),

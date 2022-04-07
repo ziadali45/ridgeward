@@ -10,18 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import members, records, vocab
+from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime
-from ridgeward.validation import (
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 ELIGIBILITY_WINDOW_DAYS = 365
 _COURSE_FIELDS = ("id", "code", "title", "certification_kind", "duration_minutes", "provider")
@@ -62,12 +53,16 @@ def create_course(
     duration_minutes: int,
     provider: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "course code")
-    clean_title = require_text(title, "title", max_length=160)
-    clean_kind = require_choice(certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS)
-    clean_duration = require_int(duration_minutes, "duration_minutes", minimum=15, maximum=10080)
-    clean_provider = optional_text(provider, "provider", max_length=120)
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "course code")
+    clean_title = validation.require_text(title, "title", max_length=160)
+    clean_kind = validation.require_choice(
+        certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS
+    )
+    clean_duration = validation.require_int(
+        duration_minutes, "duration_minutes", minimum=15, maximum=10080
+    )
+    clean_provider = validation.optional_text(provider, "provider", max_length=120)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "courses", clean_code, "course", "duplicate_course_code"
@@ -88,7 +83,9 @@ def list_courses(
     conn: sqlite3.Connection, *, certification_kind: str | None = None
 ) -> list[dict[str, object]]:
     clean_kind = (
-        require_choice(certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS)
+        validation.require_choice(
+            certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS
+        )
         if certification_kind
         else None
     )
@@ -117,14 +114,14 @@ def create_session(
     instructor_member_code: str | None = None,
     capacity: int = 20,
 ) -> dict[str, object]:
-    clean_code = require_code(code, "course session code")
-    starts = parse_datetime(starts_at, "starts_at")
-    ends = parse_datetime(ends_at, "ends_at")
+    clean_code = validation.require_code(code, "course session code")
+    starts = timeutil.parse_datetime(starts_at, "starts_at")
+    ends = timeutil.parse_datetime(ends_at, "ends_at")
     if ends <= starts:
         raise ValidationError("ends_at must be after starts_at", code="session_window_invalid")
-    clean_location = optional_text(location, "location", max_length=120)
-    clean_capacity = require_int(capacity, "capacity", minimum=1, maximum=500)
-    stamp = now_stamp()
+    clean_location = validation.optional_text(location, "location", max_length=120)
+    clean_capacity = validation.require_int(capacity, "capacity", minimum=1, maximum=500)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         course = get_course(store.conn, course_code)
         instructor_pk = (
@@ -145,8 +142,8 @@ def create_session(
             (
                 clean_code,
                 records.record_id(course),
-                format_datetime(starts),
-                format_datetime(ends),
+                timeutil.format_datetime(starts),
+                timeutil.format_datetime(ends),
                 clean_location,
                 instructor_pk,
                 clean_capacity,
@@ -179,13 +176,13 @@ def record_attendance(
     status: str = "registered",
     score_percent: int | None = None,
 ) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.ATTENDANCE_STATUSES)
-    clean_score = optional_int(score_percent, "score_percent", minimum=0, maximum=100)
+    clean_status = validation.require_choice(status, "status", vocab.ATTENDANCE_STATUSES)
+    clean_score = validation.optional_int(score_percent, "score_percent", minimum=0, maximum=100)
     if clean_score is not None and clean_status != "attended":
         raise ValidationError(
             "a score can only be recorded for attended members", code="score_without_attendance"
         )
-    stamp = now_stamp()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         session = get_session(store.conn, session_code)
         member = members.get_member(store.conn, member_code)

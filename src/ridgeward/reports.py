@@ -5,15 +5,14 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
+from ridgeward import timeutil, validation
 from ridgeward.errors import ValidationError
-from ridgeward.timeutil import format_date, format_datetime, parse_date, parse_datetime, today_utc
-from ridgeward.validation import require_int
 
 
 def coverage_gaps(conn: sqlite3.Connection, *, from_at: str, to_at: str) -> list[dict[str, object]]:
     """Shifts in the window whose active roster is below minimum staffing."""
-    start = parse_datetime(from_at, "from")
-    end = parse_datetime(to_at, "to")
+    start = timeutil.parse_datetime(from_at, "from")
+    end = timeutil.parse_datetime(to_at, "to")
     if end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     rows = conn.execute(
@@ -27,7 +26,7 @@ def coverage_gaps(conn: sqlite3.Connection, *, from_at: str, to_at: str) -> list
         "AND s.starts_at >= ? AND s.starts_at < ? "
         "GROUP BY s.id HAVING COUNT(a.id) < s.min_staff "
         "ORDER BY s.starts_at, s.code",
-        (format_datetime(start), format_datetime(end)),
+        (timeutil.format_datetime(start), timeutil.format_datetime(end)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -35,8 +34,8 @@ def coverage_gaps(conn: sqlite3.Connection, *, from_at: str, to_at: str) -> list
 def expiring_certifications(
     conn: sqlite3.Connection, *, within_days: int = 30, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    clean_days = require_int(within_days, "within_days", minimum=0, maximum=3650)
-    base = parse_date(as_of, "as_of") if as_of else today_utc()
+    clean_days = validation.require_int(within_days, "within_days", minimum=0, maximum=3650)
+    base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     horizon = base + timedelta(days=clean_days)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, c.kind, c.expires_on, "
@@ -44,7 +43,7 @@ def expiring_certifications(
         "FROM certifications c JOIN members m ON m.id = c.member_id "
         "WHERE m.status = 'active' AND c.expires_on >= ? AND c.expires_on <= ? "
         "ORDER BY c.expires_on, m.code, c.kind",
-        (format_date(base), format_date(base), format_date(horizon)),
+        (timeutil.format_date(base), timeutil.format_date(base), timeutil.format_date(horizon)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -52,7 +51,7 @@ def expiring_certifications(
 def expired_certifications(
     conn: sqlite3.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    base = parse_date(as_of, "as_of") if as_of else today_utc()
+    base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, c.kind, c.expires_on "
         "FROM certifications c JOIN members m ON m.id = c.member_id "
@@ -61,7 +60,7 @@ def expired_certifications(
         "  WHERE newer.member_id = c.member_id AND newer.kind = c.kind "
         "  AND newer.expires_on >= ?) "
         "ORDER BY c.expires_on, m.code, c.kind",
-        (format_date(base), format_date(base)),
+        (timeutil.format_date(base), timeutil.format_date(base)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -69,8 +68,8 @@ def expired_certifications(
 def incident_summary(
     conn: sqlite3.Connection, *, from_at: str | None = None, to_at: str | None = None
 ) -> dict[str, object]:
-    start = format_datetime(parse_datetime(from_at, "from")) if from_at else None
-    end = format_datetime(parse_datetime(to_at, "to")) if to_at else None
+    start = timeutil.format_datetime(timeutil.parse_datetime(from_at, "from")) if from_at else None
+    end = timeutil.format_datetime(timeutil.parse_datetime(to_at, "to")) if to_at else None
     if start and end and end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     where = "WHERE (? IS NULL OR reported_at >= ?) AND (? IS NULL OR reported_at < ?)"
@@ -119,8 +118,8 @@ def incident_summary(
 def equipment_due(
     conn: sqlite3.Connection, *, within_days: int = 14, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    clean_days = require_int(within_days, "within_days", minimum=0, maximum=3650)
-    base = parse_date(as_of, "as_of") if as_of else today_utc()
+    clean_days = validation.require_int(within_days, "within_days", minimum=0, maximum=3650)
+    base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     horizon = base + timedelta(days=clean_days)
     rows = conn.execute(
         "SELECT e.code, e.name, e.kind, e.status, z.code AS zone_code, e.next_due_on, "
@@ -128,7 +127,7 @@ def equipment_due(
         "FROM equipment e LEFT JOIN zones z ON z.id = e.zone_id "
         "WHERE e.status != 'retired' AND e.next_due_on IS NOT NULL "
         "AND e.next_due_on <= ? ORDER BY e.next_due_on, e.code",
-        (format_date(base), format_date(horizon)),
+        (timeutil.format_date(base), timeutil.format_date(horizon)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -136,8 +135,8 @@ def equipment_due(
 def member_workload(
     conn: sqlite3.Connection, *, from_at: str, to_at: str
 ) -> list[dict[str, object]]:
-    start = parse_datetime(from_at, "from")
-    end = parse_datetime(to_at, "to")
+    start = timeutil.parse_datetime(from_at, "from")
+    end = timeutil.parse_datetime(to_at, "to")
     if end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     rows = conn.execute(
@@ -148,7 +147,7 @@ def member_workload(
         "WHERE a.status IN ('assigned', 'confirmed', 'completed') "
         "AND s.status != 'cancelled' AND s.starts_at >= ? AND s.starts_at < ? "
         "GROUP BY m.id ORDER BY hours DESC, m.code",
-        (format_datetime(start), format_datetime(end)),
+        (timeutil.format_datetime(start), timeutil.format_datetime(end)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -162,7 +161,7 @@ def zone_status_summary(conn: sqlite3.Connection) -> list[dict[str, object]]:
 
 def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     """One-screen operational snapshot for the morning briefing."""
-    today = format_date(today_utc())
+    today = timeutil.format_date(timeutil.today_utc())
     row = conn.execute(
         "SELECT "
         "(SELECT COUNT(*) FROM members WHERE status = 'active') AS active_members, "

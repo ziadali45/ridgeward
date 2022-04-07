@@ -11,20 +11,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import incidents, rates, records, vocab
+from ridgeward import incidents, rates, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_email,
-    require_int,
-    require_text,
-)
 
 _INVOICE_SELECT = (
     "SELECT i.*, inc.code AS incident_code FROM invoices i "
@@ -75,7 +64,7 @@ def get_invoice(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     invoice["overdue"] = bool(
         invoice["status"] in ("issued", "partially_paid")
         and invoice["due_on"]
-        and str(invoice["due_on"]) < format_date(today_utc())
+        and str(invoice["due_on"]) < timeutil.format_date(timeutil.today_utc())
     )
     return invoice
 
@@ -90,11 +79,11 @@ def create_invoice(
     payer_email: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "invoice code")
-    clean_payer = require_text(payer_name, "payer_name", max_length=160)
-    clean_email = require_email(payer_email, "payer_email")
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "invoice code")
+    clean_payer = validation.require_text(payer_name, "payer_name", max_length=160)
+    clean_email = validation.require_email(payer_email, "payer_email")
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident_pk = None
         if incident_code:
@@ -125,10 +114,12 @@ def add_line(
     unit_rate_cents: int | None = None,
     rate_card_code: str | None = None,
 ) -> dict[str, object]:
-    clean_service = require_choice(service, "service", vocab.BILLABLE_SERVICES)
-    clean_description = require_text(description, "description", max_length=300)
-    clean_quantity = require_int(quantity, "quantity", minimum=1, maximum=100_000)
-    clean_rate = optional_int(unit_rate_cents, "unit_rate_cents", minimum=0, maximum=100_000_000)
+    clean_service = validation.require_choice(service, "service", vocab.BILLABLE_SERVICES)
+    clean_description = validation.require_text(description, "description", max_length=300)
+    clean_quantity = validation.require_int(quantity, "quantity", minimum=1, maximum=100_000)
+    clean_rate = validation.optional_int(
+        unit_rate_cents, "unit_rate_cents", minimum=0, maximum=100_000_000
+    )
     if clean_rate is None and not rate_card_code:
         raise ValidationError(
             "a line needs unit_rate_cents or a rate_card_code to snapshot",
@@ -161,7 +152,7 @@ def add_line(
                 clean_quantity,
                 clean_rate,
                 amount,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -198,8 +189,8 @@ def issue_invoice(
     issued_on: str | None = None,
     due_days: int = 30,
 ) -> dict[str, object]:
-    issued = parse_date(issued_on, "issued_on") if issued_on else today_utc()
-    clean_due_days = require_int(due_days, "due_days", minimum=0, maximum=365)
+    issued = timeutil.parse_date(issued_on, "issued_on") if issued_on else timeutil.today_utc()
+    clean_due_days = validation.require_int(due_days, "due_days", minimum=0, maximum=365)
     due = issued + timedelta(days=clean_due_days)
     with store.write_transaction():
         invoice = get_invoice(store.conn, code)
@@ -213,7 +204,12 @@ def issue_invoice(
         store.conn.execute(
             "UPDATE invoices SET status = 'issued', issued_on = ?, due_on = ?, "
             "updated_at = ? WHERE id = ?",
-            (format_date(issued), format_date(due), now_stamp(), invoice["id"]),
+            (
+                timeutil.format_date(issued),
+                timeutil.format_date(due),
+                timeutil.now_stamp(),
+                invoice["id"],
+            ),
         )
         store.audit(
             actor,
@@ -238,7 +234,7 @@ def void_invoice(store: Store, actor: str, code: str) -> dict[str, object]:
             )
         store.conn.execute(
             "UPDATE invoices SET status = 'void', updated_at = ? WHERE id = ?",
-            (now_stamp(), invoice["id"]),
+            (timeutil.now_stamp(), invoice["id"]),
         )
         store.audit(
             actor, "invoice_void", "invoice", records.record_id(invoice), {"code": invoice["code"]}
@@ -249,7 +245,7 @@ def void_invoice(store: Store, actor: str, code: str) -> dict[str, object]:
 def list_invoices(
     conn: sqlite3.Connection, *, status: str | None = None, overdue_only: bool = False
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.INVOICE_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.INVOICE_STATUSES)
     rows = records.list_rows(
         conn,
         _INVOICE_SELECT

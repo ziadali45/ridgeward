@@ -10,26 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, vocab
+from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_date,
-    now_stamp,
-    now_utc,
-    parse_date,
-    parse_datetime,
-    today_utc,
-)
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _VEHICLE_FIELDS = (
     "id",
@@ -79,15 +62,21 @@ def create_vehicle(
     acquired_on: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "vehicle code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_kind = require_choice(kind, "kind", vocab.VEHICLE_KINDS)
-    clean_status = require_choice(status, "status", vocab.VEHICLE_STATUSES)
-    clean_odometer = require_int(odometer_km, "odometer_km", minimum=0, maximum=10_000_000)
-    clean_hours = require_int(engine_hours, "engine_hours", minimum=0, maximum=1_000_000)
-    clean_acquired = format_date(parse_date(acquired_on, "acquired_on")) if acquired_on else None
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "vehicle code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_kind = validation.require_choice(kind, "kind", vocab.VEHICLE_KINDS)
+    clean_status = validation.require_choice(status, "status", vocab.VEHICLE_STATUSES)
+    clean_odometer = validation.require_int(
+        odometer_km, "odometer_km", minimum=0, maximum=10_000_000
+    )
+    clean_hours = validation.require_int(engine_hours, "engine_hours", minimum=0, maximum=1_000_000)
+    clean_acquired = (
+        timeutil.format_date(timeutil.parse_date(acquired_on, "acquired_on"))
+        if acquired_on
+        else None
+    )
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "vehicles", clean_code, label="vehicle", error_code="duplicate_vehicle_code"
@@ -116,7 +105,7 @@ def create_vehicle(
 
 
 def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.VEHICLE_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.VEHICLE_STATUSES)
     with store.write_transaction():
         vehicle = get_vehicle(store.conn, code)
         if vehicle["status"] == "retired" and clean_status != "retired":
@@ -130,7 +119,7 @@ def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict
             )
         store.conn.execute(
             "UPDATE vehicles SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), vehicle["id"]),
+            (clean_status, timeutil.now_stamp(), vehicle["id"]),
         )
         store.audit(
             actor,
@@ -145,8 +134,8 @@ def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict
 def list_vehicles(
     conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.VEHICLE_STATUSES)
-    clean_kind = optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
+    clean_status = validation.optional_choice(status, "status", vocab.VEHICLE_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
     return records.list_rows(
         conn,
         "SELECT * FROM vehicles WHERE (? IS NULL OR status = ?) "
@@ -167,17 +156,19 @@ def schedule_maintenance(
     vendor: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.MAINTENANCE_KINDS)
-    clean_due = format_date(parse_date(due_on, "due_on")) if due_on else None
-    clean_due_km = optional_int(due_odometer_km, "due_odometer_km", minimum=0, maximum=10_000_000)
+    clean_kind = validation.require_choice(kind, "kind", vocab.MAINTENANCE_KINDS)
+    clean_due = timeutil.format_date(timeutil.parse_date(due_on, "due_on")) if due_on else None
+    clean_due_km = validation.optional_int(
+        due_odometer_km, "due_odometer_km", minimum=0, maximum=10_000_000
+    )
     if clean_due is None and clean_due_km is None:
         raise ValidationError(
             "maintenance needs a due_on date, a due_odometer_km, or both",
             code="maintenance_due_required",
         )
-    clean_vendor = optional_text(vendor, "vendor", max_length=120)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_vendor = validation.optional_text(vendor, "vendor", max_length=120)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         vehicle = get_vehicle(store.conn, vehicle_code)
         if vehicle["status"] == "retired":
@@ -226,12 +217,16 @@ def complete_maintenance(
     completed_on: str | None = None,
     odometer_km: int | None = None,
 ) -> dict[str, object]:
-    clean_id = require_int(maintenance_id, "maintenance_id", minimum=1)
-    clean_cost = require_int(cost_cents, "cost_cents", minimum=0, maximum=100_000_000)
-    completed = parse_date(completed_on, "completed_on") if completed_on else today_utc()
-    if completed > today_utc():
+    clean_id = validation.require_int(maintenance_id, "maintenance_id", minimum=1)
+    clean_cost = validation.require_int(cost_cents, "cost_cents", minimum=0, maximum=100_000_000)
+    completed = (
+        timeutil.parse_date(completed_on, "completed_on") if completed_on else timeutil.today_utc()
+    )
+    if completed > timeutil.today_utc():
         raise ValidationError("completed_on must not be in the future", code="date_in_future")
-    clean_odometer = optional_int(odometer_km, "odometer_km", minimum=0, maximum=10_000_000)
+    clean_odometer = validation.optional_int(
+        odometer_km, "odometer_km", minimum=0, maximum=10_000_000
+    )
     with store.write_transaction():
         row = store.conn.execute(_MAINTENANCE_SELECT + "WHERE m.id = ?", (clean_id,)).fetchone()
         if row is None:
@@ -250,12 +245,12 @@ def complete_maintenance(
         store.conn.execute(
             "UPDATE maintenance_records SET status = 'completed', completed_on = ?, "
             "cost_cents = ?, updated_at = ? WHERE id = ?",
-            (format_date(completed), clean_cost, now_stamp(), clean_id),
+            (timeutil.format_date(completed), clean_cost, timeutil.now_stamp(), clean_id),
         )
         if clean_odometer is not None:
             store.conn.execute(
                 "UPDATE vehicles SET odometer_km = ?, updated_at = ? WHERE id = ?",
-                (clean_odometer, now_stamp(), vehicle["id"]),
+                (clean_odometer, timeutil.now_stamp(), vehicle["id"]),
             )
         store.audit(
             actor,
@@ -272,7 +267,7 @@ def list_maintenance(
     conn: sqlite3.Connection, *, vehicle_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     vehicle_pk = records.record_id(get_vehicle(conn, vehicle_code)) if vehicle_code else None
-    clean_status = optional_choice(status, "status", vocab.MAINTENANCE_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.MAINTENANCE_STATUSES)
     return records.list_rows(
         conn,
         _MAINTENANCE_SELECT
@@ -285,7 +280,7 @@ def list_maintenance(
 
 def maintenance_due(conn: sqlite3.Connection, *, within_days: int = 14) -> list[dict[str, object]]:
     """Scheduled work due by date within the window or already by odometer."""
-    clean_window = require_int(within_days, "within_days", minimum=0, maximum=365)
+    clean_window = validation.require_int(within_days, "within_days", minimum=0, maximum=365)
     rows = conn.execute(
         "SELECT m.*, v.code AS vehicle_code, v.odometer_km AS vehicle_odometer_km "
         "FROM maintenance_records m JOIN vehicles v ON v.id = m.vehicle_id "
@@ -299,7 +294,7 @@ def maintenance_due(conn: sqlite3.Connection, *, within_days: int = 14) -> list[
     for row in rows:
         entry = records.row_dict(row, _MAINTENANCE_FIELDS)
         entry["overdue"] = bool(
-            (entry["due_on"] and str(entry["due_on"]) < format_date(today_utc()))
+            (entry["due_on"] and str(entry["due_on"]) < timeutil.format_date(timeutil.today_utc()))
             or (
                 entry["due_odometer_km"] is not None
                 and int(str(entry["due_odometer_km"])) <= int(str(row["vehicle_odometer_km"]))
@@ -319,11 +314,15 @@ def log_fuel(
     cost_cents: int,
     logged_at: str | None = None,
 ) -> dict[str, object]:
-    clean_litres = require_int(litres_tenths, "litres_tenths", minimum=1, maximum=100_000)
-    clean_odometer = require_int(odometer_km, "odometer_km", minimum=0, maximum=10_000_000)
-    clean_cost = require_int(cost_cents, "cost_cents", minimum=0, maximum=100_000_000)
-    logged = parse_datetime(logged_at, "logged_at") if logged_at else now_utc()
-    if logged > now_utc():
+    clean_litres = validation.require_int(
+        litres_tenths, "litres_tenths", minimum=1, maximum=100_000
+    )
+    clean_odometer = validation.require_int(
+        odometer_km, "odometer_km", minimum=0, maximum=10_000_000
+    )
+    clean_cost = validation.require_int(cost_cents, "cost_cents", minimum=0, maximum=100_000_000)
+    logged = timeutil.parse_datetime(logged_at, "logged_at") if logged_at else timeutil.now_utc()
+    if logged > timeutil.now_utc():
         raise ValidationError("logged_at must not be in the future", code="date_in_future")
     with store.write_transaction():
         vehicle = get_vehicle(store.conn, vehicle_code)
@@ -344,12 +343,12 @@ def log_fuel(
                 clean_litres,
                 clean_odometer,
                 clean_cost,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.conn.execute(
             "UPDATE vehicles SET odometer_km = ?, updated_at = ? WHERE id = ?",
-            (clean_odometer, now_stamp(), vehicle["id"]),
+            (clean_odometer, timeutil.now_stamp(), vehicle["id"]),
         )
         store.audit(
             actor,

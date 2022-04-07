@@ -5,19 +5,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import records, vocab
+from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import DuplicateError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_email,
-    require_text,
-    search_pattern,
-)
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
 CERT_FIELDS = ("member_code", "kind", "issued_on", "expires_on", "issuer", "cert_number")
@@ -52,17 +42,17 @@ def create_member(
     joined_on: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "member code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_role = require_choice(role, "role", vocab.MEMBER_ROLES)
-    clean_status = require_choice(status, "status", vocab.MEMBER_STATUSES)
-    clean_phone = optional_text(phone, "phone", max_length=40)
-    clean_email = require_email(email)
-    joined = parse_date(joined_on, "joined_on") if joined_on else today_utc()
-    if joined > today_utc():
+    clean_code = validation.require_code(code, "member code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_role = validation.require_choice(role, "role", vocab.MEMBER_ROLES)
+    clean_status = validation.require_choice(status, "status", vocab.MEMBER_STATUSES)
+    clean_phone = validation.optional_text(phone, "phone", max_length=40)
+    clean_email = validation.require_email(email)
+    joined = timeutil.parse_date(joined_on, "joined_on") if joined_on else timeutil.today_utc()
+    if joined > timeutil.today_utc():
         raise ValidationError("joined_on must not be in the future", code="date_in_future")
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "members", clean_code, label="member", error_code="duplicate_member_code"
@@ -80,7 +70,7 @@ def create_member(
                 clean_status,
                 clean_phone,
                 clean_email,
-                format_date(joined),
+                timeutil.format_date(joined),
                 clean_notes,
                 stamp,
                 stamp,
@@ -104,17 +94,17 @@ def update_member(
 ) -> dict[str, object]:
     updates: dict[str, str] = {}
     if name is not None:
-        updates["name"] = require_text(name, "name", max_length=120)
+        updates["name"] = validation.require_text(name, "name", max_length=120)
     if role is not None:
-        updates["role"] = require_choice(role, "role", vocab.MEMBER_ROLES)
+        updates["role"] = validation.require_choice(role, "role", vocab.MEMBER_ROLES)
     if status is not None:
-        updates["status"] = require_choice(status, "status", vocab.MEMBER_STATUSES)
+        updates["status"] = validation.require_choice(status, "status", vocab.MEMBER_STATUSES)
     if phone is not None:
-        updates["phone"] = optional_text(phone, "phone", max_length=40)
+        updates["phone"] = validation.optional_text(phone, "phone", max_length=40)
     if email is not None:
-        updates["email"] = require_email(email)
+        updates["email"] = validation.require_email(email)
     if notes is not None:
-        updates["notes"] = optional_text(notes, "notes")
+        updates["notes"] = validation.optional_text(notes, "notes")
     if not updates:
         raise ValidationError("nothing to update: pass at least one field", code="no_changes")
     with store.write_transaction():
@@ -122,7 +112,7 @@ def update_member(
         assignments = ", ".join(f"{field} = ?" for field in updates)
         store.conn.execute(
             f"UPDATE members SET {assignments}, updated_at = ? WHERE id = ?",
-            (*updates.values(), now_stamp(), member["id"]),
+            (*updates.values(), timeutil.now_stamp(), member["id"]),
         )
         store.audit(
             actor,
@@ -142,9 +132,9 @@ def list_members(
     search: str | None = None,
     limit: int = 200,
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.MEMBER_STATUSES)
-    clean_role = optional_choice(role, "role", vocab.MEMBER_ROLES)
-    pattern = search_pattern(search)
+    clean_status = validation.optional_choice(status, "status", vocab.MEMBER_STATUSES)
+    clean_role = validation.optional_choice(role, "role", vocab.MEMBER_ROLES)
+    pattern = validation.search_pattern(search)
     rows = conn.execute(
         "SELECT * FROM members WHERE (? IS NULL OR status = ?) "
         "AND (? IS NULL OR role = ?) "
@@ -166,21 +156,21 @@ def add_certification(
     issuer: str = "",
     cert_number: str = "",
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.CERTIFICATION_KINDS)
-    issued = parse_date(issued_on, "issued_on")
-    expires = parse_date(expires_on, "expires_on")
+    clean_kind = validation.require_choice(kind, "kind", vocab.CERTIFICATION_KINDS)
+    issued = timeutil.parse_date(issued_on, "issued_on")
+    expires = timeutil.parse_date(expires_on, "expires_on")
     if expires <= issued:
         raise ValidationError(
             "expires_on must be after issued_on", code="certification_window_invalid"
         )
-    clean_issuer = optional_text(issuer, "issuer", max_length=120)
-    clean_number = optional_text(cert_number, "cert_number", max_length=64)
+    clean_issuer = validation.optional_text(issuer, "issuer", max_length=120)
+    clean_number = validation.optional_text(cert_number, "cert_number", max_length=64)
     with store.write_transaction():
         member = get_member(store.conn, member_code)
         overlap = store.conn.execute(
             "SELECT id FROM certifications WHERE member_id = ? AND kind = ? "
             "AND issued_on <= ? AND expires_on >= ?",
-            (member["id"], clean_kind, format_date(expires), format_date(issued)),
+            (member["id"], clean_kind, timeutil.format_date(expires), timeutil.format_date(issued)),
         ).fetchone()
         if overlap is not None:
             raise DuplicateError(
@@ -197,11 +187,11 @@ def add_certification(
             (
                 member["id"],
                 clean_kind,
-                format_date(issued),
-                format_date(expires),
+                timeutil.format_date(issued),
+                timeutil.format_date(expires),
                 clean_issuer,
                 clean_number,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
             {"member": member["code"], "kind": clean_kind},
         )
@@ -236,6 +226,6 @@ def valid_certification_kinds(conn: sqlite3.Connection, member_pk: int, on_date:
     rows = conn.execute(
         "SELECT DISTINCT kind FROM certifications WHERE member_id = ? "
         "AND issued_on <= ? AND expires_on >= ?",
-        (member_pk, format_date(on_date), format_date(on_date)),
+        (member_pk, timeutil.format_date(on_date), timeutil.format_date(on_date)),
     ).fetchall()
     return {str(row["kind"]) for row in rows}

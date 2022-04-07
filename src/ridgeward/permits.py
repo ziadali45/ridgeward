@@ -11,25 +11,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, trailheads, vocab
+from ridgeward import records, timeutil, trailheads, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_date,
-    format_datetime,
-    now_stamp,
-    now_utc,
-    parse_date,
-    parse_datetime,
-)
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _PERMIT_SELECT = (
     "SELECT p.*, t.code AS trailhead_code FROM backcountry_permits p "
@@ -74,20 +58,22 @@ def issue_permit(
     vehicle_plate: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "permit code")
-    clean_leader = require_text(leader_name, "leader_name", max_length=120)
-    clean_contact = require_text(contact, "contact", max_length=120)
-    clean_party = require_int(party_size, "party_size", minimum=1, maximum=vocab.MAX_PARTY_SIZE)
-    clean_route = require_text(route, "route", max_length=300)
-    starts = parse_date(starts_on, "starts_on")
-    expected = parse_datetime(expected_return_at, "expected_return_at")
-    if format_datetime(expected)[:10] < format_date(starts):
+    clean_code = validation.require_code(code, "permit code")
+    clean_leader = validation.require_text(leader_name, "leader_name", max_length=120)
+    clean_contact = validation.require_text(contact, "contact", max_length=120)
+    clean_party = validation.require_int(
+        party_size, "party_size", minimum=1, maximum=vocab.MAX_PARTY_SIZE
+    )
+    clean_route = validation.require_text(route, "route", max_length=300)
+    starts = timeutil.parse_date(starts_on, "starts_on")
+    expected = timeutil.parse_datetime(expected_return_at, "expected_return_at")
+    if timeutil.format_datetime(expected)[:10] < timeutil.format_date(starts):
         raise ValidationError(
             "expected_return_at must not precede starts_on", code="permit_window_invalid"
         )
-    clean_plate = optional_text(vehicle_plate, "vehicle_plate", max_length=20)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_plate = validation.optional_text(vehicle_plate, "vehicle_plate", max_length=20)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         trailhead = trailheads.get_trailhead(store.conn, trailhead_code)
         if trailhead["status"] == "closed":
@@ -95,12 +81,12 @@ def issue_permit(
         same_day = store.conn.execute(
             "SELECT COUNT(*) AS n FROM backcountry_permits WHERE trailhead_id = ? "
             "AND starts_on = ? AND status IN ('issued', 'active', 'overdue')",
-            (trailhead["id"], format_date(starts)),
+            (trailhead["id"], timeutil.format_date(starts)),
         ).fetchone()
         if int(same_day["n"]) >= int(str(trailhead["capacity_parties"])):
             raise ConflictError(
                 f"trailhead {trailhead['code']} is at capacity "
-                f"({trailhead['capacity_parties']} parties) on {format_date(starts)}",
+                f"({trailhead['capacity_parties']} parties) on {timeutil.format_date(starts)}",
                 code="trailhead_at_capacity",
             )
         records.ensure_code_available(
@@ -125,8 +111,8 @@ def issue_permit(
                 clean_contact,
                 clean_party,
                 clean_route,
-                format_date(starts),
-                format_datetime(expected),
+                timeutil.format_date(starts),
+                timeutil.format_datetime(expected),
                 clean_plate,
                 clean_notes,
                 stamp,
@@ -145,8 +131,8 @@ def advance_permit(
     status: str,
     members_returned: int | None = None,
 ) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.PERMIT_STATUSES)
-    stamp = now_stamp()
+    clean_status = validation.require_choice(status, "status", vocab.PERMIT_STATUSES)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         permit = get_permit(store.conn, code)
         records.require_transition(
@@ -163,7 +149,7 @@ def advance_permit(
             checked_in = stamp
         if clean_status == "returned":
             if members_returned is not None:
-                returned = require_int(
+                returned = validation.require_int(
                     members_returned,
                     "members_returned",
                     minimum=0,
@@ -210,7 +196,7 @@ def record_partial_return(
                 "need an active party",
                 code="permit_not_active",
             )
-        returned = require_int(
+        returned = validation.require_int(
             members_returned, "members_returned", minimum=0, maximum=int(str(permit["party_size"]))
         )
         if returned < int(str(permit["members_returned"])):
@@ -219,7 +205,7 @@ def record_partial_return(
             )
         store.conn.execute(
             "UPDATE backcountry_permits SET members_returned = ?, updated_at = ? WHERE id = ?",
-            (returned, now_stamp(), permit["id"]),
+            (returned, timeutil.now_stamp(), permit["id"]),
         )
         store.audit(
             actor,
@@ -237,7 +223,7 @@ def list_permits(
     status: str | None = None,
     trailhead_code: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.PERMIT_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.PERMIT_STATUSES)
     trailhead_pk = None
     if trailhead_code:
         trailhead_pk = records.record_id(trailheads.get_trailhead(conn, trailhead_code))
@@ -257,19 +243,19 @@ def overdue_permits(conn: sqlite3.Connection) -> list[dict[str, object]]:
         conn,
         _PERMIT_SELECT + "WHERE p.status IN ('active', 'overdue') "
         "AND p.expected_return_at < ? ORDER BY p.expected_return_at, p.code",
-        (format_datetime(now_utc()),),
+        (timeutil.format_datetime(timeutil.now_utc()),),
         _PERMIT_FIELDS,
     )
 
 
 def mark_overdue(store: Store, actor: str) -> dict[str, object]:
     """Sweep active parties past expected return into overdue status."""
-    stamp = now_stamp()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         rows = store.conn.execute(
             "SELECT id, code FROM backcountry_permits WHERE status = 'active' "
             "AND expected_return_at < ? ORDER BY code",
-            (format_datetime(now_utc()),),
+            (timeutil.format_datetime(timeutil.now_utc()),),
         ).fetchall()
         for row in rows:
             store.conn.execute(
