@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def seed_incident(cli: Cli, code: str = "INC-01") -> None:
@@ -11,14 +11,9 @@ def seed_incident(cli: Cli, code: str = "INC-01") -> None:
         "incident",
         "report",
         code,
-        "--title",
-        "Skier down",
-        "--severity",
-        "serious",
-        "--zone",
-        "T-01",
-        "--reported-at",
-        "2026-12-23T06:00:00",
+        *flags(
+            title="Skier down", severity="serious", zone="T-01", reported_at="2026-12-23T06:00:00"
+        ),
     )
 
 
@@ -78,12 +73,7 @@ def test_dispatch_lifecycle_and_busy_team(cli: Cli) -> None:
         "incident",
         "report",
         "INC-02",
-        "--title",
-        "Second call",
-        "--severity",
-        "moderate",
-        "--reported-at",
-        "2026-12-23T06:05:00",
+        *flags(title="Second call", severity="moderate", reported_at="2026-12-23T06:05:00"),
     )
     cli.ok("team", "add", "TEAM-01", "--name", "Summit Rescue", "--kind", "rescue")
     # An empty team cannot be dispatched.
@@ -98,12 +88,7 @@ def test_dispatch_lifecycle_and_busy_team(cli: Cli) -> None:
         "dispatch",
         "assign",
         "DSP-01",
-        "--incident",
-        "INC-01",
-        "--team",
-        "TEAM-01",
-        "--assigned-at",
-        "2026-12-23T06:10:00",
+        *flags(incident="INC-01", team="TEAM-01", assigned_at="2026-12-23T06:10:00"),
     )
     assert assigned["status"] == "assigned"
     assert assigned["incident_code"] == "INC-01"
@@ -159,16 +144,13 @@ def test_mutual_aid_lifecycle(cli: Cli) -> None:
         "mutual-aid",
         "request",
         "MA-01",
-        "--incident",
-        "INC-01",
-        "--agency",
-        "County Rescue",
-        "--kind",
-        "search_dogs",
-        "--count",
-        "2",
-        "--needed-by",
-        "2026-12-23T08:00:00",
+        *flags(
+            incident="INC-01",
+            agency="County Rescue",
+            kind="search_dogs",
+            count="2",
+            needed_by="2026-12-23T08:00:00",
+        ),
     )
     assert request["status"] == "requested"
     assert request["requested_count"] == 2
@@ -187,14 +169,7 @@ def test_mutual_aid_lifecycle(cli: Cli) -> None:
             "mutual-aid",
             "request",
             "MA-02",
-            "--incident",
-            "INC-01",
-            "--agency",
-            "County Rescue",
-            "--kind",
-            "personnel",
-            "--count",
-            "0",
+            *flags(incident="INC-01", agency="County Rescue", kind="personnel", count="0"),
             exit_code=2,
         )
         == "out_of_range"

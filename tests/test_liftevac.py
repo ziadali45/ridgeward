@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def seed_evacuation(cli: Cli) -> None:
@@ -12,41 +12,20 @@ def seed_evacuation(cli: Cli) -> None:
         "lift",
         "plan-add",
         "PLAN-01",
-        "--zone",
-        "L-01",
-        "--name",
-        "Summit Lift",
-        "--chairs",
-        "3",
-        "--seats-per-chair",
-        "4",
+        *flags(zone="L-01", name="Summit Lift", chairs="3", seats_per_chair="4"),
     )
     cli.ok(
         "lift",
         "start",
         "EVAC-01",
-        "--plan",
-        "PLAN-01",
-        "--lead",
-        "M-01",
-        "--started-at",
-        "2026-12-23T09:00:00",
+        *flags(plan="PLAN-01", lead="M-01", started_at="2026-12-23T09:00:00"),
     )
 
 
 def test_plan_requires_a_lift_zone(cli: Cli) -> None:
     seed_zone(cli, "T-01", kind="trail")
     error = cli.error(
-        "lift",
-        "plan-add",
-        "PLAN-01",
-        "--zone",
-        "T-01",
-        "--name",
-        "Wrong",
-        "--chairs",
-        "10",
-        exit_code=2,
+        "lift", "plan-add", "PLAN-01", *flags(zone="T-01", name="Wrong", chairs="10"), exit_code=2
     )
     assert error == "zone_not_lift"
 
@@ -54,7 +33,7 @@ def test_plan_requires_a_lift_zone(cli: Cli) -> None:
 def test_lead_needs_lift_evacuation_certification(cli: Cli) -> None:
     seed_zone(cli, "L-01", kind="lift")
     seed_member(cli, "M-02", role="patroller", certs=("patrol",))
-    cli.ok("lift", "plan-add", "PLAN-01", "--zone", "L-01", "--name", "Summit", "--chairs", "3")
+    cli.ok("lift", "plan-add", "PLAN-01", *flags(zone="L-01", name="Summit", chairs="3"))
     error = cli.error("lift", "start", "EVAC-01", "--plan", "PLAN-01", "--lead", "M-02")
     assert error == "certification_not_valid"
 
@@ -70,12 +49,7 @@ def test_chair_accounting_and_completion_gate(cli: Cli) -> None:
         "lift",
         "batch",
         "EVAC-01",
-        "--chair",
-        "1",
-        "--evacuees",
-        "3",
-        "--lowered-at",
-        "2026-12-23T09:10:00",
+        *flags(chair="1", evacuees="3", lowered_at="2026-12-23T09:10:00"),
     )
     assert batch["event"]["chairs_cleared"] == 1
     assert batch["event"]["chairs_remaining"] == 2

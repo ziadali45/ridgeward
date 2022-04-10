@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def seed_post(cli: Cli) -> None:
@@ -13,27 +13,19 @@ def seed_post(cli: Cli) -> None:
         "incident",
         "report",
         "INC-01",
-        "--title",
-        "Avalanche burial",
-        "--severity",
-        "critical",
-        "--zone",
-        "T-01",
-        "--patient-count",
-        "2",
-        "--reported-at",
-        "2026-12-23T06:00:00",
+        *flags(
+            title="Avalanche burial",
+            severity="critical",
+            zone="T-01",
+            patient_count="2",
+            reported_at="2026-12-23T06:00:00",
+        ),
     )
     cli.ok(
         "command",
         "post-add",
         "CP-01",
-        "--incident",
-        "INC-01",
-        "--name",
-        "Base command",
-        "--location",
-        "Patrol hut",
+        *flags(incident="INC-01", name="Base command", location="Patrol hut"),
     )
 
 
@@ -54,26 +46,12 @@ def test_command_roles_holder_rules(cli: Cli) -> None:
     # Commander must be a lead; a patroller is refused.
     assert (
         cli.error(
-            "command",
-            "role-assign",
-            "--post",
-            "CP-01",
-            "--role",
-            "incident_commander",
-            "--member",
-            "M-02",
+            "command", "role-assign", *flags(post="CP-01", role="incident_commander", member="M-02")
         )
         == "commander_must_be_lead"
     )
     assigned = cli.ok(
-        "command",
-        "role-assign",
-        "--post",
-        "CP-01",
-        "--role",
-        "incident_commander",
-        "--member",
-        "M-01",
+        "command", "role-assign", *flags(post="CP-01", role="incident_commander", member="M-01")
     )
     assert assigned["member_code"] == "M-01"
     # Held role and busy member are both refused.
@@ -81,31 +59,17 @@ def test_command_roles_holder_rules(cli: Cli) -> None:
         cli.error(
             "command",
             "role-assign",
-            "--post",
-            "CP-01",
-            "--role",
-            "incident_commander",
-            "--agency",
-            "County rescue",
+            *flags(post="CP-01", role="incident_commander", agency="County rescue"),
         )
         == "command_role_held"
     )
     assert (
-        cli.error(
-            "command", "role-assign", "--post", "CP-01", "--role", "operations", "--member", "M-01"
-        )
+        cli.error("command", "role-assign", *flags(post="CP-01", role="operations", member="M-01"))
         == "member_already_in_command"
     )
     # Multi-agency holder by agency name, then relieve and reassign.
     liaison = cli.ok(
-        "command",
-        "role-assign",
-        "--post",
-        "CP-01",
-        "--role",
-        "liaison",
-        "--agency",
-        "County rescue",
+        "command", "role-assign", *flags(post="CP-01", role="liaison", agency="County rescue")
     )
     assert liaison["agency"] == "County rescue"
     assert liaison["member_code"] is None
@@ -131,24 +95,14 @@ def test_operational_periods_and_objectives(cli: Cli) -> None:
     first = cli.ok(
         "command",
         "period-add",
-        "--post",
-        "CP-01",
-        "--starts-at",
-        "2026-12-24T08:00:00",
-        "--ends-at",
-        "2026-12-24T20:00:00",
+        *flags(post="CP-01", starts_at="2026-12-24T08:00:00", ends_at="2026-12-24T20:00:00"),
     )
     assert first["number"] == 1
     assert (
         cli.error(
             "command",
             "period-add",
-            "--post",
-            "CP-01",
-            "--starts-at",
-            "2026-12-24T12:00:00",
-            "--ends-at",
-            "2026-12-25T00:00:00",
+            *flags(post="CP-01", starts_at="2026-12-24T12:00:00", ends_at="2026-12-25T00:00:00"),
         )
         == "period_overlap"
     )
@@ -156,12 +110,7 @@ def test_operational_periods_and_objectives(cli: Cli) -> None:
         cli.error(
             "command",
             "period-add",
-            "--post",
-            "CP-01",
-            "--starts-at",
-            "2026-12-25T08:00:00",
-            "--ends-at",
-            "2026-12-27T08:00:00",
+            *flags(post="CP-01", starts_at="2026-12-25T08:00:00", ends_at="2026-12-27T08:00:00"),
             exit_code=2,
         )
         == "period_too_long"
@@ -169,12 +118,7 @@ def test_operational_periods_and_objectives(cli: Cli) -> None:
     second = cli.ok(
         "command",
         "period-add",
-        "--post",
-        "CP-01",
-        "--starts-at",
-        "2026-12-24T20:00:00",
-        "--ends-at",
-        "2026-12-25T08:00:00",
+        *flags(post="CP-01", starts_at="2026-12-24T20:00:00", ends_at="2026-12-25T08:00:00"),
     )
     assert second["number"] == 2
     cli.ok("command", "period-status", "--post", "CP-01", "--number", "1", "active")
@@ -185,14 +129,7 @@ def test_operational_periods_and_objectives(cli: Cli) -> None:
     objective = cli.ok(
         "command",
         "objective-add",
-        "--post",
-        "CP-01",
-        "--period",
-        "1",
-        "--text",
-        "Complete primary search",
-        "--priority",
-        "critical",
+        *flags(post="CP-01", period="1", text="Complete primary search", priority="critical"),
     )
     assert objective["status"] == "open"
     # Open objectives block closing; the list itself is a negative answer.
@@ -222,18 +159,14 @@ def test_resource_orders_block_demobilization(cli: Cli) -> None:
         "command",
         "order-add",
         "RO-01",
-        "--post",
-        "CP-01",
-        "--kind",
-        "personnel",
-        "--description",
-        "Probe team",
-        "--quantity",
-        "6",
-        "--priority",
-        "high",
-        "--needed-by",
-        "2999-01-01T08:00:00",
+        *flags(
+            post="CP-01",
+            kind="personnel",
+            description="Probe team",
+            quantity="6",
+            priority="high",
+            needed_by="2999-01-01T08:00:00",
+        ),
     )
     assert order["status"] == "requested"
     assert order["quantity"] == 6
@@ -256,12 +189,7 @@ def test_resource_orders_block_demobilization(cli: Cli) -> None:
             "command",
             "order-add",
             "RO-02",
-            "--post",
-            "CP-01",
-            "--kind",
-            "supplies",
-            "--description",
-            "Batteries",
+            *flags(post="CP-01", kind="supplies", description="Batteries"),
         )
         == "command_post_demobilized"
     )

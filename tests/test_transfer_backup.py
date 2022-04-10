@@ -6,7 +6,7 @@ import json
 import stat
 from pathlib import Path
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 from ridgeward.migrations import SCHEMA_VERSION
 
 
@@ -118,19 +118,12 @@ def test_restore_rejects_garbage(cli: Cli, tmp_path: Path) -> None:
 
 def test_export_import_teams_and_courses(cli: Cli, tmp_path: Path) -> None:
     seed_zone(cli)
-    cli.ok(
-        "team", "add", "TEAM-01", "--name", "Summit Rescue", "--kind", "rescue", "--zone", "T-01"
-    )
+    cli.ok("team", "add", "TEAM-01", *flags(name="Summit Rescue", kind="rescue", zone="T-01"))
     cli.ok(
         "training",
         "course-add",
         "CRS-01",
-        "--title",
-        "Rope Rescue",
-        "--certification-kind",
-        "rope_rescue",
-        "--duration-minutes",
-        "480",
+        *flags(title="Rope Rescue", certification_kind="rope_rescue", duration_minutes="480"),
     )
     for kind in ("teams", "courses"):
         code, out, _ = cli.run("export", kind)
@@ -155,15 +148,7 @@ def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> 
     seed_zone(cli)
     cli.ok("weather", "station-add", "WS-01", "--name", "Summit", "--zone", "T-01")
     cli.ok(
-        "fleet",
-        "vehicle-add",
-        "CAT-01",
-        "--name",
-        "Cat 1",
-        "--kind",
-        "snowcat",
-        "--odometer-km",
-        "12000",
+        "fleet", "vehicle-add", "CAT-01", *flags(name="Cat 1", kind="snowcat", odometer_km="12000")
     )
     cli.ok("volunteer", "add", "V-01", "--name", "Jamie Helper")
     other = Cli(tmp_path / "other.db", cli._capsys)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_zone
+from conftest import Cli, flags, seed_zone
 
 
 def seed_landing_zones(cli: Cli) -> None:
@@ -11,14 +11,7 @@ def seed_landing_zones(cli: Cli) -> None:
         "heli",
         "lz-add",
         "LZ-01",
-        "--name",
-        "Summit pad",
-        "--zone",
-        "T-01",
-        "--elevation-m",
-        "3200",
-        "--max-weight-kg",
-        "5000",
+        *flags(name="Summit pad", zone="T-01", elevation_m="3200", max_weight_kg="5000"),
     )
     cli.ok("heli", "lz-add", "LZ-02", "--name", "Base pad", "--surface", "paved")
 
@@ -78,18 +71,14 @@ def test_overweight_aircraft_refused_for_landing_zone(cli: Cli) -> None:
         "heli",
         "flight-add",
         "FL-01",
-        "--kind",
-        "rescue",
-        "--pickup-lz",
-        "LZ-01",
-        "--aircraft-weight-kg",
-        "6500",
-        "--wind-kph",
-        "10",
-        "--visibility-m",
-        "9000",
-        "--ceiling-m",
-        "1200",
+        *flags(
+            kind="rescue",
+            pickup_lz="LZ-01",
+            aircraft_weight_kg="6500",
+            wind_kph="10",
+            visibility_m="9000",
+            ceiling_m="1200",
+        ),
     )
     assert cli.error("heli", "flight-advance", "FL-01", "approved") == "landing_zone_overweight"
     # Closing a landing zone with an open flight is refused too.
@@ -114,29 +103,14 @@ def test_flight_legs_and_completion_rule(cli: Cli) -> None:
     # Hoist load limit is exact.
     assert (
         cli.error(
-            "heli",
-            "leg-add",
-            "--flight",
-            "FL-01",
-            "--kind",
-            "hoist",
-            "--load-kg",
-            "300",
-            exit_code=2,
+            "heli", "leg-add", *flags(flight="FL-01", kind="hoist", load_kg="300"), exit_code=2
         )
         == "leg_load_exceeded"
     )
     leg = cli.ok(
         "heli",
         "leg-add",
-        "--flight",
-        "FL-01",
-        "--kind",
-        "hoist",
-        "--load-kg",
-        "180",
-        "--started-at",
-        "2026-12-23T10:00:00",
+        *flags(flight="FL-01", kind="hoist", load_kg="180", started_at="2026-12-23T10:00:00"),
     )
     assert leg["load_kg"] == 180
     assert leg["ended_at"] is None
@@ -147,14 +121,12 @@ def test_flight_legs_and_completion_rule(cli: Cli) -> None:
     cli.ok(
         "heli",
         "leg-add",
-        "--flight",
-        "FL-01",
-        "--kind",
-        "landing",
-        "--started-at",
-        "2026-12-23T10:40:00",
-        "--ended-at",
-        "2026-12-23T10:45:00",
+        *flags(
+            flight="FL-01",
+            kind="landing",
+            started_at="2026-12-23T10:40:00",
+            ended_at="2026-12-23T10:45:00",
+        ),
     )
     legs = cli.ok("heli", "leg-list", "--flight", "FL-01")
     assert [leg["kind"] for leg in legs] == ["hoist", "landing"]

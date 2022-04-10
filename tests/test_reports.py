@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def _roster(cli: Cli) -> None:
@@ -13,27 +13,17 @@ def _roster(cli: Cli) -> None:
         "shift",
         "add",
         "S-01",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-12-25T08:00",
-        "--ends-at",
-        "2026-12-25T16:00",
-        "--min-staff",
-        "2",
+        *flags(
+            zone="T-01", starts_at="2026-12-25T08:00", ends_at="2026-12-25T16:00", min_staff="2"
+        ),
     )
     cli.ok(
         "shift",
         "add",
         "S-02",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-12-26T08:00",
-        "--ends-at",
-        "2026-12-26T12:00",
-        "--min-staff",
-        "1",
+        *flags(
+            zone="T-01", starts_at="2026-12-26T08:00", ends_at="2026-12-26T12:00", min_staff="1"
+        ),
     )
     cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
     cli.ok("shift", "assign", "S-02", "M-01", "--role", "lead")
@@ -93,14 +83,7 @@ def test_certification_reports(cli: Cli) -> None:
     cli.ok(
         "cert",
         "add",
-        "--member",
-        "M-02",
-        "--kind",
-        "patrol",
-        "--issued-on",
-        "2026-01-16",
-        "--expires-on",
-        "2028-01-16",
+        *flags(member="M-02", kind="patrol", issued_on="2026-01-16", expires_on="2028-01-16"),
     )
     code, rows, _ = cli.json("report", "expired-certs", "--as-of", "2026-01-20")
     assert code == 0
@@ -114,18 +97,14 @@ def test_incident_summary_report(cli: Cli) -> None:
         "incident",
         "report",
         "INC-01",
-        "--title",
-        "Fall",
-        "--severity",
-        "serious",
-        "--reported-at",
-        "2026-01-10T10:00",
-        "--zone",
-        "T-01",
-        "--patient-count",
-        "2",
-        "--lead",
-        "M-01",
+        *flags(
+            title="Fall",
+            severity="serious",
+            reported_at="2026-01-10T10:00",
+            zone="T-01",
+            patient_count="2",
+            lead="M-01",
+        ),
     )
     cli.ok("incident", "advance", "INC-01", "dispatched", "--at", "2026-01-10T10:05")
     cli.ok("incident", "advance", "INC-01", "on_scene", "--at", "2026-01-10T10:20")
@@ -134,14 +113,12 @@ def test_incident_summary_report(cli: Cli) -> None:
         "incident",
         "report",
         "INC-02",
-        "--title",
-        "Lost skier",
-        "--severity",
-        "moderate",
-        "--reported-at",
-        "2026-01-11T09:00",
-        "--patient-count",
-        "1",
+        *flags(
+            title="Lost skier",
+            severity="moderate",
+            reported_at="2026-01-11T09:00",
+            patient_count="1",
+        ),
     )
     summary = cli.ok("report", "incidents")
     assert summary["incidents"] == 2
@@ -159,23 +136,13 @@ def test_equipment_due_report(cli: Cli) -> None:
         "equipment",
         "add",
         "EQ-01",
-        "--name",
-        "AED summit",
-        "--kind",
-        "aed",
-        "--last-checked-on",
-        "2026-01-01",
+        *flags(name="AED summit", kind="aed", last_checked_on="2026-01-01"),
     )
     cli.ok(
         "equipment",
         "add",
         "EQ-02",
-        "--name",
-        "Radio base",
-        "--kind",
-        "radio",
-        "--last-checked-on",
-        "2026-01-01",
+        *flags(name="Radio base", kind="radio", last_checked_on="2026-01-01"),
     )
     code, rows, _ = cli.json("report", "equipment", "--within-days", "14", "--as-of", "2026-01-25")
     assert code == 0  # due soon but nothing overdue yet

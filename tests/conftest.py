@@ -92,4 +92,21 @@ def seed_zone(cli: Cli, code: str = "T-01", *, kind: str = "trail") -> None:
     cli.ok("zone", "add", code, "--name", f"Zone {code}", "--kind", kind)
 
 
+def flags(**values: str | bool | None) -> tuple[str, ...]:
+    """Build CLI flag arguments from keyword values.
+
+    ``flags(member="M-01", low_only=True)`` becomes
+    ``("--member", "M-01", "--low-only")``; None values are omitted so
+    optional flags stay absent instead of passing an empty string.
+    """
+    built: list[str] = []
+    for name, value in values.items():
+        if value is None or value is False:
+            continue
+        built.append("--" + name.replace("_", "-"))
+        if value is not True:
+            built.append(value)
+    return tuple(built)
+
+
 SeedMember = Callable[..., None]

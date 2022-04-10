@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_zone
+from conftest import Cli, flags, seed_zone
 
 
 def seed_trailhead(cli: Cli, capacity: int = 2) -> None:
@@ -11,12 +11,7 @@ def seed_trailhead(cli: Cli, capacity: int = 2) -> None:
         "permit",
         "trailhead-add",
         "TH-01",
-        "--name",
-        "North trailhead",
-        "--zone",
-        "T-01",
-        "--capacity-parties",
-        str(capacity),
+        *flags(name="North trailhead", zone="T-01", capacity_parties=str(capacity)),
     )
 
 
@@ -32,22 +27,16 @@ def issue(
         "permit",
         "issue",
         code,
-        "--trailhead",
-        "TH-01",
-        "--leader",
-        "Ana Ruiz",
-        "--contact",
-        "radio channel 3",
-        "--party-size",
-        str(party_size),
-        "--route",
-        "North ridge loop",
-        "--starts-on",
-        starts,
-        "--expected-return-at",
-        expected,
-        "--vehicle-plate",
-        "ABC-123",
+        *flags(
+            trailhead="TH-01",
+            leader="Ana Ruiz",
+            contact="radio channel 3",
+            party_size=str(party_size),
+            route="North ridge loop",
+            starts_on=starts,
+            expected_return_at=expected,
+            vehicle_plate="ABC-123",
+        ),
     )
     assert isinstance(payload, dict)
     return payload
@@ -62,20 +51,15 @@ def test_trailhead_capacity_per_day(cli: Cli) -> None:
             "permit",
             "issue",
             "BP-03",
-            "--trailhead",
-            "TH-01",
-            "--leader",
-            "Bo",
-            "--contact",
-            "phone",
-            "--party-size",
-            "2",
-            "--route",
-            "Loop",
-            "--starts-on",
-            "2026-12-24",
-            "--expected-return-at",
-            "2026-12-24T18:00:00",
+            *flags(
+                trailhead="TH-01",
+                leader="Bo",
+                contact="phone",
+                party_size="2",
+                route="Loop",
+                starts_on="2026-12-24",
+                expected_return_at="2026-12-24T18:00:00",
+            ),
         )
         == "trailhead_at_capacity"
     )
@@ -89,20 +73,15 @@ def test_trailhead_capacity_per_day(cli: Cli) -> None:
             "permit",
             "issue",
             "BP-04",
-            "--trailhead",
-            "TH-01",
-            "--leader",
-            "Cy",
-            "--contact",
-            "phone",
-            "--party-size",
-            "13",
-            "--route",
-            "Loop",
-            "--starts-on",
-            "2026-12-26",
-            "--expected-return-at",
-            "2026-12-26T18:00:00",
+            *flags(
+                trailhead="TH-01",
+                leader="Cy",
+                contact="phone",
+                party_size="13",
+                route="Loop",
+                starts_on="2026-12-26",
+                expected_return_at="2026-12-26T18:00:00",
+            ),
             exit_code=2,
         )
         == "out_of_range"
@@ -165,20 +144,15 @@ def test_overdue_detection_and_sweep(cli: Cli) -> None:
             "permit",
             "issue",
             "BP-02",
-            "--trailhead",
-            "TH-01",
-            "--leader",
-            "Ana",
-            "--contact",
-            "radio",
-            "--party-size",
-            "2",
-            "--route",
-            "Loop",
-            "--starts-on",
-            "2026-12-24",
-            "--expected-return-at",
-            "2026-12-24T18:00:00",
+            *flags(
+                trailhead="TH-01",
+                leader="Ana",
+                contact="radio",
+                party_size="2",
+                route="Loop",
+                starts_on="2026-12-24",
+                expected_return_at="2026-12-24T18:00:00",
+            ),
         )
         == "trailhead_closed"
     )
