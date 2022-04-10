@@ -21,12 +21,13 @@ import sys
 
 TRIVIAL = {"}", ")", "]", "else:", "try:", "return", '"""', "(", "[", "{", ","}
 
-# Ceilings measured on the tree when the gate landed (round 04 splits).
-# src filtered 35.32% / 169 blocks; tests filtered 42.75% / 69 blocks;
+# Ceilings ratcheted down after the round 05 dedup (insert-and-audit
+# home, namespace imports, keyword flag building in tests).
+# src filtered 35.02% / 89 blocks; tests filtered 30.22% / 5 blocks;
 # near-duplicate pairs 0 in both trees.
 CEILINGS: dict[str, dict[str, float]] = {
-    "src": {"filtered_pct": 35.32, "blocks": 169, "near_dup_pairs": 0},
-    "tests": {"filtered_pct": 42.75, "blocks": 69, "near_dup_pairs": 0},
+    "src": {"filtered_pct": 35.02, "blocks": 89, "near_dup_pairs": 0},
+    "tests": {"filtered_pct": 30.22, "blocks": 5, "near_dup_pairs": 0},
 }
 
 
