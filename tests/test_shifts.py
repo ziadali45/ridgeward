@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def _shift(
@@ -18,14 +18,7 @@ def _shift(
         "shift",
         "add",
         code,
-        "--zone",
-        "T-01",
-        "--starts-at",
-        starts,
-        "--ends-at",
-        ends,
-        "--min-staff",
-        min_staff,
+        *flags(zone="T-01", starts_at=starts, ends_at=ends, min_staff=min_staff),
     )
 
 
@@ -56,12 +49,7 @@ def test_shift_window_validation(cli: Cli) -> None:
             "shift",
             "add",
             "S-01",
-            "--zone",
-            "T-01",
-            "--starts-at",
-            "2026-12-25T16:00",
-            "--ends-at",
-            "2026-12-25T08:00",
+            *flags(zone="T-01", starts_at="2026-12-25T16:00", ends_at="2026-12-25T08:00"),
             exit_code=2,
         )
         == "shift_window_invalid"
@@ -72,12 +60,7 @@ def test_shift_window_validation(cli: Cli) -> None:
             "shift",
             "add",
             "S-02",
-            "--zone",
-            "T-01",
-            "--starts-at",
-            "2026-12-25T00:00",
-            "--ends-at",
-            "2026-12-26T01:00",
+            *flags(zone="T-01", starts_at="2026-12-25T00:00", ends_at="2026-12-26T01:00"),
             exit_code=2,
         )
         == "shift_too_long"
@@ -88,12 +71,7 @@ def test_shift_window_validation(cli: Cli) -> None:
             "shift",
             "add",
             "S-03",
-            "--zone",
-            "T-99",
-            "--starts-at",
-            "2026-12-25T08:00",
-            "--ends-at",
-            "2026-12-25T16:00",
+            *flags(zone="T-99", starts_at="2026-12-25T08:00", ends_at="2026-12-25T16:00"),
         )
         == "zone_not_found"
     )

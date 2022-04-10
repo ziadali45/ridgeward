@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def test_equipment_check_cycle(cli: Cli) -> None:
@@ -12,14 +12,9 @@ def test_equipment_check_cycle(cli: Cli) -> None:
         "equipment",
         "add",
         "EQ-01",
-        "--name",
-        "Rescue toboggan 1",
-        "--kind",
-        "toboggan",
-        "--zone",
-        "T-01",
-        "--last-checked-on",
-        "2026-01-01",
+        *flags(
+            name="Rescue toboggan 1", kind="toboggan", zone="T-01", last_checked_on="2026-01-01"
+        ),
     )
     # Toboggans are checked every 30 days.
     assert item["next_due_on"] == "2026-01-31"
@@ -30,12 +25,7 @@ def test_equipment_check_cycle(cli: Cli) -> None:
         "check",
         "EQ-01",
         "fail",
-        "--checked-on",
-        "2026-01-20",
-        "--checker",
-        "M-01",
-        "--note",
-        "Cracked runner",
+        *flags(checked_on="2026-01-20", checker="M-01", note="Cracked runner"),
     )
     assert code == 1  # a failed check is a negative answer
     assert payload["status"] == "out_of_service"
@@ -65,12 +55,7 @@ def test_observation_rules(cli: Cli) -> None:
         cli.error(
             "observation",
             "add",
-            "--kind",
-            "avalanche",
-            "--summary",
-            "Wind slab",
-            "--observer",
-            "M-01",
+            *flags(kind="avalanche", summary="Wind slab", observer="M-01"),
             exit_code=2,
         )
         == "danger_level_required"
@@ -80,12 +65,7 @@ def test_observation_rules(cli: Cli) -> None:
         cli.error(
             "observation",
             "add",
-            "--kind",
-            "weather",
-            "--summary",
-            "Calm",
-            "--observer",
-            "M-01",
+            *flags(kind="weather", summary="Calm", observer="M-01"),
             exit_code=2,
         )
         == "weather_reading_required"
@@ -95,14 +75,7 @@ def test_observation_rules(cli: Cli) -> None:
         cli.error(
             "observation",
             "add",
-            "--kind",
-            "avalanche",
-            "--summary",
-            "Extreme",
-            "--observer",
-            "M-01",
-            "--danger-level",
-            "9",
+            *flags(kind="avalanche", summary="Extreme", observer="M-01", danger_level="9"),
             exit_code=2,
         )
         == "out_of_range"
@@ -111,24 +84,17 @@ def test_observation_rules(cli: Cli) -> None:
     observation = cli.ok(
         "observation",
         "add",
-        "--kind",
-        "avalanche",
-        "--summary",
-        "Wind slab on lee slopes",
-        "--observer",
-        "M-01",
-        "--zone",
-        "T-01",
-        "--danger-level",
-        "3",
-        "--observed-at",
-        "2026-01-10T07:00",
-        "--temperature-c",
-        "-8",
-        "--wind-kph",
-        "45",
-        "--new-snow-cm",
-        "18",
+        *flags(
+            kind="avalanche",
+            summary="Wind slab on lee slopes",
+            observer="M-01",
+            zone="T-01",
+            danger_level="3",
+            observed_at="2026-01-10T07:00",
+            temperature_c="-8",
+            wind_kph="45",
+            new_snow_cm="18",
+        ),
     )
     assert observation["danger_level"] == 3
     assert observation["zone_code"] == "T-01"
@@ -142,28 +108,19 @@ def test_closure_drives_zone_status(cli: Cli) -> None:
     closure = cli.ok(
         "closure",
         "add",
-        "--zone",
-        "T-01",
-        "--reason",
-        "avalanche_risk",
-        "--starts-at",
-        "2026-01-10T06:00",
-        "--note",
-        "Control work pending",
+        *flags(
+            zone="T-01",
+            reason="avalanche_risk",
+            starts_at="2026-01-10T06:00",
+            note="Control work pending",
+        ),
     )
     assert closure["status"] == "active"
     assert cli.ok("zone", "show", "T-01")["status"] == "closed"
 
     assert (
         cli.error(
-            "closure",
-            "add",
-            "--zone",
-            "T-01",
-            "--reason",
-            "weather",
-            "--starts-at",
-            "2026-01-10T08:00",
+            "closure", "add", *flags(zone="T-01", reason="weather", starts_at="2026-01-10T08:00")
         )
         == "closure_overlap"
     )

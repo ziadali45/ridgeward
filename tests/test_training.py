@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def test_training_to_certification_eligibility(cli: Cli) -> None:
@@ -12,27 +12,23 @@ def test_training_to_certification_eligibility(cli: Cli) -> None:
         "training",
         "course-add",
         "CRS-01",
-        "--title",
-        "Rope Rescue Fundamentals",
-        "--certification-kind",
-        "rope_rescue",
-        "--duration-minutes",
-        "480",
+        *flags(
+            title="Rope Rescue Fundamentals",
+            certification_kind="rope_rescue",
+            duration_minutes="480",
+        ),
     )
     cli.ok(
         "training",
         "session-add",
         "SES-01",
-        "--course",
-        "CRS-01",
-        "--starts-at",
-        "2026-12-20T08:00:00",
-        "--ends-at",
-        "2026-12-20T16:00:00",
-        "--instructor",
-        "M-02",
-        "--capacity",
-        "1",
+        *flags(
+            course="CRS-01",
+            starts_at="2026-12-20T08:00:00",
+            ends_at="2026-12-20T16:00:00",
+            instructor="M-02",
+            capacity="1",
+        ),
     )
     cli.ok("training", "attendance", "SES-01", "M-01", "--status", "attended", "--score", "92")
     # The single place is taken.
@@ -62,12 +58,7 @@ def test_training_to_certification_eligibility(cli: Cli) -> None:
             "training",
             "signoff",
             "M-01",
-            "--certification-kind",
-            "rope_rescue",
-            "--assessor",
-            "M-01",
-            "--result",
-            "pass",
+            *flags(certification_kind="rope_rescue", assessor="M-01", result="pass"),
             exit_code=2,
         )
         == "self_signoff"
@@ -76,14 +67,12 @@ def test_training_to_certification_eligibility(cli: Cli) -> None:
         "training",
         "signoff",
         "M-01",
-        "--certification-kind",
-        "rope_rescue",
-        "--assessor",
-        "M-02",
-        "--result",
-        "pass",
-        "--signed-off-on",
-        "2026-12-21",
+        *flags(
+            certification_kind="rope_rescue",
+            assessor="M-02",
+            result="pass",
+            signed_off_on="2026-12-21",
+        ),
     )
     assert signoff["result"] == "pass"
     eligible = cli.ok(
@@ -103,14 +92,12 @@ def test_availability_blocks_shift_assignment(cli: Cli) -> None:
         "availability",
         "add",
         "M-01",
-        "--kind",
-        "time_off",
-        "--starts-at",
-        "2026-12-26T00:00:00",
-        "--ends-at",
-        "2026-12-28T00:00:00",
-        "--reason",
-        "family trip",
+        *flags(
+            kind="time_off",
+            starts_at="2026-12-26T00:00:00",
+            ends_at="2026-12-28T00:00:00",
+            reason="family trip",
+        ),
     )
     assert block["kind"] == "time_off"
     assert (
@@ -118,12 +105,9 @@ def test_availability_blocks_shift_assignment(cli: Cli) -> None:
             "availability",
             "add",
             "M-01",
-            "--kind",
-            "unavailable",
-            "--starts-at",
-            "2026-12-27T00:00:00",
-            "--ends-at",
-            "2026-12-29T00:00:00",
+            *flags(
+                kind="unavailable", starts_at="2026-12-27T00:00:00", ends_at="2026-12-29T00:00:00"
+            ),
         )
         == "availability_overlap"
     )
@@ -131,12 +115,7 @@ def test_availability_blocks_shift_assignment(cli: Cli) -> None:
         "shift",
         "add",
         "SH-01",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-12-27T08:00:00",
-        "--ends-at",
-        "2026-12-27T16:00:00",
+        *flags(zone="T-01", starts_at="2026-12-27T08:00:00", ends_at="2026-12-27T16:00:00"),
     )
     assert (
         cli.error("shift", "assign", "SH-01", "M-01", "--role", "patroller") == "member_unavailable"
@@ -167,12 +146,9 @@ def test_payroll_overtime_arithmetic(cli: Cli) -> None:
             "shift",
             "add",
             code,
-            "--zone",
-            "T-01",
-            "--starts-at",
-            f"2026-12-{day}T08:00:00",
-            "--ends-at",
-            f"2026-12-{day}T17:00:00",
+            *flags(
+                zone="T-01", starts_at=f"2026-12-{day}T08:00:00", ends_at=f"2026-12-{day}T17:00:00"
+            ),
         )
         cli.ok("shift", "assign", code, "M-01", "--role", "patroller")
     # M-02 works one shift but has no rate: reported, never silently zero.
@@ -180,12 +156,7 @@ def test_payroll_overtime_arithmetic(cli: Cli) -> None:
         "shift",
         "add",
         "SH-06",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-12-26T08:00:00",
-        "--ends-at",
-        "2026-12-26T16:00:00",
+        *flags(zone="T-01", starts_at="2026-12-26T08:00:00", ends_at="2026-12-26T16:00:00"),
     )
     cli.ok("shift", "assign", "SH-06", "M-02", "--role", "patroller")
 

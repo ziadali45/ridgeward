@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def seed_mission(cli: Cli) -> None:
@@ -10,29 +10,14 @@ def seed_mission(cli: Cli) -> None:
     seed_member(
         cli, "M-01", certs=("patrol", "first_aid", "avalanche_level_1", "avalanche_level_2")
     )
-    cli.ok(
-        "avalanche",
-        "path-add",
-        "PATH-01",
-        "--zone",
-        "B-01",
-        "--name",
-        "North Bowl",
-        "--aspect",
-        "NE",
-    )
+    cli.ok("avalanche", "path-add", "PATH-01", *flags(zone="B-01", name="North Bowl", aspect="NE"))
     cli.ok(
         "avalanche",
         "mission-add",
         "MIS-01",
-        "--path",
-        "PATH-01",
-        "--lead",
-        "M-01",
-        "--method",
-        "remote_system",
-        "--planned-at",
-        "2026-12-23T05:30:00",
+        *flags(
+            path="PATH-01", lead="M-01", method="remote_system", planned_at="2026-12-23T05:30:00"
+        ),
     )
 
 
@@ -44,14 +29,7 @@ def test_mission_lead_needs_avalanche_level_2(cli: Cli) -> None:
         "avalanche",
         "mission-add",
         "MIS-01",
-        "--path",
-        "PATH-01",
-        "--lead",
-        "M-02",
-        "--method",
-        "ski_cut",
-        "--planned-at",
-        "2026-12-23T05:30:00",
+        *flags(path="PATH-01", lead="M-02", method="ski_cut", planned_at="2026-12-23T05:30:00"),
     )
     assert error == "certification_not_valid"
 
@@ -79,14 +57,12 @@ def test_mission_lifecycle_requires_result(cli: Cli) -> None:
         "mission-advance",
         "MIS-01",
         "completed",
-        "--at",
-        "2026-12-23T06:00:00",
-        "--result",
-        "small_release",
-        "--crown-depth-cm",
-        "35",
-        "--release-width-m",
-        "40",
+        *flags(
+            at="2026-12-23T06:00:00",
+            result="small_release",
+            crown_depth_cm="35",
+            release_width_m="40",
+        ),
     )
     assert done["result"] == "small_release"
     assert done["crown_depth_cm"] == 35
@@ -102,16 +78,13 @@ def test_materials_ledger_arithmetic(cli: Cli) -> None:
         "avalanche",
         "material-add",
         "MAT-01",
-        "--kind",
-        "control_charge",
-        "--name",
-        "Control charges",
-        "--quantity",
-        "20",
-        "--storage-location",
-        "Magazine A",
-        "--low-threshold",
-        "5",
+        *flags(
+            kind="control_charge",
+            name="Control charges",
+            quantity="20",
+            storage_location="Magazine A",
+            low_threshold="5",
+        ),
     )
     assert stock["quantity_on_hand"] == 20
     assert stock["low_stock"] is False
@@ -126,12 +99,7 @@ def test_materials_ledger_arithmetic(cli: Cli) -> None:
         "material-move",
         "MAT-01",
         "used",
-        "--quantity",
-        "3",
-        "--mission",
-        "MIS-01",
-        "--moved-at",
-        "2026-12-23T05:50:00",
+        *flags(quantity="3", mission="MIS-01", moved_at="2026-12-23T05:50:00"),
     )
     assert used["balance_after"] == 17
     assert used["mission_code"] == "MIS-01"

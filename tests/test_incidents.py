@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def _report(cli: Cli, **extra: str) -> object:
@@ -84,12 +84,7 @@ def test_incident_validation(cli: Cli) -> None:
             "incident",
             "report",
             "INC-02",
-            "--title",
-            "Future",
-            "--severity",
-            "minor",
-            "--reported-at",
-            "2999-01-01T00:00",
+            *flags(title="Future", severity="minor", reported_at="2999-01-01T00:00"),
             exit_code=2,
         )
         == "date_in_future"
@@ -100,12 +95,7 @@ def test_incident_validation(cli: Cli) -> None:
             "incident",
             "report",
             "INC-03",
-            "--title",
-            "Negative",
-            "--severity",
-            "minor",
-            "--patient-count",
-            "-1",
+            *flags(title="Negative", severity="minor", patient_count="-1"),
             exit_code=2,
         )
         == "out_of_range"
