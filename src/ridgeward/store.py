@@ -116,9 +116,8 @@ class Store:
             with self.write_transaction():
                 # executescript would commit the transaction first, so run
                 # statements individually to keep the migration atomic.
-                for statement in sql.split(";\n"):
-                    if statement.strip():
-                        self.conn.execute(statement)
+                for statement in split_statements(sql):
+                    self.conn.execute(statement)
                 self.conn.execute(
                     "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -198,3 +197,25 @@ class Store:
             raise
         else:
             self.conn.execute(f"RELEASE SAVEPOINT {name}")
+
+
+def split_statements(sql: str) -> list[str]:
+    """Split migration SQL into complete statements.
+
+    Uses sqlite3.complete_statement, so semicolons inside string
+    literals or trigger bodies do not split a statement early the way
+    a literal text split would. A trailing fragment without a closing
+    semicolon is returned as its own statement so it fails loudly at
+    execution instead of being dropped.
+    """
+    statements: list[str] = []
+    buffer = ""
+    for line in sql.splitlines(keepends=True):
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            if buffer.strip():
+                statements.append(buffer.strip())
+            buffer = ""
+    if buffer.strip():
+        statements.append(buffer.strip())
+    return statements
