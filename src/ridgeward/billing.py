@@ -58,6 +58,11 @@ def get_invoice(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     )
     invoice = records.row_dict(row, _INVOICE_FIELDS)
     total, paid = _invoice_totals(conn, records.record_id(invoice))
+    return _finish_invoice(invoice, total, paid)
+
+
+def _finish_invoice(invoice: dict[str, object], total: int, paid: int) -> dict[str, object]:
+    """Derive balance and overdue from totals, wherever they came from."""
     invoice["total_cents"] = total
     invoice["paid_cents"] = paid
     invoice["balance_cents"] = total - paid
@@ -246,14 +251,27 @@ def list_invoices(
     conn: sqlite3.Connection, *, status: str | None = None, overdue_only: bool = False
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.INVOICE_STATUSES)
-    rows = records.list_rows(
-        conn,
-        _INVOICE_SELECT
-        + "WHERE (? IS NULL OR i.status = ?) ORDER BY i.due_on IS NULL, i.due_on, i.code",
+    # One set-based query: line and payment totals are grouped joins, so
+    # listing never re-fetches each invoice or re-runs its aggregates.
+    rows = conn.execute(
+        "SELECT i.*, inc.code AS incident_code, "
+        "COALESCE(t.total, 0) AS total_cents, COALESCE(p.paid, 0) AS paid_cents "
+        "FROM invoices i LEFT JOIN incidents inc ON inc.id = i.incident_id "
+        "LEFT JOIN (SELECT invoice_id, SUM(amount_cents) AS total FROM invoice_lines "
+        "GROUP BY invoice_id) t ON t.invoice_id = i.id "
+        "LEFT JOIN (SELECT invoice_id, SUM(amount_cents) AS paid FROM invoice_payments "
+        "GROUP BY invoice_id) p ON p.invoice_id = i.id "
+        "WHERE (? IS NULL OR i.status = ?) ORDER BY i.due_on IS NULL, i.due_on, i.code",
         (clean_status, clean_status),
-        _INVOICE_FIELDS,
-    )
-    invoices = [get_invoice(conn, str(row["code"])) for row in rows]
+    ).fetchall()
+    invoices = [
+        _finish_invoice(
+            records.row_dict(row, _INVOICE_FIELDS),
+            int(row["total_cents"]),
+            int(row["paid_cents"]),
+        )
+        for row in rows
+    ]
     if overdue_only:
         invoices = [invoice for invoice in invoices if invoice["overdue"]]
     return invoices
