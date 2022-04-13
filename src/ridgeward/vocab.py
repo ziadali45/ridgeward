@@ -389,3 +389,61 @@ PERMIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 MAX_PARTY_SIZE = 12
+
+# Avalanche forecasting: regions, bulletins, danger ratings, problems.
+# A suspended region keeps its history but cannot publish; a bulletin
+# moves draft -> in_review -> published and then expires or is
+# superseded, and can be withdrawn only before publication.
+FORECAST_REGION_STATUSES = ("active", "suspended")
+BULLETIN_STATUSES = (
+    "draft",
+    "in_review",
+    "published",
+    "expired",
+    "superseded",
+    "withdrawn",
+)
+BULLETIN_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("in_review", "withdrawn"),
+    "in_review": ("draft", "published", "withdrawn"),
+    "published": ("expired", "superseded"),
+    "expired": (),
+    "superseded": (),
+    "withdrawn": (),
+}
+# Elevation bands in the order a bulletin prints them, top first.
+ELEVATION_BANDS = ("alpine", "treeline", "below_treeline")
+# The five-step danger scale; the label is what the public reads.
+DANGER_LABELS: dict[int, str] = {
+    1: "low",
+    2: "moderate",
+    3: "considerable",
+    4: "high",
+    5: "extreme",
+}
+DANGER_TRENDS = ("rising", "steady", "falling")
+AVALANCHE_PROBLEM_TYPES = (
+    "wind_slab",
+    "persistent_slab",
+    "storm_slab",
+    "wet_snow",
+    "loose_dry",
+    "loose_wet",
+    "cornice",
+    "glide",
+)
+# Compass aspects in canonical clockwise order for stored problem rows.
+ASPECTS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+PROBLEM_LIKELIHOODS = ("unlikely", "possible", "likely", "almost_certain")
+EVIDENCE_KINDS = (
+    "snowpack",
+    "weather",
+    "avalanche_observation",
+    "field_test",
+    "forecast_discussion",
+)
+# A bulletin speaks for at most three days; evidence may look back two
+# days before the window opens, since yesterday's pit informs today.
+MAX_BULLETIN_HOURS = 72
+EVIDENCE_LOOKBACK_HOURS = 48
+MAX_PROBLEMS_PER_BULLETIN = 5
