@@ -11,7 +11,6 @@ from ridgeward.store import Store
 
 
 def cmd_vehicle_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     vehicle = fleet.create_vehicle(
         store,
         actor(settings),
@@ -28,22 +27,18 @@ def cmd_vehicle_add(store: Store, settings: Settings, args: argparse.Namespace) 
 
 
 def cmd_vehicle_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     return fleet.list_vehicles(store.conn, status=args.status, kind=args.kind), 0
 
 
 def cmd_vehicle_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     return fleet.get_vehicle(store.conn, args.code), 0
 
 
 def cmd_vehicle_status(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     return fleet.set_vehicle_status(store, actor(settings), args.code, args.status), 0
 
 
 def cmd_maintenance_schedule(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     record = fleet.schedule_maintenance(
         store,
         actor(settings),
@@ -58,7 +53,6 @@ def cmd_maintenance_schedule(store: Store, settings: Settings, args: argparse.Na
 
 
 def cmd_maintenance_complete(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     record = fleet.complete_maintenance(
         store,
         actor(settings),
@@ -71,18 +65,15 @@ def cmd_maintenance_complete(store: Store, settings: Settings, args: argparse.Na
 
 
 def cmd_maintenance_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     return fleet.list_maintenance(store.conn, vehicle_code=args.vehicle, status=args.status), 0
 
 
 def cmd_maintenance_due(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     due = fleet.maintenance_due(store.conn, within_days=args.within_days)
     return due, 1 if any(entry["overdue"] for entry in due) else 0
 
 
 def cmd_fuel_log(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     entry = fleet.log_fuel(
         store,
         actor(settings),
@@ -96,13 +87,11 @@ def cmd_fuel_log(store: Store, settings: Settings, args: argparse.Namespace) -> 
 
 
 def cmd_fleet_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     summary = fleet.fleet_summary(store.conn)
     return summary, 1 if summary["due_now"] else 0
 
 
 def cmd_grooming_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     run = grooming.create_run(
         store,
         actor(settings),
@@ -118,17 +107,14 @@ def cmd_grooming_add(store: Store, settings: Settings, args: argparse.Namespace)
 
 
 def cmd_grooming_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     return grooming.list_runs(store.conn, zone_code=args.zone, status=args.status), 0
 
 
 def cmd_grooming_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     return grooming.get_run(store.conn, args.code), 0
 
 
 def cmd_grooming_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     run = grooming.advance_run(
         store,
         actor(settings),
@@ -142,7 +128,6 @@ def cmd_grooming_advance(store: Store, settings: Settings, args: argparse.Namesp
 
 
 def cmd_grooming_plan_set(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     plan = grooming.set_plan(
         store,
         actor(settings),
@@ -156,12 +141,10 @@ def cmd_grooming_plan_set(store: Store, settings: Settings, args: argparse.Names
 
 
 def cmd_grooming_plan_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     return grooming.list_plans(store.conn, weekday=args.weekday), 0
 
 
 def cmd_grooming_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-
     summary = grooming.grooming_summary(store.conn)
     return summary, 1 if summary["open_trails_not_groomed_48h"] else 0
 
