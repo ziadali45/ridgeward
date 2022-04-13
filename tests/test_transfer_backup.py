@@ -167,3 +167,15 @@ def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> 
     assert isinstance(dashboard, dict)
     assert dashboard["active_volunteers"] == 0  # imported as applicant
     assert dashboard["open_weather_alerts"] == 0
+
+
+def test_export_file_is_owner_only(cli: Cli, tmp_path: Path) -> None:
+    seed_zone(cli)
+    target = tmp_path / "zones.json"
+    result = cli.ok("export", "zones", *flags(output=str(target)))
+    assert result["written"] == str(target)
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    # A pre-existing loose file is tightened, not just truncated.
+    target.chmod(0o644)
+    cli.ok("export", "zones", *flags(output=str(target)))
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
