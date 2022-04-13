@@ -9,7 +9,9 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import sqlite3
+from pathlib import Path
 
 from ridgeward import (
     billing,
@@ -165,3 +167,21 @@ def export_csv(conn: sqlite3.Connection, kind: str) -> str:
     for record in records:
         writer.writerow({key: "" if value is None else value for key, value in record.items()})
     return buffer.getvalue()
+
+
+def write_export(path: Path, text: str) -> None:
+    """Write an export file owner-only, like the database and backups.
+
+    Exports can carry patient and invoice records, so a new file is
+    created 0600 and an existing file is tightened to 0600 before the
+    contents land in it.
+    """
+    fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            fd = -1
+            handle.write(text)
+    finally:
+        if fd >= 0:
+            os.close(fd)

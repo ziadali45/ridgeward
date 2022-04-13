@@ -219,7 +219,7 @@ def cmd_export(store: Store, settings: Settings, args: argparse.Namespace) -> Re
     else:
         text = exports.export_json(store.conn, args.kind)
     if args.output:
-        Path(args.output).write_text(text, encoding="utf-8")
+        exports.write_export(Path(args.output), text)
         return {"written": args.output, "kind": args.kind, "format": args.format}, 0
     return text, 0
 
