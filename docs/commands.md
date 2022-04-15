@@ -386,3 +386,26 @@ checked mechanically against the parser.
 | `permit overdue` | Parties past expected return; exits 1 when any |
 | `permit mark-overdue` | Sweep active parties into overdue |
 | `permit summary` | Permits, people, overdue, unaccounted members |
+
+## Avalanche forecast
+
+| Command | Purpose |
+|---|---|
+| `forecast region-add CODE --name N [--zone Z]` | Add a forecast region |
+| `forecast region-list [--status S]` | Forecast regions |
+| `forecast region-status CODE STATUS` | `active` or `suspended` (suspended cannot publish) |
+| `forecast add CODE --region R --author M --valid-from T --valid-until T --headline H --summary S [--no-problem T]` | Draft a bulletin (window at most 72h) |
+| `forecast list [--region R] [--status S]` | Bulletins, newest window first; also the per-region history |
+| `forecast show CODE` | One bulletin with ratings, problems, and evidence |
+| `forecast update CODE [--headline H] [--summary S] [--no-problem T] [--valid-from T] [--valid-until T]` | Edit a draft or in-review bulletin |
+| `forecast advance CODE STATUS` | Submit, send back, withdraw, or expire |
+| `forecast publish CODE --reviewer M` | Publish after independent review and content gates |
+| `forecast supersede CODE --with NEW --reviewer M` | Publish a replacement and retire the old bulletin |
+| `forecast rating-set CODE --band B --level N [--trend T] [--rationale T]` | Rate danger 1-5 for one elevation band |
+| `forecast problem-add CODE --type T --aspects A --elevation-min-m N --elevation-max-m N --likelihood L --size N --advice T` | Name an avalanche problem |
+| `forecast problem-remove CODE PROBLEM_ID` | Remove a named problem before publication |
+| `forecast evidence-add CODE --kind K --summary S --observed-at T [--source T]` | Cite snowpack or weather evidence |
+| `forecast current --region R [--at T] [--public]` | Live bulletin or public summary; exits 1 when stale |
+| `forecast matrix [--at T]` | Region by elevation-band danger matrix |
+| `forecast problem-summary [--at T]` | Problem mix across live bulletins |
+| `forecast stale [--at T]` | Active regions with no live bulletin; exits 1 when any |
