@@ -35,9 +35,10 @@ def add_forecast_commands(
     bulletin_add.add_argument("--author", required=True)
     bulletin_add.add_argument("--valid-from", required=True)
     bulletin_add.add_argument("--valid-until", required=True)
-    bulletin_add.add_argument("--headline", required=True)
-    bulletin_add.add_argument("--summary", required=True)
+    bulletin_add.add_argument("--headline")
+    bulletin_add.add_argument("--summary")
     bulletin_add.add_argument("--no-problem")
+    bulletin_add.add_argument("--from", dest="clone_from")
     bulletin_add.add_argument("--notes")
     bulletin_add.set_defaults(handler=handlers_forecast.cmd_bulletin_add)
 
@@ -57,6 +58,7 @@ def add_forecast_commands(
     bulletin_update.add_argument("--no-problem")
     bulletin_update.add_argument("--valid-from")
     bulletin_update.add_argument("--valid-until")
+    bulletin_update.add_argument("--author")
     bulletin_update.set_defaults(handler=handlers_forecast.cmd_bulletin_update)
 
     bulletin_advance = g.add_parser("advance", help="submit, send back, withdraw, or expire")
@@ -124,3 +126,8 @@ def add_forecast_commands(
     stale = g.add_parser("stale", help="active regions with no live bulletin; exits 1")
     stale.add_argument("--at")
     stale.set_defaults(handler=handlers_forecast.cmd_forecast_stale)
+
+    diff = g.add_parser("diff", help="what changed between two bulletins")
+    diff.add_argument("old")
+    diff.add_argument("new")
+    diff.set_defaults(handler=handlers_forecast.cmd_forecast_diff)
