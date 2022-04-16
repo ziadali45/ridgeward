@@ -5,6 +5,21 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Avalanche forecasting: forecast regions (suspension blocks
+  publication), bulletin drafting with a 72-hour validity cap,
+  per-elevation-band danger ratings with trends, named avalanche
+  problems with canonical aspects, and cited snowpack/weather
+  evidence. Publication requires an independent reviewer, at least
+  one rating, a problem or an explicit no-problem statement, and
+  evidence; overlapping bulletins are refused in favour of
+  supersession, which links the replacement to the retired bulletin.
+  Reports cover the current bulletin and public summary per region,
+  a region-by-band danger matrix, problem mix, stale regions with
+  72-hour coverage, bulletin diffs for handover, cloning a bulletin
+  forward without its evidence, and an expiry sweep.
+
 ## [0.4.0] - 2023-12-24
 
 ### Added

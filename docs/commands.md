@@ -389,6 +389,21 @@ checked mechanically against the parser.
 
 ## Avalanche forecast
 
+A bulletin moves `draft` -> `in_review` -> `published`, then to
+`expired` or `superseded`; it can be withdrawn only before
+publication. Publishing is gated: the region must be active, the
+reviewer must be an active member other than the author, at least
+one elevation band must carry a danger rating (1-5), the bulletin
+must name an avalanche problem or carry an explicit no-problem
+statement, and at least one evidence entry must be cited from the
+48 hours before the window through its end. Two published bulletins
+for one region may not overlap; use `forecast supersede` so the
+replacement links to the bulletin it retires. Content is frozen
+once published. `forecast add --from CODE` clones ratings and
+problems forward for the next bulletin but never evidence, which
+must be cited fresh. Reports accept `--at` to answer for a past or
+future moment; a region with no live bulletin is stale and exits 1.
+
 | Command | Purpose |
 |---|---|
 | `forecast region-add CODE --name N [--zone Z]` | Add a forecast region |
@@ -410,3 +425,4 @@ checked mechanically against the parser.
 | `forecast problem-summary [--at T]` | Problem mix across live bulletins |
 | `forecast stale [--at T]` | Active regions with no live bulletin plus 72h coverage; exits 1 when any |
 | `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
+| `forecast expire [--at T]` | Sweep published bulletins past validity to expired; exits 1 when any |

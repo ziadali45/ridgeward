@@ -71,6 +71,8 @@ def current_bulletin(
             "stale": True,
             "current": None,
             "last_published": _last_published(conn, region["id"]),
+            "coverage": _coverage(conn, region["id"], moment),
+            "next_scheduled": _next_scheduled(conn, region["id"], moment),
         }
     detail = forecast_content.bulletin_detail(conn, live_code)
     return {
@@ -81,6 +83,8 @@ def current_bulletin(
         "stale": False,
         "current": detail,
         "last_published": _last_published(conn, region["id"]),
+        "coverage": _coverage(conn, region["id"], moment),
+        "next_scheduled": _next_scheduled(conn, region["id"], moment),
     }
 
 

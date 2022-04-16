@@ -131,3 +131,7 @@ def add_forecast_commands(
     diff.add_argument("old")
     diff.add_argument("new")
     diff.set_defaults(handler=handlers_forecast.cmd_forecast_diff)
+
+    expire = g.add_parser("expire", help="sweep published bulletins past validity to expired")
+    expire.add_argument("--at")
+    expire.set_defaults(handler=handlers_forecast.cmd_forecast_expire)

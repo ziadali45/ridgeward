@@ -164,3 +164,8 @@ def cmd_forecast_stale(store: Store, settings: Settings, args: argparse.Namespac
 
 def cmd_forecast_diff(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     return forecast_content.diff_bulletins(store.conn, args.old, args.new), 0
+
+
+def cmd_forecast_expire(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    result = forecast_publish.expire_bulletins(store, actor(settings), at=args.at)
+    return result, 1 if result["count"] else 0
