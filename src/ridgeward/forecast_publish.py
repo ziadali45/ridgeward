@@ -193,3 +193,36 @@ def supersede_bulletin(
             {"code": old["code"], "superseded_by": new["code"]},
         )
     return forecast.get_bulletin(store.conn, new_code)
+
+
+def expire_bulletins(store: Store, actor: str, *, at: str | None = None) -> dict[str, object]:
+    """Sweep published bulletins whose validity has run out into expired.
+
+    Expiry is a statement too: the archive should show the bulletin
+    ended, not leave it looking live to every later report. The sweep
+    is idempotent, so a scheduler can run it hourly without harm.
+    """
+    moment = (
+        timeutil.format_datetime(timeutil.parse_datetime(at, "at"))
+        if at is not None
+        else timeutil.now_stamp()
+    )
+    with store.write_transaction():
+        rows = store.conn.execute(
+            "SELECT id, code, region_id FROM forecast_bulletins "
+            "WHERE status = 'published' AND valid_until <= ? ORDER BY valid_until, code",
+            (moment,),
+        ).fetchall()
+        for row in rows:
+            store.conn.execute(
+                "UPDATE forecast_bulletins SET status = 'expired', updated_at = ? WHERE id = ?",
+                (timeutil.now_stamp(), row["id"]),
+            )
+            store.audit(
+                actor,
+                "expire",
+                "forecast_bulletin",
+                int(row["id"]),
+                {"code": row["code"], "at": moment},
+            )
+    return {"at": moment, "expired": [row["code"] for row in rows], "count": len(rows)}

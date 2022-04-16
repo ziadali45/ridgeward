@@ -117,6 +117,15 @@ def published_bulletin(cli: Cli, code: str = "B-01", **overrides: str) -> dict[s
     return publish(cli, code)
 
 
+def adjacent_bulletin(cli: Cli) -> None:
+    """Publish B-02 starting exactly when B-01 ends."""
+    draft(cli, "B-02", valid_from="2027-01-11T06:00:00", valid_until="2027-01-12T06:00:00")
+    rate(cli, "B-02", level=2)
+    add_problem(cli, "B-02", type="storm_slab")
+    add_evidence(cli, "B-02", observed="2027-01-10T10:00:00")
+    publish(cli, "B-02")
+
+
 def test_region_lifecycle_and_zone_link(cli: Cli) -> None:
     seed_zone(cli)
     region = cli.ok(
@@ -695,11 +704,7 @@ def test_coverage_merges_adjacent_bulletins(cli: Cli) -> None:
         }
     ]
     published_bulletin(cli, "B-01")
-    draft(cli, "B-02", valid_from="2027-01-11T06:00:00", valid_until="2027-01-12T06:00:00")
-    rate(cli, "B-02", level=2)
-    add_problem(cli, "B-02", type="storm_slab")
-    add_evidence(cli, "B-02", observed="2027-01-10T10:00:00")
-    publish(cli, "B-02")
+    adjacent_bulletin(cli)
     stale = cli.ok("forecast", "stale", "--at", AT)
     coverage = stale["coverage"][0]
     # Adjacent windows read as one continuous cover to Jan 12 06:00.
@@ -786,3 +791,43 @@ def test_detail_derivations(cli: Cli) -> None:
     assert show["max_destructive_size"] == 3
     assert show["evidence_by_kind"] == {"snowpack": 1, "weather": 1}
     assert show["newest_evidence_at"] == "2027-01-10T05:00:00"
+
+
+def test_expire_sweep_is_idempotent(cli: Cli) -> None:
+    seed_forecast(cli)
+    published_bulletin(cli, "B-01")
+    adjacent_bulletin(cli)
+    # Nothing has run out yet at midday on the first day.
+    quiet = cli.ok("forecast", "expire", "--at", AT)
+    assert quiet == {"at": AT, "expired": [], "count": 0}
+    code, swept, _ = cli.json("forecast", "expire", "--at", "2027-01-11T06:00:00")
+    assert code == 1  # a bulletin ended: a negative answer for coverage
+    assert swept["expired"] == ["B-01"]
+    assert swept["count"] == 1
+    assert cli.ok("forecast", "show", "B-01")["status"] == "expired"
+    assert cli.ok("forecast", "show", "B-02")["status"] == "published"
+    # Running the sweep again changes nothing.
+    again = cli.ok("forecast", "expire", "--at", "2027-01-11T06:00:00")
+    assert again["count"] == 0
+    entries = cli.ok("audit", "list", "--entity", "forecast_bulletin")
+    assert entries[0]["action"] == "expire"
+    assert entries[0]["detail"] == {"at": "2027-01-11T06:00:00", "code": "B-01"}
+
+
+def test_current_reports_coverage_and_next_scheduled(cli: Cli) -> None:
+    seed_forecast(cli)
+    published_bulletin(cli, "B-01")
+    draft(cli, "B-02", valid_from="2027-01-11T06:00:00", valid_until="2027-01-12T06:00:00")
+    answer = cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
+    assert answer["coverage"]["covered_until"] == "2027-01-11T06:00:00"
+    assert answer["next_scheduled"] == {
+        "code": "B-02",
+        "status": "draft",
+        "valid_from": "2027-01-11T06:00:00",
+    }
+    matrix = cli.ok("forecast", "matrix", "--at", AT)
+    assert matrix["regions"][0]["next_scheduled"]["code"] == "B-02"
+    # Once the draft is withdrawn it no longer counts as scheduled cover.
+    cli.ok("forecast", "advance", "B-02", "withdrawn")
+    answer = cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
+    assert answer["next_scheduled"] is None
