@@ -9,6 +9,7 @@ stale, and staleness is a negative answer, never a quiet empty list.
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timedelta
 
 from ridgeward import forecast, forecast_content, forecast_regions, timeutil, vocab
 
@@ -142,6 +143,11 @@ def public_summary(
             for problem in problems
         ],
         "travel_advice": [str(problem["travel_advice"]) for problem in problems],
+        "rising_bands": [r["band"] for r in ratings if r["trend"] == "rising"],
+        "unrated_bands": [
+            band for band in vocab.ELEVATION_BANDS if band not in {str(r["band"]) for r in ratings}
+        ],
+        "evidence_count": len(forecast_content.list_evidence(conn, detail["id"])),
         "no_problem_statement": detail["no_problem_statement"],
         "valid_from": detail["valid_from"],
         "valid_until": detail["valid_until"],
@@ -160,12 +166,15 @@ def danger_matrix(conn: sqlite3.Connection, *, at: str | None = None) -> dict[st
         bands: dict[str, object] = dict.fromkeys(vocab.ELEVATION_BANDS)
         overall: object = None
         bulletin_code: object = None
+        rising: list[object] = []
         if live is not None:
             bulletin = forecast.get_bulletin(conn, str(live["code"]))
             bulletin_code = bulletin["code"]
             overall = bulletin["overall_danger"]
             for rating in forecast_content.list_ratings(conn, bulletin["id"]):
                 bands[str(rating["band"])] = rating["level"]
+                if rating["trend"] == "rising":
+                    rising.append(rating["band"])
         rows.append(
             {
                 "region": region["code"],
@@ -175,6 +184,8 @@ def danger_matrix(conn: sqlite3.Connection, *, at: str | None = None) -> dict[st
                 "bands": bands,
                 "overall_danger": overall,
                 "danger_label": forecast.danger_label(overall),
+                "rising_bands": rising,
+                "next_scheduled": _next_scheduled(conn, region["id"], moment),
                 "stale": live is None,
             }
         )
@@ -188,7 +199,9 @@ def stale_regions(conn: sqlite3.Connection, *, at: str | None = None) -> dict[st
     """Active regions with no live bulletin; suspended ones are exempt."""
     moment = _moment(at)
     stale: list[dict[str, object]] = []
+    coverage: list[dict[str, object]] = []
     for region in forecast_regions.list_regions(conn, status="active"):
+        coverage.append({"region": region["code"], **_coverage(conn, region["id"], moment)})
         if _current_row(conn, region["id"], moment) is None:
             stale.append(
                 {
@@ -197,7 +210,7 @@ def stale_regions(conn: sqlite3.Connection, *, at: str | None = None) -> dict[st
                     "last_published": _last_published(conn, region["id"]),
                 }
             )
-    return {"at": moment, "stale_regions": stale, "count": len(stale)}
+    return {"at": moment, "stale_regions": stale, "count": len(stale), "coverage": coverage}
 
 
 def problem_summary(conn: sqlite3.Connection, *, at: str | None = None) -> dict[str, object]:
@@ -218,6 +231,23 @@ def problem_summary(conn: sqlite3.Connection, *, at: str | None = None) -> dict[
         "GROUP BY p.likelihood ORDER BY n DESC, p.likelihood",
         (moment, moment),
     ).fetchall()
+    aspect_rows = conn.execute(
+        "SELECT p.aspects AS aspects, p.elevation_min_m AS low, "
+        "p.elevation_max_m AS high FROM forecast_problems p "
+        "JOIN forecast_bulletins b ON b.id = p.bulletin_id "
+        "WHERE b.status = 'published' AND b.valid_from <= ? AND b.valid_until > ?",
+        (moment, moment),
+    ).fetchall()
+    aspect_counts: dict[str, int] = {}
+    for aspect_row in aspect_rows:
+        for aspect in str(aspect_row["aspects"]).split(","):
+            aspect_counts[aspect] = aspect_counts.get(aspect, 0) + 1
+    elevation_span = None
+    if aspect_rows:
+        elevation_span = {
+            "min_m": min(int(row["low"]) for row in aspect_rows),
+            "max_m": max(int(row["high"]) for row in aspect_rows),
+        }
     live = conn.execute(
         "SELECT COUNT(*) AS bulletins, COUNT(DISTINCT region_id) AS regions "
         "FROM forecast_bulletins WHERE status = 'published' "
@@ -238,4 +268,65 @@ def problem_summary(conn: sqlite3.Connection, *, at: str | None = None) -> dict[
             for row in by_type
         },
         "by_likelihood": {row["likelihood"]: int(row["n"]) for row in by_likelihood},
+        "by_aspect": {
+            aspect: aspect_counts[aspect] for aspect in vocab.ASPECTS if aspect in aspect_counts
+        },
+        "elevation_span_m": elevation_span,
     }
+
+
+def _coverage(
+    conn: sqlite3.Connection, region_id: object, moment: str, horizon_hours: int = 72
+) -> dict[str, object]:
+    """How much of the next horizon published bulletins actually cover.
+
+    Intervals are merged before measuring, so two adjacent bulletins
+    read as continuous cover and an overlap never double-counts. The
+    contiguous covered-until is what a duty officer quotes: the moment
+    the public stops having a live statement.
+    """
+    start = timeutil.parse_stored_datetime(moment)
+    horizon_end = start + timedelta(hours=horizon_hours)
+    rows = conn.execute(
+        "SELECT valid_from, valid_until FROM forecast_bulletins "
+        "WHERE region_id = ? AND status = 'published' "
+        "AND valid_until > ? AND valid_from < ? ORDER BY valid_from",
+        (region_id, moment, timeutil.format_datetime(horizon_end)),
+    ).fetchall()
+    intervals: list[tuple[datetime, datetime]] = []
+    for row in rows:
+        begins = max(timeutil.parse_stored_datetime(str(row["valid_from"])), start)
+        finishes = min(timeutil.parse_stored_datetime(str(row["valid_until"])), horizon_end)
+        if intervals and begins <= intervals[-1][1]:
+            intervals[-1] = (intervals[-1][0], max(intervals[-1][1], finishes))
+        else:
+            intervals.append((begins, finishes))
+    covered_seconds = sum((end - begin).total_seconds() for begin, end in intervals)
+    uncovered_hours = horizon_hours - covered_seconds / 3600
+    covered_until = None
+    if intervals and intervals[0][0] <= start:
+        covered_until = timeutil.format_datetime(intervals[0][1])
+    next_from = None
+    for row in rows:
+        if str(row["valid_from"]) > moment:
+            next_from = str(row["valid_from"])
+            break
+    return {
+        "covered_until": covered_until,
+        "uncovered_hours_next_72": round(uncovered_hours, 2),
+        "next_published_from": next_from,
+    }
+
+
+def _next_scheduled(
+    conn: sqlite3.Connection, region_id: object, moment: str
+) -> dict[str, object] | None:
+    row = conn.execute(
+        "SELECT code, status, valid_from FROM forecast_bulletins "
+        "WHERE region_id = ? AND status IN ('draft', 'in_review') AND valid_until > ? "
+        "ORDER BY valid_from LIMIT 1",
+        (region_id, moment),
+    ).fetchone()
+    if row is None:
+        return None
+    return {"code": row["code"], "status": row["status"], "valid_from": row["valid_from"]}

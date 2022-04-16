@@ -47,8 +47,9 @@ def cmd_bulletin_add(store: Store, settings: Settings, args: argparse.Namespace)
         valid_until=args.valid_until,
         headline=args.headline,
         summary=args.summary,
-        no_problem_statement=args.no_problem or "",
+        no_problem_statement=args.no_problem,
         notes=args.notes or "",
+        clone_from=args.clone_from,
     )
     return bulletin, 0
 
@@ -72,6 +73,7 @@ def cmd_bulletin_update(store: Store, settings: Settings, args: argparse.Namespa
         no_problem_statement=args.no_problem,
         valid_from=args.valid_from,
         valid_until=args.valid_until,
+        author_code=args.author,
     )
     return bulletin, 0
 
@@ -158,3 +160,7 @@ def cmd_problem_summary(store: Store, settings: Settings, args: argparse.Namespa
 def cmd_forecast_stale(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     report = forecast_reports.stale_regions(store.conn, at=args.at)
     return report, 1 if report["count"] else 0
+
+
+def cmd_forecast_diff(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    return forecast_content.diff_bulletins(store.conn, args.old, args.new), 0

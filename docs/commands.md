@@ -394,10 +394,10 @@ checked mechanically against the parser.
 | `forecast region-add CODE --name N [--zone Z]` | Add a forecast region |
 | `forecast region-list [--status S]` | Forecast regions |
 | `forecast region-status CODE STATUS` | `active` or `suspended` (suspended cannot publish) |
-| `forecast add CODE --region R --author M --valid-from T --valid-until T --headline H --summary S [--no-problem T]` | Draft a bulletin (window at most 72h) |
+| `forecast add CODE --region R --author M --valid-from T --valid-until T [--headline H] [--summary S] [--no-problem T] [--from CODE]` | Draft a bulletin (window at most 72h); `--from` clones ratings/problems, never evidence |
 | `forecast list [--region R] [--status S]` | Bulletins, newest window first; also the per-region history |
 | `forecast show CODE` | One bulletin with ratings, problems, and evidence |
-| `forecast update CODE [--headline H] [--summary S] [--no-problem T] [--valid-from T] [--valid-until T]` | Edit a draft or in-review bulletin |
+| `forecast update CODE [--headline H] [--summary S] [--no-problem T] [--valid-from T] [--valid-until T] [--author M]` | Edit a draft or in-review bulletin |
 | `forecast advance CODE STATUS` | Submit, send back, withdraw, or expire |
 | `forecast publish CODE --reviewer M` | Publish after independent review and content gates |
 | `forecast supersede CODE --with NEW --reviewer M` | Publish a replacement and retire the old bulletin |
@@ -408,4 +408,5 @@ checked mechanically against the parser.
 | `forecast current --region R [--at T] [--public]` | Live bulletin or public summary; exits 1 when stale |
 | `forecast matrix [--at T]` | Region by elevation-band danger matrix |
 | `forecast problem-summary [--at T]` | Problem mix across live bulletins |
-| `forecast stale [--at T]` | Active regions with no live bulletin; exits 1 when any |
+| `forecast stale [--at T]` | Active regions with no live bulletin plus 72h coverage; exits 1 when any |
+| `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
