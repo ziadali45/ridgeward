@@ -22,6 +22,7 @@ from ridgeward import (
     backup,
     parser_command,
     parser_field,
+    parser_forecast,
     parser_mountain,
     parser_ops,
     parser_patrol,
@@ -83,6 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_command.add_command_commands(sub)
     parser_command.add_heli_commands(sub)
     parser_command.add_permit_commands(sub)
+    parser_forecast.add_forecast_commands(sub)
     return parser
 
 
