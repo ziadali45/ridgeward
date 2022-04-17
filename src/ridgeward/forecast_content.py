@@ -34,15 +34,15 @@ def parse_aspects(raw: str) -> str:
     parts = [part.strip().upper() for part in raw.split(",")]
     if not parts or any(not part for part in parts):
         raise ValidationError("aspects must be a comma list like N,NE,E", code="invalid_aspects")
-    unknown = [part for part in parts if part not in vocab.ASPECTS]
+    unknown = [part for part in parts if part not in vocab.COMPASS_ASPECTS]
     if unknown:
         raise ValidationError(
-            f"unknown aspect(s): {', '.join(unknown)}; use {', '.join(vocab.ASPECTS)}",
+            f"unknown aspect(s): {', '.join(unknown)}; use {', '.join(vocab.COMPASS_ASPECTS)}",
             code="invalid_aspects",
         )
     if len(set(parts)) != len(parts):
         raise ValidationError(f"aspects repeat a compass point: {raw!r}", code="duplicate_aspect")
-    return ",".join(aspect for aspect in vocab.ASPECTS if aspect in parts)
+    return ",".join(aspect for aspect in vocab.COMPASS_ASPECTS if aspect in parts)
 
 
 def _rating_dict(row: sqlite3.Row) -> dict[str, object]:
@@ -291,7 +291,7 @@ def bulletin_detail(conn: sqlite3.Connection, code: str) -> dict[str, object]:
         rating["band"] for rating in ratings if rating["trend"] == "falling"
     ]
     covered = {aspect for problem in problems for aspect in str(problem["aspects"]).split(",")}
-    bulletin["aspects_covered"] = [aspect for aspect in vocab.ASPECTS if aspect in covered]
+    bulletin["aspects_covered"] = [aspect for aspect in vocab.COMPASS_ASPECTS if aspect in covered]
     bulletin["max_destructive_size"] = (
         max(int(str(problem["destructive_size"])) for problem in problems) if problems else None
     )
