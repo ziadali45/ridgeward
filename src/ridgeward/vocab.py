@@ -433,7 +433,7 @@ AVALANCHE_PROBLEM_TYPES = (
     "glide",
 )
 # Compass aspects in canonical clockwise order for stored problem rows.
-ASPECTS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+COMPASS_ASPECTS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 PROBLEM_LIKELIHOODS = ("unlikely", "possible", "likely", "almost_certain")
 EVIDENCE_KINDS = (
     "snowpack",

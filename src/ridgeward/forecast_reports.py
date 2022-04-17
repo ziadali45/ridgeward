@@ -273,7 +273,9 @@ def problem_summary(conn: sqlite3.Connection, *, at: str | None = None) -> dict[
         },
         "by_likelihood": {row["likelihood"]: int(row["n"]) for row in by_likelihood},
         "by_aspect": {
-            aspect: aspect_counts[aspect] for aspect in vocab.ASPECTS if aspect in aspect_counts
+            aspect: aspect_counts[aspect]
+            for aspect in vocab.COMPASS_ASPECTS
+            if aspect in aspect_counts
         },
         "elevation_span_m": elevation_span,
     }
