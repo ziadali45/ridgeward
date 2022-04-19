@@ -389,3 +389,30 @@ PERMIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 MAX_PARTY_SIZE = 12
+
+# Patrol scheduling: coverage requirements, availability, rest, plans.
+SCHEDULE_ROLES = ("lead", "patroller", "medic", "dispatcher")
+REQUIREMENT_STATUSES = ("active", "suspended")
+SCHEDULE_PRIORITIES = ("low", "normal", "high", "critical")
+# Lower rank fills first when seats compete for the same member.
+SCHEDULE_PRIORITY_RANK: dict[str, int] = {"critical": 0, "high": 1, "normal": 2, "low": 3}
+# Priorities whose unfilled seats block plan approval without --force.
+SCHEDULE_BLOCKING_PRIORITIES = ("high", "critical")
+WEEKDAY_CODES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+SCHEDULE_AVAILABILITY_KINDS = ("available", "unavailable", "preferred")
+REST_RULE_SCOPES = ("global", "lead", "patroller", "medic", "dispatcher")
+# Seeded as the global rest_rules row by migration 20; also the fallback
+# if that row is ever absent, so the planner never guesses silently.
+REST_DEFAULT_MIN_HOURS = 12
+REST_DEFAULT_MAX_CONSECUTIVE_DAYS = 5
+REST_DEFAULT_MAX_HOURS_7D = 48
+PLAN_STATUSES = ("draft", "approved", "discarded")
+PLAN_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("approved", "discarded"),
+    "approved": (),
+    "discarded": (),
+}
+PLAN_SLOT_STATUSES = ("filled", "unfilled")
+# Why a candidate was not picked for a seat, in evaluation order.
+PLAN_REJECTION_CATEGORIES = ("unavailable", "no_cert", "overlap", "rest", "max_hours")
+MAX_PLAN_DAYS = 14

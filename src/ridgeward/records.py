@@ -52,6 +52,8 @@ CODE_TABLES = frozenset(
         "flight_requests",
         "trailheads",
         "backcountry_permits",
+        "coverage_requirements",
+        "schedule_plans",
     }
 )
 
