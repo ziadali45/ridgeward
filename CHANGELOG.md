@@ -19,6 +19,13 @@ Keep a Changelog, and versions follow semantic versioning.
   a region-by-band danger matrix, problem mix, stale regions with
   72-hour coverage, bulletin diffs for handover, cloning a bulletin
   forward without its evidence, and an expiry sweep.
+- Patrol scheduling optimizer inputs and planning: coverage
+  requirements by zone, role, weekday or date range, and priority;
+  member availability declarations with conflict refusal; per-role
+  rest rules with a seeded global default; and a deterministic greedy
+  planner that stores per-seat candidate explanations, fairness and
+  coverage reports, gap reporting, and approval into real shifts
+  (blocked by unfilled high/critical seats unless forced).
 
 ## [0.4.0] - 2023-12-24
 
