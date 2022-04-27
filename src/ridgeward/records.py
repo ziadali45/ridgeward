@@ -54,6 +54,8 @@ CODE_TABLES = frozenset(
         "backcountry_permits",
         "forecast_regions",
         "forecast_bulletins",
+        "coverage_requirements",
+        "schedule_plans",
     }
 )
 

@@ -426,3 +426,40 @@ future moment; a region with no live bulletin is stale and exits 1.
 | `forecast stale [--at T]` | Active regions with no live bulletin plus 72h coverage; exits 1 when any |
 | `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
 | `forecast expire [--at T]` | Sweep published bulletins past validity to expired; exits 1 when any |
+## Patrol scheduling
+
+| Command | Purpose |
+|---|---|
+| `schedule requirement-add CODE --zone Z --role R [--min-count N] [--weekdays mon,wed] [--starts-on D --ends-on D] [--start-time HH:MM] [--end-time HH:MM] [--priority P]` | Declare coverage a zone needs |
+| `schedule requirement-list [--zone Z] [--role R] [--status S] [--priority P]` | List coverage requirements |
+| `schedule requirement-show CODE` | One coverage requirement |
+| `schedule requirement-status CODE STATUS` | `active` or `suspended` |
+| `schedule availability-add --member M --date D --kind K [--start-time HH:MM] [--end-time HH:MM]` | Declare availability; overlapping declarations are refused |
+| `schedule availability-list [--member M] [--date D] [--kind K]` | List availability declarations |
+| `schedule availability-remove ID` | Remove one declaration |
+| `schedule rest-set [--role R] [--min-rest-hours N] [--max-consecutive-days N] [--max-hours-7d N]` | Set rest limits for a role or globally |
+| `schedule rest-list` | Effective rest rules per role |
+| `schedule plan-generate CODE --starts-on D [--ends-on D]` | Generate a draft plan (up to 14 days); exits 1 when seats are unfilled |
+| `schedule plan-list [--status S]` | List schedule plans |
+| `schedule plan-show CODE` | Plan seats; exits 1 when any seat is unfilled |
+| `schedule plan-approve CODE [--force]` | Approve into real shifts; `--force` overrides unfilled high/critical seats |
+| `schedule plan-discard CODE` | Discard a draft plan |
+| `schedule plan-explain CODE --requirement R --date D` | Why each candidate was picked or rejected for a seat |
+| `schedule plan-fairness CODE` | Planned hours per member and the spread |
+| `schedule plan-coverage CODE` | Filled versus required by zone and role; exits 1 on gaps |
+| `schedule plan-gaps CODE` | Unfilled seats with rejection counts; exits 1 when any |
+
+Requirement roles are `lead`, `patroller`, `medic`, and `dispatcher`;
+priorities are `low`, `normal`, `high`, and `critical`. A requirement
+names either weekdays or an inclusive date range, never both.
+Availability kinds are `available`, `unavailable`, and `preferred`:
+`unavailable` always wins, a windowed declaration covers only its
+window, and no declaration means ordinarily available. The planner
+fills seats in date, priority, start-time, zone, requirement, seat
+order, preferring `preferred` members, then fewest planned minutes,
+then fewest rostered minutes in the window, then member code.
+Candidates are rejected as `unavailable`, `no_cert`, `overlap`,
+`rest`, or `max_hours`, and every seat stores its full explanation.
+Approval creates one shift per requirement and date through the shift
+rules, so a member blocked since generation fails the whole approval
+and the plan stays a draft.
