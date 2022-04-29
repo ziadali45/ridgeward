@@ -5,6 +5,16 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Equipment lifecycle: a capital asset register linked to equipment and
+  zones, exact-cent straight-line and declining-balance depreciation
+  schedules with as-of book values and portfolio reporting, purchase
+  orders with line-level receiving that registers serialized assets,
+  manufacturer recall notices that quarantine matched assets until
+  inspected, warranty claims bounded by each asset's warranty window,
+  and retirement/disposal with gain/loss against book value.
+
 ## [0.4.0] - 2023-12-24
 
 ### Added
