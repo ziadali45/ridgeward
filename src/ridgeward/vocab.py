@@ -389,3 +389,42 @@ PERMIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 MAX_PARTY_SIZE = 12
+
+# Equipment lifecycle: capital asset register and depreciation.
+ASSET_STATUSES = ("in_service", "quarantined", "retired", "disposed")
+DEPRECIATION_METHODS = ("straight_line", "declining_balance")
+# A patrol asset depreciating over more than twenty years, or warranted
+# for more than ten, is a data-entry error rather than a real register
+# entry, so both horizons are refused instead of stored.
+MAX_USEFUL_LIFE_MONTHS = 240
+MAX_WARRANTY_MONTHS = 120
+MAX_ASSET_COST_CENTS = 1_000_000_000
+
+# Procurement: purchase orders move draft -> sent, receiving derives
+# partially_received/received, and cancellation is only for orders that
+# have taken no delivery yet.
+PURCHASE_ORDER_STATUSES = (
+    "draft",
+    "sent",
+    "partially_received",
+    "received",
+    "cancelled",
+)
+PURCHASE_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("sent", "cancelled"),
+    "sent": ("cancelled",),
+    "partially_received": (),
+    "received": (),
+    "cancelled": (),
+}
+
+# Manufacturer recall notices and the warranty claims they often spawn.
+RECALL_SEVERITIES = ("low", "medium", "high", "critical")
+RECALL_STATUSES = ("open", "cleared")
+WARRANTY_STATUSES = ("filed", "approved", "denied", "resolved")
+WARRANTY_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "filed": ("approved", "denied"),
+    "approved": ("resolved",),
+    "denied": (),
+    "resolved": (),
+}

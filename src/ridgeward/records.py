@@ -52,6 +52,10 @@ CODE_TABLES = frozenset(
         "flight_requests",
         "trailheads",
         "backcountry_permits",
+        "assets",
+        "purchase_orders",
+        "recall_notices",
+        "warranty_claims",
     }
 )
 
