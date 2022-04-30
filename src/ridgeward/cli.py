@@ -20,6 +20,7 @@ from pathlib import Path
 from ridgeward import (
     __version__,
     backup,
+    parser_asset,
     parser_command,
     parser_field,
     parser_forecast,
@@ -87,6 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_command.add_permit_commands(sub)
     parser_forecast.add_forecast_commands(sub)
     parser_schedule.add_schedule_commands(sub)
+    parser_asset.add_asset_commands(sub)
     return parser
 
 

@@ -56,6 +56,10 @@ CODE_TABLES = frozenset(
         "forecast_bulletins",
         "coverage_requirements",
         "schedule_plans",
+        "assets",
+        "purchase_orders",
+        "recall_notices",
+        "warranty_claims",
     }
 )
 

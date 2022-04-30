@@ -463,3 +463,35 @@ Candidates are rejected as `unavailable`, `no_cert`, `overlap`,
 Approval creates one shift per requirement and date through the shift
 rules, so a member blocked since generation fails the whole approval
 and the plan stays a draft.
+## Equipment lifecycle
+
+| Command | Purpose |
+|---|---|
+| `asset add CODE --name N --manufacturer M --serial-number S --acquired-on D --purchase-cost-cents C --useful-life-months N [--kind K] [--model M] [--salvage-cents C] [--method M] [--warranty-months N] [--equipment E] [--zone Z]` | Register a capital asset (kind from linked equipment when omitted) |
+| `asset list [--status S] [--kind K] [--zone Z] [--fully-depreciated] [--as-of D] [--search T]` | Assets with book values as of a date |
+| `asset show CODE [--as-of D]` | One asset with valuation, open recalls, warranty claims |
+| `asset schedule CODE` | Monthly depreciation schedule, exact cents |
+| `asset portfolio [--as-of D]` | Value by status and kind; exits 1 while any asset is quarantined |
+| `asset retire CODE --reason T [--retired-on D]` | Retire an asset (blocked under an open recall) |
+| `asset dispose CODE --proceeds-cents C [--disposed-on D]` | Dispose of a retired asset; gain/loss vs book value |
+| `asset return CODE` | Return a cleared quarantined asset to service |
+| `asset order-add CODE --vendor V [--ordered-on D] [--expected-on D]` | Draft a purchase order |
+| `asset order-line --order O --description T --kind K --quantity N --unit-cost-cents C` | Add a priced line to a draft order |
+| `asset order-advance CODE STATUS [--on D]` | Send or cancel an order (receiving states are derived) |
+| `asset order-receive --order O --line N --quantity N [--received-on D] [--serials S1,S2] [--asset-prefix P] [--manufacturer M] [--model M] [--zone Z] [--salvage-cents C] [--useful-life-months N] [--method M] [--warranty-months N]` | Receive units; serials register one asset each |
+| `asset order-show CODE` | One purchase order with lines and exact-cent totals |
+| `asset order-list [--status S] [--vendor V] [--overdue-only]` | List purchase orders; overdue-only exits 1 when any are late |
+| `asset recall-add CODE --manufacturer M --severity S [--model M] [--serial-prefix P] [--serial-from A --serial-to B] [--issued-on D]` | Issue a recall; matched assets are quarantined, exits 1 when any are |
+| `asset recall-list [--status S] [--severity S]` | List recall notices with affected counts |
+| `asset recall-affected [CODE]` | Assets caught by recalls; exits 1 while any is quarantined |
+| `asset recall-clear CODE --note T [--asset A] [--cleared-on D]` | Clear one asset or all, with an inspection note |
+| `asset warranty-file CODE --asset A --description T [--claimed-on D] [--cost-covered-cents C]` | File a claim inside the warranty window |
+| `asset warranty-advance CODE STATUS [--note T] [--on D] [--cost-covered-cents C]` | Approve, deny, or resolve a warranty claim |
+
+Asset statuses: `in_service`, `quarantined`, `retired`, `disposed`.
+Depreciation methods: `straight_line`, `declining_balance`; schedules
+sum exactly to cost minus salvage and book value never falls below
+salvage. Purchase order statuses: `draft`, `sent`,
+`partially_received`, `received`, `cancelled`. Recall severities:
+`low`, `medium`, `high`, `critical`. Warranty statuses: `filed`,
+`approved`, `denied`, `resolved`.

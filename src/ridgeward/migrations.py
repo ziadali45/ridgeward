@@ -8,6 +8,7 @@ transaction as its version bump.
 
 from __future__ import annotations
 
+from ridgeward.migrations_asset import ASSET_MIGRATIONS
 from ridgeward.migrations_command import COMMAND_MIGRATIONS
 from ridgeward.migrations_core import CORE_MIGRATIONS
 from ridgeward.migrations_field import FIELD_MIGRATIONS
@@ -22,6 +23,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + COMMAND_MIGRATIONS
     + FORECAST_MIGRATIONS
     + SCHEDULE_MIGRATIONS
+    + ASSET_MIGRATIONS
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
