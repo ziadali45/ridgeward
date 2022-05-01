@@ -22,16 +22,6 @@ _PERIOD_FIELDS = ("id", "post_code", "number", "starts_at", "ends_at", "status")
 _OBJECTIVE_FIELDS = ("id", "period_id", "text", "priority", "status")
 
 
-_PERIOD_SELECT = (
-    "SELECT op.*, p.code AS post_code FROM operational_periods op "
-    "JOIN command_posts p ON p.id = op.post_id "
-)
-
-_PERIOD_FIELDS = ("id", "post_code", "number", "starts_at", "ends_at", "status")
-
-_OBJECTIVE_FIELDS = ("id", "period_id", "text", "priority", "status")
-
-
 def add_period(
     store: Store, actor: str, *, post_code: str, starts_at: str, ends_at: str
 ) -> dict[str, object]:
