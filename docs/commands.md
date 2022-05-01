@@ -120,13 +120,18 @@ Avalanche observations require `--danger-level`. Closure reasons:
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, or `materials` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, or `courses`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, or `assets` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, or `volunteers`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
 Import records use the same field names as export. Unknown fields are
-refused per row; valid rows still land.
+refused per row; valid rows still land. Bulletin exports are the
+published record (author, reviewer, window, overall danger and label)
+and are not importable, because publication is a reviewed act.
+Requirement exports write weekdays as the comma list the CLI accepts,
+so weekday and date-range requirements both round-trip. Asset exports
+carry the register inputs plus lifecycle status.
 
 ## Health, metrics, logging
 

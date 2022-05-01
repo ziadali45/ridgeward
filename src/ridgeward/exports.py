@@ -14,14 +14,17 @@ import sqlite3
 from pathlib import Path
 
 from ridgeward import (
+    assets,
     billing,
     equipment,
     fleet,
+    forecast,
     materials,
     members,
     patients,
     permits,
     safety,
+    scheduling,
     teams,
     telemetry,
     training,
@@ -47,6 +50,9 @@ EXPORT_KINDS = (
     "invoices",
     "alerts",
     "permits",
+    "bulletins",
+    "requirements",
+    "assets",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -90,6 +96,36 @@ VOLUNTEER_FIELDS = (
     "waiver_on",
     "emergency_contact",
     "notes",
+)
+
+
+# Bulletin exports are the public record as published: author and
+# reviewer codes, the validity window, and the overall danger with its
+# label. Ratings, problems, and evidence stay in the bulletin detail;
+# a bulletin is never imported back, because publication is a reviewed
+# act, not a row copy.
+BULLETIN_FIELDS: tuple[str, ...] = tuple(
+    "code region_code author_code reviewer_code valid_from valid_until "
+    "status headline summary no_problem_statement overall_danger "
+    "danger_label supersedes_code superseded_by_code published_at notes".split()
+)
+
+# Requirement weekdays export as the same comma list the CLI accepts,
+# so a weekday requirement round-trips through import unchanged; a
+# date-range requirement exports empty weekdays with its two dates.
+REQUIREMENT_FIELDS: tuple[str, ...] = tuple(
+    "code zone_code role min_count weekdays starts_on ends_on start_time "
+    "end_time priority status notes".split()
+)
+
+# Asset exports carry the register inputs plus lifecycle status. Only
+# in-service assets import back: quarantine, retirement, and disposal
+# are audited transitions, and import refuses to fabricate them.
+ASSET_FIELDS: tuple[str, ...] = tuple(
+    "code name kind manufacturer model serial_number acquired_on "
+    "purchase_cost_cents salvage_cents useful_life_months "
+    "depreciation_method warranty_months equipment_code zone_code status "
+    "notes".split()
 )
 
 
@@ -144,6 +180,20 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         return permits.list_permits(conn)
     if kind == "alerts":
         return weather_alerts.list_alerts(conn)
+    if kind == "bulletins":
+        rows = forecast.list_bulletins(conn)
+        return [{field: row[field] for field in BULLETIN_FIELDS} for row in rows]
+    if kind == "requirements":
+        exported: list[dict[str, object]] = []
+        for row in scheduling.list_requirements(conn):
+            record = {field: row[field] for field in REQUIREMENT_FIELDS}
+            weekdays = row["weekdays"]
+            record["weekdays"] = ",".join(weekdays) if isinstance(weekdays, list) else ""
+            exported.append(record)
+        return exported
+    if kind == "assets":
+        rows = assets.list_assets(conn)
+        return [{field: row[field] for field in ASSET_FIELDS} for row in rows]
     raise ValidationError(
         f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}", code="invalid_choice"
     )
