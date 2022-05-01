@@ -46,24 +46,6 @@ _ROLE_FIELDS = (
     "relieved_at",
     "notes",
 )
-_ORDER_SELECT = (
-    "SELECT o.*, p.code AS post_code FROM resource_orders o "
-    "JOIN command_posts p ON p.id = o.post_id "
-)
-_ORDER_FIELDS = (
-    "id",
-    "code",
-    "post_code",
-    "kind",
-    "description",
-    "quantity",
-    "priority",
-    "status",
-    "needed_by",
-    "filled_at",
-    "notes",
-)
-
 
 get_post = records.code_getter(
     _POST_SELECT + "WHERE p.code = ?", _POST_FIELDS, "command post", "command_post_not_found"
