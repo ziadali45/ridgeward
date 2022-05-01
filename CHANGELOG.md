@@ -7,6 +7,14 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- Export kinds for the new areas: `bulletins` (the published record
+  with overall danger and label), `requirements` (weekdays as the CLI
+  comma list), and `assets` (register inputs plus lifecycle status),
+  in JSON and CSV. The dashboard now counts current, danger
+  (level 3+), and stale forecast regions, unfilled and blocking seats
+  in the latest draft schedule plan, quarantined assets, open
+  recalls, and overdue purchase orders; its exit code stays 0.
+
 - Avalanche forecasting: forecast regions (suspension blocks
   publication), bulletin drafting with a 72-hour validity cap,
   per-elevation-band danger ratings with trends, named avalanche

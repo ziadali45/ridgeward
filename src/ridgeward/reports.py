@@ -160,8 +160,35 @@ def zone_status_summary(conn: sqlite3.Connection) -> list[dict[str, object]]:
 
 
 def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
-    """One-screen operational snapshot for the morning briefing."""
+    """One-screen operational snapshot for the morning briefing.
+
+    Forecast counts cover active regions only: current means a live
+    published bulletin, danger means that bulletin rates at least one
+    band considerable (level 3) or worse, and stale means no live
+    bulletin. Schedule counts read the most recently created draft
+    plan, so an old discarded draft never masks the plan being built.
+    """
     today = timeutil.format_date(timeutil.today_utc())
+    moment = timeutil.now_stamp()
+    # Shared fragments keep the three forecast counts and the two
+    # latest-draft counts reading from one definition each; every
+    # value still arrives as a bound parameter.
+    live_bulletin = (
+        "EXISTS (SELECT 1 FROM forecast_bulletins b WHERE b.region_id = r.id "
+        "AND b.status = 'published' AND b.valid_from <= ? AND b.valid_until > ?)"
+    )
+    danger_bulletin = (
+        "EXISTS (SELECT 1 FROM forecast_bulletins b "
+        "JOIN forecast_ratings fr ON fr.bulletin_id = b.id "
+        "WHERE b.region_id = r.id AND b.status = 'published' "
+        "AND b.valid_from <= ? AND b.valid_until > ? AND fr.level >= 3)"
+    )
+    active_regions = "(SELECT COUNT(*) FROM forecast_regions r WHERE r.status = 'active' AND "
+    latest_draft = (
+        "(SELECT id FROM schedule_plans WHERE status = 'draft' "
+        "ORDER BY created_at DESC, id DESC LIMIT 1)"
+    )
+    draft_seats = "(SELECT COUNT(*) FROM plan_assignments a WHERE a.status = 'unfilled' "
     row = conn.execute(
         "SELECT "
         "(SELECT COUNT(*) FROM members WHERE status = 'active') AS active_members, "
@@ -204,7 +231,19 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "  WHERE status IN ('requested', 'approved', 'launched')) AS open_flight_requests, "
         "(SELECT COUNT(*) FROM backcountry_permits "
         "  WHERE status IN ('active', 'overdue') "
-        "  AND expected_return_at < datetime('now')) AS overdue_parties",
-        (today, today, today, today, today),
+        "  AND expected_return_at < datetime('now')) AS overdue_parties, "
+        f"{active_regions}{live_bulletin}) AS forecast_current_regions, "
+        f"{active_regions}{danger_bulletin}) AS forecast_danger_regions, "
+        f"{active_regions}NOT {live_bulletin}) AS forecast_stale_regions, "
+        f"{draft_seats}AND a.plan_id = {latest_draft}) "
+        "  AS schedule_latest_draft_unfilled_seats, "
+        f"{draft_seats}AND a.priority IN ('high', 'critical') "
+        f"AND a.plan_id = {latest_draft}) AS schedule_latest_draft_blocking_unfilled, "
+        "(SELECT COUNT(*) FROM assets WHERE status = 'quarantined') AS assets_quarantined, "
+        "(SELECT COUNT(*) FROM recall_notices WHERE status = 'open') AS recalls_open, "
+        "(SELECT COUNT(*) FROM purchase_orders "
+        "  WHERE status IN ('sent', 'partially_received') "
+        "  AND expected_on IS NOT NULL AND expected_on < ?) AS purchase_orders_overdue",
+        (today, today, today, today, today, moment, moment, moment, moment, moment, moment, today),
     ).fetchone()
     return dict(row)
