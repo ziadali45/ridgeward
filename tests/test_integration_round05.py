@@ -83,18 +83,20 @@ def _requirement(cli: Cli, code: str, **overrides: str) -> object:
 
 
 def _asset(cli: Cli, code: str, **overrides: str) -> object:
-    values: dict[str, str | bool | None] = dict(
-        warranty_months="24",
-        useful_life_months="60",
-        salvage_cents="20000",
-        purchase_cost_cents="120000",
-        acquired_on="2025-01-15",
-        serial_number=f"SN-{code}",
-        model="CP-9",
-        manufacturer="CardioPeak",
-        kind="aed",
-        name=f"Asset {code}",
+    keys = (
+        "warranty_months",
+        "useful_life_months",
+        "salvage_cents",
+        "purchase_cost_cents",
+        "acquired_on",
+        "model",
+        "manufacturer",
+        "kind",
     )
+    defaults = ("24", "60", "20000", "120000", "2025-01-15", "CP-9", "CardioPeak", "aed")
+    values: dict[str, str | bool | None] = dict(zip(keys, defaults, strict=True))
+    values["serial_number"] = f"SN-{code}"
+    values["name"] = f"Asset {code}"
     values.update(overrides)
     return cli.ok("asset", "add", code, *flags(**values))
 
@@ -341,6 +343,8 @@ def test_dashboard_asset_counts(cli: Cli) -> None:
             issued_on="2025-06-01",
         ),
     )
+    assert recall_code == 1, recall_err  # a quarantining recall is a negative answer
+    assert notice["quarantined_count"] == 1
     dashboard = cli.ok("dashboard")
     assert dashboard["assets_quarantined"] == 1
     assert dashboard["recalls_open"] == 1

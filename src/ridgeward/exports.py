@@ -104,29 +104,32 @@ VOLUNTEER_FIELDS = (
 # label. Ratings, problems, and evidence stay in the bulletin detail;
 # a bulletin is never imported back, because publication is a reviewed
 # act, not a row copy.
-BULLETIN_FIELDS: tuple[str, ...] = tuple(
+_BULLETIN_FIELDS_TEXT = (
     "code region_code author_code reviewer_code valid_from valid_until "
     "status headline summary no_problem_statement overall_danger "
-    "danger_label supersedes_code superseded_by_code published_at notes".split()
+    "danger_label supersedes_code superseded_by_code published_at notes"
 )
+BULLETIN_FIELDS: tuple[str, ...] = tuple(_BULLETIN_FIELDS_TEXT.split())
 
 # Requirement weekdays export as the same comma list the CLI accepts,
 # so a weekday requirement round-trips through import unchanged; a
 # date-range requirement exports empty weekdays with its two dates.
-REQUIREMENT_FIELDS: tuple[str, ...] = tuple(
+_REQUIREMENT_FIELDS_TEXT = (
     "code zone_code role min_count weekdays starts_on ends_on start_time "
-    "end_time priority status notes".split()
+    "end_time priority status notes"
 )
+REQUIREMENT_FIELDS: tuple[str, ...] = tuple(_REQUIREMENT_FIELDS_TEXT.split())
 
 # Asset exports carry the register inputs plus lifecycle status. Only
 # in-service assets import back: quarantine, retirement, and disposal
 # are audited transitions, and import refuses to fabricate them.
-ASSET_FIELDS: tuple[str, ...] = tuple(
+_ASSET_FIELDS_TEXT = (
     "code name kind manufacturer model serial_number acquired_on "
     "purchase_cost_cents salvage_cents useful_life_months "
     "depreciation_method warranty_months equipment_code zone_code status "
-    "notes".split()
+    "notes"
 )
+ASSET_FIELDS: tuple[str, ...] = tuple(_ASSET_FIELDS_TEXT.split())
 
 
 def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
