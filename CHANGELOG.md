@@ -14,6 +14,10 @@ Keep a Changelog, and versions follow semantic versioning.
   (level 3+), and stale forecast regions, unfilled and blocking seats
   in the latest draft schedule plan, quarantined assets, open
   recalls, and overdue purchase orders; its exit code stays 0.
+- Import kinds for `requirements` and `assets`, round-tripping their
+  exports in JSON and CSV with per-row savepoints and loud failures.
+  Suspended requirements keep their status; assets in any lifecycle
+  state other than `in_service` refuse to import.
 
 - Avalanche forecasting: forecast regions (suspension blocks
   publication), bulletin drafting with a 72-hour validity cap,

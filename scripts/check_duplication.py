@@ -24,11 +24,11 @@ TRIVIAL = {"}", ")", "]", "else:", "try:", "return", '"""', "(", "[", "{", ","}
 # Ceilings ratcheted down after the round 05 dedup (insert-and-audit
 # home, namespace imports, keyword flag building in tests), and again
 # when dead duplicate order/period definitions left command modules.
-# src filtered 33.55% / 77 blocks; tests filtered 28.87% / 5 blocks;
+# src filtered 33.55% / 77 blocks; tests filtered 28.76% / 5 blocks;
 # near-duplicate pairs 0 in both trees.
 CEILINGS: dict[str, dict[str, float]] = {
     "src": {"filtered_pct": 33.55, "blocks": 77, "near_dup_pairs": 0},
-    "tests": {"filtered_pct": 28.87, "blocks": 5, "near_dup_pairs": 0},
+    "tests": {"filtered_pct": 28.76, "blocks": 5, "near_dup_pairs": 0},
 }
 
 

@@ -14,21 +14,26 @@ import json
 from collections.abc import Callable
 
 from ridgeward import (
+    assets,
     equipment,
     fleet,
     members,
+    scheduling,
     teams,
     telemetry,
     training,
     validation,
+    vocab,
     volunteers,
     zones,
 )
 from ridgeward.errors import RidgewardError, ValidationError
 from ridgeward.exports import (
+    ASSET_FIELDS,
     COURSE_FIELDS,
     EQUIPMENT_FIELDS,
     MEMBER_FIELDS,
+    REQUIREMENT_FIELDS,
     STATION_FIELDS,
     TEAM_FIELDS,
     VEHICLE_FIELDS,
@@ -46,6 +51,8 @@ IMPORT_KINDS = (
     "stations",
     "vehicles",
     "volunteers",
+    "requirements",
+    "assets",
 )
 
 
@@ -208,6 +215,90 @@ def _import_volunteer(store: Store, actor: str, record: dict[str, object]) -> di
     )
 
 
+def _required_int_field(record: dict[str, object], field: str) -> int:
+    value = _optional_int_field(record, field)
+    if value is None:
+        raise ValidationError(f"{field} is required", code="missing_field")
+    return value
+
+
+def _weekdays_field(record: dict[str, object]) -> str | None:
+    """Weekdays as the export comma list, or a JSON list of day codes."""
+    value = record.get("weekdays")
+    if value is None or value == "":
+        return None
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list) and all(isinstance(day, str) for day in value):
+        return ",".join(value) or None
+    raise ValidationError(
+        f"weekdays must be text or a list of day codes, got {value!r}", code="invalid_type"
+    )
+
+
+def _import_requirement(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    validation.reject_unknown_fields(record, REQUIREMENT_FIELDS, "requirement record")
+    status = validation.require_choice(
+        _text_field(record, "status", "active") or "active",
+        "status",
+        vocab.REQUIREMENT_STATUSES,
+    )
+    min_count = _optional_int_field(record, "min_count")
+    created = scheduling.create_requirement(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        zone_code=_text_field(record, "zone_code"),
+        role=_text_field(record, "role"),
+        min_count=1 if min_count is None else min_count,
+        weekdays=_weekdays_field(record),
+        starts_on=_optional_text_field(record, "starts_on"),
+        ends_on=_optional_text_field(record, "ends_on"),
+        start_time=_text_field(record, "start_time", "08:00") or "08:00",
+        end_time=_text_field(record, "end_time", "16:00") or "16:00",
+        priority=_text_field(record, "priority", "normal") or "normal",
+        notes=_text_field(record, "notes"),
+    )
+    if status != "active":
+        return scheduling.set_requirement_status(store, actor, str(created["code"]), status)
+    return created
+
+
+def _import_asset(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    validation.reject_unknown_fields(record, ASSET_FIELDS, "asset record")
+    status = _text_field(record, "status", "in_service") or "in_service"
+    if status != "in_service":
+        # Quarantine, retirement, and disposal are audited transitions
+        # with their own evidence; import must not fabricate them.
+        raise ValidationError(
+            f"asset status {status!r} cannot be imported; only in_service assets "
+            "import, and lifecycle changes go through their own commands",
+            code="asset_status_not_importable",
+        )
+    salvage = _optional_int_field(record, "salvage_cents")
+    warranty = _optional_int_field(record, "warranty_months")
+    return assets.create_asset(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        name=_text_field(record, "name"),
+        kind=_optional_text_field(record, "kind"),
+        manufacturer=_text_field(record, "manufacturer"),
+        model=_text_field(record, "model"),
+        serial_number=_text_field(record, "serial_number"),
+        acquired_on=_text_field(record, "acquired_on"),
+        purchase_cost_cents=_required_int_field(record, "purchase_cost_cents"),
+        salvage_cents=0 if salvage is None else salvage,
+        useful_life_months=_required_int_field(record, "useful_life_months"),
+        depreciation_method=_text_field(record, "depreciation_method", "straight_line")
+        or "straight_line",
+        warranty_months=12 if warranty is None else warranty,
+        equipment_code=_optional_text_field(record, "equipment_code"),
+        zone_code=_optional_text_field(record, "zone_code"),
+        notes=_text_field(record, "notes"),
+    )
+
+
 _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object]]] = {
     "members": _import_member,
     "zones": _import_zone,
@@ -217,6 +308,8 @@ _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object
     "stations": _import_station,
     "vehicles": _import_vehicle,
     "volunteers": _import_volunteer,
+    "requirements": _import_requirement,
+    "assets": _import_asset,
 }
 
 

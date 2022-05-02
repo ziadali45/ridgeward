@@ -40,14 +40,14 @@ def _bulletin(cli: Cli, code: str, region: str, headline: str) -> object:
     return cli.ok("forecast", "add", code, *flags(**values))
 
 
-def _publish(cli: Cli, code: str, level: int) -> object:
+def _publish(cli: Cli, code: str, level: int, observed_hours_ago: int = 3) -> object:
     cli.ok(
         "forecast",
         "rating-set",
         code,
         *flags(band="alpine", level=str(level), trend="rising"),
     )
-    observed = _stamp(datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=3))
+    observed = _stamp(datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=observed_hours_ago))
     cli.ok(
         "forecast",
         "evidence-add",
@@ -58,9 +58,13 @@ def _publish(cli: Cli, code: str, level: int) -> object:
     return cli.ok("forecast", "publish", code, *flags(reviewer="M-02"))
 
 
-def _forecast_scenario(cli: Cli) -> None:
+def _authors(cli: Cli) -> None:
     seed_member(cli, "M-01", certs=())
     seed_member(cli, "M-02", certs=())
+
+
+def _forecast_scenario(cli: Cli) -> None:
+    _authors(cli)
     _region(cli, "FR-DANGER", "Danger Bowl")
     _region(cli, "FR-CALM", "Calm Ridge")
     _region(cli, "FR-STALE", "Quiet Cirque")
@@ -403,3 +407,96 @@ def test_dashboard_exit_code_stays_zero_with_open_work(cli: Cli) -> None:
     assert code == 0, err
     assert payload["forecast_stale_regions"] == 1
     assert payload["forecast_danger_regions"] == 1
+
+
+def test_bulletin_export_orders_newest_window_first(cli: Cli) -> None:
+    _authors(cli)
+    _region(cli, "FR-ORDER", "Ordering Alps")
+    now = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+    windows = {
+        "B-EARLY": (now - timedelta(hours=30), now - timedelta(hours=6)),
+        "B-LIVE": (now - timedelta(hours=2), now + timedelta(hours=22)),
+        "B-NEXT": (now + timedelta(hours=24), now + timedelta(hours=48)),
+    }
+    for code, (starts, ends) in windows.items():
+        cli.ok(
+            "forecast",
+            "add",
+            code,
+            *flags(
+                region="FR-ORDER",
+                author="M-01",
+                headline=f"Headline {code}",
+                summary=f"Summary {code}",
+                no_problem="No avalanche problem identified.",
+                valid_from=_stamp(starts),
+                valid_until=_stamp(ends),
+            ),
+        )
+    _publish(cli, "B-LIVE", 5)
+    cli.ok("forecast", "advance", "B-NEXT", "in_review")
+    records = cli.ok("export", "bulletins")["records"]
+    assert [row["code"] for row in records] == ["B-NEXT", "B-LIVE", "B-EARLY"]
+    assert [row["status"] for row in records] == ["in_review", "published", "draft"]
+    live = records[1]
+    assert live["overall_danger"] == 5
+    assert live["danger_label"] == "extreme"
+    assert live["headline"] == "Headline B-LIVE"
+    assert records[0]["overall_danger"] is None
+    assert records[0]["published_at"] is None
+    assert records[2]["reviewer_code"] is None
+    dashboard = cli.ok("dashboard")
+    assert dashboard["forecast_current_regions"] == 1
+    assert dashboard["forecast_danger_regions"] == 1
+    assert dashboard["forecast_stale_regions"] == 0
+    assert dashboard["schedule_latest_draft_unfilled_seats"] == 0
+    assert dashboard["recalls_open"] == 0
+    assert dashboard["purchase_orders_overdue"] == 0
+
+
+def test_dashboard_counts_only_live_danger(cli: Cli) -> None:
+    _authors(cli)
+    _region(cli, "FR-PAST", "Yesterday Bowl")
+    _region(cli, "FR-FUTURE", "Tomorrow Ridge")
+    now = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+    cli.ok(
+        "forecast",
+        "add",
+        "B-PAST",
+        *flags(
+            region="FR-PAST",
+            author="M-01",
+            headline="Earlier was considerable",
+            summary="Since expired by the duty officer.",
+            no_problem="No avalanche problem identified.",
+            valid_from=_stamp(now - timedelta(hours=2)),
+            valid_until=_stamp(now + timedelta(hours=22)),
+        ),
+    )
+    _publish(cli, "B-PAST", 4)
+    cli.ok("forecast", "advance", "B-PAST", "expired")
+    cli.ok(
+        "forecast",
+        "add",
+        "B-FUTURE",
+        *flags(
+            region="FR-FUTURE",
+            author="M-01",
+            headline="Tomorrow looks high",
+            summary="The window has not opened.",
+            no_problem="No avalanche problem identified.",
+            valid_from=_stamp(now + timedelta(hours=6)),
+            valid_until=_stamp(now + timedelta(hours=30)),
+        ),
+    )
+    _publish(cli, "B-FUTURE", 4)
+    dashboard = cli.ok("dashboard")
+    # Neither bulletin is live, so both regions read stale, not danger.
+    assert dashboard["forecast_current_regions"] == 0
+    assert dashboard["forecast_danger_regions"] == 0
+    assert dashboard["forecast_stale_regions"] == 2
+    records = {row["code"]: row for row in cli.ok("export", "bulletins")["records"]}
+    assert records["B-PAST"]["danger_label"] == "high"
+    assert records["B-FUTURE"]["overall_danger"] == 4
+    assert records["B-PAST"]["status"] == "expired"
+    assert records["B-FUTURE"]["status"] == "published"
