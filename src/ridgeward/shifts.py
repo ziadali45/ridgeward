@@ -207,6 +207,15 @@ def assign_member(
                 f"({block['starts_at']} to {block['ends_at']}) covering shift {shift['code']}",
                 code="member_unavailable",
             )
+        declared = roster.declared_unavailable(
+            store.conn, records.record_id(member), str(shift["starts_at"]), str(shift["ends_at"])
+        )
+        if declared is not None:
+            raise ScheduleConflictError(
+                f"member {member['code']} declared unavailable on {declared['on_date']} "
+                f"covering shift {shift['code']}",
+                code="member_unavailable",
+            )
         clash = store.conn.execute(
             "SELECT s.code AS code FROM assignments a JOIN shifts s ON s.id = a.shift_id "
             "WHERE a.member_id = ? AND a.status IN ('assigned', 'confirmed') "

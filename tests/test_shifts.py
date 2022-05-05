@@ -149,3 +149,29 @@ def test_shift_list_window(cli: Cli) -> None:
     _shift(cli, "S-02", starts="2026-12-26T08:00", ends="2026-12-26T16:00")
     rows = cli.ok("shift", "list", "--from", "2026-12-26T00:00", "--to", "2026-12-27T00:00")
     assert [row["code"] for row in rows] == ["S-02"]
+
+
+def _declared_shift(cli: Cli, **window: str) -> None:
+    seed_zone(cli, "T-01")
+    seed_member(cli, "M-01", role="lead")
+    _shift(cli, "S-01")
+    cli.ok(
+        "schedule",
+        "availability-add",
+        *flags(member="M-01", date="2026-12-25", kind="unavailable", **window),
+    )
+
+
+def test_assignment_honours_declared_unavailability(cli: Cli) -> None:
+    _declared_shift(cli)
+    # A planner declaration for the shift date blocks hand assignment too.
+    refused = cli.error("shift", "assign", "S-01", "M-01", "--role", "lead")
+    assert refused == "member_unavailable"
+    shown = cli.ok("shift", "show", "S-01")
+    assert (shown["assigned_count"], shown["roster"]) == (0, [])
+
+
+def test_assignment_ignores_non_overlapping_declared_window(cli: Cli) -> None:
+    _declared_shift(cli, start_time="18:00", end_time="20:00")
+    assignment = cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
+    assert assignment["status"] == "assigned"

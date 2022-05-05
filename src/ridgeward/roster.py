@@ -130,6 +130,29 @@ def blocking_block(
     return row
 
 
+def declared_unavailable(
+    conn: sqlite3.Connection, member_pk: int, starts_at: str, ends_at: str
+) -> sqlite3.Row | None:
+    """A schedule-availability 'unavailable' declaration covering a window.
+
+    The planner and direct shift assignment must honour the same
+    declarations: a member who declared a day (or part of it)
+    unavailable to the planner cannot be hand-assigned over it either.
+    A declaration with no window covers its whole date; a windowed one
+    covers only the overlap with the shift window on that date.
+    """
+    start = timeutil.parse_stored_datetime(starts_at)
+    end = timeutil.parse_stored_datetime(ends_at)
+    row: sqlite3.Row | None = conn.execute(
+        "SELECT on_date, start_time, end_time FROM schedule_availability "
+        "WHERE member_id = ? AND kind = 'unavailable' AND on_date BETWEEN ? AND ? "
+        "AND (start_time IS NULL OR (on_date || 'T' || start_time) < ? "
+        "AND (on_date || 'T' || end_time) > ?) ORDER BY on_date LIMIT 1",
+        (member_pk, start.date().isoformat(), end.date().isoformat(), ends_at, starts_at),
+    ).fetchone()
+    return row
+
+
 def set_pay_rate(
     store: Store, actor: str, *, member_code: str, hourly_rate_cents: int, effective_from: str
 ) -> dict[str, object]:
