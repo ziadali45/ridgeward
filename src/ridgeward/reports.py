@@ -175,13 +175,13 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     # value still arrives as a bound parameter.
     live_bulletin = (
         "EXISTS (SELECT 1 FROM forecast_bulletins b WHERE b.region_id = r.id "
-        "AND b.status = 'published' AND b.valid_from <= ? AND b.valid_until > ?)"
+        "AND b.status = 'published' AND b.valid_from <= :moment AND b.valid_until > :moment)"
     )
     danger_bulletin = (
         "EXISTS (SELECT 1 FROM forecast_bulletins b "
         "JOIN forecast_ratings fr ON fr.bulletin_id = b.id "
         "WHERE b.region_id = r.id AND b.status = 'published' "
-        "AND b.valid_from <= ? AND b.valid_until > ? AND fr.level >= 3)"
+        "AND b.valid_from <= :moment AND b.valid_until > :moment AND fr.level >= 3)"
     )
     active_regions = "(SELECT COUNT(*) FROM forecast_regions r WHERE r.status = 'active' AND "
     latest_draft = (
@@ -199,9 +199,9 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM equipment WHERE status = 'out_of_service') "
         "  AS equipment_out_of_service, "
         "(SELECT COUNT(*) FROM equipment WHERE status != 'retired' "
-        "  AND next_due_on < ?) AS equipment_overdue, "
+        "  AND next_due_on < :today) AS equipment_overdue, "
         "(SELECT COUNT(*) FROM certifications c JOIN members m ON m.id = c.member_id "
-        "  WHERE m.status = 'active' AND c.expires_on < ?) AS expired_certifications, "
+        "  WHERE m.status = 'active' AND c.expires_on < :today) AS expired_certifications, "
         "(SELECT COUNT(*) FROM dispatch_assignments WHERE status IN "
         "  ('assigned','en_route','on_scene','returning')) AS open_dispatches, "
         "(SELECT COUNT(*) FROM patients WHERE status = 'under_care') "
@@ -217,12 +217,12 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM grooming_runs WHERE status = 'in_progress') "
         "  AS grooming_in_progress, "
         "(SELECT COUNT(*) FROM maintenance_records WHERE status = 'scheduled' "
-        "  AND due_on IS NOT NULL AND due_on < ?) AS maintenance_overdue, "
+        "  AND due_on IS NOT NULL AND due_on < :today) AS maintenance_overdue, "
         "(SELECT COUNT(*) FROM signs WHERE status != 'removed' "
-        "  AND next_due_on IS NOT NULL AND next_due_on < ?) AS signs_overdue_inspection, "
+        "  AND next_due_on IS NOT NULL AND next_due_on < :today) AS signs_overdue_inspection, "
         "(SELECT COUNT(*) FROM volunteers WHERE status = 'active') AS active_volunteers, "
         "(SELECT COUNT(*) FROM invoices WHERE status IN ('issued', 'partially_paid') "
-        "  AND due_on IS NOT NULL AND due_on < ?) AS invoices_overdue, "
+        "  AND due_on IS NOT NULL AND due_on < :today) AS invoices_overdue, "
         "(SELECT COUNT(*) FROM command_posts WHERE status = 'active') "
         "  AS active_command_posts, "
         "(SELECT COUNT(*) FROM resource_orders "
@@ -243,7 +243,7 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM recall_notices WHERE status = 'open') AS recalls_open, "
         "(SELECT COUNT(*) FROM purchase_orders "
         "  WHERE status IN ('sent', 'partially_received') "
-        "  AND expected_on IS NOT NULL AND expected_on < ?) AS purchase_orders_overdue",
-        (today, today, today, today, today, moment, moment, moment, moment, moment, moment, today),
+        "  AND expected_on IS NOT NULL AND expected_on < :today) AS purchase_orders_overdue",
+        {"today": today, "moment": moment},
     ).fetchone()
     return dict(row)
