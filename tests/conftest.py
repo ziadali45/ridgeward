@@ -20,6 +20,11 @@ class Cli:
         self.db_path = db_path
         self._capsys = capsys
 
+    @property
+    def capsys(self) -> pytest.CaptureFixture[str]:
+        """The capture fixture, for building a second runner on one test."""
+        return self._capsys
+
     def run(self, *args: str, actor: str | None = ACTOR) -> tuple[int, str, str]:
         argv = ["--db", str(self.db_path)]
         if actor is not None:

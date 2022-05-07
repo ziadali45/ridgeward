@@ -22,7 +22,7 @@ def test_export_import_json_round_trip(cli: Cli, tmp_path: Path) -> None:
     export_file = tmp_path / "members.json"
     export_file.write_text(out, encoding="utf-8")
 
-    other = Cli(tmp_path / "other.db", cli._capsys)
+    other = Cli(tmp_path / "other.db", cli.capsys)
     assert other.run("init")[0] == 0
     code, result, _ = other.json("import", "members", str(export_file))
     assert code == 0
@@ -130,7 +130,7 @@ def test_export_import_teams_and_courses(cli: Cli, tmp_path: Path) -> None:
         assert code == 0
         export_file = tmp_path / f"{kind}.json"
         export_file.write_text(out, encoding="utf-8")
-        other = Cli(tmp_path / f"{kind}.db", cli._capsys)
+        other = Cli(tmp_path / f"{kind}.db", cli.capsys)
         assert other.run("init")[0] == 0
         if kind == "teams":
             other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
@@ -151,7 +151,7 @@ def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> 
         "fleet", "vehicle-add", "CAT-01", *flags(name="Cat 1", kind="snowcat", odometer_km="12000")
     )
     cli.ok("volunteer", "add", "V-01", "--name", "Jamie Helper")
-    other = Cli(tmp_path / "other.db", cli._capsys)
+    other = Cli(tmp_path / "other.db", cli.capsys)
     assert other.run("init")[0] == 0
     other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
     for kind, code in (("stations", "WS-01"), ("vehicles", "CAT-01"), ("volunteers", "V-01")):
