@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -188,6 +189,10 @@ class Store:
 
     @contextmanager
     def savepoint(self, name: str) -> Iterator[None]:
+        # Savepoint names cannot be bound parameters; only a plain
+        # identifier may reach the SQL text.
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+            raise EnvironmentError_(f"invalid savepoint name {name!r}")
         self.conn.execute(f"SAVEPOINT {name}")
         try:
             yield
