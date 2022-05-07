@@ -31,7 +31,7 @@ def _write(tmp_path: Path, name: str, records: object) -> Path:
 
 
 def _other(cli: Cli, tmp_path: Path) -> Cli:
-    other = Cli(tmp_path / "other.db", cli._capsys)
+    other = Cli(tmp_path / "other.db", cli.capsys)
     assert other.run("init")[0] == 0
     return other
 
