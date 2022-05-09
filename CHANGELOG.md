@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 
 - Export kinds for the new areas: `bulletins` (the published record
@@ -45,6 +47,17 @@ Keep a Changelog, and versions follow semantic versioning.
   manufacturer recall notices that quarantine matched assets until
   inspected, warranty claims bounded by each asset's warranty window,
   and retirement/disposal with gain/loss against book value.
+
+### Changed
+
+- Duplication gate is green again: insert-and-audit and keyword flag
+  building are shared homes, validation/timeutil are namespace
+  imports, and ceilings ratcheted down to the deduped measures.
+- Invoice listing uses grouped totals in one query instead of
+  per-invoice fetches; migration SQL is split by complete
+  statements; export files are written owner-only (0600).
+- Direct shift assignment honours declared schedule
+  unavailability, the same declarations the planner reads.
 
 ## [0.4.0] - 2026-12-24
 
