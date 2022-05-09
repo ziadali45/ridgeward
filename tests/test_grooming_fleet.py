@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_zone, seed_zone_and_member
 
 
 def seed_cat(cli: Cli, code: str = "CAT-01", odometer: int = 12000) -> None:
@@ -15,8 +15,7 @@ def seed_cat(cli: Cli, code: str = "CAT-01", odometer: int = 12000) -> None:
 
 
 def test_grooming_run_lifecycle_and_overlap(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     seed_cat(cli)
     run = cli.ok(
         "grooming",

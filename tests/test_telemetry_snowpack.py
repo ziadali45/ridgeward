@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_zone, seed_zone_and_member
 
 
 def seed_station(cli: Cli, code: str = "WS-01") -> None:
@@ -85,8 +85,7 @@ def test_reading_validation_and_duplicates(cli: Cli) -> None:
 
 
 def test_snow_pit_layers_must_tile_the_profile(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     pit = cli.ok(
         "snowpack",
         "pit-add",

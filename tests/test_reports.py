@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone, seed_zone_and_member
 
 
 def _roster(cli: Cli) -> None:
@@ -91,8 +91,7 @@ def test_certification_reports(cli: Cli) -> None:
 
 
 def test_incident_summary_report(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     cli.ok(
         "incident",
         "report",
