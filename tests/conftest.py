@@ -97,6 +97,12 @@ def seed_zone(cli: Cli, code: str = "T-01", *, kind: str = "trail") -> None:
     cli.ok("zone", "add", code, "--name", f"Zone {code}", "--kind", kind)
 
 
+def seed_zone_and_member(cli: Cli) -> None:
+    """The common starting pair: one trail zone and one lead member."""
+    seed_zone(cli)
+    seed_member(cli)
+
+
 def flags(**values: str | bool | None) -> tuple[str, ...]:
     """Build CLI flag arguments from keyword values.
 

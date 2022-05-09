@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_zone, seed_zone_and_member
 
 
 def _report(cli: Cli, **extra: str) -> object:
@@ -31,8 +31,7 @@ def _report(cli: Cli, **extra: str) -> object:
 
 
 def test_incident_full_lifecycle(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     incident = _report(cli, lead="M-01")
     assert incident["status"] == "reported"
     assert incident["lead_member_code"] == "M-01"
@@ -68,8 +67,7 @@ def test_incident_illegal_transitions(cli: Cli) -> None:
 
 
 def test_dispatch_requires_lead(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _report(cli)
     assert cli.error("incident", "advance", "INC-01", "dispatched") == "lead_required"
 

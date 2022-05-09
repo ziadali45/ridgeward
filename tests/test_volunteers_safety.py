@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_zone, seed_zone_and_member
 
 
 def test_volunteer_activation_requires_onboarding(cli: Cli) -> None:
@@ -78,8 +78,7 @@ def test_volunteer_hours_bounds_and_recognition(cli: Cli) -> None:
 
 
 def test_sign_inspection_drives_status_and_due_date(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     cli.ok(
         "safety",
         "campaign-add",

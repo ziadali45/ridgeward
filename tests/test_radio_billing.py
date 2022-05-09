@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_zone, seed_zone_and_member
 
 
 def seed_incident(cli: Cli, code: str = "INC-01") -> None:
@@ -65,8 +65,7 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
 
 
 def test_emergency_traffic_and_radio_checks(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     seed_incident(cli)
     cli.ok("radio", "channel-add", "CH-01", "--name", "Patrol main", "--frequency", "146.520")
     code, entry, _ = cli.json(

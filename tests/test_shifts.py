@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone, seed_zone_and_member
 
 
 def _shift(
@@ -23,8 +23,7 @@ def _shift(
 
 
 def test_shift_creation_and_roster(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     shift = _shift(cli)
     assert shift["assigned_count"] == 0
     assert shift["starts_at"] == "2026-12-25T08:00:00"
@@ -101,8 +100,7 @@ def test_assignment_rejects_expired_certification(cli: Cli) -> None:
 
 
 def test_assignment_overlap_conflict(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _shift(cli, "S-01")
     _shift(cli, "S-02", starts="2026-12-25T12:00", ends="2026-12-25T20:00")
     _shift(cli, "S-03", starts="2026-12-25T16:00", ends="2026-12-25T20:00")
@@ -120,8 +118,7 @@ def test_assignment_overlap_conflict(cli: Cli) -> None:
 
 
 def test_assignment_inactive_member_and_cancelled_shift(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _shift(cli)
     cli.ok("member", "update", "M-01", "--status", "leave")
     assert cli.error("shift", "assign", "S-01", "M-01", "--role", "lead") == "member_not_active"
@@ -134,8 +131,7 @@ def test_assignment_inactive_member_and_cancelled_shift(cli: Cli) -> None:
 
 
 def test_assignment_status_not_found(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _shift(cli)
     assert (
         cli.error("shift", "assignment-status", "S-01", "M-01", "confirmed")
