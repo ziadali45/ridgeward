@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 from ridgeward.config import resolve_settings
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
@@ -36,15 +36,7 @@ def test_metrics_counts_and_gauges(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli, "M-01", certs=("patrol",))
     cli.ok(
-        "incident",
-        "report",
-        "INC-01",
-        "--title",
-        "Skier down",
-        "--severity",
-        "minor",
-        "--zone",
-        "T-01",
+        "incident", "report", "INC-01", *flags(title="Skier down", severity="minor", zone="T-01")
     )
     metrics = cli.ok("metrics")
     assert metrics["table_counts"]["members"] == 1

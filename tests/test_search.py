@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def seed_search(cli: Cli) -> None:
@@ -15,29 +15,13 @@ def seed_search(cli: Cli) -> None:
         "search",
         "area-add",
         "AREA-01",
-        "--operation",
-        "SRCH-01",
-        "--name",
-        "North Bowl",
-        "--zone",
-        "B-01",
-        "--priority",
-        "1",
-        "--probability",
-        "60",
+        *flags(operation="SRCH-01", name="North Bowl", zone="B-01", priority="1", probability="60"),
     )
     cli.ok(
         "search",
         "area-add",
         "AREA-02",
-        "--operation",
-        "SRCH-01",
-        "--name",
-        "Glacier tongue",
-        "--priority",
-        "2",
-        "--probability",
-        "40",
+        *flags(operation="SRCH-01", name="Glacier tongue", priority="2", probability="40"),
     )
 
 
@@ -47,12 +31,7 @@ def test_probability_cannot_exceed_100(cli: Cli) -> None:
         "search",
         "area-add",
         "AREA-03",
-        "--operation",
-        "SRCH-01",
-        "--name",
-        "Extra",
-        "--probability",
-        "1",
+        *flags(operation="SRCH-01", name="Extra", probability="1"),
         exit_code=2,
     )
     assert error == "probability_over_100"
@@ -91,21 +70,16 @@ def test_operation_completion_gate_and_clues(cli: Cli) -> None:
     clue = cli.ok(
         "search",
         "clue-add",
-        "--operation",
-        "SRCH-01",
-        "--kind",
-        "track",
-        "--description",
-        "single ski track heading east",
-        "--area",
-        "AREA-01",
-        "--significance",
-        "high",
-        "--found-at",
-        "2026-12-23T09:00:00",
-        "--reported-by",
-        "M-01",
-        "--verified",
+        *flags(
+            operation="SRCH-01",
+            kind="track",
+            description="single ski track heading east",
+            area="AREA-01",
+            significance="high",
+            found_at="2026-12-23T09:00:00",
+            reported_by="M-01",
+            verified=True,
+        ),
     )
     assert clue["area_code"] == "AREA-01"
     assert clue["verified"] is True

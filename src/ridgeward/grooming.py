@@ -10,19 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import fleet, members, records, vocab, zones
+from ridgeward import fleet, members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _RUN_SELECT = (
     "SELECT g.*, z.code AS zone_code, v.code AS vehicle_code, "
@@ -66,11 +56,11 @@ def create_run(
     pattern: str = "corduroy",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "grooming run code")
-    clean_pattern = require_choice(pattern, "pattern", vocab.GROOMING_PATTERNS)
-    planned = parse_datetime(planned_start, "planned_start")
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "grooming run code")
+    clean_pattern = validation.require_choice(pattern, "pattern", vocab.GROOMING_PATTERNS)
+    planned = timeutil.parse_datetime(planned_start, "planned_start")
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         if zone["kind"] not in ("trail", "terrain_park", "bowl"):
@@ -97,8 +87,10 @@ def create_run(
             label="grooming run",
             error_code="duplicate_grooming_run_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "grooming_run",
             "INSERT INTO grooming_runs(code, zone_id, vehicle_id, operator_member_id, "
             "status, pattern, planned_start, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'planned', ?, ?, ?, ?, ?)",
@@ -108,14 +100,12 @@ def create_run(
                 vehicle_pk,
                 operator_pk,
                 clean_pattern,
-                format_datetime(planned),
+                timeutil.format_datetime(planned),
                 clean_notes,
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor, "create", "grooming_run", new_id, {"code": clean_code, "zone": zone_code}
+            {"code": clean_code, "zone": zone_code},
         )
     return get_run(store.conn, clean_code)
 
@@ -130,10 +120,12 @@ def advance_run(
     pass_count: int | None = None,
     fuel_litres_tenths: int | None = None,
 ) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.GROOMING_STATUSES)
-    when = parse_datetime(at, "at") if at else now_utc()
-    clean_passes = optional_int(pass_count, "pass_count", minimum=1, maximum=100)
-    clean_fuel = optional_int(fuel_litres_tenths, "fuel_litres_tenths", minimum=0, maximum=100_000)
+    clean_status = validation.require_choice(status, "status", vocab.GROOMING_STATUSES)
+    when = timeutil.parse_datetime(at, "at") if at else timeutil.now_utc()
+    clean_passes = validation.optional_int(pass_count, "pass_count", minimum=1, maximum=100)
+    clean_fuel = validation.optional_int(
+        fuel_litres_tenths, "fuel_litres_tenths", minimum=0, maximum=100_000
+    )
     if clean_status == "completed" and clean_passes is None:
         raise ValidationError(
             "completing a grooming run needs the pass_count actually made",
@@ -164,11 +156,11 @@ def advance_run(
                     )
             store.conn.execute(
                 "UPDATE grooming_runs SET status = ?, started_at = ?, updated_at = ? WHERE id = ?",
-                (clean_status, format_datetime(when), now_stamp(), run["id"]),
+                (clean_status, timeutil.format_datetime(when), timeutil.now_stamp(), run["id"]),
             )
         elif clean_status == "completed":
             started = run["started_at"]
-            if started and format_datetime(when) <= str(started):
+            if started and timeutil.format_datetime(when) <= str(started):
                 raise ValidationError(
                     "completion time must be after the run started", code="grooming_window_invalid"
                 )
@@ -177,17 +169,17 @@ def advance_run(
                 "fuel_litres_tenths = ?, updated_at = ? WHERE id = ?",
                 (
                     clean_status,
-                    format_datetime(when),
+                    timeutil.format_datetime(when),
                     clean_passes,
                     clean_fuel,
-                    now_stamp(),
+                    timeutil.now_stamp(),
                     run["id"],
                 ),
             )
         else:
             store.conn.execute(
                 "UPDATE grooming_runs SET status = ?, updated_at = ? WHERE id = ?",
-                (clean_status, now_stamp(), run["id"]),
+                (clean_status, timeutil.now_stamp(), run["id"]),
             )
         store.audit(
             actor,
@@ -203,7 +195,7 @@ def list_runs(
     conn: sqlite3.Connection, *, zone_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = optional_choice(status, "status", vocab.GROOMING_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.GROOMING_STATUSES)
     return records.list_rows(
         conn,
         _RUN_SELECT + "WHERE (? IS NULL OR g.zone_id = ?) AND (? IS NULL OR g.status = ?) "
@@ -223,10 +215,10 @@ def set_plan(
     pattern: str = "corduroy",
     priority: int = 3,
 ) -> dict[str, object]:
-    clean_weekday = require_choice(weekday, "weekday", vocab.WEEKDAYS)
-    clean_pattern = require_choice(pattern, "pattern", vocab.GROOMING_PATTERNS)
-    clean_priority = require_int(priority, "priority", minimum=1, maximum=5)
-    clean_time = require_text(target_time, "target_time", max_length=5)
+    clean_weekday = validation.require_choice(weekday, "weekday", vocab.WEEKDAYS)
+    clean_pattern = validation.require_choice(pattern, "pattern", vocab.GROOMING_PATTERNS)
+    clean_priority = validation.require_int(priority, "priority", minimum=1, maximum=5)
+    clean_time = validation.require_text(target_time, "target_time", max_length=5)
     parts = clean_time.split(":")
     if (
         len(parts) != 2
@@ -245,7 +237,14 @@ def set_plan(
             "active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?) "
             "ON CONFLICT(zone_id, weekday) DO UPDATE SET target_time = excluded.target_time, "
             "pattern = excluded.pattern, priority = excluded.priority, active = 1",
-            (zone["id"], clean_weekday, clean_time, clean_pattern, clean_priority, now_stamp()),
+            (
+                zone["id"],
+                clean_weekday,
+                clean_time,
+                clean_pattern,
+                clean_priority,
+                timeutil.now_stamp(),
+            ),
         )
         store.audit(
             actor,
@@ -263,7 +262,7 @@ def set_plan(
 
 
 def list_plans(conn: sqlite3.Connection, *, weekday: str | None = None) -> list[dict[str, object]]:
-    clean_weekday = optional_choice(weekday, "weekday", vocab.WEEKDAYS)
+    clean_weekday = validation.optional_choice(weekday, "weekday", vocab.WEEKDAYS)
     return records.list_rows(
         conn,
         "SELECT p.*, z.code AS zone_code FROM grooming_plans p "

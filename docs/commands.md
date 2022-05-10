@@ -120,13 +120,21 @@ Avalanche observations require `--danger-level`. Closure reasons:
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, or `materials` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, or `courses`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, or `assets` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, or `assets`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
 Import records use the same field names as export. Unknown fields are
-refused per row; valid rows still land.
+refused per row; valid rows still land. Bulletin exports are the
+published record (author, reviewer, window, overall danger and label)
+and are not importable, because publication is a reviewed act.
+Requirement exports write weekdays as the comma list the CLI accepts,
+so weekday and date-range requirements both round-trip, including
+suspended status. Asset exports carry the register inputs plus
+lifecycle status; only `in_service` assets import back, because
+quarantine, retirement, and disposal are audited transitions that
+import refuses to fabricate.
 
 ## Health, metrics, logging
 
@@ -386,3 +394,112 @@ checked mechanically against the parser.
 | `permit overdue` | Parties past expected return; exits 1 when any |
 | `permit mark-overdue` | Sweep active parties into overdue |
 | `permit summary` | Permits, people, overdue, unaccounted members |
+
+## Avalanche forecast
+
+A bulletin moves `draft` -> `in_review` -> `published`, then to
+`expired` or `superseded`; it can be withdrawn only before
+publication. Publishing is gated: the region must be active, the
+reviewer must be an active member other than the author, at least
+one elevation band must carry a danger rating (1-5), the bulletin
+must name an avalanche problem or carry an explicit no-problem
+statement, and at least one evidence entry must be cited from the
+48 hours before the window through its end. Two published bulletins
+for one region may not overlap; use `forecast supersede` so the
+replacement links to the bulletin it retires. Content is frozen
+once published. `forecast add --from CODE` clones ratings and
+problems forward for the next bulletin but never evidence, which
+must be cited fresh. Reports accept `--at` to answer for a past or
+future moment; a region with no live bulletin is stale and exits 1.
+
+| Command | Purpose |
+|---|---|
+| `forecast region-add CODE --name N [--zone Z]` | Add a forecast region |
+| `forecast region-list [--status S]` | Forecast regions |
+| `forecast region-status CODE STATUS` | `active` or `suspended` (suspended cannot publish) |
+| `forecast add CODE --region R --author M --valid-from T --valid-until T [--headline H] [--summary S] [--no-problem T] [--from CODE]` | Draft a bulletin (window at most 72h); `--from` clones ratings/problems, never evidence |
+| `forecast list [--region R] [--status S]` | Bulletins, newest window first; also the per-region history |
+| `forecast show CODE` | One bulletin with ratings, problems, and evidence |
+| `forecast update CODE [--headline H] [--summary S] [--no-problem T] [--valid-from T] [--valid-until T] [--author M]` | Edit a draft or in-review bulletin |
+| `forecast advance CODE STATUS` | Submit, send back, withdraw, or expire |
+| `forecast publish CODE --reviewer M` | Publish after independent review and content gates |
+| `forecast supersede CODE --with NEW --reviewer M` | Publish a replacement and retire the old bulletin |
+| `forecast rating-set CODE --band B --level N [--trend T] [--rationale T]` | Rate danger 1-5 for one elevation band |
+| `forecast problem-add CODE --type T --aspects A --elevation-min-m N --elevation-max-m N --likelihood L --size N --advice T` | Name an avalanche problem |
+| `forecast problem-remove CODE PROBLEM_ID` | Remove a named problem before publication |
+| `forecast evidence-add CODE --kind K --summary S --observed-at T [--source T]` | Cite snowpack or weather evidence |
+| `forecast current --region R [--at T] [--public]` | Live bulletin or public summary; exits 1 when stale |
+| `forecast matrix [--at T]` | Region by elevation-band danger matrix |
+| `forecast problem-summary [--at T]` | Problem mix across live bulletins |
+| `forecast stale [--at T]` | Active regions with no live bulletin plus 72h coverage; exits 1 when any |
+| `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
+| `forecast expire [--at T]` | Sweep published bulletins past validity to expired; exits 1 when any |
+## Patrol scheduling
+
+| Command | Purpose |
+|---|---|
+| `schedule requirement-add CODE --zone Z --role R [--min-count N] [--weekdays mon,wed] [--starts-on D --ends-on D] [--start-time HH:MM] [--end-time HH:MM] [--priority P]` | Declare coverage a zone needs |
+| `schedule requirement-list [--zone Z] [--role R] [--status S] [--priority P]` | List coverage requirements |
+| `schedule requirement-show CODE` | One coverage requirement |
+| `schedule requirement-status CODE STATUS` | `active` or `suspended` |
+| `schedule availability-add --member M --date D --kind K [--start-time HH:MM] [--end-time HH:MM]` | Declare availability; overlapping declarations are refused |
+| `schedule availability-list [--member M] [--date D] [--kind K]` | List availability declarations |
+| `schedule availability-remove ID` | Remove one declaration |
+| `schedule rest-set [--role R] [--min-rest-hours N] [--max-consecutive-days N] [--max-hours-7d N]` | Set rest limits for a role or globally |
+| `schedule rest-list` | Effective rest rules per role |
+| `schedule plan-generate CODE --starts-on D [--ends-on D]` | Generate a draft plan (up to 14 days); exits 1 when seats are unfilled |
+| `schedule plan-list [--status S]` | List schedule plans |
+| `schedule plan-show CODE` | Plan seats; exits 1 when any seat is unfilled |
+| `schedule plan-approve CODE [--force]` | Approve into real shifts; `--force` overrides unfilled high/critical seats |
+| `schedule plan-discard CODE` | Discard a draft plan |
+| `schedule plan-explain CODE --requirement R --date D` | Why each candidate was picked or rejected for a seat |
+| `schedule plan-fairness CODE` | Planned hours per member and the spread |
+| `schedule plan-coverage CODE` | Filled versus required by zone and role; exits 1 on gaps |
+| `schedule plan-gaps CODE` | Unfilled seats with rejection counts; exits 1 when any |
+
+Requirement roles are `lead`, `patroller`, `medic`, and `dispatcher`;
+priorities are `low`, `normal`, `high`, and `critical`. A requirement
+names either weekdays or an inclusive date range, never both.
+Availability kinds are `available`, `unavailable`, and `preferred`:
+`unavailable` always wins, a windowed declaration covers only its
+window, and no declaration means ordinarily available. The planner
+fills seats in date, priority, start-time, zone, requirement, seat
+order, preferring `preferred` members, then fewest planned minutes,
+then fewest rostered minutes in the window, then member code.
+Candidates are rejected as `unavailable`, `no_cert`, `overlap`,
+`rest`, or `max_hours`, and every seat stores its full explanation.
+Approval creates one shift per requirement and date through the shift
+rules, so a member blocked since generation fails the whole approval
+and the plan stays a draft.
+## Equipment lifecycle
+
+| Command | Purpose |
+|---|---|
+| `asset add CODE --name N --manufacturer M --serial-number S --acquired-on D --purchase-cost-cents C --useful-life-months N [--kind K] [--model M] [--salvage-cents C] [--method M] [--warranty-months N] [--equipment E] [--zone Z]` | Register a capital asset (kind from linked equipment when omitted) |
+| `asset list [--status S] [--kind K] [--zone Z] [--fully-depreciated] [--as-of D] [--search T]` | Assets with book values as of a date |
+| `asset show CODE [--as-of D]` | One asset with valuation, open recalls, warranty claims |
+| `asset schedule CODE` | Monthly depreciation schedule, exact cents |
+| `asset portfolio [--as-of D]` | Value by status and kind; exits 1 while any asset is quarantined |
+| `asset retire CODE --reason T [--retired-on D]` | Retire an asset (blocked under an open recall) |
+| `asset dispose CODE --proceeds-cents C [--disposed-on D]` | Dispose of a retired asset; gain/loss vs book value |
+| `asset return CODE` | Return a cleared quarantined asset to service |
+| `asset order-add CODE --vendor V [--ordered-on D] [--expected-on D]` | Draft a purchase order |
+| `asset order-line --order O --description T --kind K --quantity N --unit-cost-cents C` | Add a priced line to a draft order |
+| `asset order-advance CODE STATUS [--on D]` | Send or cancel an order (receiving states are derived) |
+| `asset order-receive --order O --line N --quantity N [--received-on D] [--serials S1,S2] [--asset-prefix P] [--manufacturer M] [--model M] [--zone Z] [--salvage-cents C] [--useful-life-months N] [--method M] [--warranty-months N]` | Receive units; serials register one asset each |
+| `asset order-show CODE` | One purchase order with lines and exact-cent totals |
+| `asset order-list [--status S] [--vendor V] [--overdue-only]` | List purchase orders; overdue-only exits 1 when any are late |
+| `asset recall-add CODE --manufacturer M --severity S [--model M] [--serial-prefix P] [--serial-from A --serial-to B] [--issued-on D]` | Issue a recall; matched assets are quarantined, exits 1 when any are |
+| `asset recall-list [--status S] [--severity S]` | List recall notices with affected counts |
+| `asset recall-affected [CODE]` | Assets caught by recalls; exits 1 while any is quarantined |
+| `asset recall-clear CODE --note T [--asset A] [--cleared-on D]` | Clear one asset or all, with an inspection note |
+| `asset warranty-file CODE --asset A --description T [--claimed-on D] [--cost-covered-cents C]` | File a claim inside the warranty window |
+| `asset warranty-advance CODE STATUS [--note T] [--on D] [--cost-covered-cents C]` | Approve, deny, or resolve a warranty claim |
+
+Asset statuses: `in_service`, `quarantined`, `retired`, `disposed`.
+Depreciation methods: `straight_line`, `declining_balance`; schedules
+sum exactly to cost minus salvage and book value never falls below
+salvage. Purchase order statuses: `draft`, `sent`,
+`partially_received`, `received`, `cancelled`. Recall severities:
+`low`, `medium`, `high`, `critical`. Warranty statuses: `filed`,
+`approved`, `denied`, `resolved`.

@@ -10,17 +10,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
-from ridgeward import incidents, members, patients, records, vocab
+from ridgeward import incidents, members, patients, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_datetime,
-    now_stamp,
-    now_utc,
-    parse_datetime,
-    parse_stored_datetime,
-)
-from ridgeward.validation import optional_int, optional_text, require_choice, require_text
 
 VITAL_FIELDS = tuple(vocab.VITAL_RANGES)
 _CARE_OPEN_STATUSES = ("under_care", "transported")
@@ -37,11 +29,11 @@ def _open_patient(store: Store, patient_code: str) -> dict[str, object]:
 
 
 def _care_time(store: Store, patient: dict[str, object], value: str | None, field: str) -> datetime:
-    when = parse_datetime(value, field) if value else now_utc()
-    if when > now_utc():
+    when = timeutil.parse_datetime(value, field) if value else timeutil.now_utc()
+    if when > timeutil.now_utc():
         raise ValidationError(f"{field} must not be in the future", code="date_in_future")
     incident = incidents.get_incident(store.conn, str(patient["incident_code"]))
-    if when < parse_stored_datetime(str(incident["reported_at"])):
+    if when < timeutil.parse_stored_datetime(str(incident["reported_at"])):
         raise ValidationError(
             f"{field} must not precede the incident report", code="date_before_report"
         )
@@ -78,14 +70,16 @@ def record_assessment(
     notes: str = "",
     **vitals: int | None,
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.ASSESSMENT_KINDS)
+    clean_kind = validation.require_choice(kind, "kind", vocab.ASSESSMENT_KINDS)
     unknown = sorted(set(vitals) - set(VITAL_FIELDS))
     if unknown:
         raise ValidationError(f"unknown vital field(s): {', '.join(unknown)}", code="unknown_field")
     clean_vitals: dict[str, int | None] = {}
     for field in VITAL_FIELDS:
         low, high = vocab.VITAL_RANGES[field]
-        clean_vitals[field] = optional_int(vitals.get(field), field, minimum=low, maximum=high)
+        clean_vitals[field] = validation.optional_int(
+            vitals.get(field), field, minimum=low, maximum=high
+        )
     if all(value is None for value in clean_vitals.values()):
         raise ValidationError("an assessment must record at least one vital sign", code="no_vitals")
     systolic = clean_vitals["systolic_bp"]
@@ -94,7 +88,7 @@ def record_assessment(
         raise ValidationError(
             f"diastolic_bp ({diastolic}) must be below systolic_bp ({systolic})", code="bp_inverted"
         )
-    clean_notes = optional_text(notes, "notes", max_length=1000)
+    clean_notes = validation.optional_text(notes, "notes", max_length=1000)
     with store.write_transaction():
         patient = _open_patient(store, patient_code)
         when = _care_time(store, patient, assessed_at, "assessed_at")
@@ -107,12 +101,12 @@ def record_assessment(
             f"{columns}, notes, created_at) VALUES (?, ?, ?, ?, {placeholders}, ?, ?)",
             (
                 records.record_id(patient),
-                format_datetime(when),
+                timeutil.format_datetime(when),
                 assessor_pk,
                 clean_kind,
                 *(clean_vitals[field] for field in VITAL_FIELDS),
                 clean_notes,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -166,8 +160,8 @@ def record_treatment(
     treated_at: str | None = None,
     provider_member_code: str | None = None,
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.TREATMENT_KINDS)
-    clean_detail = optional_text(detail, "detail", max_length=1000)
+    clean_kind = validation.require_choice(kind, "kind", vocab.TREATMENT_KINDS)
+    clean_detail = validation.optional_text(detail, "detail", max_length=1000)
     if clean_kind == "medication" and not clean_detail:
         raise ValidationError(
             "medication treatments must record what was given in --detail", code="missing_field"
@@ -182,11 +176,11 @@ def record_treatment(
             "provider_member_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
                 records.record_id(patient),
-                format_datetime(when),
+                timeutil.format_datetime(when),
                 clean_kind,
                 clean_detail,
                 provider_pk,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -231,10 +225,12 @@ def record_handover(
     handed_over_at: str | None = None,
     summary: str = "",
 ) -> dict[str, object]:
-    clean_destination = require_choice(destination, "destination", vocab.HANDOVER_DESTINATIONS)
-    clean_party = require_text(receiving_party, "receiving_party", max_length=120)
-    clean_mode = require_choice(transport_mode, "transport_mode", vocab.TRANSPORT_MODES)
-    clean_summary = optional_text(summary, "summary", max_length=2000)
+    clean_destination = validation.require_choice(
+        destination, "destination", vocab.HANDOVER_DESTINATIONS
+    )
+    clean_party = validation.require_text(receiving_party, "receiving_party", max_length=120)
+    clean_mode = validation.require_choice(transport_mode, "transport_mode", vocab.TRANSPORT_MODES)
+    clean_summary = validation.optional_text(summary, "summary", max_length=2000)
     with store.write_transaction():
         patient = _open_patient(store, patient_code)
         when = _care_time(store, patient, handed_over_at, "handed_over_at")
@@ -245,17 +241,17 @@ def record_handover(
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 records.record_id(patient),
-                format_datetime(when),
+                timeutil.format_datetime(when),
                 clean_destination,
                 clean_party,
                 clean_mode,
                 clean_summary,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.conn.execute(
             "UPDATE patients SET status = 'handed_over', updated_at = ? WHERE id = ?",
-            (now_stamp(), records.record_id(patient)),
+            (timeutil.now_stamp(), records.record_id(patient)),
         )
         incident = incidents.get_incident(store.conn, str(patient["incident_code"]))
         incidents.record_event(

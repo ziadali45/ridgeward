@@ -4,19 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, searchops, teams, vocab, zones
+from ridgeward import records, searchops, teams, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import now_stamp
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _AREA_SELECT = (
     "SELECT a.*, o.code AS operation_code, z.code AS zone_code, "
@@ -59,15 +49,15 @@ def create_area(
     probability_percent: int = 0,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "search area code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_method = require_choice(method, "method", vocab.SEARCH_METHODS)
-    clean_priority = require_int(priority, "priority", minimum=1, maximum=5)
-    clean_probability = require_int(
+    clean_code = validation.require_code(code, "search area code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_method = validation.require_choice(method, "method", vocab.SEARCH_METHODS)
+    clean_priority = validation.require_int(priority, "priority", minimum=1, maximum=5)
+    clean_probability = validation.require_int(
         probability_percent, "probability_percent", minimum=0, maximum=100
     )
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         operation = searchops.get_operation(store.conn, operation_code)
         if operation["status"] in ("completed", "cancelled"):
@@ -90,8 +80,10 @@ def create_area(
                 "over 100%",
                 code="probability_over_100",
             )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "search_area",
             "INSERT INTO search_areas(code, operation_id, zone_id, name, method, status, "
             "priority, probability_percent, coverage_percent, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, 0, ?, ?, ?)",
@@ -107,12 +99,6 @@ def create_area(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "search_area",
-            new_id,
             {"code": clean_code, "operation": operation["code"]},
         )
     return get_area(store.conn, clean_code)
@@ -135,7 +121,7 @@ def assign_area(store: Store, actor: str, *, area_code: str, team_code: str) -> 
         store.conn.execute(
             "UPDATE search_areas SET status = 'assigned', assigned_team_id = ?, "
             "updated_at = ? WHERE id = ?",
-            (records.record_id(team), now_stamp(), records.record_id(area)),
+            (records.record_id(team), timeutil.now_stamp(), records.record_id(area)),
         )
         store.audit(
             actor,
@@ -156,9 +142,11 @@ def advance_area(
     coverage_percent: int | None = None,
     note: str = "",
 ) -> dict[str, object]:
-    clean_status = require_choice(new_status, "status", vocab.SEARCH_AREA_STATUSES)
-    clean_coverage = optional_int(coverage_percent, "coverage_percent", minimum=0, maximum=100)
-    clean_note = optional_text(note, "note", max_length=1000)
+    clean_status = validation.require_choice(new_status, "status", vocab.SEARCH_AREA_STATUSES)
+    clean_coverage = validation.optional_int(
+        coverage_percent, "coverage_percent", minimum=0, maximum=100
+    )
+    clean_note = validation.optional_text(note, "note", max_length=1000)
     with store.write_transaction():
         area = get_area(store.conn, code)
         current = str(area["status"])
@@ -186,13 +174,13 @@ def advance_area(
             store.conn.execute(
                 "UPDATE search_areas SET status = ?, coverage_percent = ?, "
                 "assigned_team_id = NULL, updated_at = ? WHERE id = ?",
-                (clean_status, coverage, now_stamp(), records.record_id(area)),
+                (clean_status, coverage, timeutil.now_stamp(), records.record_id(area)),
             )
         else:
             store.conn.execute(
                 "UPDATE search_areas SET status = ?, coverage_percent = ?, "
                 "updated_at = ? WHERE id = ?",
-                (clean_status, coverage, now_stamp(), records.record_id(area)),
+                (clean_status, coverage, timeutil.now_stamp(), records.record_id(area)),
             )
         store.audit(
             actor,
@@ -210,7 +198,7 @@ def list_areas(
     operation_pk = (
         records.record_id(searchops.get_operation(conn, operation_code)) if operation_code else None
     )
-    clean_status = optional_choice(status, "status", vocab.SEARCH_AREA_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.SEARCH_AREA_STATUSES)
     return records.list_rows(
         conn,
         _AREA_SELECT + "WHERE (? IS NULL OR a.operation_id = ?) AND (? IS NULL OR a.status = ?) "

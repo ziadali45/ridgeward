@@ -9,26 +9,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, vocab, zones
+from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import (
-    format_date,
-    format_datetime,
-    now_stamp,
-    now_utc,
-    parse_date,
-    parse_datetime,
-)
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _STATION_SELECT = (
     "SELECT s.*, z.code AS zone_code FROM weather_stations s LEFT JOIN zones z ON z.id = s.zone_id "
@@ -79,15 +62,17 @@ def create_station(
     installed_on: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "station code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_status = require_choice(status, "status", vocab.STATION_STATUSES)
-    clean_elevation = optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
+    clean_code = validation.require_code(code, "station code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_status = validation.require_choice(status, "status", vocab.STATION_STATUSES)
+    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
     clean_installed = (
-        format_date(parse_date(installed_on, "installed_on")) if installed_on else None
+        timeutil.format_date(timeutil.parse_date(installed_on, "installed_on"))
+        if installed_on
+        else None
     )
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -97,8 +82,10 @@ def create_station(
             label="weather station",
             error_code="duplicate_station_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "weather_station",
             "INSERT INTO weather_stations(code, zone_id, name, elevation_m, status, "
             "installed_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -112,13 +99,13 @@ def create_station(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "weather_station", new_id, {"code": clean_code})
     return get_station(store.conn, clean_code)
 
 
 def set_station_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.STATION_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.STATION_STATUSES)
     with store.write_transaction():
         station = get_station(store.conn, code)
         if station["status"] == clean_status:
@@ -127,7 +114,7 @@ def set_station_status(store: Store, actor: str, code: str, status: str) -> dict
             )
         store.conn.execute(
             "UPDATE weather_stations SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), station["id"]),
+            (clean_status, timeutil.now_stamp(), station["id"]),
         )
         store.audit(
             actor,
@@ -142,7 +129,7 @@ def set_station_status(store: Store, actor: str, code: str, status: str) -> dict
 def list_stations(
     conn: sqlite3.Connection, *, status: str | None = None, zone_code: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.STATION_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.STATION_STATUSES)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     return records.list_rows(
         conn,
@@ -190,25 +177,35 @@ def add_reading(
     new_snow_cm: int | None = None,
     battery_pct: int | None = None,
 ) -> dict[str, object]:
-    recorded = parse_datetime(recorded_at, "recorded_at") if recorded_at else now_utc()
-    if recorded > now_utc():
+    recorded = (
+        timeutil.parse_datetime(recorded_at, "recorded_at") if recorded_at else timeutil.now_utc()
+    )
+    if recorded > timeutil.now_utc():
         raise ValidationError("recorded_at must not be in the future", code="date_in_future")
     values: dict[str, int | None] = {
-        "temperature_c": optional_int(temperature_c, "temperature_c", minimum=-60, maximum=45),
-        "wind_kph": optional_int(wind_kph, "wind_kph", minimum=0, maximum=300),
-        "gust_kph": optional_int(gust_kph, "gust_kph", minimum=0, maximum=350),
-        "humidity_pct": optional_int(humidity_pct, "humidity_pct", minimum=0, maximum=100),
-        "pressure_hpa": optional_int(pressure_hpa, "pressure_hpa", minimum=500, maximum=1100),
-        "snow_depth_cm": optional_int(snow_depth_cm, "snow_depth_cm", minimum=0, maximum=1000),
-        "new_snow_cm": optional_int(new_snow_cm, "new_snow_cm", minimum=0, maximum=300),
-        "battery_pct": optional_int(battery_pct, "battery_pct", minimum=0, maximum=100),
+        "temperature_c": validation.optional_int(
+            temperature_c, "temperature_c", minimum=-60, maximum=45
+        ),
+        "wind_kph": validation.optional_int(wind_kph, "wind_kph", minimum=0, maximum=300),
+        "gust_kph": validation.optional_int(gust_kph, "gust_kph", minimum=0, maximum=350),
+        "humidity_pct": validation.optional_int(
+            humidity_pct, "humidity_pct", minimum=0, maximum=100
+        ),
+        "pressure_hpa": validation.optional_int(
+            pressure_hpa, "pressure_hpa", minimum=500, maximum=1100
+        ),
+        "snow_depth_cm": validation.optional_int(
+            snow_depth_cm, "snow_depth_cm", minimum=0, maximum=1000
+        ),
+        "new_snow_cm": validation.optional_int(new_snow_cm, "new_snow_cm", minimum=0, maximum=300),
+        "battery_pct": validation.optional_int(battery_pct, "battery_pct", minimum=0, maximum=100),
     }
     if all(value is None for value in values.values()):
         raise ValidationError("a reading needs at least one measured value", code="reading_empty")
     wind, gust = values["wind_kph"], values["gust_kph"]
     if wind is not None and gust is not None and gust < wind:
         raise ValidationError("gust_kph must not be below wind_kph", code="gust_below_wind")
-    stamp = now_stamp()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         station = get_station(store.conn, station_code)
         if station["status"] == "retired":
@@ -218,11 +215,12 @@ def add_reading(
             )
         existing = store.conn.execute(
             "SELECT id FROM weather_readings WHERE station_id = ? AND recorded_at = ?",
-            (station["id"], format_datetime(recorded)),
+            (station["id"], timeutil.format_datetime(recorded)),
         ).fetchone()
         if existing is not None:
+            stamp = timeutil.format_datetime(recorded)
             raise ConflictError(
-                f"station {station['code']} already has a reading at {format_datetime(recorded)}",
+                f"station {station['code']} already has a reading at {stamp}",
                 code="duplicate_reading",
             )
         new_id = records.insert(
@@ -232,7 +230,7 @@ def add_reading(
             "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 station["id"],
-                format_datetime(recorded),
+                timeutil.format_datetime(recorded),
                 values["temperature_c"],
                 wind,
                 gust,
@@ -270,7 +268,7 @@ def list_readings(
     conn: sqlite3.Connection, *, station_code: str | None = None, limit: int = 200
 ) -> list[dict[str, object]]:
     station_pk = records.record_id(get_station(conn, station_code)) if station_code else None
-    clean_limit = require_int(limit, "limit", minimum=1, maximum=5000)
+    clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=5000)
     return records.list_rows(
         conn,
         _READING_SELECT

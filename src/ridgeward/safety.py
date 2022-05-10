@@ -11,18 +11,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import members, records, vocab, zones
+from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_date, now_stamp, parse_date, today_utc
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _CAMPAIGN_FIELDS = (
     "id",
@@ -87,17 +78,17 @@ def create_campaign(
     audience: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "campaign code")
-    clean_name = require_text(name, "name", max_length=160)
-    clean_theme = require_choice(theme, "theme", vocab.CAMPAIGN_THEMES)
-    clean_status = require_choice(status, "status", vocab.CAMPAIGN_STATUSES)
-    starts = parse_date(starts_on, "starts_on")
-    ends = parse_date(ends_on, "ends_on")
+    clean_code = validation.require_code(code, "campaign code")
+    clean_name = validation.require_text(name, "name", max_length=160)
+    clean_theme = validation.require_choice(theme, "theme", vocab.CAMPAIGN_THEMES)
+    clean_status = validation.require_choice(status, "status", vocab.CAMPAIGN_STATUSES)
+    starts = timeutil.parse_date(starts_on, "starts_on")
+    ends = timeutil.parse_date(ends_on, "ends_on")
     if ends < starts:
         raise ValidationError("ends_on must not precede starts_on", code="campaign_window_invalid")
-    clean_audience = optional_text(audience, "audience", max_length=200)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_audience = validation.optional_text(audience, "audience", max_length=200)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn,
@@ -106,8 +97,10 @@ def create_campaign(
             label="safety campaign",
             error_code="duplicate_campaign_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "safety_campaign",
             "INSERT INTO safety_campaigns(code, name, theme, status, starts_on, ends_on, "
             "audience, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -115,20 +108,20 @@ def create_campaign(
                 clean_name,
                 clean_theme,
                 clean_status,
-                format_date(starts),
-                format_date(ends),
+                timeutil.format_date(starts),
+                timeutil.format_date(ends),
                 clean_audience,
                 clean_notes,
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "safety_campaign", new_id, {"code": clean_code})
     return get_campaign(store.conn, clean_code)
 
 
 def set_campaign_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.CAMPAIGN_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.CAMPAIGN_STATUSES)
     with store.write_transaction():
         campaign = get_campaign(store.conn, code)
         if campaign["status"] == clean_status:
@@ -142,7 +135,7 @@ def set_campaign_status(store: Store, actor: str, code: str, status: str) -> dic
             )
         store.conn.execute(
             "UPDATE safety_campaigns SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), campaign["id"]),
+            (clean_status, timeutil.now_stamp(), campaign["id"]),
         )
         store.audit(
             actor,
@@ -157,8 +150,8 @@ def set_campaign_status(store: Store, actor: str, code: str, status: str) -> dic
 def list_campaigns(
     conn: sqlite3.Connection, *, status: str | None = None, theme: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.CAMPAIGN_STATUSES)
-    clean_theme = optional_choice(theme, "theme", vocab.CAMPAIGN_THEMES)
+    clean_status = validation.optional_choice(status, "status", vocab.CAMPAIGN_STATUSES)
+    clean_theme = validation.optional_choice(theme, "theme", vocab.CAMPAIGN_THEMES)
     return records.list_rows(
         conn,
         "SELECT * FROM safety_campaigns WHERE (? IS NULL OR status = ?) "
@@ -186,17 +179,19 @@ def create_sign(
     inspection_interval_days: int = DEFAULT_INSPECTION_INTERVAL_DAYS,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "sign code")
-    clean_kind = require_choice(kind, "kind", vocab.SIGN_KINDS)
-    clean_message = require_text(message, "message", max_length=300)
-    installed = parse_date(installed_on, "installed_on") if installed_on else today_utc()
-    if installed > today_utc():
+    clean_code = validation.require_code(code, "sign code")
+    clean_kind = validation.require_choice(kind, "kind", vocab.SIGN_KINDS)
+    clean_message = validation.require_text(message, "message", max_length=300)
+    installed = (
+        timeutil.parse_date(installed_on, "installed_on") if installed_on else timeutil.today_utc()
+    )
+    if installed > timeutil.today_utc():
         raise ValidationError("installed_on must not be in the future", code="date_in_future")
-    clean_interval = require_int(
+    clean_interval = validation.require_int(
         inspection_interval_days, "inspection_interval_days", minimum=7, maximum=730
     )
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         campaign_pk = None
@@ -205,8 +200,10 @@ def create_sign(
         records.ensure_code_available(
             store.conn, "signs", clean_code, label="sign", error_code="duplicate_sign_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "sign",
             "INSERT INTO signs(code, zone_id, campaign_id, kind, message, status, condition, "
             "installed_on, next_due_on, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, 'in_place', 'good', ?, ?, ?, ?, ?)",
@@ -216,14 +213,14 @@ def create_sign(
                 campaign_pk,
                 clean_kind,
                 clean_message,
-                format_date(installed),
-                format_date(installed + timedelta(days=clean_interval)),
+                timeutil.format_date(installed),
+                timeutil.format_date(installed + timedelta(days=clean_interval)),
                 clean_notes,
                 stamp,
                 stamp,
             ),
+            {"code": clean_code, "zone": zone_code},
         )
-        store.audit(actor, "create", "sign", new_id, {"code": clean_code, "zone": zone_code})
     return get_sign(store.conn, clean_code)
 
 
@@ -235,8 +232,8 @@ def list_signs(
     kind: str | None = None,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = optional_choice(status, "status", vocab.SIGN_STATUSES)
-    clean_kind = optional_choice(kind, "kind", vocab.SIGN_KINDS)
+    clean_status = validation.optional_choice(status, "status", vocab.SIGN_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.SIGN_KINDS)
     return records.list_rows(
         conn,
         _SIGN_SELECT + "WHERE (? IS NULL OR s.zone_id = ?) AND (? IS NULL OR s.status = ?) "
@@ -258,13 +255,15 @@ def inspect_sign(
     interval_days: int = DEFAULT_INSPECTION_INTERVAL_DAYS,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_condition = require_choice(condition, "condition", vocab.SIGN_CONDITIONS)
-    clean_action = require_choice(action, "action", vocab.INSPECTION_ACTIONS)
-    inspected = parse_date(inspected_on, "inspected_on") if inspected_on else today_utc()
-    if inspected > today_utc():
+    clean_condition = validation.require_choice(condition, "condition", vocab.SIGN_CONDITIONS)
+    clean_action = validation.require_choice(action, "action", vocab.INSPECTION_ACTIONS)
+    inspected = (
+        timeutil.parse_date(inspected_on, "inspected_on") if inspected_on else timeutil.today_utc()
+    )
+    if inspected > timeutil.today_utc():
         raise ValidationError("inspected_on must not be in the future", code="date_in_future")
-    clean_interval = require_int(interval_days, "interval_days", minimum=7, maximum=730)
-    clean_notes = optional_text(notes, "notes")
+    clean_interval = validation.require_int(interval_days, "interval_days", minimum=7, maximum=730)
+    clean_notes = validation.optional_text(notes, "notes")
     if clean_action in ("repaired", "replaced") and clean_condition in ("damaged", "missing"):
         raise ValidationError(
             f"a {clean_action} sign cannot still be recorded as {clean_condition}",
@@ -285,11 +284,11 @@ def inspect_sign(
             (
                 sign["id"],
                 inspector_pk,
-                format_date(inspected),
+                timeutil.format_date(inspected),
                 clean_condition,
                 clean_action,
                 clean_notes,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         if clean_action == "removed" or clean_condition == "missing":
@@ -304,9 +303,9 @@ def inspect_sign(
             (
                 new_status,
                 clean_condition,
-                format_date(inspected),
-                format_date(inspected + timedelta(days=clean_interval)),
-                now_stamp(),
+                timeutil.format_date(inspected),
+                timeutil.format_date(inspected + timedelta(days=clean_interval)),
+                timeutil.now_stamp(),
                 sign["id"],
             ),
         )

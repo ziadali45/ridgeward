@@ -8,18 +8,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, vocab, zones
+from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import now_stamp
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _TRAILHEAD_SELECT = (
     "SELECT t.*, z.code AS zone_code FROM trailheads t LEFT JOIN zones z ON z.id = t.zone_id "
@@ -57,11 +48,13 @@ def create_trailhead(
     capacity_parties: int = 20,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "trailhead code")
-    clean_name = require_text(name, "name", max_length=160)
-    clean_capacity = require_int(capacity_parties, "capacity_parties", minimum=1, maximum=500)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "trailhead code")
+    clean_name = validation.require_text(name, "name", max_length=160)
+    clean_capacity = validation.require_int(
+        capacity_parties, "capacity_parties", minimum=1, maximum=500
+    )
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -71,18 +64,20 @@ def create_trailhead(
             label="trailhead",
             error_code="duplicate_trailhead_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "trailhead",
             "INSERT INTO trailheads(code, zone_id, name, status, capacity_parties, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, 'open', ?, ?, ?, ?)",
             (clean_code, zone_pk, clean_name, clean_capacity, clean_notes, stamp, stamp),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "trailhead", new_id, {"code": clean_code})
     return get_trailhead(store.conn, clean_code)
 
 
 def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.TRAILHEAD_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.TRAILHEAD_STATUSES)
     with store.write_transaction():
         trailhead = get_trailhead(store.conn, code)
         if trailhead["status"] == clean_status:
@@ -103,7 +98,7 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
                 )
         store.conn.execute(
             "UPDATE trailheads SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), trailhead["id"]),
+            (clean_status, timeutil.now_stamp(), trailhead["id"]),
         )
         store.audit(
             actor,
@@ -118,7 +113,7 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
 def list_trailheads(
     conn: sqlite3.Connection, *, status: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.TRAILHEAD_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.TRAILHEAD_STATUSES)
     return records.list_rows(
         conn,
         _TRAILHEAD_SELECT + "WHERE (? IS NULL OR t.status = ?) ORDER BY t.code",

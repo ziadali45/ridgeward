@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_zone, seed_zone_and_member
 
 
 def _report(cli: Cli, **extra: str) -> object:
@@ -31,8 +31,7 @@ def _report(cli: Cli, **extra: str) -> object:
 
 
 def test_incident_full_lifecycle(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     incident = _report(cli, lead="M-01")
     assert incident["status"] == "reported"
     assert incident["lead_member_code"] == "M-01"
@@ -68,8 +67,7 @@ def test_incident_illegal_transitions(cli: Cli) -> None:
 
 
 def test_dispatch_requires_lead(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _report(cli)
     assert cli.error("incident", "advance", "INC-01", "dispatched") == "lead_required"
 
@@ -84,12 +82,7 @@ def test_incident_validation(cli: Cli) -> None:
             "incident",
             "report",
             "INC-02",
-            "--title",
-            "Future",
-            "--severity",
-            "minor",
-            "--reported-at",
-            "2999-01-01T00:00",
+            *flags(title="Future", severity="minor", reported_at="2999-01-01T00:00"),
             exit_code=2,
         )
         == "date_in_future"
@@ -100,12 +93,7 @@ def test_incident_validation(cli: Cli) -> None:
             "incident",
             "report",
             "INC-03",
-            "--title",
-            "Negative",
-            "--severity",
-            "minor",
-            "--patient-count",
-            "-1",
+            *flags(title="Negative", severity="minor", patient_count="-1"),
             exit_code=2,
         )
         == "out_of_range"

@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import members, records, searchareas, searchops, vocab
+from ridgeward import members, records, searchareas, searchops, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import optional_text, require_choice, require_text
 
 _CLUE_SELECT = (
     "SELECT c.*, o.code AS operation_code, a.code AS area_code, "
@@ -51,12 +49,14 @@ def record_clue(
     reported_by_member_code: str | None = None,
     verified: bool = False,
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.CLUE_KINDS)
-    clean_significance = require_choice(significance, "significance", vocab.CLUE_SIGNIFICANCE)
-    clean_description = require_text(description, "description", max_length=1000)
-    clean_location = optional_text(location, "location", max_length=200)
-    when = parse_datetime(found_at, "found_at") if found_at else now_utc()
-    if when > now_utc():
+    clean_kind = validation.require_choice(kind, "kind", vocab.CLUE_KINDS)
+    clean_significance = validation.require_choice(
+        significance, "significance", vocab.CLUE_SIGNIFICANCE
+    )
+    clean_description = validation.require_text(description, "description", max_length=1000)
+    clean_location = validation.optional_text(location, "location", max_length=200)
+    when = timeutil.parse_datetime(found_at, "found_at") if found_at else timeutil.now_utc()
+    if when > timeutil.now_utc():
         raise ValidationError("found_at must not be in the future", code="date_in_future")
     with store.write_transaction():
         operation = searchops.get_operation(store.conn, operation_code)
@@ -90,12 +90,12 @@ def record_clue(
                 area_pk,
                 clean_kind,
                 clean_significance,
-                format_datetime(when),
+                timeutil.format_datetime(when),
                 clean_location,
                 clean_description,
                 reporter_pk,
                 1 if verified else 0,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -118,7 +118,7 @@ def list_clues(
 ) -> list[dict[str, object]]:
     operation = searchops.get_operation(conn, operation_code)
     clean_significance = (
-        require_choice(significance, "significance", vocab.CLUE_SIGNIFICANCE)
+        validation.require_choice(significance, "significance", vocab.CLUE_SIGNIFICANCE)
         if significance
         else None
     )

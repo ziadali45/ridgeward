@@ -13,17 +13,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import incidents, members, records, vocab
+from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import now_stamp
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_text,
-)
 
 _POST_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM command_posts p "
@@ -54,24 +46,6 @@ _ROLE_FIELDS = (
     "relieved_at",
     "notes",
 )
-_ORDER_SELECT = (
-    "SELECT o.*, p.code AS post_code FROM resource_orders o "
-    "JOIN command_posts p ON p.id = o.post_id "
-)
-_ORDER_FIELDS = (
-    "id",
-    "code",
-    "post_code",
-    "kind",
-    "description",
-    "quantity",
-    "priority",
-    "status",
-    "needed_by",
-    "filled_at",
-    "notes",
-)
-
 
 get_post = records.code_getter(
     _POST_SELECT + "WHERE p.code = ?", _POST_FIELDS, "command post", "command_post_not_found"
@@ -88,11 +62,11 @@ def create_post(
     location: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "command post code")
-    clean_name = require_text(name, "name", max_length=160)
-    clean_location = optional_text(location, "location", max_length=200)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "command post code")
+    clean_name = validation.require_text(name, "name", max_length=160)
+    clean_location = validation.optional_text(location, "location", max_length=200)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -107,8 +81,10 @@ def create_post(
             label="command post",
             error_code="duplicate_command_post_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "command_post",
             "INSERT INTO command_posts(code, incident_id, name, location, status, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'planned', ?, ?, ?)",
             (
@@ -120,20 +96,14 @@ def create_post(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "command_post",
-            new_id,
             {"code": clean_code, "incident": incident["code"]},
         )
     return get_post(store.conn, clean_code)
 
 
 def set_post_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.COMMAND_POST_STATUSES)
-    stamp = now_stamp()
+    clean_status = validation.require_choice(status, "status", vocab.COMMAND_POST_STATUSES)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         post = get_post(store.conn, code)
         records.require_transition(
@@ -196,7 +166,7 @@ def set_post_status(store: Store, actor: str, code: str, status: str) -> dict[st
 def list_posts(
     conn: sqlite3.Connection, *, status: str | None = None, incident_code: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.COMMAND_POST_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.COMMAND_POST_STATUSES)
     incident_pk = None
     if incident_code:
         incident_pk = records.record_id(incidents.get_incident(conn, incident_code))
@@ -219,14 +189,14 @@ def assign_role(
     agency: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_role = require_choice(role, "role", vocab.COMMAND_ROLES)
-    clean_agency = optional_text(agency, "agency", max_length=120)
-    clean_notes = optional_text(notes, "notes")
+    clean_role = validation.require_choice(role, "role", vocab.COMMAND_ROLES)
+    clean_agency = validation.optional_text(agency, "agency", max_length=120)
+    clean_notes = validation.optional_text(notes, "notes")
     if not member_code and not clean_agency:
         raise ValidationError(
             "a command role needs a member or an agency", code="role_holder_required"
         )
-    stamp = now_stamp()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         post = get_post(store.conn, post_code)
         if post["status"] == "demobilized":
@@ -288,8 +258,8 @@ def assign_role(
 
 
 def relieve_role(store: Store, actor: str, *, post_code: str, role: str) -> dict[str, object]:
-    clean_role = require_choice(role, "role", vocab.COMMAND_ROLES)
-    stamp = now_stamp()
+    clean_role = validation.require_choice(role, "role", vocab.COMMAND_ROLES)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         post = get_post(store.conn, post_code)
         row = store.conn.execute(

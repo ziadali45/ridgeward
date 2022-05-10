@@ -9,17 +9,22 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import sqlite3
+from pathlib import Path
 
 from ridgeward import (
+    assets,
     billing,
     equipment,
     fleet,
+    forecast,
     materials,
     members,
     patients,
     permits,
     safety,
+    scheduling,
     teams,
     telemetry,
     training,
@@ -45,6 +50,9 @@ EXPORT_KINDS = (
     "invoices",
     "alerts",
     "permits",
+    "bulletins",
+    "requirements",
+    "assets",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -89,6 +97,39 @@ VOLUNTEER_FIELDS = (
     "emergency_contact",
     "notes",
 )
+
+
+# Bulletin exports are the public record as published: author and
+# reviewer codes, the validity window, and the overall danger with its
+# label. Ratings, problems, and evidence stay in the bulletin detail;
+# a bulletin is never imported back, because publication is a reviewed
+# act, not a row copy.
+_BULLETIN_FIELDS_TEXT = (
+    "code region_code author_code reviewer_code valid_from valid_until "
+    "status headline summary no_problem_statement overall_danger "
+    "danger_label supersedes_code superseded_by_code published_at notes"
+)
+BULLETIN_FIELDS: tuple[str, ...] = tuple(_BULLETIN_FIELDS_TEXT.split())
+
+# Requirement weekdays export as the same comma list the CLI accepts,
+# so a weekday requirement round-trips through import unchanged; a
+# date-range requirement exports empty weekdays with its two dates.
+_REQUIREMENT_FIELDS_TEXT = (
+    "code zone_code role min_count weekdays starts_on ends_on start_time "
+    "end_time priority status notes"
+)
+REQUIREMENT_FIELDS: tuple[str, ...] = tuple(_REQUIREMENT_FIELDS_TEXT.split())
+
+# Asset exports carry the register inputs plus lifecycle status. Only
+# in-service assets import back: quarantine, retirement, and disposal
+# are audited transitions, and import refuses to fabricate them.
+_ASSET_FIELDS_TEXT = (
+    "code name kind manufacturer model serial_number acquired_on "
+    "purchase_cost_cents salvage_cents useful_life_months "
+    "depreciation_method warranty_months equipment_code zone_code status "
+    "notes"
+)
+ASSET_FIELDS: tuple[str, ...] = tuple(_ASSET_FIELDS_TEXT.split())
 
 
 def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
@@ -142,6 +183,20 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         return permits.list_permits(conn)
     if kind == "alerts":
         return weather_alerts.list_alerts(conn)
+    if kind == "bulletins":
+        rows = forecast.list_bulletins(conn)
+        return [{field: row[field] for field in BULLETIN_FIELDS} for row in rows]
+    if kind == "requirements":
+        exported: list[dict[str, object]] = []
+        for row in scheduling.list_requirements(conn):
+            record = {field: row[field] for field in REQUIREMENT_FIELDS}
+            weekdays = row["weekdays"]
+            record["weekdays"] = ",".join(weekdays) if isinstance(weekdays, list) else ""
+            exported.append(record)
+        return exported
+    if kind == "assets":
+        rows = assets.list_assets(conn)
+        return [{field: row[field] for field in ASSET_FIELDS} for row in rows]
     raise ValidationError(
         f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}", code="invalid_choice"
     )
@@ -165,3 +220,21 @@ def export_csv(conn: sqlite3.Connection, kind: str) -> str:
     for record in records:
         writer.writerow({key: "" if value is None else value for key, value in record.items()})
     return buffer.getvalue()
+
+
+def write_export(path: Path, text: str) -> None:
+    """Write an export file owner-only, like the database and backups.
+
+    Exports can carry patient and invoice records, so a new file is
+    created 0600 and an existing file is tightened to 0600 before the
+    contents land in it.
+    """
+    fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            fd = -1
+            handle.write(text)
+    finally:
+        if fd >= 0:
+            os.close(fd)

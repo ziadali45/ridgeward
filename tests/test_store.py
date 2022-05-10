@@ -11,7 +11,7 @@ import pytest
 from ridgeward import audit, members
 from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
-from ridgeward.store import Store
+from ridgeward.store import Store, split_statements
 
 
 @pytest.fixture()
@@ -85,3 +85,16 @@ def test_unopened_store_refused(tmp_path: Path) -> None:
     store = Store(tmp_path / "x.db")
     with pytest.raises(EnvironmentError_):
         _ = store.conn
+
+
+def test_split_statements_keeps_semicolons_inside_literals() -> None:
+    sql = "CREATE TABLE t (note TEXT DEFAULT 'a;\nb');\nINSERT INTO t VALUES ('x;y');\n"
+    statements = split_statements(sql)
+    assert len(statements) == 2
+    assert "'a;\nb'" in statements[0]
+    assert statements[1].startswith("INSERT INTO t")
+
+
+def test_split_statements_returns_trailing_fragment() -> None:
+    assert split_statements("SELECT 1") == ["SELECT 1"]
+    assert split_statements("  \n") == []

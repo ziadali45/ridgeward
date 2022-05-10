@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def test_member_round_trip(cli: Cli) -> None:
@@ -10,14 +10,7 @@ def test_member_round_trip(cli: Cli) -> None:
         "member",
         "add",
         "m-01",
-        "--name",
-        "Ana Ruiz",
-        "--role",
-        "lead",
-        "--email",
-        "ana@example.org",
-        "--joined-on",
-        "2024-11-01",
+        *flags(name="Ana Ruiz", role="lead", email="ana@example.org", joined_on="2024-11-01"),
     )
     assert created["code"] == "M-01"  # codes normalize to upper case
     assert created["name"] == "Ana Ruiz"
@@ -48,12 +41,7 @@ def test_member_validation_errors_exit_2(cli: Cli) -> None:
             "member",
             "add",
             "M-02",
-            "--name",
-            "Bad Email",
-            "--role",
-            "medic",
-            "--email",
-            "not-an-email",
+            *flags(name="Bad Email", role="medic", email="not-an-email"),
             exit_code=2,
         )
         == "invalid_email"
@@ -69,12 +57,7 @@ def test_member_validation_errors_exit_2(cli: Cli) -> None:
             "member",
             "add",
             "M-03",
-            "--name",
-            "Future",
-            "--role",
-            "medic",
-            "--joined-on",
-            "2999-01-01",
+            *flags(name="Future", role="medic", joined_on="2999-01-01"),
             exit_code=2,
         )
         == "date_in_future"
@@ -112,14 +95,7 @@ def test_certification_window_and_overlap(cli: Cli) -> None:
         cli.error(
             "cert",
             "add",
-            "--member",
-            "M-01",
-            "--kind",
-            "patrol",
-            "--issued-on",
-            "2026-01-01",
-            "--expires-on",
-            "2026-01-01",
+            *flags(member="M-01", kind="patrol", issued_on="2026-01-01", expires_on="2026-01-01"),
             exit_code=2,
         )
         == "certification_window_invalid"
@@ -128,18 +104,14 @@ def test_certification_window_and_overlap(cli: Cli) -> None:
     cert = cli.ok(
         "cert",
         "add",
-        "--member",
-        "M-01",
-        "--kind",
-        "patrol",
-        "--issued-on",
-        "2025-01-01",
-        "--expires-on",
-        "2027-01-01",
-        "--issuer",
-        "National Patrol",
-        "--cert-number",
-        "NP-100",
+        *flags(
+            member="M-01",
+            kind="patrol",
+            issued_on="2025-01-01",
+            expires_on="2027-01-01",
+            issuer="National Patrol",
+            cert_number="NP-100",
+        ),
     )
     assert cert["cert_number"] == "NP-100"
 
@@ -147,14 +119,7 @@ def test_certification_window_and_overlap(cli: Cli) -> None:
         cli.error(
             "cert",
             "add",
-            "--member",
-            "M-01",
-            "--kind",
-            "patrol",
-            "--issued-on",
-            "2026-06-01",
-            "--expires-on",
-            "2028-06-01",
+            *flags(member="M-01", kind="patrol", issued_on="2026-06-01", expires_on="2028-06-01"),
         )
         == "duplicate_certification"
     )
@@ -163,14 +128,7 @@ def test_certification_window_and_overlap(cli: Cli) -> None:
     renewed = cli.ok(
         "cert",
         "add",
-        "--member",
-        "M-01",
-        "--kind",
-        "patrol",
-        "--issued-on",
-        "2027-01-02",
-        "--expires-on",
-        "2029-01-02",
+        *flags(member="M-01", kind="patrol", issued_on="2027-01-02", expires_on="2029-01-02"),
     )
     assert renewed["issued_on"] == "2027-01-02"
     listed = cli.ok("cert", "list", "--member", "M-01")
@@ -182,14 +140,7 @@ def test_zone_round_trip_and_status(cli: Cli) -> None:
         "zone",
         "add",
         "T-01",
-        "--name",
-        "North Ridge",
-        "--kind",
-        "trail",
-        "--difficulty",
-        "black",
-        "--elevation-m",
-        "2840",
+        *flags(name="North Ridge", kind="trail", difficulty="black", elevation_m="2840"),
     )
     assert zone["elevation_m"] == 2840
     assert zone["status"] == "open"
@@ -212,12 +163,7 @@ def test_zone_elevation_bounds(cli: Cli) -> None:
             "zone",
             "add",
             "T-09",
-            "--name",
-            "Too High",
-            "--kind",
-            "bowl",
-            "--elevation-m",
-            "12000",
+            *flags(name="Too High", kind="bowl", elevation_m="12000"),
             exit_code=2,
         )
         == "out_of_range"
