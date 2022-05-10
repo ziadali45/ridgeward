@@ -9,18 +9,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, vocab, zones
+from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_int,
-    require_text,
-)
 
 
 def add_observation(
@@ -37,16 +28,18 @@ def add_observation(
     new_snow_cm: int | None = None,
     danger_level: int | None = None,
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.OBSERVATION_KINDS)
-    clean_summary = require_text(summary, "summary", max_length=500)
-    clean_observer = require_text(observer, "observer", max_length=120)
-    observed = parse_datetime(observed_at, "observed_at") if observed_at else now_utc()
-    if observed > now_utc():
+    clean_kind = validation.require_choice(kind, "kind", vocab.OBSERVATION_KINDS)
+    clean_summary = validation.require_text(summary, "summary", max_length=500)
+    clean_observer = validation.require_text(observer, "observer", max_length=120)
+    observed = (
+        timeutil.parse_datetime(observed_at, "observed_at") if observed_at else timeutil.now_utc()
+    )
+    if observed > timeutil.now_utc():
         raise ValidationError("observed_at must not be in the future", code="date_in_future")
-    clean_temp = optional_int(temperature_c, "temperature_c", minimum=-60, maximum=45)
-    clean_wind = optional_int(wind_kph, "wind_kph", minimum=0, maximum=300)
-    clean_snow = optional_int(new_snow_cm, "new_snow_cm", minimum=0, maximum=300)
-    clean_danger = optional_int(danger_level, "danger_level", minimum=1, maximum=5)
+    clean_temp = validation.optional_int(temperature_c, "temperature_c", minimum=-60, maximum=45)
+    clean_wind = validation.optional_int(wind_kph, "wind_kph", minimum=0, maximum=300)
+    clean_snow = validation.optional_int(new_snow_cm, "new_snow_cm", minimum=0, maximum=300)
+    clean_danger = validation.optional_int(danger_level, "danger_level", minimum=1, maximum=5)
     if clean_kind == "avalanche" and clean_danger is None:
         raise ValidationError(
             "avalanche observations require a danger_level from 1 to 5",
@@ -59,14 +52,16 @@ def add_observation(
         )
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "create",
+            "observation",
             "INSERT INTO observations(zone_id, observed_at, kind, temperature_c, "
             "wind_kph, new_snow_cm, danger_level, summary, observer, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 zone_pk,
-                format_datetime(observed),
+                timeutil.format_datetime(observed),
                 clean_kind,
                 clean_temp,
                 clean_wind,
@@ -74,10 +69,10 @@ def add_observation(
                 clean_danger,
                 clean_summary,
                 clean_observer,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
+            {"kind": clean_kind},
         )
-        store.audit(actor, "create", "observation", new_id, {"kind": clean_kind})
     row = store.conn.execute(
         "SELECT o.*, z.code AS zone_code FROM observations o "
         "LEFT JOIN zones z ON z.id = o.zone_id WHERE o.id = ?",
@@ -111,9 +106,9 @@ def list_observations(
     zone_code: str | None = None,
     limit: int = 200,
 ) -> list[dict[str, object]]:
-    clean_kind = optional_choice(kind, "kind", vocab.OBSERVATION_KINDS)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.OBSERVATION_KINDS)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_limit = require_int(limit, "limit", minimum=1, maximum=5000)
+    clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=5000)
     rows = conn.execute(
         "SELECT o.*, z.code AS zone_code FROM observations o "
         "LEFT JOIN zones z ON z.id = o.zone_id "
@@ -145,20 +140,24 @@ def create_closure(
     ends_at: str | None = None,
     note: str = "",
 ) -> dict[str, object]:
-    clean_reason = require_choice(reason, "reason", vocab.CLOSURE_REASONS)
-    starts = parse_datetime(starts_at, "starts_at") if starts_at else now_utc()
-    ends = parse_datetime(ends_at, "ends_at") if ends_at else None
+    clean_reason = validation.require_choice(reason, "reason", vocab.CLOSURE_REASONS)
+    starts = timeutil.parse_datetime(starts_at, "starts_at") if starts_at else timeutil.now_utc()
+    ends = timeutil.parse_datetime(ends_at, "ends_at") if ends_at else None
     if ends is not None and ends <= starts:
         raise ValidationError("ends_at must be after starts_at", code="closure_window_invalid")
-    clean_note = optional_text(note, "note", max_length=1000)
-    stamp = now_stamp()
+    clean_note = validation.optional_text(note, "note", max_length=1000)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         overlap = store.conn.execute(
             "SELECT id FROM closures WHERE zone_id = ? AND status = 'active' "
             "AND starts_at < COALESCE(?, '9999-12-31T23:59:59') "
             "AND COALESCE(ends_at, '9999-12-31T23:59:59') > ?",
-            (zone["id"], format_datetime(ends) if ends else None, format_datetime(starts)),
+            (
+                zone["id"],
+                timeutil.format_datetime(ends) if ends else None,
+                timeutil.format_datetime(starts),
+            ),
         ).fetchone()
         if overlap is not None:
             raise ConflictError(
@@ -171,8 +170,8 @@ def create_closure(
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
             (
                 zone["id"],
-                format_datetime(starts),
-                format_datetime(ends) if ends else None,
+                timeutil.format_datetime(starts),
+                timeutil.format_datetime(ends) if ends else None,
                 clean_reason,
                 clean_note,
                 stamp,
@@ -190,8 +189,8 @@ def create_closure(
 
 
 def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]:
-    clean_id = require_int(closure_id, "closure_id", minimum=1)
-    stamp = now_stamp()
+    clean_id = validation.require_int(closure_id, "closure_id", minimum=1)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         row = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
         if row is None:
@@ -224,7 +223,7 @@ def list_closures(
     limit: int = 200,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = optional_choice(status, "status", vocab.CLOSURE_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.CLOSURE_STATUSES)
     rows = conn.execute(
         _CLOSURE_SELECT + "WHERE (? IS NULL OR c.zone_id = ?) AND (? IS NULL OR c.status = ?) "
         "ORDER BY c.starts_at DESC, c.id DESC LIMIT ?",

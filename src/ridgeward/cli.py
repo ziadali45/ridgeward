@@ -20,13 +20,16 @@ from pathlib import Path
 from ridgeward import (
     __version__,
     backup,
+    parser_asset,
     parser_command,
     parser_field,
+    parser_forecast,
     parser_mountain,
     parser_ops,
     parser_patrol,
     parser_people,
     parser_response,
+    parser_schedule,
 )
 from ridgeward.config import LOG_LEVELS, resolve_settings
 from ridgeward.errors import RidgewardError
@@ -83,6 +86,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser_command.add_command_commands(sub)
     parser_command.add_heli_commands(sub)
     parser_command.add_permit_commands(sub)
+    parser_forecast.add_forecast_commands(sub)
+    parser_schedule.add_schedule_commands(sub)
+    parser_asset.add_asset_commands(sub)
     return parser
 
 

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from ridgeward import validation
 from ridgeward.config import Settings
 from ridgeward.errors import ValidationError
-from ridgeward.validation import require_actor
 
 Result = tuple[object, int]
 
@@ -15,4 +15,4 @@ def actor(settings: Settings) -> str:
         raise ValidationError(
             "mutations require an actor: pass --actor or set RIDGEWARD_ACTOR", code="actor_required"
         )
-    return require_actor(settings.actor)
+    return validation.require_actor(settings.actor)

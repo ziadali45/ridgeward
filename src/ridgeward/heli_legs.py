@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import heli, records, vocab
+from ridgeward import heli, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import optional_int, optional_text, require_choice
 
 _LEG_SELECT = (
     "SELECT l.*, f.code AS flight_code FROM flight_legs l "
@@ -34,21 +32,23 @@ def add_leg(
     load_kg: int | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_kind = require_choice(kind, "kind", vocab.FLIGHT_LEG_KINDS)
-    started = parse_datetime(started_at, "started_at") if started_at else now_utc()
-    if started > now_utc():
+    clean_kind = validation.require_choice(kind, "kind", vocab.FLIGHT_LEG_KINDS)
+    started = (
+        timeutil.parse_datetime(started_at, "started_at") if started_at else timeutil.now_utc()
+    )
+    if started > timeutil.now_utc():
         raise ValidationError("started_at must not be in the future", code="date_in_future")
-    ended = parse_datetime(ended_at, "ended_at") if ended_at else None
+    ended = timeutil.parse_datetime(ended_at, "ended_at") if ended_at else None
     if ended is not None and ended < started:
         raise ValidationError("ended_at must not precede started_at", code="leg_window_invalid")
-    clean_load = optional_int(load_kg, "load_kg", minimum=0, maximum=5000)
+    clean_load = validation.optional_int(load_kg, "load_kg", minimum=0, maximum=5000)
     limit = _LOAD_LIMITS.get(clean_kind)
     if limit is not None and clean_load is not None and clean_load > limit:
         raise ValidationError(
             f"{clean_kind} load {clean_load} kg exceeds the {limit} kg limit",
             code="leg_load_exceeded",
         )
-    clean_notes = optional_text(notes, "notes")
+    clean_notes = validation.optional_text(notes, "notes")
     with store.write_transaction():
         flight = heli.get_flight(store.conn, flight_code)
         if flight["status"] != "launched":
@@ -73,11 +73,11 @@ def add_leg(
             (
                 flight["id"],
                 clean_kind,
-                format_datetime(started),
-                format_datetime(ended) if ended else None,
+                timeutil.format_datetime(started),
+                timeutil.format_datetime(ended) if ended else None,
                 clean_load,
                 clean_notes,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.audit(
@@ -94,7 +94,7 @@ def add_leg(
 def close_leg(
     store: Store, actor: str, *, flight_code: str, ended_at: str | None = None
 ) -> dict[str, object]:
-    ended = parse_datetime(ended_at, "ended_at") if ended_at else now_utc()
+    ended = timeutil.parse_datetime(ended_at, "ended_at") if ended_at else timeutil.now_utc()
     with store.write_transaction():
         flight = heli.get_flight(store.conn, flight_code)
         row = store.conn.execute(
@@ -106,10 +106,11 @@ def close_leg(
             raise ConflictError(
                 f"flight {flight['code']} has no open leg", code="flight_leg_not_open"
             )
-        if format_datetime(ended) < str(row["started_at"]):
+        if timeutil.format_datetime(ended) < str(row["started_at"]):
             raise ValidationError("ended_at must not precede started_at", code="leg_window_invalid")
         store.conn.execute(
-            "UPDATE flight_legs SET ended_at = ? WHERE id = ?", (format_datetime(ended), row["id"])
+            "UPDATE flight_legs SET ended_at = ? WHERE id = ?",
+            (timeutil.format_datetime(ended), row["id"]),
         )
         store.audit(
             actor,

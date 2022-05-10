@@ -12,19 +12,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import incidents, records, vocab, zones
+from ridgeward import incidents, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import now_stamp
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _LZ_SELECT = (
     "SELECT lz.*, z.code AS zone_code FROM landing_zones lz LEFT JOIN zones z ON z.id = lz.zone_id "
@@ -86,13 +76,15 @@ def create_landing_zone(
     max_weight_kg: int = 6000,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "landing zone code")
-    clean_name = require_text(name, "name", max_length=160)
-    clean_elevation = optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
-    clean_surface = require_choice(surface, "surface", vocab.LANDING_ZONE_SURFACES)
-    clean_weight = require_int(max_weight_kg, "max_weight_kg", minimum=500, maximum=50000)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "landing zone code")
+    clean_name = validation.require_text(name, "name", max_length=160)
+    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
+    clean_surface = validation.require_choice(surface, "surface", vocab.LANDING_ZONE_SURFACES)
+    clean_weight = validation.require_int(
+        max_weight_kg, "max_weight_kg", minimum=500, maximum=50000
+    )
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -102,8 +94,10 @@ def create_landing_zone(
             label="landing zone",
             error_code="duplicate_landing_zone_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "landing_zone",
             "INSERT INTO landing_zones(code, zone_id, name, elevation_m, surface, "
             "status, max_weight_kg, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
@@ -118,13 +112,13 @@ def create_landing_zone(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "landing_zone", new_id, {"code": clean_code})
     return get_landing_zone(store.conn, clean_code)
 
 
 def set_landing_zone_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.LANDING_ZONE_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.LANDING_ZONE_STATUSES)
     with store.write_transaction():
         landing_zone = get_landing_zone(store.conn, code)
         if landing_zone["status"] == clean_status:
@@ -146,7 +140,7 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
                 )
         store.conn.execute(
             "UPDATE landing_zones SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), landing_zone["id"]),
+            (clean_status, timeutil.now_stamp(), landing_zone["id"]),
         )
         store.audit(
             actor,
@@ -161,7 +155,7 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
 def list_landing_zones(
     conn: sqlite3.Connection, *, status: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.LANDING_ZONE_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.LANDING_ZONE_STATUSES)
     return records.list_rows(
         conn,
         _LZ_SELECT + "WHERE (? IS NULL OR lz.status = ?) ORDER BY lz.code",
@@ -195,22 +189,24 @@ def create_flight(
     ceiling_m: int | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "flight request code")
-    clean_kind = require_choice(kind, "kind", vocab.FLIGHT_KINDS)
-    clean_priority = require_choice(priority, "priority", vocab.OBJECTIVE_PRIORITIES)
-    clean_patients = require_int(patient_count, "patient_count", minimum=0, maximum=50)
+    clean_code = validation.require_code(code, "flight request code")
+    clean_kind = validation.require_choice(kind, "kind", vocab.FLIGHT_KINDS)
+    clean_priority = validation.require_choice(priority, "priority", vocab.OBJECTIVE_PRIORITIES)
+    clean_patients = validation.require_int(patient_count, "patient_count", minimum=0, maximum=50)
     if clean_kind == "medevac" and clean_patients < 1:
         raise ValidationError(
             "a medevac flight needs at least one patient", code="patient_count_required"
         )
-    clean_weight = optional_int(
+    clean_weight = validation.optional_int(
         aircraft_weight_kg, "aircraft_weight_kg", minimum=500, maximum=50000
     )
-    clean_wind = optional_int(wind_kph, "wind_kph", minimum=0, maximum=400)
-    clean_visibility = optional_int(visibility_m, "visibility_m", minimum=0, maximum=100000)
-    clean_ceiling = optional_int(ceiling_m, "ceiling_m", minimum=0, maximum=15000)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_wind = validation.optional_int(wind_kph, "wind_kph", minimum=0, maximum=400)
+    clean_visibility = validation.optional_int(
+        visibility_m, "visibility_m", minimum=0, maximum=100000
+    )
+    clean_ceiling = validation.optional_int(ceiling_m, "ceiling_m", minimum=0, maximum=15000)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident_pk = None
         if incident_code:
@@ -229,8 +225,10 @@ def create_flight(
             label="flight request",
             error_code="duplicate_flight_request_code",
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "flight_request",
             "INSERT INTO flight_requests(code, incident_id, kind, priority, status, "
             "patient_count, pickup_lz_id, dropoff_lz_id, aircraft_weight_kg, wind_kph, "
             "visibility_m, ceiling_m, requested_at, notes, created_at, updated_at) "
@@ -252,9 +250,7 @@ def create_flight(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor, "create", "flight_request", new_id, {"code": clean_code, "kind": clean_kind}
+            {"code": clean_code, "kind": clean_kind},
         )
     return get_flight(store.conn, clean_code)
 
@@ -314,9 +310,9 @@ def _check_weight(conn: sqlite3.Connection, flight: dict[str, object]) -> None:
 def advance_flight(
     store: Store, actor: str, *, code: str, status: str, reason: str = ""
 ) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.FLIGHT_STATUSES)
-    clean_reason = optional_text(reason, "reason", max_length=300)
-    stamp = now_stamp()
+    clean_status = validation.require_choice(status, "status", vocab.FLIGHT_STATUSES)
+    clean_reason = validation.optional_text(reason, "reason", max_length=300)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         flight = get_flight(store.conn, code)
         records.require_transition(
@@ -364,8 +360,8 @@ def advance_flight(
 def list_flights(
     conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.FLIGHT_STATUSES)
-    clean_kind = optional_choice(kind, "kind", vocab.FLIGHT_KINDS)
+    clean_status = validation.optional_choice(status, "status", vocab.FLIGHT_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.FLIGHT_KINDS)
     return records.list_rows(
         conn,
         _FLIGHT_SELECT + "WHERE (? IS NULL OR f.status = ?) "

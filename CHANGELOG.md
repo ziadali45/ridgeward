@@ -5,6 +5,60 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- Export kinds for the new areas: `bulletins` (the published record
+  with overall danger and label), `requirements` (weekdays as the CLI
+  comma list), and `assets` (register inputs plus lifecycle status),
+  in JSON and CSV. The dashboard now counts current, danger
+  (level 3+), and stale forecast regions, unfilled and blocking seats
+  in the latest draft schedule plan, quarantined assets, open
+  recalls, and overdue purchase orders; its exit code stays 0.
+- Import kinds for `requirements` and `assets`, round-tripping their
+  exports in JSON and CSV with per-row savepoints and loud failures.
+  Suspended requirements keep their status; assets in any lifecycle
+  state other than `in_service` refuse to import.
+
+- Avalanche forecasting: forecast regions (suspension blocks
+  publication), bulletin drafting with a 72-hour validity cap,
+  per-elevation-band danger ratings with trends, named avalanche
+  problems with canonical aspects, and cited snowpack/weather
+  evidence. Publication requires an independent reviewer, at least
+  one rating, a problem or an explicit no-problem statement, and
+  evidence; overlapping bulletins are refused in favour of
+  supersession, which links the replacement to the retired bulletin.
+  Reports cover the current bulletin and public summary per region,
+  a region-by-band danger matrix, problem mix, stale regions with
+  72-hour coverage, bulletin diffs for handover, cloning a bulletin
+  forward without its evidence, and an expiry sweep.
+- Patrol scheduling optimizer inputs and planning: coverage
+  requirements by zone, role, weekday or date range, and priority;
+  member availability declarations with conflict refusal; per-role
+  rest rules with a seeded global default; and a deterministic greedy
+  planner that stores per-seat candidate explanations, fairness and
+  coverage reports, gap reporting, and approval into real shifts
+  (blocked by unfilled high/critical seats unless forced).
+- Equipment lifecycle: a capital asset register linked to equipment and
+  zones, exact-cent straight-line and declining-balance depreciation
+  schedules with as-of book values and portfolio reporting, purchase
+  orders with line-level receiving that registers serialized assets,
+  manufacturer recall notices that quarantine matched assets until
+  inspected, warranty claims bounded by each asset's warranty window,
+  and retirement/disposal with gain/loss against book value.
+
+### Changed
+
+- Duplication gate is green again: insert-and-audit and keyword flag
+  building are shared homes, validation/timeutil are namespace
+  imports, and ceilings ratcheted down to the deduped measures.
+- Invoice listing uses grouped totals in one query instead of
+  per-invoice fetches; migration SQL is split by complete
+  statements; export files are written owner-only (0600).
+- Direct shift assignment honours declared schedule
+  unavailability, the same declarations the planner reads.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added

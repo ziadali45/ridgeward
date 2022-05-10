@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def seed_patient(cli: Cli, *, patient_count: int = 2) -> None:
@@ -12,31 +12,25 @@ def seed_patient(cli: Cli, *, patient_count: int = 2) -> None:
         "incident",
         "report",
         "INC-01",
-        "--title",
-        "Collision",
-        "--severity",
-        "serious",
-        "--zone",
-        "T-01",
-        "--patient-count",
-        str(patient_count),
-        "--reported-at",
-        "2026-12-23T06:00:00",
+        *flags(
+            title="Collision",
+            severity="serious",
+            zone="T-01",
+            patient_count=str(patient_count),
+            reported_at="2026-12-23T06:00:00",
+        ),
     )
     cli.ok(
         "patient",
         "add",
         "PAT-01",
-        "--incident",
-        "INC-01",
-        "--triage",
-        "immediate",
-        "--age-band",
-        "adult",
-        "--complaint",
-        "leg injury",
-        "--allergies",
-        "penicillin",
+        *flags(
+            incident="INC-01",
+            triage="immediate",
+            age_band="adult",
+            complaint="leg injury",
+            allergies="penicillin",
+        ),
     )
 
 
@@ -57,22 +51,16 @@ def test_assessment_vitals_are_range_checked(cli: Cli) -> None:
         "assessment",
         "add",
         "PAT-01",
-        "--assessed-at",
-        "2026-12-23T06:15:00",
-        "--assessor",
-        "M-01",
-        "--pulse",
-        "88",
-        "--spo2",
-        "97",
-        "--systolic-bp",
-        "120",
-        "--diastolic-bp",
-        "80",
-        "--gcs",
-        "15",
-        "--pain-score",
-        "6",
+        *flags(
+            assessed_at="2026-12-23T06:15:00",
+            assessor="M-01",
+            pulse="88",
+            spo2="97",
+            systolic_bp="120",
+            diastolic_bp="80",
+            gcs="15",
+            pain_score="6",
+        ),
     )
     assert assessment["pulse"] == 88
     assert assessment["spo2"] == 97
@@ -105,12 +93,7 @@ def test_assessor_needs_first_aid(cli: Cli) -> None:
         "assessment",
         "add",
         "PAT-01",
-        "--assessed-at",
-        "2026-12-23T06:15:00",
-        "--assessor",
-        "M-02",
-        "--pulse",
-        "80",
+        *flags(assessed_at="2026-12-23T06:15:00", assessor="M-02", pulse="80"),
     )
     assert error == "certification_not_valid"
 
@@ -126,14 +109,12 @@ def test_treatment_and_handover_close_the_episode(cli: Cli) -> None:
         "treatment",
         "add",
         "PAT-01",
-        "--kind",
-        "splint",
-        "--detail",
-        "left leg vacuum splint",
-        "--treated-at",
-        "2026-12-23T06:20:00",
-        "--provider",
-        "M-01",
+        *flags(
+            kind="splint",
+            detail="left leg vacuum splint",
+            treated_at="2026-12-23T06:20:00",
+            provider="M-01",
+        ),
     )
     assert treatment["kind"] == "splint"
     assert treatment["provider_member_code"] == "M-01"
@@ -146,28 +127,20 @@ def test_treatment_and_handover_close_the_episode(cli: Cli) -> None:
         "assessment",
         "add",
         "PAT-01",
-        "--kind",
-        "reassessment",
-        "--assessed-at",
-        "2026-12-23T06:40:00",
-        "--pain-score",
-        "4",
+        *flags(kind="reassessment", assessed_at="2026-12-23T06:40:00", pain_score="4"),
     )
 
     handover = cli.ok(
         "handover",
         "add",
         "PAT-01",
-        "--destination",
-        "ambulance_crew",
-        "--receiving-party",
-        "Medic 7",
-        "--transport-mode",
-        "toboggan",
-        "--handed-over-at",
-        "2026-12-23T07:00:00",
-        "--summary",
-        "stable, splinted",
+        *flags(
+            destination="ambulance_crew",
+            receiving_party="Medic 7",
+            transport_mode="toboggan",
+            handed_over_at="2026-12-23T07:00:00",
+            summary="stable, splinted",
+        ),
     )
     assert handover["destination"] == "ambulance_crew"
     assert cli.ok("patient", "show", "PAT-01")["status"] == "handed_over"

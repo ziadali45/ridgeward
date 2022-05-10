@@ -6,7 +6,7 @@ import json
 import stat
 from pathlib import Path
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone
 from ridgeward.migrations import SCHEMA_VERSION
 
 
@@ -22,7 +22,7 @@ def test_export_import_json_round_trip(cli: Cli, tmp_path: Path) -> None:
     export_file = tmp_path / "members.json"
     export_file.write_text(out, encoding="utf-8")
 
-    other = Cli(tmp_path / "other.db", cli._capsys)
+    other = Cli(tmp_path / "other.db", cli.capsys)
     assert other.run("init")[0] == 0
     code, result, _ = other.json("import", "members", str(export_file))
     assert code == 0
@@ -118,26 +118,19 @@ def test_restore_rejects_garbage(cli: Cli, tmp_path: Path) -> None:
 
 def test_export_import_teams_and_courses(cli: Cli, tmp_path: Path) -> None:
     seed_zone(cli)
-    cli.ok(
-        "team", "add", "TEAM-01", "--name", "Summit Rescue", "--kind", "rescue", "--zone", "T-01"
-    )
+    cli.ok("team", "add", "TEAM-01", *flags(name="Summit Rescue", kind="rescue", zone="T-01"))
     cli.ok(
         "training",
         "course-add",
         "CRS-01",
-        "--title",
-        "Rope Rescue",
-        "--certification-kind",
-        "rope_rescue",
-        "--duration-minutes",
-        "480",
+        *flags(title="Rope Rescue", certification_kind="rope_rescue", duration_minutes="480"),
     )
     for kind in ("teams", "courses"):
         code, out, _ = cli.run("export", kind)
         assert code == 0
         export_file = tmp_path / f"{kind}.json"
         export_file.write_text(out, encoding="utf-8")
-        other = Cli(tmp_path / f"{kind}.db", cli._capsys)
+        other = Cli(tmp_path / f"{kind}.db", cli.capsys)
         assert other.run("init")[0] == 0
         if kind == "teams":
             other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
@@ -155,18 +148,10 @@ def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> 
     seed_zone(cli)
     cli.ok("weather", "station-add", "WS-01", "--name", "Summit", "--zone", "T-01")
     cli.ok(
-        "fleet",
-        "vehicle-add",
-        "CAT-01",
-        "--name",
-        "Cat 1",
-        "--kind",
-        "snowcat",
-        "--odometer-km",
-        "12000",
+        "fleet", "vehicle-add", "CAT-01", *flags(name="Cat 1", kind="snowcat", odometer_km="12000")
     )
     cli.ok("volunteer", "add", "V-01", "--name", "Jamie Helper")
-    other = Cli(tmp_path / "other.db", cli._capsys)
+    other = Cli(tmp_path / "other.db", cli.capsys)
     assert other.run("init")[0] == 0
     other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
     for kind, code in (("stations", "WS-01"), ("vehicles", "CAT-01"), ("volunteers", "V-01")):
@@ -182,3 +167,15 @@ def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> 
     assert isinstance(dashboard, dict)
     assert dashboard["active_volunteers"] == 0  # imported as applicant
     assert dashboard["open_weather_alerts"] == 0
+
+
+def test_export_file_is_owner_only(cli: Cli, tmp_path: Path) -> None:
+    seed_zone(cli)
+    target = tmp_path / "zones.json"
+    result = cli.ok("export", "zones", *flags(output=str(target)))
+    assert result["written"] == str(target)
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    # A pre-existing loose file is tightened, not just truncated.
+    target.chmod(0o644)
+    cli.ok("export", "zones", *flags(output=str(target)))
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600

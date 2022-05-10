@@ -11,15 +11,15 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from ridgeward import audit
+from ridgeward import audit, timeutil
 from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
-from ridgeward.timeutil import now_stamp
 
 
 class Store:
@@ -117,9 +117,8 @@ class Store:
             with self.write_transaction():
                 # executescript would commit the transaction first, so run
                 # statements individually to keep the migration atomic.
-                for statement in sql.split(";\n"):
-                    if statement.strip():
-                        self.conn.execute(statement)
+                for statement in split_statements(sql):
+                    self.conn.execute(statement)
                 self.conn.execute(
                     "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -128,7 +127,7 @@ class Store:
                 if version == 1:
                     self.conn.execute(
                         "INSERT OR IGNORE INTO meta(key, value) VALUES('created_at', ?)",
-                        (now_stamp(),),
+                        (timeutil.now_stamp(),),
                     )
 
     def audit(
@@ -145,6 +144,27 @@ class Store:
         modules state who/what instead of threading the connection.
         """
         audit.record(self.conn, actor, action, entity, entity_id, detail)
+
+    def insert_audited(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | None = None,
+    ) -> int:
+        """Insert one row and audit it as a single mechanics step.
+
+        Every create path used to repeat insert-then-audit with the new
+        id threaded between them; the literal SQL, values, and detail
+        stay explicit at the call site, only the pairing lives here.
+        Runs inside the caller's write transaction.
+        """
+        cursor = self.conn.execute(sql, values)
+        new_id = int(cursor.lastrowid or 0)
+        self.audit(actor, action, entity, new_id, detail)
+        return new_id
 
     @contextmanager
     def write_transaction(self) -> Iterator[None]:
@@ -169,6 +189,10 @@ class Store:
 
     @contextmanager
     def savepoint(self, name: str) -> Iterator[None]:
+        # Savepoint names cannot be bound parameters; only a plain
+        # identifier may reach the SQL text.
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+            raise EnvironmentError_(f"invalid savepoint name {name!r}")
         self.conn.execute(f"SAVEPOINT {name}")
         try:
             yield
@@ -178,3 +202,25 @@ class Store:
             raise
         else:
             self.conn.execute(f"RELEASE SAVEPOINT {name}")
+
+
+def split_statements(sql: str) -> list[str]:
+    """Split migration SQL into complete statements.
+
+    Uses sqlite3.complete_statement, so semicolons inside string
+    literals or trigger bodies do not split a statement early the way
+    a literal text split would. A trailing fragment without a closing
+    semicolon is returned as its own statement so it fails loudly at
+    execution instead of being dropped.
+    """
+    statements: list[str] = []
+    buffer = ""
+    for line in sql.splitlines(keepends=True):
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            if buffer.strip():
+                statements.append(buffer.strip())
+            buffer = ""
+    if buffer.strip():
+        statements.append(buffer.strip())
+    return statements

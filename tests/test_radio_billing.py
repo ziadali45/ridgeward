@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_zone, seed_zone_and_member
 
 
 def seed_incident(cli: Cli, code: str = "INC-01") -> None:
@@ -10,14 +10,7 @@ def seed_incident(cli: Cli, code: str = "INC-01") -> None:
         "incident",
         "report",
         code,
-        "--title",
-        "Skier fall",
-        "--severity",
-        "serious",
-        "--zone",
-        "T-01",
-        "--reported-at",
-        "2026-01-10T10:00",
+        *flags(title="Skier fall", severity="serious", zone="T-01", reported_at="2026-01-10T10:00"),
     )
 
 
@@ -26,12 +19,7 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         "radio",
         "channel-add",
         "CH-01",
-        "--name",
-        "Patrol main",
-        "--frequency",
-        "146.520",
-        "--purpose",
-        "patrol",
+        *flags(name="Patrol main", frequency="146.520", purpose="patrol"),
     )
     assert (
         cli.error("radio", "channel-add", "CH-02", "--name", "Copy", "--frequency", "146.520")
@@ -55,14 +43,7 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         cli.error(
             "radio",
             "log-add",
-            "--channel",
-            "CH-01",
-            "--from-call",
-            "Summit",
-            "--to-call",
-            "Base",
-            "--message",
-            "Routine check",
+            *flags(channel="CH-01", from_call="Summit", to_call="Base", message="Routine check"),
         )
         == "channel_restricted"
     )
@@ -70,16 +51,13 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         cli.error(
             "radio",
             "log-add",
-            "--channel",
-            "CH-01",
-            "--from-call",
-            "Summit",
-            "--to-call",
-            "Base",
-            "--message",
-            "Mayday",
-            "--kind",
-            "emergency",
+            *flags(
+                channel="CH-01",
+                from_call="Summit",
+                to_call="Base",
+                message="Mayday",
+                kind="emergency",
+            ),
             exit_code=2,
         )
         == "incident_required"
@@ -87,27 +65,21 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
 
 
 def test_emergency_traffic_and_radio_checks(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     seed_incident(cli)
     cli.ok("radio", "channel-add", "CH-01", "--name", "Patrol main", "--frequency", "146.520")
     code, entry, _ = cli.json(
         "radio",
         "log-add",
-        "--channel",
-        "CH-01",
-        "--from-call",
-        "Summit",
-        "--to-call",
-        "Base",
-        "--message",
-        "Toboggan needed",
-        "--kind",
-        "emergency",
-        "--incident",
-        "INC-01",
-        "--at",
-        "2026-01-10T10:05",
+        *flags(
+            channel="CH-01",
+            from_call="Summit",
+            to_call="Base",
+            message="Toboggan needed",
+            kind="emergency",
+            incident="INC-01",
+            at="2026-01-10T10:05",
+        ),
     )
     assert code == 1
     assert isinstance(entry, dict) and entry["incident_code"] == "INC-01"
@@ -116,16 +88,13 @@ def test_emergency_traffic_and_radio_checks(cli: Cli) -> None:
     code, check, _ = cli.json(
         "radio",
         "check-add",
-        "--channel",
-        "CH-01",
-        "--member",
-        "M-01",
-        "--result",
-        "unreachable",
-        "--location",
-        "North Ridge",
-        "--at",
-        "2026-01-10T10:10",
+        *flags(
+            channel="CH-01",
+            member="M-01",
+            result="unreachable",
+            location="North Ridge",
+            at="2026-01-10T10:10",
+        ),
     )
     assert code == 1
     assert isinstance(check, dict) and check["result"] == "unreachable"
@@ -143,14 +112,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         "billing",
         "rate-add",
         "RATE-RES",
-        "--service",
-        "rescue",
-        "--unit",
-        "hour",
-        "--rate-cents",
-        "15000",
-        "--effective-from",
-        "2026-01-01",
+        *flags(service="rescue", unit="hour", rate_cents="15000", effective_from="2026-01-01"),
     )
     current = cli.ok("billing", "rate-current", "--service", "rescue", "--on", "2026-01-10")
     assert isinstance(current, dict) and current["rate_cents"] == 15000
@@ -158,41 +120,31 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         "billing",
         "invoice-add",
         "INV-01",
-        "--payer",
-        "Alex Skier",
-        "--incident",
-        "INC-01",
-        "--payer-email",
-        "alex@example.com",
+        *flags(payer="Alex Skier", incident="INC-01", payer_email="alex@example.com"),
     )
     assert isinstance(invoice, dict) and invoice["balance_cents"] == 0
     assert cli.error("billing", "invoice-issue", "INV-01", exit_code=2) == "invoice_empty"
     line = cli.ok(
         "billing",
         "line-add",
-        "--invoice",
-        "INV-01",
-        "--service",
-        "rescue",
-        "--description",
-        "Toboggan rescue, two patrollers",
-        "--quantity",
-        "2",
-        "--rate-card",
-        "RATE-RES",
+        *flags(
+            invoice="INV-01",
+            service="rescue",
+            description="Toboggan rescue, two patrollers",
+            quantity="2",
+            rate_card="RATE-RES",
+        ),
     )
     assert isinstance(line, dict) and line["amount_cents"] == 30000
     cli.ok(
         "billing",
         "line-add",
-        "--invoice",
-        "INV-01",
-        "--service",
-        "transport",
-        "--description",
-        "Snowmobile transport",
-        "--unit-rate-cents",
-        "7500",
+        *flags(
+            invoice="INV-01",
+            service="transport",
+            description="Snowmobile transport",
+            unit_rate_cents="7500",
+        ),
     )
     issued = cli.ok(
         "billing", "invoice-issue", "INV-01", "--issued-on", "2026-01-12", "--due-days", "30"
@@ -204,14 +156,9 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         cli.error(
             "billing",
             "line-add",
-            "--invoice",
-            "INV-01",
-            "--service",
-            "rescue",
-            "--description",
-            "Late line",
-            "--unit-rate-cents",
-            "100",
+            *flags(
+                invoice="INV-01", service="rescue", description="Late line", unit_rate_cents="100"
+            ),
         )
         == "invoice_not_draft"
     )
@@ -219,12 +166,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         cli.error(
             "billing",
             "invoice-pay",
-            "--invoice",
-            "INV-01",
-            "--amount-cents",
-            "37501",
-            "--method",
-            "card",
+            *flags(invoice="INV-01", amount_cents="37501", method="card"),
             exit_code=2,
         )
         == "payment_exceeds_balance"
@@ -232,16 +174,13 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
     payment = cli.ok(
         "billing",
         "invoice-pay",
-        "--invoice",
-        "INV-01",
-        "--amount-cents",
-        "20000",
-        "--method",
-        "insurance",
-        "--paid-at",
-        "2026-01-20",
-        "--reference",
-        "CLM-9",
+        *flags(
+            invoice="INV-01",
+            amount_cents="20000",
+            method="insurance",
+            paid_at="2026-01-20",
+            reference="CLM-9",
+        ),
     )
     assert isinstance(payment, dict)
     assert payment["invoice_status"] == "partially_paid"
@@ -250,14 +189,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
     final = cli.ok(
         "billing",
         "invoice-pay",
-        "--invoice",
-        "INV-01",
-        "--amount-cents",
-        "17500",
-        "--method",
-        "card",
-        "--paid-at",
-        "2026-01-25",
+        *flags(invoice="INV-01", amount_cents="17500", method="card", paid_at="2026-01-25"),
     )
     assert isinstance(final, dict) and final["invoice_status"] == "paid"
     summary = cli.ok("billing", "summary")
@@ -272,28 +204,16 @@ def test_rate_card_mismatch_and_void(cli: Cli) -> None:
         "billing",
         "rate-add",
         "RATE-RES",
-        "--service",
-        "rescue",
-        "--unit",
-        "hour",
-        "--rate-cents",
-        "15000",
-        "--effective-from",
-        "2026-01-01",
+        *flags(service="rescue", unit="hour", rate_cents="15000", effective_from="2026-01-01"),
     )
     cli.ok("billing", "invoice-add", "INV-02", "--payer", "Sam")
     assert (
         cli.error(
             "billing",
             "line-add",
-            "--invoice",
-            "INV-02",
-            "--service",
-            "search",
-            "--description",
-            "Search hours",
-            "--rate-card",
-            "RATE-RES",
+            *flags(
+                invoice="INV-02", service="search", description="Search hours", rate_card="RATE-RES"
+            ),
             exit_code=2,
         )
         == "rate_card_service_mismatch"
@@ -302,14 +222,7 @@ def test_rate_card_mismatch_and_void(cli: Cli) -> None:
     assert isinstance(voided, dict) and voided["status"] == "void"
     assert (
         cli.error(
-            "billing",
-            "invoice-pay",
-            "--invoice",
-            "INV-02",
-            "--amount-cents",
-            "100",
-            "--method",
-            "cash",
+            "billing", "invoice-pay", *flags(invoice="INV-02", amount_cents="100", method="cash")
         )
         == "invoice_not_payable"
     )

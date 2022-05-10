@@ -10,40 +10,28 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import command, records, vocab
+from ridgeward import command, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, parse_datetime
-from ridgeward.validation import optional_choice, require_choice, require_int, require_text
 
 _PERIOD_SELECT = (
     "SELECT op.*, p.code AS post_code FROM operational_periods op "
     "JOIN command_posts p ON p.id = op.post_id "
 )
 _PERIOD_FIELDS = ("id", "post_code", "number", "starts_at", "ends_at", "status")
-_OBJECTIVE_FIELDS = ("id", "period_id", "text", "priority", "status")
-
-
-_PERIOD_SELECT = (
-    "SELECT op.*, p.code AS post_code FROM operational_periods op "
-    "JOIN command_posts p ON p.id = op.post_id "
-)
-
-_PERIOD_FIELDS = ("id", "post_code", "number", "starts_at", "ends_at", "status")
-
 _OBJECTIVE_FIELDS = ("id", "period_id", "text", "priority", "status")
 
 
 def add_period(
     store: Store, actor: str, *, post_code: str, starts_at: str, ends_at: str
 ) -> dict[str, object]:
-    starts = parse_datetime(starts_at, "starts_at")
-    ends = parse_datetime(ends_at, "ends_at")
+    starts = timeutil.parse_datetime(starts_at, "starts_at")
+    ends = timeutil.parse_datetime(ends_at, "ends_at")
     if ends <= starts:
         raise ValidationError("ends_at must follow starts_at", code="period_window_invalid")
     if (ends - starts).total_seconds() > 24 * 3600:
         raise ValidationError("an operational period is at most 24 hours", code="period_too_long")
-    stamp = now_stamp()
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         post = command.get_post(store.conn, post_code)
         if post["status"] == "demobilized":
@@ -53,7 +41,7 @@ def add_period(
         overlap = store.conn.execute(
             "SELECT number FROM operational_periods WHERE post_id = ? "
             "AND starts_at < ? AND ends_at > ? ORDER BY number LIMIT 1",
-            (post["id"], format_datetime(ends), format_datetime(starts)),
+            (post["id"], timeutil.format_datetime(ends), timeutil.format_datetime(starts)),
         ).fetchone()
         if overlap is not None:
             raise ConflictError(
@@ -69,7 +57,14 @@ def add_period(
             store.conn,
             "INSERT INTO operational_periods(post_id, number, starts_at, ends_at, status, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'planned', ?, ?)",
-            (post["id"], number, format_datetime(starts), format_datetime(ends), stamp, stamp),
+            (
+                post["id"],
+                number,
+                timeutil.format_datetime(starts),
+                timeutil.format_datetime(ends),
+                stamp,
+                stamp,
+            ),
         )
         store.audit(
             actor,
@@ -83,7 +78,7 @@ def add_period(
 
 
 def _get_period(conn: sqlite3.Connection, post_code: str, number: int) -> dict[str, object]:
-    clean_number = require_int(number, "number", minimum=1)
+    clean_number = validation.require_int(number, "number", minimum=1)
     post = command.get_post(conn, post_code)
     row = conn.execute(
         _PERIOD_SELECT + "WHERE op.post_id = ? AND op.number = ?", (post["id"], clean_number)
@@ -99,7 +94,7 @@ def _get_period(conn: sqlite3.Connection, post_code: str, number: int) -> dict[s
 def set_period_status(
     store: Store, actor: str, *, post_code: str, number: int, status: str
 ) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.PERIOD_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.PERIOD_STATUSES)
     with store.write_transaction():
         period = _get_period(store.conn, post_code, number)
         records.require_transition(
@@ -135,7 +130,7 @@ def set_period_status(
                 )
         store.conn.execute(
             "UPDATE operational_periods SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), period["id"]),
+            (clean_status, timeutil.now_stamp(), period["id"]),
         )
         store.audit(
             actor,
@@ -166,9 +161,9 @@ def add_objective(
     text: str,
     priority: str = "normal",
 ) -> dict[str, object]:
-    clean_text = require_text(text, "text", max_length=300)
-    clean_priority = require_choice(priority, "priority", vocab.OBJECTIVE_PRIORITIES)
-    stamp = now_stamp()
+    clean_text = validation.require_text(text, "text", max_length=300)
+    clean_priority = validation.require_choice(priority, "priority", vocab.OBJECTIVE_PRIORITIES)
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         period = _get_period(store.conn, post_code, number)
         if period["status"] == "closed":
@@ -195,8 +190,8 @@ def add_objective(
 def set_objective_status(
     store: Store, actor: str, *, objective_id: int, status: str
 ) -> dict[str, object]:
-    clean_id = require_int(objective_id, "objective_id", minimum=1)
-    clean_status = require_choice(status, "status", vocab.OBJECTIVE_STATUSES)
+    clean_id = validation.require_int(objective_id, "objective_id", minimum=1)
+    clean_status = validation.require_choice(status, "status", vocab.OBJECTIVE_STATUSES)
     with store.write_transaction():
         row = store.conn.execute(
             "SELECT * FROM period_objectives WHERE id = ?", (clean_id,)
@@ -211,7 +206,7 @@ def set_objective_status(
             raise ValidationError("objective is already open", code="no_changes")
         store.conn.execute(
             "UPDATE period_objectives SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), clean_id),
+            (clean_status, timeutil.now_stamp(), clean_id),
         )
         store.audit(
             actor,
@@ -230,7 +225,7 @@ def list_objectives(
     conn: sqlite3.Connection, post_code: str, number: int, *, status: str | None = None
 ) -> list[dict[str, object]]:
     period = _get_period(conn, post_code, number)
-    clean_status = optional_choice(status, "status", vocab.OBJECTIVE_STATUSES)
+    clean_status = validation.optional_choice(status, "status", vocab.OBJECTIVE_STATUSES)
     return records.list_rows(
         conn,
         "SELECT * FROM period_objectives WHERE period_id = ? "

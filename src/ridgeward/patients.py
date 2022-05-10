@@ -10,11 +10,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import incidents, records, vocab
+from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import now_stamp
-from ridgeward.validation import optional_choice, optional_text, require_choice, require_code
 
 _PATIENT_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM patients p JOIN incidents i ON i.id = p.incident_id "
@@ -55,13 +53,13 @@ def create_patient(
     allergies: str = "",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "patient code")
-    clean_triage = require_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
-    clean_age = require_choice(age_band, "age_band", vocab.AGE_BANDS)
-    clean_complaint = optional_text(complaint, "complaint", max_length=500)
-    clean_allergies = optional_text(allergies, "allergies", max_length=500)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "patient code")
+    clean_triage = validation.require_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
+    clean_age = validation.require_choice(age_band, "age_band", vocab.AGE_BANDS)
+    clean_complaint = validation.optional_text(complaint, "complaint", max_length=500)
+    clean_allergies = validation.optional_text(allergies, "allergies", max_length=500)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.get_incident(store.conn, incident_code)
         if incident["status"] in ("resolved", "cancelled"):
@@ -84,8 +82,10 @@ def create_patient(
                 "correct the incident count first",
                 code="patient_count_exceeded",
             )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "patient",
             "INSERT INTO patients(code, incident_id, age_band, triage, status, complaint, "
             "allergies, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, 'under_care', ?, ?, ?, ?, ?)",
@@ -100,12 +100,6 @@ def create_patient(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "patient",
-            new_id,
             {"code": clean_code, "incident": incident["code"], "triage": clean_triage},
         )
     return get_patient(store.conn, clean_code)
@@ -114,8 +108,8 @@ def create_patient(
 def set_patient_status(
     store: Store, actor: str, code: str, status: str, *, triage: str | None = None
 ) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.PATIENT_STATUSES)
-    clean_triage = optional_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
+    clean_status = validation.require_choice(status, "status", vocab.PATIENT_STATUSES)
+    clean_triage = validation.optional_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
     with store.write_transaction():
         patient = get_patient(store.conn, code)
         current = str(patient["status"])
@@ -130,7 +124,7 @@ def set_patient_status(
         store.conn.execute(
             "UPDATE patients SET status = ?, triage = COALESCE(?, triage), updated_at = ? "
             "WHERE id = ?",
-            (clean_status, clean_triage, now_stamp(), records.record_id(patient)),
+            (clean_status, clean_triage, timeutil.now_stamp(), records.record_id(patient)),
         )
         store.audit(
             actor,
@@ -152,8 +146,8 @@ def list_patients(
     incident_pk = (
         records.record_id(incidents.get_incident(conn, incident_code)) if incident_code else None
     )
-    clean_status = optional_choice(status, "status", vocab.PATIENT_STATUSES)
-    clean_triage = optional_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
+    clean_status = validation.optional_choice(status, "status", vocab.PATIENT_STATUSES)
+    clean_triage = validation.optional_choice(triage, "triage", vocab.TRIAGE_CATEGORIES)
     rows = conn.execute(
         _PATIENT_SELECT + "WHERE (? IS NULL OR p.incident_id = ?) AND (? IS NULL OR p.status = ?) "
         "AND (? IS NULL OR p.triage = ?) ORDER BY p.triage, p.code",

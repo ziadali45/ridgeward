@@ -9,18 +9,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import avalanche, records, vocab
+from ridgeward import avalanche, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import format_datetime, now_stamp, now_utc, parse_datetime
-from ridgeward.validation import (
-    optional_choice,
-    optional_text,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 _STOCK_FIELDS = (
     "id",
@@ -61,14 +52,18 @@ def create_stock(
     storage_location: str = "",
     low_threshold: int = 0,
 ) -> dict[str, object]:
-    clean_code = require_code(code, "material code")
-    clean_kind = require_choice(kind, "kind", vocab.MATERIAL_KINDS)
-    clean_name = require_text(name, "name", max_length=120)
-    clean_unit = require_text(unit, "unit", max_length=20)
-    clean_quantity = require_int(quantity_on_hand, "quantity_on_hand", minimum=0, maximum=1000000)
-    clean_location = optional_text(storage_location, "storage_location", max_length=120)
-    clean_threshold = require_int(low_threshold, "low_threshold", minimum=0, maximum=1000000)
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "material code")
+    clean_kind = validation.require_choice(kind, "kind", vocab.MATERIAL_KINDS)
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_unit = validation.require_text(unit, "unit", max_length=20)
+    clean_quantity = validation.require_int(
+        quantity_on_hand, "quantity_on_hand", minimum=0, maximum=1000000
+    )
+    clean_location = validation.optional_text(storage_location, "storage_location", max_length=120)
+    clean_threshold = validation.require_int(
+        low_threshold, "low_threshold", minimum=0, maximum=1000000
+    )
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "material_stock", clean_code, "material stock", "duplicate_material_code"
@@ -110,7 +105,7 @@ def create_stock(
 def list_stock(
     conn: sqlite3.Connection, *, kind: str | None = None, low_only: bool = False
 ) -> list[dict[str, object]]:
-    clean_kind = optional_choice(kind, "kind", vocab.MATERIAL_KINDS)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.MATERIAL_KINDS)
     rows = conn.execute(
         _STOCK_SELECT
         + "WHERE (? IS NULL OR kind = ?) AND (? = 0 OR quantity_on_hand <= low_threshold) "
@@ -131,8 +126,8 @@ def record_movement(
     moved_at: str | None = None,
     note: str = "",
 ) -> dict[str, object]:
-    clean_kind = require_choice(movement_kind, "movement_kind", vocab.MOVEMENT_KINDS)
-    clean_quantity = require_int(quantity, "quantity", minimum=-1000000, maximum=1000000)
+    clean_kind = validation.require_choice(movement_kind, "movement_kind", vocab.MOVEMENT_KINDS)
+    clean_quantity = validation.require_int(quantity, "quantity", minimum=-1000000, maximum=1000000)
     if clean_kind == "adjusted":
         if clean_quantity == 0:
             raise ValidationError("an adjustment must change the balance", code="no_changes")
@@ -147,10 +142,10 @@ def record_movement(
         raise ValidationError(
             "used movements must name the mission they were used on", code="missing_field"
         )
-    when = parse_datetime(moved_at, "moved_at") if moved_at else now_utc()
-    if when > now_utc():
+    when = timeutil.parse_datetime(moved_at, "moved_at") if moved_at else timeutil.now_utc()
+    if when > timeutil.now_utc():
         raise ValidationError("moved_at must not be in the future", code="date_in_future")
-    clean_note = optional_text(note, "note", max_length=1000)
+    clean_note = validation.optional_text(note, "note", max_length=1000)
     with store.write_transaction():
         stock = get_stock(store.conn, stock_code)
         mission_pk = (
@@ -177,15 +172,15 @@ def record_movement(
                 clean_quantity,
                 balance_after,
                 mission_pk,
-                format_datetime(when),
+                timeutil.format_datetime(when),
                 actor,
                 clean_note,
-                now_stamp(),
+                timeutil.now_stamp(),
             ),
         )
         store.conn.execute(
             "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
-            (balance_after, now_stamp(), records.record_id(stock)),
+            (balance_after, timeutil.now_stamp(), records.record_id(stock)),
         )
         store.audit(
             actor,
@@ -227,7 +222,7 @@ def list_movements(
     conn: sqlite3.Connection, stock_code: str, *, limit: int = 200
 ) -> list[dict[str, object]]:
     stock = get_stock(conn, stock_code)
-    clean_limit = require_int(limit, "limit", minimum=1, maximum=10000)
+    clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=10000)
     rows = conn.execute(
         "SELECT mv.*, s.code AS stock_code, m.code AS mission_code "
         "FROM material_movements mv JOIN material_stock s ON s.id = mv.stock_id "

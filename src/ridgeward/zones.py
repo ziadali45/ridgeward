@@ -4,19 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, vocab
+from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-from ridgeward.timeutil import now_stamp
-from ridgeward.validation import (
-    optional_choice,
-    optional_int,
-    optional_text,
-    require_choice,
-    require_code,
-    require_text,
-    search_pattern,
-)
 
 ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
 
@@ -48,20 +38,22 @@ def create_zone(
     elevation_m: int | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = require_code(code, "zone code")
-    clean_name = require_text(name, "name", max_length=120)
-    clean_kind = require_choice(kind, "kind", vocab.ZONE_KINDS)
-    clean_difficulty = require_choice(difficulty, "difficulty", vocab.ZONE_DIFFICULTIES)
-    clean_status = require_choice(status, "status", vocab.ZONE_STATUSES)
-    clean_elevation = optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
-    clean_notes = optional_text(notes, "notes")
-    stamp = now_stamp()
+    clean_code = validation.require_code(code, "zone code")
+    clean_name = validation.require_text(name, "name", max_length=120)
+    clean_kind = validation.require_choice(kind, "kind", vocab.ZONE_KINDS)
+    clean_difficulty = validation.require_choice(difficulty, "difficulty", vocab.ZONE_DIFFICULTIES)
+    clean_status = validation.require_choice(status, "status", vocab.ZONE_STATUSES)
+    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
+    clean_notes = validation.optional_text(notes, "notes")
+    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "zones", clean_code, label="zone", error_code="duplicate_zone_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "create",
+            "zone",
             "INSERT INTO zones(code, name, kind, difficulty, status, elevation_m, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -75,13 +67,13 @@ def create_zone(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code},
         )
-        store.audit(actor, "create", "zone", new_id, {"code": clean_code})
     return get_zone(store.conn, clean_code)
 
 
 def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = require_choice(status, "status", vocab.ZONE_STATUSES)
+    clean_status = validation.require_choice(status, "status", vocab.ZONE_STATUSES)
     with store.write_transaction():
         zone = get_zone(store.conn, code)
         if zone["status"] == clean_status:
@@ -90,7 +82,7 @@ def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[st
             )
         store.conn.execute(
             "UPDATE zones SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, now_stamp(), zone["id"]),
+            (clean_status, timeutil.now_stamp(), zone["id"]),
         )
         store.audit(
             actor,
@@ -110,9 +102,9 @@ def list_zones(
     search: str | None = None,
     limit: int = 500,
 ) -> list[dict[str, object]]:
-    clean_status = optional_choice(status, "status", vocab.ZONE_STATUSES)
-    clean_kind = optional_choice(kind, "kind", vocab.ZONE_KINDS)
-    pattern = search_pattern(search)
+    clean_status = validation.optional_choice(status, "status", vocab.ZONE_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.ZONE_KINDS)
+    pattern = validation.search_pattern(search)
     rows = conn.execute(
         "SELECT * FROM zones WHERE (? IS NULL OR status = ?) "
         "AND (? IS NULL OR kind = ?) "

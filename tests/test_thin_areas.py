@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, seed_zone
+from conftest import Cli, flags, seed_zone
 from ridgeward import exports, incidents, patients, safety, transfer, zones
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
@@ -217,16 +217,13 @@ def test_field_list_and_show_commands(cli: Cli) -> None:
         "snowpack",
         "pit-add",
         "PIT-01",
-        "--zone",
-        "T-01",
-        "--aspect",
-        "north",
-        "--slope-degrees",
-        "32",
-        "--total-depth-cm",
-        "120",
-        "--at",
-        "2026-12-20T09:00:00",
+        *flags(
+            zone="T-01",
+            aspect="north",
+            slope_degrees="32",
+            total_depth_cm="120",
+            at="2026-12-20T09:00:00",
+        ),
     )
     assert cli.ok("snowpack", "pit-list")[0]["code"] == "PIT-01"
     assert cli.ok("snowpack", "pit-show", "PIT-01")["total_depth_cm"] == 120

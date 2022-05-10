@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone, seed_zone_and_member
 
 
 def _shift(
@@ -18,20 +18,12 @@ def _shift(
         "shift",
         "add",
         code,
-        "--zone",
-        "T-01",
-        "--starts-at",
-        starts,
-        "--ends-at",
-        ends,
-        "--min-staff",
-        min_staff,
+        *flags(zone="T-01", starts_at=starts, ends_at=ends, min_staff=min_staff),
     )
 
 
 def test_shift_creation_and_roster(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     shift = _shift(cli)
     assert shift["assigned_count"] == 0
     assert shift["starts_at"] == "2026-12-25T08:00:00"
@@ -56,12 +48,7 @@ def test_shift_window_validation(cli: Cli) -> None:
             "shift",
             "add",
             "S-01",
-            "--zone",
-            "T-01",
-            "--starts-at",
-            "2026-12-25T16:00",
-            "--ends-at",
-            "2026-12-25T08:00",
+            *flags(zone="T-01", starts_at="2026-12-25T16:00", ends_at="2026-12-25T08:00"),
             exit_code=2,
         )
         == "shift_window_invalid"
@@ -72,12 +59,7 @@ def test_shift_window_validation(cli: Cli) -> None:
             "shift",
             "add",
             "S-02",
-            "--zone",
-            "T-01",
-            "--starts-at",
-            "2026-12-25T00:00",
-            "--ends-at",
-            "2026-12-26T01:00",
+            *flags(zone="T-01", starts_at="2026-12-25T00:00", ends_at="2026-12-26T01:00"),
             exit_code=2,
         )
         == "shift_too_long"
@@ -88,12 +70,7 @@ def test_shift_window_validation(cli: Cli) -> None:
             "shift",
             "add",
             "S-03",
-            "--zone",
-            "T-99",
-            "--starts-at",
-            "2026-12-25T08:00",
-            "--ends-at",
-            "2026-12-25T16:00",
+            *flags(zone="T-99", starts_at="2026-12-25T08:00", ends_at="2026-12-25T16:00"),
         )
         == "zone_not_found"
     )
@@ -123,8 +100,7 @@ def test_assignment_rejects_expired_certification(cli: Cli) -> None:
 
 
 def test_assignment_overlap_conflict(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _shift(cli, "S-01")
     _shift(cli, "S-02", starts="2026-12-25T12:00", ends="2026-12-25T20:00")
     _shift(cli, "S-03", starts="2026-12-25T16:00", ends="2026-12-25T20:00")
@@ -142,8 +118,7 @@ def test_assignment_overlap_conflict(cli: Cli) -> None:
 
 
 def test_assignment_inactive_member_and_cancelled_shift(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _shift(cli)
     cli.ok("member", "update", "M-01", "--status", "leave")
     assert cli.error("shift", "assign", "S-01", "M-01", "--role", "lead") == "member_not_active"
@@ -156,8 +131,7 @@ def test_assignment_inactive_member_and_cancelled_shift(cli: Cli) -> None:
 
 
 def test_assignment_status_not_found(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
+    seed_zone_and_member(cli)
     _shift(cli)
     assert (
         cli.error("shift", "assignment-status", "S-01", "M-01", "confirmed")
@@ -171,3 +145,29 @@ def test_shift_list_window(cli: Cli) -> None:
     _shift(cli, "S-02", starts="2026-12-26T08:00", ends="2026-12-26T16:00")
     rows = cli.ok("shift", "list", "--from", "2026-12-26T00:00", "--to", "2026-12-27T00:00")
     assert [row["code"] for row in rows] == ["S-02"]
+
+
+def _declared_shift(cli: Cli, **window: str) -> None:
+    seed_zone(cli, "T-01")
+    seed_member(cli, "M-01", role="lead")
+    _shift(cli, "S-01")
+    cli.ok(
+        "schedule",
+        "availability-add",
+        *flags(member="M-01", date="2026-12-25", kind="unavailable", **window),
+    )
+
+
+def test_assignment_honours_declared_unavailability(cli: Cli) -> None:
+    _declared_shift(cli)
+    # A planner declaration for the shift date blocks hand assignment too.
+    refused = cli.error("shift", "assign", "S-01", "M-01", "--role", "lead")
+    assert refused == "member_unavailable"
+    shown = cli.ok("shift", "show", "S-01")
+    assert (shown["assigned_count"], shown["roster"]) == (0, [])
+
+
+def test_assignment_ignores_non_overlapping_declared_window(cli: Cli) -> None:
+    _declared_shift(cli, start_time="18:00", end_time="20:00")
+    assignment = cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
+    assert assignment["status"] == "assigned"

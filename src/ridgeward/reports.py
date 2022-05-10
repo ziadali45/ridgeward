@@ -5,15 +5,14 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
+from ridgeward import timeutil, validation
 from ridgeward.errors import ValidationError
-from ridgeward.timeutil import format_date, format_datetime, parse_date, parse_datetime, today_utc
-from ridgeward.validation import require_int
 
 
 def coverage_gaps(conn: sqlite3.Connection, *, from_at: str, to_at: str) -> list[dict[str, object]]:
     """Shifts in the window whose active roster is below minimum staffing."""
-    start = parse_datetime(from_at, "from")
-    end = parse_datetime(to_at, "to")
+    start = timeutil.parse_datetime(from_at, "from")
+    end = timeutil.parse_datetime(to_at, "to")
     if end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     rows = conn.execute(
@@ -27,7 +26,7 @@ def coverage_gaps(conn: sqlite3.Connection, *, from_at: str, to_at: str) -> list
         "AND s.starts_at >= ? AND s.starts_at < ? "
         "GROUP BY s.id HAVING COUNT(a.id) < s.min_staff "
         "ORDER BY s.starts_at, s.code",
-        (format_datetime(start), format_datetime(end)),
+        (timeutil.format_datetime(start), timeutil.format_datetime(end)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -35,8 +34,8 @@ def coverage_gaps(conn: sqlite3.Connection, *, from_at: str, to_at: str) -> list
 def expiring_certifications(
     conn: sqlite3.Connection, *, within_days: int = 30, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    clean_days = require_int(within_days, "within_days", minimum=0, maximum=3650)
-    base = parse_date(as_of, "as_of") if as_of else today_utc()
+    clean_days = validation.require_int(within_days, "within_days", minimum=0, maximum=3650)
+    base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     horizon = base + timedelta(days=clean_days)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, c.kind, c.expires_on, "
@@ -44,7 +43,7 @@ def expiring_certifications(
         "FROM certifications c JOIN members m ON m.id = c.member_id "
         "WHERE m.status = 'active' AND c.expires_on >= ? AND c.expires_on <= ? "
         "ORDER BY c.expires_on, m.code, c.kind",
-        (format_date(base), format_date(base), format_date(horizon)),
+        (timeutil.format_date(base), timeutil.format_date(base), timeutil.format_date(horizon)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -52,7 +51,7 @@ def expiring_certifications(
 def expired_certifications(
     conn: sqlite3.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    base = parse_date(as_of, "as_of") if as_of else today_utc()
+    base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, c.kind, c.expires_on "
         "FROM certifications c JOIN members m ON m.id = c.member_id "
@@ -61,7 +60,7 @@ def expired_certifications(
         "  WHERE newer.member_id = c.member_id AND newer.kind = c.kind "
         "  AND newer.expires_on >= ?) "
         "ORDER BY c.expires_on, m.code, c.kind",
-        (format_date(base), format_date(base)),
+        (timeutil.format_date(base), timeutil.format_date(base)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -69,8 +68,8 @@ def expired_certifications(
 def incident_summary(
     conn: sqlite3.Connection, *, from_at: str | None = None, to_at: str | None = None
 ) -> dict[str, object]:
-    start = format_datetime(parse_datetime(from_at, "from")) if from_at else None
-    end = format_datetime(parse_datetime(to_at, "to")) if to_at else None
+    start = timeutil.format_datetime(timeutil.parse_datetime(from_at, "from")) if from_at else None
+    end = timeutil.format_datetime(timeutil.parse_datetime(to_at, "to")) if to_at else None
     if start and end and end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     where = "WHERE (? IS NULL OR reported_at >= ?) AND (? IS NULL OR reported_at < ?)"
@@ -119,8 +118,8 @@ def incident_summary(
 def equipment_due(
     conn: sqlite3.Connection, *, within_days: int = 14, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    clean_days = require_int(within_days, "within_days", minimum=0, maximum=3650)
-    base = parse_date(as_of, "as_of") if as_of else today_utc()
+    clean_days = validation.require_int(within_days, "within_days", minimum=0, maximum=3650)
+    base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     horizon = base + timedelta(days=clean_days)
     rows = conn.execute(
         "SELECT e.code, e.name, e.kind, e.status, z.code AS zone_code, e.next_due_on, "
@@ -128,7 +127,7 @@ def equipment_due(
         "FROM equipment e LEFT JOIN zones z ON z.id = e.zone_id "
         "WHERE e.status != 'retired' AND e.next_due_on IS NOT NULL "
         "AND e.next_due_on <= ? ORDER BY e.next_due_on, e.code",
-        (format_date(base), format_date(horizon)),
+        (timeutil.format_date(base), timeutil.format_date(horizon)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -136,8 +135,8 @@ def equipment_due(
 def member_workload(
     conn: sqlite3.Connection, *, from_at: str, to_at: str
 ) -> list[dict[str, object]]:
-    start = parse_datetime(from_at, "from")
-    end = parse_datetime(to_at, "to")
+    start = timeutil.parse_datetime(from_at, "from")
+    end = timeutil.parse_datetime(to_at, "to")
     if end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     rows = conn.execute(
@@ -148,7 +147,7 @@ def member_workload(
         "WHERE a.status IN ('assigned', 'confirmed', 'completed') "
         "AND s.status != 'cancelled' AND s.starts_at >= ? AND s.starts_at < ? "
         "GROUP BY m.id ORDER BY hours DESC, m.code",
-        (format_datetime(start), format_datetime(end)),
+        (timeutil.format_datetime(start), timeutil.format_datetime(end)),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -161,8 +160,35 @@ def zone_status_summary(conn: sqlite3.Connection) -> list[dict[str, object]]:
 
 
 def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
-    """One-screen operational snapshot for the morning briefing."""
-    today = format_date(today_utc())
+    """One-screen operational snapshot for the morning briefing.
+
+    Forecast counts cover active regions only: current means a live
+    published bulletin, danger means that bulletin rates at least one
+    band considerable (level 3) or worse, and stale means no live
+    bulletin. Schedule counts read the most recently created draft
+    plan, so an old discarded draft never masks the plan being built.
+    """
+    today = timeutil.format_date(timeutil.today_utc())
+    moment = timeutil.now_stamp()
+    # Shared fragments keep the three forecast counts and the two
+    # latest-draft counts reading from one definition each; every
+    # value still arrives as a bound parameter.
+    live_bulletin = (
+        "EXISTS (SELECT 1 FROM forecast_bulletins b WHERE b.region_id = r.id "
+        "AND b.status = 'published' AND b.valid_from <= :moment AND b.valid_until > :moment)"
+    )
+    danger_bulletin = (
+        "EXISTS (SELECT 1 FROM forecast_bulletins b "
+        "JOIN forecast_ratings fr ON fr.bulletin_id = b.id "
+        "WHERE b.region_id = r.id AND b.status = 'published' "
+        "AND b.valid_from <= :moment AND b.valid_until > :moment AND fr.level >= 3)"
+    )
+    active_regions = "(SELECT COUNT(*) FROM forecast_regions r WHERE r.status = 'active' AND "
+    latest_draft = (
+        "(SELECT id FROM schedule_plans WHERE status = 'draft' "
+        "ORDER BY created_at DESC, id DESC LIMIT 1)"
+    )
+    draft_seats = "(SELECT COUNT(*) FROM plan_assignments a WHERE a.status = 'unfilled' "
     row = conn.execute(
         "SELECT "
         "(SELECT COUNT(*) FROM members WHERE status = 'active') AS active_members, "
@@ -173,9 +199,9 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM equipment WHERE status = 'out_of_service') "
         "  AS equipment_out_of_service, "
         "(SELECT COUNT(*) FROM equipment WHERE status != 'retired' "
-        "  AND next_due_on < ?) AS equipment_overdue, "
+        "  AND next_due_on < :today) AS equipment_overdue, "
         "(SELECT COUNT(*) FROM certifications c JOIN members m ON m.id = c.member_id "
-        "  WHERE m.status = 'active' AND c.expires_on < ?) AS expired_certifications, "
+        "  WHERE m.status = 'active' AND c.expires_on < :today) AS expired_certifications, "
         "(SELECT COUNT(*) FROM dispatch_assignments WHERE status IN "
         "  ('assigned','en_route','on_scene','returning')) AS open_dispatches, "
         "(SELECT COUNT(*) FROM patients WHERE status = 'under_care') "
@@ -191,12 +217,12 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM grooming_runs WHERE status = 'in_progress') "
         "  AS grooming_in_progress, "
         "(SELECT COUNT(*) FROM maintenance_records WHERE status = 'scheduled' "
-        "  AND due_on IS NOT NULL AND due_on < ?) AS maintenance_overdue, "
+        "  AND due_on IS NOT NULL AND due_on < :today) AS maintenance_overdue, "
         "(SELECT COUNT(*) FROM signs WHERE status != 'removed' "
-        "  AND next_due_on IS NOT NULL AND next_due_on < ?) AS signs_overdue_inspection, "
+        "  AND next_due_on IS NOT NULL AND next_due_on < :today) AS signs_overdue_inspection, "
         "(SELECT COUNT(*) FROM volunteers WHERE status = 'active') AS active_volunteers, "
         "(SELECT COUNT(*) FROM invoices WHERE status IN ('issued', 'partially_paid') "
-        "  AND due_on IS NOT NULL AND due_on < ?) AS invoices_overdue, "
+        "  AND due_on IS NOT NULL AND due_on < :today) AS invoices_overdue, "
         "(SELECT COUNT(*) FROM command_posts WHERE status = 'active') "
         "  AS active_command_posts, "
         "(SELECT COUNT(*) FROM resource_orders "
@@ -205,7 +231,19 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "  WHERE status IN ('requested', 'approved', 'launched')) AS open_flight_requests, "
         "(SELECT COUNT(*) FROM backcountry_permits "
         "  WHERE status IN ('active', 'overdue') "
-        "  AND expected_return_at < datetime('now')) AS overdue_parties",
-        (today, today, today, today, today),
+        "  AND expected_return_at < datetime('now')) AS overdue_parties, "
+        f"{active_regions}{live_bulletin}) AS forecast_current_regions, "
+        f"{active_regions}{danger_bulletin}) AS forecast_danger_regions, "
+        f"{active_regions}NOT {live_bulletin}) AS forecast_stale_regions, "
+        f"{draft_seats}AND a.plan_id = {latest_draft}) "
+        "  AS schedule_latest_draft_unfilled_seats, "
+        f"{draft_seats}AND a.priority IN ('high', 'critical') "
+        f"AND a.plan_id = {latest_draft}) AS schedule_latest_draft_blocking_unfilled, "
+        "(SELECT COUNT(*) FROM assets WHERE status = 'quarantined') AS assets_quarantined, "
+        "(SELECT COUNT(*) FROM recall_notices WHERE status = 'open') AS recalls_open, "
+        "(SELECT COUNT(*) FROM purchase_orders "
+        "  WHERE status IN ('sent', 'partially_received') "
+        "  AND expected_on IS NOT NULL AND expected_on < :today) AS purchase_orders_overdue",
+        {"today": today, "moment": moment},
     ).fetchone()
     return dict(row)
