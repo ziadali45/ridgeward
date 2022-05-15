@@ -1,4 +1,4 @@
-"""Shared fixtures: a fresh database and a CLI runner through main()."""
+"""Shared fixtures and seed helpers: a fresh database and a CLI runner."""
 
 from __future__ import annotations
 
@@ -101,6 +101,23 @@ def seed_zone_and_member(cli: Cli) -> None:
     """The common starting pair: one trail zone and one lead member."""
     seed_zone(cli)
     seed_member(cli)
+
+
+def seed_open_incident(cli: Cli, code: str = "INC-01") -> object:
+    """Report a minor incident in zone T-01 and return its record."""
+    return cli.ok(
+        "incident",
+        "report",
+        code,
+        *flags(title="Skier down", severity="minor", zone="T-01"),
+    )
+
+
+def answer(cli: Cli, expected: int, *args: str) -> object:
+    """Run a command whose exit code is part of the answer."""
+    code, payload, err = cli.json(*args)
+    assert code == expected, f"expected exit {expected}, got {code}: {err}"
+    return payload
 
 
 def flags(**values: str | bool | None) -> tuple[str, ...]:
