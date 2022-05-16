@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_zone, seed_zone_and_member
+from conftest import Cli, answer, flags, seed_member, seed_zone, seed_zone_and_member
 
 
 def test_volunteer_activation_requires_onboarding(cli: Cli) -> None:
@@ -174,3 +174,98 @@ def test_campaign_window_and_overdue_signs(cli: Cli) -> None:
     assert code == 1
     assert isinstance(summary, dict)
     assert summary["overdue_inspections"] == ["SIGN-OLD"]
+
+
+def _sign(cli: Cli, code: str = "S-01", **overrides: str) -> object:
+    values = {
+        "zone": "T-01",
+        "kind": "warning",
+        "message": "Thin ice ahead",
+        "installed_on": "2026-01-01",
+        "interval_days": "30",
+    }
+    values.update(overrides)
+    return cli.ok("safety", "sign-add", code, *flags(**values))
+
+
+def _inspect(cli: Cli, sign: str = "S-01", exit_code: int = 0, **overrides: str) -> object:
+    values = {"sign": sign, "condition": "good", "inspected_on": "2026-01-15"}
+    values.update(overrides)
+    return answer(cli, exit_code, "safety", "sign-inspect", *flags(**values))
+
+
+def test_sign_inspection_status_paths(cli: Cli) -> None:
+    seed_zone(cli)
+    seed_member(cli, "M-01", certs=())
+    sign = _sign(cli)
+    assert sign["next_due_on"] == "2026-01-31"
+    missing = _inspect(cli, exit_code=1, condition="missing", inspector="M-01", interval_days="45")
+    assert missing["sign_status"] == "needs_repair"
+    assert missing["inspector_code"] == "M-01"
+    assert missing["condition"] == "missing"
+    shown = answer(cli, 1, "safety", "sign-show", "S-01")
+    assert shown["status"] == "needs_repair"
+    assert shown["last_inspected_on"] == "2026-01-15"
+    assert shown["next_due_on"] == "2026-03-01"
+    conflict = cli.error(
+        "safety",
+        "sign-inspect",
+        *flags(sign="S-01", condition="damaged", action="repaired", inspected_on="2026-01-16"),
+        exit_code=2,
+    )
+    assert conflict == "inspection_condition_conflict"
+    repaired = _inspect(cli, condition="good", action="repaired", inspected_on="2026-01-20")
+    assert repaired["sign_status"] == "in_place"
+    history = cli.ok("safety", "sign-inspections", "--sign", "S-01")
+    assert [row["inspected_on"] for row in history] == ["2026-01-20", "2026-01-15"]
+    assert history[1]["inspector_code"] == "M-01"
+    assert history[0]["inspector_code"] is None
+
+
+def test_removed_sign_only_accepts_replacement(cli: Cli) -> None:
+    seed_zone(cli)
+    _sign(cli)
+    removed = _inspect(cli, condition="damaged", action="removed")
+    assert removed["sign_status"] == "removed"
+    refused = cli.error(
+        "safety",
+        "sign-inspect",
+        *flags(sign="S-01", condition="good", inspected_on="2026-01-16"),
+    )
+    assert refused == "sign_removed"
+    replaced = _inspect(
+        cli,
+        condition="good",
+        action="replaced",
+        inspected_on="2026-01-18",
+        interval_days="60",
+    )
+    assert replaced["sign_status"] == "in_place"
+    shown = cli.ok("safety", "sign-show", "S-01")
+    assert shown["status"] == "in_place"
+    assert shown["next_due_on"] == "2026-03-19"
+    assert cli.ok("safety", "sign-list", "--status", "removed") == []
+
+
+def test_sign_overdue_and_summary(cli: Cli) -> None:
+    seed_zone(cli)
+    _sign(cli, "S-OLD", installed_on="2020-01-01", interval_days="30")
+    _sign(
+        cli,
+        "S-FAR",
+        kind="boundary",
+        message="Boundary marker",
+        installed_on="2026-01-01",
+        interval_days="730",
+    )
+    _inspect(
+        cli, "S-FAR", exit_code=1, condition="faded", inspected_on="2026-01-10", interval_days="730"
+    )
+    overdue = answer(cli, 1, "safety", "sign-overdue")
+    assert [row["code"] for row in overdue] == ["S-OLD"]
+    assert overdue[0]["next_due_on"] == "2020-01-31"
+    summary = answer(cli, 1, "safety", "summary")
+    assert summary["overdue_inspections"] == ["S-OLD"]
+    assert summary["needs_repair"] == ["S-FAR"]
+    assert summary["signs_by_status"] == {"in_place": 1, "needs_repair": 1}
+    assert summary["campaigns_by_status"] == {}
