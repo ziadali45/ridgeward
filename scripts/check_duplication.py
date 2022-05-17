@@ -27,8 +27,8 @@ TRIVIAL = {"}", ")", "]", "else:", "try:", "return", '"""', "(", "[", "{", ","}
 # src filtered 33.54% / 77 blocks; tests filtered 28.67% / 5 blocks;
 # near-duplicate pairs 0 in both trees.
 CEILINGS: dict[str, dict[str, float]] = {
-    "src": {"filtered_pct": 33.54, "blocks": 77, "near_dup_pairs": 0},
-    "tests": {"filtered_pct": 28.67, "blocks": 5, "near_dup_pairs": 0},
+    "src": {"filtered_pct": 33.45, "blocks": 77, "near_dup_pairs": 0},
+    "tests": {"filtered_pct": 28.56, "blocks": 5, "near_dup_pairs": 0},
 }
 
 
