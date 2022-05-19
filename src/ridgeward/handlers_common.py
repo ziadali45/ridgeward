@@ -1,12 +1,34 @@
-"""Shared handler plumbing: result type and the actor requirement."""
+"""Shared handler plumbing: actor requirement and data-driven handlers.
+
+Most CLI handlers are thin wrappers: resolve the actor for a mutation,
+forward named arguments to one domain call, and map the payload to an
+exit code. Writing that shape out per command repeated the same lines
+hundreds of times, so a handler is now declared as data instead: the
+domain callable, which argument attributes it receives positionally,
+which it receives by keyword (with renames and small transforms where
+the CLI spelling differs), and when the answer is negative. Handlers
+with real logic of their own stay explicit functions.
+"""
 
 from __future__ import annotations
+
+import argparse
+from collections.abc import Callable
+from typing import TypedDict, Unpack
 
 from ridgeward import validation
 from ridgeward.config import Settings
 from ridgeward.errors import ValidationError
+from ridgeward.store import Store
 
 Result = tuple[object, int]
+Handler = Callable[[Store, Settings, argparse.Namespace], Result]
+# A keyword binding: argument attributes of the same name (one name,
+# or several space-separated in one string), a (parameter, attribute)
+# rename, or a rename plus a transform applied to the raw attribute
+# value before the domain call sees it.
+Field = str | tuple[str, str] | tuple[str, str, Callable[[object], object]]
+Negative = Callable[[object, argparse.Namespace], bool]
 
 
 def actor(settings: Settings) -> str:
@@ -16,3 +38,111 @@ def actor(settings: Settings) -> str:
             "mutations require an actor: pass --actor or set RIDGEWARD_ACTOR", code="actor_required"
         )
     return validation.require_actor(settings.actor)
+
+
+def text_or_blank(value: object) -> str:
+    """An optional CLI text flag as the domain's empty-string default."""
+    return value if isinstance(value, str) else ""
+
+
+# Field bindings shared by many commands, declared once.
+NOTES: Field = ("notes", "notes", text_or_blank)
+ZONE: Field = ("zone_code", "zone")
+
+
+def split_csv(value: object) -> tuple[str, ...]:
+    """A comma-separated CLI flag as a tuple of trimmed parts."""
+    if not isinstance(value, str) or not value.strip():
+        return ()
+    return tuple(part.strip() for part in value.split(","))
+
+
+def rows_negative(payload: object, _args: argparse.Namespace) -> bool:
+    """A list answer is negative when it found something to report."""
+    return isinstance(payload, list) and bool(payload)
+
+
+def key_negative(key: str) -> Negative:
+    """A record answer is negative when one of its counts is non-zero."""
+
+    def check(payload: object, _args: argparse.Namespace) -> bool:
+        return isinstance(payload, dict) and bool(payload.get(key))
+
+    return check
+
+
+def flag_rows_negative(flag: str) -> Negative:
+    """Rows are negative only when the caller asked to surface them."""
+
+    def check(payload: object, args: argparse.Namespace) -> bool:
+        return bool(vars(args)[flag]) and rows_negative(payload, args)
+
+    return check
+
+
+def always_negative(_payload: object, _args: argparse.Namespace) -> bool:
+    """A partial answer: recorded, but never reported as success."""
+    return True
+
+
+def _bound(args: argparse.Namespace, fields: tuple[Field, ...]) -> dict[str, object]:
+    values = vars(args)
+    bound: dict[str, object] = {}
+    for field in fields:
+        if isinstance(field, str):
+            for name in field.split():
+                bound[name] = values[name]
+        elif len(field) == 2:
+            bound[field[0]] = values[field[1]]
+        else:
+            bound[field[0]] = field[2](values[field[1]])
+    return bound
+
+
+def _positional(args: argparse.Namespace, names: tuple[str, ...]) -> tuple[object, ...]:
+    values = vars(args)
+    return tuple(values[name] for name in names)
+
+
+def _handler(
+    call: Callable[..., object],
+    *,
+    mutate: bool,
+    positional: tuple[str, ...],
+    fields: tuple[Field, ...],
+    negative: Negative | None,
+) -> Handler:
+    def handler(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+        head: tuple[object, ...] = (store, actor(settings)) if mutate else (store.conn,)
+        payload = call(*head, *_positional(args, positional), **_bound(args, fields))
+        return payload, 1 if negative is not None and negative(payload, args) else 0
+
+    return handler
+
+
+class _Options(TypedDict, total=False):
+    positional: tuple[str, ...]
+    fields: tuple[Field, ...]
+    negative: Negative | None
+
+
+def write(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
+    """A mutation handler: actor first, then the declared bindings."""
+    return _handler(
+        call,
+        mutate=True,
+        positional=options.get("positional", ()),
+        fields=options.get("fields", ()),
+        negative=options.get("negative"),
+    )
+
+
+def read(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
+    """A query handler: the connection, then the declared bindings."""
+    return _handler(
+        call,
+        mutate=False,
+        positional=options.get("positional", ()),
+        fields=options.get("fields", ()),
+        negative=options.get("negative"),
+    )
