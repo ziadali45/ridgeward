@@ -1,216 +1,133 @@
-"""Handlers for the equipment lifecycle: assets, orders, recalls."""
+"""Handlers for the equipment lifecycle: assets, orders, recalls.
+
+Declared as data through the shared handler factories; only the asset
+detail (which composes recalls and claims) and the recall-affected
+report stay explicit.
+"""
 
 from __future__ import annotations
 
 import argparse
 
 from ridgeward import assets, procurement, recalls, warranty
+from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
-from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
 
+cmd_asset_add = hc.write(
+    assets.create_asset,
+    fields=(
+        "code name kind manufacturer",
+        ("model", "model", hc.text_or_blank),
+        "serial_number acquired_on purchase_cost_cents salvage_cents useful_life_months",
+        ("depreciation_method", "method"),
+        "warranty_months",
+        ("equipment_code", "equipment"),
+        hc.ZONE,
+        hc.NOTES,
+    ),
+)
+cmd_asset_list = hc.read(
+    assets.list_assets,
+    fields=(
+        "status kind",
+        hc.ZONE,
+        "fully_depreciated as_of search",
+    ),
+)
+cmd_asset_schedule = hc.read(assets.asset_schedule, positional=("code",))
+cmd_asset_portfolio = hc.read(
+    assets.portfolio, fields=("as_of",), negative=hc.key_negative("quarantined")
+)
+cmd_asset_retire = hc.write(
+    assets.retire_asset, positional=("code",), fields=("reason", "retired_on")
+)
+cmd_asset_dispose = hc.write(
+    assets.dispose_asset,
+    positional=("code",),
+    fields=("proceeds_cents", "disposed_on"),
+)
+cmd_asset_return = hc.write(assets.return_to_service, positional=("code",))
+cmd_order_add = hc.write(
+    procurement.create_order,
+    fields=(
+        "code vendor ordered_on expected_on",
+        hc.NOTES,
+    ),
+)
+cmd_order_line = hc.write(
+    procurement.add_line,
+    fields=(
+        ("order_code", "order"),
+        "description kind quantity unit_cost_cents",
+    ),
+)
+cmd_order_advance = hc.write(
+    procurement.advance_order, positional=("code",), fields=("status", "on")
+)
+cmd_order_receive = hc.write(
+    procurement.receive_line,
+    fields=(
+        ("order_code", "order"),
+        ("line_number", "line"),
+        "quantity received_on",
+        ("serial_numbers", "serials", hc.split_csv),
+        "asset_prefix manufacturer",
+        ("model", "model", hc.text_or_blank),
+        hc.ZONE,
+        "salvage_cents useful_life_months",
+        ("depreciation_method", "method"),
+        "warranty_months",
+    ),
+)
+cmd_order_show = hc.read(procurement.get_order, positional=("code",))
+cmd_order_list = hc.read(
+    procurement.list_orders,
+    fields=("status", "vendor", "overdue_only"),
+    negative=hc.flag_rows_negative("overdue_only"),
+)
+cmd_recall_add = hc.write(
+    recalls.issue_recall,
+    fields=(
+        "code manufacturer",
+        ("model", "model", hc.text_or_blank),
+        ("serial_prefix", "serial_prefix", hc.text_or_blank),
+        ("serial_from", "serial_from", hc.text_or_blank),
+        ("serial_to", "serial_to", hc.text_or_blank),
+        "severity issued_on",
+        ("description", "description", hc.text_or_blank),
+    ),
+    negative=hc.key_negative("quarantined_count"),
+)
+cmd_recall_list = hc.read(recalls.list_recalls, fields=("status", "severity"))
+cmd_recall_clear = hc.write(
+    recalls.clear_recall,
+    positional=("code",),
+    fields=("note", ("asset_code", "asset"), "cleared_on"),
+)
+cmd_warranty_file = hc.write(
+    warranty.file_claim,
+    fields=(
+        "code",
+        ("asset_code", "asset"),
+        "claimed_on description cost_covered_cents",
+    ),
+)
+cmd_warranty_advance = hc.write(
+    warranty.advance_claim,
+    positional=("code",),
+    fields=("status", ("note", "note", hc.text_or_blank), "on", "cost_covered_cents"),
+)
 
-def cmd_asset_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    created = assets.create_asset(
-        store,
-        actor(settings),
-        code=args.code,
-        name=args.name,
-        kind=args.kind,
-        manufacturer=args.manufacturer,
-        model=args.model or "",
-        serial_number=args.serial_number,
-        acquired_on=args.acquired_on,
-        purchase_cost_cents=args.purchase_cost_cents,
-        salvage_cents=args.salvage_cents,
-        useful_life_months=args.useful_life_months,
-        depreciation_method=args.method,
-        warranty_months=args.warranty_months,
-        equipment_code=args.equipment,
-        zone_code=args.zone,
-        notes=args.notes or "",
-    )
-    return created, 0
 
-
-def cmd_asset_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = assets.list_assets(
-        store.conn,
-        status=args.status,
-        kind=args.kind,
-        zone_code=args.zone,
-        fully_depreciated=args.fully_depreciated,
-        as_of=args.as_of,
-        search=args.search,
-    )
-    return rows, 0
-
-
-def cmd_asset_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+def cmd_asset_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     asset = assets.get_asset(store.conn, args.code, as_of=args.as_of)
     asset["open_recalls"] = assets.open_recall_codes(store.conn, int(str(asset["id"])))
     asset["warranty_claims"] = warranty.claims_for_asset(store.conn, args.code)
     return asset, 0
 
 
-def cmd_asset_schedule(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return assets.asset_schedule(store.conn, args.code), 0
-
-
-def cmd_asset_portfolio(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    summary = assets.portfolio(store.conn, as_of=args.as_of)
-    return summary, 1 if summary["quarantined"] else 0
-
-
-def cmd_asset_retire(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    retired = assets.retire_asset(
-        store, actor(settings), args.code, reason=args.reason, retired_on=args.retired_on
-    )
-    return retired, 0
-
-
-def cmd_asset_dispose(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    disposed = assets.dispose_asset(
-        store,
-        actor(settings),
-        args.code,
-        proceeds_cents=args.proceeds_cents,
-        disposed_on=args.disposed_on,
-    )
-    return disposed, 0
-
-
-def cmd_asset_return(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return assets.return_to_service(store, actor(settings), args.code), 0
-
-
-def cmd_order_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    order = procurement.create_order(
-        store,
-        actor(settings),
-        code=args.code,
-        vendor=args.vendor,
-        ordered_on=args.ordered_on,
-        expected_on=args.expected_on,
-        notes=args.notes or "",
-    )
-    return order, 0
-
-
-def cmd_order_line(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    order = procurement.add_line(
-        store,
-        actor(settings),
-        order_code=args.order,
-        description=args.description,
-        kind=args.kind,
-        quantity=args.quantity,
-        unit_cost_cents=args.unit_cost_cents,
-    )
-    return order, 0
-
-
-def cmd_order_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    order = procurement.advance_order(
-        store, actor(settings), args.code, status=args.status, on=args.on
-    )
-    return order, 0
-
-
-def cmd_order_receive(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    serials = tuple(part.strip() for part in args.serials.split(",")) if args.serials else ()
-    order = procurement.receive_line(
-        store,
-        actor(settings),
-        order_code=args.order,
-        line_number=args.line,
-        quantity=args.quantity,
-        received_on=args.received_on,
-        serial_numbers=serials,
-        asset_prefix=args.asset_prefix,
-        manufacturer=args.manufacturer,
-        model=args.model or "",
-        zone_code=args.zone,
-        salvage_cents=args.salvage_cents,
-        useful_life_months=args.useful_life_months,
-        depreciation_method=args.method,
-        warranty_months=args.warranty_months,
-    )
-    return order, 0
-
-
-def cmd_order_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return procurement.get_order(store.conn, args.code), 0
-
-
-def cmd_order_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = procurement.list_orders(
-        store.conn, status=args.status, vendor=args.vendor, overdue_only=args.overdue_only
-    )
-    return rows, 1 if args.overdue_only and rows else 0
-
-
-def cmd_recall_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    notice = recalls.issue_recall(
-        store,
-        actor(settings),
-        code=args.code,
-        manufacturer=args.manufacturer,
-        model=args.model or "",
-        serial_prefix=args.serial_prefix or "",
-        serial_from=args.serial_from or "",
-        serial_to=args.serial_to or "",
-        severity=args.severity,
-        issued_on=args.issued_on,
-        description=args.description or "",
-    )
-    return notice, 1 if notice["quarantined_count"] else 0
-
-
-def cmd_recall_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = recalls.list_recalls(store.conn, status=args.status, severity=args.severity)
-    return rows, 0
-
-
-def cmd_recall_affected(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+def cmd_recall_affected(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     rows = recalls.affected_assets(store.conn, args.code)
     quarantined = [row for row in rows if row["asset_status"] == "quarantined"]
     return rows, 1 if quarantined else 0
-
-
-def cmd_recall_clear(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    notice = recalls.clear_recall(
-        store,
-        actor(settings),
-        args.code,
-        note=args.note,
-        asset_code=args.asset,
-        cleared_on=args.cleared_on,
-    )
-    return notice, 0
-
-
-def cmd_warranty_file(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    claim = warranty.file_claim(
-        store,
-        actor(settings),
-        code=args.code,
-        asset_code=args.asset,
-        claimed_on=args.claimed_on,
-        description=args.description,
-        cost_covered_cents=args.cost_covered_cents,
-    )
-    return claim, 0
-
-
-def cmd_warranty_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    claim = warranty.advance_claim(
-        store,
-        actor(settings),
-        args.code,
-        status=args.status,
-        note=args.note or "",
-        on=args.on,
-        cost_covered_cents=args.cost_covered_cents,
-    )
-    return claim, 0
