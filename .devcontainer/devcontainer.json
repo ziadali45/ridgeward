@@ -1,0 +1,14 @@
+{
+  "name": "Ridgeward",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install uv==0.14.0 && uv sync --locked --extra dev",
+  "customizations": {
+    "vscode": {
+      "extensions": ["charliermarsh.ruff", "ms-python.mypy-type-checker"],
+      "settings": {
+        "editor.formatOnSave": true,
+        "python.testing.pytestEnabled": true
+      }
+    }
+  }
+}

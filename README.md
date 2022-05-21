@@ -34,6 +34,17 @@ For development:
 ```bash
 uv sync --locked --extra dev
 uv run python -m pytest
+uv run ruff check src tests scripts
+uv run mypy
+uv run python scripts/check_duplication.py
+```
+
+A devcontainer definition (`.devcontainer/`) and a Compose file for
+running the CLI against a named data volume are included:
+
+```bash
+docker compose run --rm ridgeward init
+docker compose run --rm ridgeward dashboard
 ```
 
 ## Quick start
@@ -91,6 +102,21 @@ as success.
   sign-off makes a member eligible for certification. Availability
   blocks stop shift assignment; payroll is exact integer cents with
   weekly overtime at time-and-a-half.
+- **Avalanche forecasting.** Regions publish bulletins with per-band
+  danger ratings, named problems, and cited evidence. Publication
+  needs an independent reviewer; a new bulletin supersedes the old
+  one instead of overlapping it, and stale regions are reported
+  before they become a briefing surprise.
+- **Scheduling.** Coverage requirements by zone, role, and weekday
+  feed a deterministic planner that explains every unfilled seat,
+  honours availability declarations and per-role rest rules, and
+  approves into real shifts only when blocking seats are filled or
+  explicitly forced.
+- **Equipment lifecycle.** Capital assets depreciate in exact cents
+  (straight-line or declining balance), purchase orders receive into
+  serialized assets, manufacturer recalls quarantine matched units
+  until inspected, and disposal records gain or loss against the
+  book value frozen at retirement.
 
 ## Output and exit codes
 
