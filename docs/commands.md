@@ -17,6 +17,9 @@ Mutations require `--actor` or `RIDGEWARD_ACTOR`. Exit codes: 0 success,
 | `init` | Create or migrate the database |
 | `dashboard` | Operational snapshot counts |
 | `audit list [--entity E] [--limit N]` | Recent audit entries, newest first |
+| `errors list [--code C] [--command C] [--since T] [--limit N]` | Recent journalled error events |
+| `errors summary [--days N]` | Error counts by code and command (exit 1 when any) |
+| `errors prune --older-than-days N` | Delete old error events (audited) |
 
 ## Members and certifications
 

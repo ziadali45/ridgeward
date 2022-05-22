@@ -5,6 +5,26 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Local error journal (schema 22): every typed CLI refusal is recorded
+  with its stable code, command, and exit code; `errors list`,
+  `errors summary`, and audited `errors prune` expose it. No record
+  contents are stored and nothing leaves the database file.
+- Release workflow building sdist/wheel and a smoke-tested container
+  for version tags (artifacts only, nothing published), plus Compose
+  and devcontainer definitions.
+
+### Changed
+
+- Thin CLI handlers in the asset, billing, forecast, permit, and
+  schedule areas are declared as data through shared handler
+  factories instead of repeated wrapper functions; duplication
+  ceilings ratcheted down to the new measure.
+- Coverage floor raised from 93 to the measured 95 percent; the
+  lockfile refreshed to the current package version so locked
+  installs work again.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

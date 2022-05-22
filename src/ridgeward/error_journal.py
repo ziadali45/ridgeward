@@ -1,0 +1,131 @@
+"""Local error journal: aggregate visibility over typed CLI errors.
+
+The audit trail records successful mutations; this journal records
+refusals. Together they answer both "what changed" and "what keeps
+failing" without shipping operational data to a third-party tracker:
+the database file is the only store, and pruning is explicit and
+audited like any other mutation.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import timedelta
+
+from ridgeward import records, timeutil, validation
+from ridgeward.store import Store
+
+_FIELDS = ("id", "at", "code", "exit_code", "command", "actor", "message")
+MAX_LIMIT = 500
+MAX_RETENTION_DAYS = 3650
+
+
+def record(
+    conn: sqlite3.Connection,
+    *,
+    code: str,
+    exit_code: int,
+    command: str,
+    actor: str,
+    message: str,
+) -> None:
+    """Append one error event. Runs on the caller's connection."""
+    conn.execute(
+        "INSERT INTO error_events(at, code, exit_code, command, actor, message) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            timeutil.now_stamp(),
+            code[:64],
+            exit_code,
+            command[:64],
+            actor[:120],
+            message[:500],
+        ),
+    )
+
+
+def list_events(
+    conn: sqlite3.Connection,
+    *,
+    code: str | None = None,
+    command: str | None = None,
+    since: str | None = None,
+    limit: int = 50,
+) -> list[dict[str, object]]:
+    clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=MAX_LIMIT)
+    clean_code = validation.optional_text(code, "code", max_length=64) or None
+    clean_command = validation.optional_text(command, "command", max_length=64) or None
+    since_stamp = None
+    if since:
+        since_stamp = timeutil.format_datetime(timeutil.parse_datetime(since, "since"))
+    return records.list_rows(
+        conn,
+        "SELECT * FROM error_events WHERE (? IS NULL OR code = ?) "
+        "AND (? IS NULL OR command = ?) AND (? IS NULL OR at >= ?) "
+        "ORDER BY at DESC, id DESC LIMIT ?",
+        (
+            clean_code,
+            clean_code,
+            clean_command,
+            clean_command,
+            since_stamp,
+            since_stamp,
+            clean_limit,
+        ),
+        _FIELDS,
+    )
+
+
+def summary(conn: sqlite3.Connection, *, days: int = 30) -> dict[str, object]:
+    """Counts by code and command over a trailing window, plus totals."""
+    clean_days = validation.require_int(days, "days", minimum=1, maximum=MAX_RETENTION_DAYS)
+    since = timeutil.format_datetime(timeutil.now_utc() - timedelta(days=clean_days))
+    by_code = records.list_rows(
+        conn,
+        "SELECT code, COUNT(*) AS events, MAX(at) AS last_at FROM error_events "
+        "WHERE at >= ? GROUP BY code ORDER BY events DESC, code",
+        (since,),
+        ("code", "events", "last_at"),
+    )
+    by_command = records.list_rows(
+        conn,
+        "SELECT command, COUNT(*) AS events FROM error_events "
+        "WHERE at >= ? GROUP BY command ORDER BY events DESC, command",
+        (since,),
+        ("command", "events"),
+    )
+    row = conn.execute(
+        "SELECT COUNT(*) AS total, "
+        "SUM(CASE WHEN exit_code = 1 THEN 1 ELSE 0 END) AS negative_answers, "
+        "SUM(CASE WHEN exit_code = 2 THEN 1 ELSE 0 END) AS unusable_input "
+        "FROM error_events WHERE at >= ?",
+        (since,),
+    ).fetchone()
+    return {
+        "days": clean_days,
+        "since": since,
+        "total": int(row["total"]),
+        "negative_answers": int(row["negative_answers"] or 0),
+        "unusable_input": int(row["unusable_input"] or 0),
+        "by_code": by_code,
+        "by_command": by_command,
+    }
+
+
+def prune(store: Store, actor: str, *, older_than_days: int) -> dict[str, object]:
+    """Delete events older than the retention window, audited."""
+    clean_days = validation.require_int(
+        older_than_days, "older_than_days", minimum=1, maximum=MAX_RETENTION_DAYS
+    )
+    cutoff = timeutil.format_datetime(timeutil.now_utc() - timedelta(days=clean_days))
+    with store.write_transaction():
+        cursor = store.conn.execute("DELETE FROM error_events WHERE at < ?", (cutoff,))
+        deleted = int(cursor.rowcount)
+        store.audit(
+            actor,
+            "prune",
+            "error_journal",
+            None,
+            {"older_than_days": clean_days, "deleted": deleted},
+        )
+    return {"older_than_days": clean_days, "cutoff": cutoff, "deleted": deleted}

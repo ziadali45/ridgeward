@@ -60,6 +60,7 @@ METRIC_TABLES = (
     "availability_blocks",
     "pay_rates",
     "audit_log",
+    "error_events",
 )
 
 
