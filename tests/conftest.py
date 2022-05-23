@@ -138,3 +138,46 @@ def flags(**values: str | bool | None) -> tuple[str, ...]:
 
 
 SeedMember = Callable[..., None]
+
+
+def seed_terrain_base(cli: Cli) -> None:
+    """Trail zone T-01, terrain-park zone TP-01, and lead member M-01."""
+    seed_zone(cli)
+    seed_zone(cli, "TP-01", kind="terrain_park")
+    seed_member(cli)
+
+
+def seed_segment(cli: Cli, code: str = "SEG-01", **overrides: str | None) -> object:
+    values: dict[str, str | bool | None] = {
+        "zone": "T-01",
+        "name": f"Segment {code}",
+        "kind": "rope_line",
+        "length_m": "450",
+        "check_interval_days": "7",
+        "installed_on": "2026-01-01",
+    }
+    values.update(overrides)
+    return cli.ok("terrain", "segment-add", code, *flags(**values))
+
+
+def seed_feature(cli: Cli, code: str = "FEA-01", **overrides: str | None) -> object:
+    values: dict[str, str | bool | None] = {
+        "zone": "TP-01",
+        "name": f"Feature {code}",
+        "kind": "jump",
+        "size_m": "12",
+        "built_on": "2026-01-01",
+    }
+    values.update(overrides)
+    return cli.ok("terrain", "feature-add", code, *flags(**values))
+
+
+def seed_repair(cli: Cli, code: str = "REP-01", **overrides: str | None) -> object:
+    values: dict[str, str | bool | None] = {
+        "segment": "SEG-01",
+        "title": f"Repair {code}",
+        "priority": "normal",
+        "opened_on": "2026-01-06",
+    }
+    values.update(overrides)
+    return cli.ok("terrain", "repair-add", code, *flags(**values))
