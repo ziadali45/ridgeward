@@ -286,7 +286,7 @@ def record_inspection(
             "feature_inspection",
             "INSERT INTO feature_inspections(feature_id, member_id, inspected_at, result, "
             "landing_condition, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 feature["id"],
                 member_pk,
