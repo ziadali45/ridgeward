@@ -13,9 +13,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
-from ridgeward import records, terrain_common, timeutil, validation, vocab_terrain, zones
+from ridgeward import records, timeutil, validation, vocab_terrain, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
+from ridgeward.terrain_common import active_member_id, as_of_date, event_datetime, past_date
 
 _FEATURE_SELECT = (
     "SELECT f.*, z.code AS zone_code, "
@@ -23,35 +24,19 @@ _FEATURE_SELECT = (
     "AND c.status IN ('scheduled', 'active')) AS open_closures "
     "FROM terrain_features f JOIN zones z ON z.id = f.zone_id "
 )
-_FEATURE_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "name",
-    "kind",
-    "difficulty",
-    "status",
-    "built_on",
-    "size_m",
-    "last_inspected_on",
-    "open_closures",
-    "notes",
+_FEATURE_FIELDS_TEXT = (
+    "id code zone_code name kind difficulty status built_on size_m "
+    "last_inspected_on open_closures notes"
 )
+_FEATURE_FIELDS: tuple[str, ...] = tuple(_FEATURE_FIELDS_TEXT.split())
 _INSPECTION_SELECT = (
     "SELECT i.*, f.code AS feature_code, m.code AS member_code "
     "FROM feature_inspections i "
     "JOIN terrain_features f ON f.id = i.feature_id "
     "JOIN members m ON m.id = i.member_id "
 )
-_INSPECTION_FIELDS = (
-    "id",
-    "feature_code",
-    "member_code",
-    "inspected_at",
-    "result",
-    "landing_condition",
-    "notes",
-)
+_INSPECTION_FIELDS_TEXT = "id feature_code member_code inspected_at result landing_condition notes"
+_INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
 
 
 def _feature_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
@@ -73,7 +58,7 @@ def get_feature(
     row = records.fetch_by_code(
         conn, _FEATURE_SELECT + "WHERE f.code = ?", code, "feature", "feature_not_found"
     )
-    return _feature_dict(row, terrain_common.as_of_date(as_of))
+    return _feature_dict(row, as_of_date(as_of))
 
 
 def create_feature(
@@ -81,10 +66,10 @@ def create_feature(
     actor: str,
     *,
     code: str,
-    zone_code: str,
     name: str,
-    kind: str,
     size_m: int,
+    kind: str,
+    zone_code: str,
     difficulty: str = "medium",
     built_on: str | None = None,
     notes: str = "",
@@ -98,7 +83,7 @@ def create_feature(
     size = validation.require_int(
         size_m, "size_m", minimum=1, maximum=vocab_terrain.MAX_FEATURE_SIZE_M
     )
-    built = terrain_common.past_date(built_on, "built_on")
+    built = past_date(built_on, "built_on")
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
@@ -152,26 +137,18 @@ def list_features(
         difficulty, "difficulty", vocab_terrain.FEATURE_DIFFICULTIES
     )
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    when = terrain_common.as_of_date(as_of)
+    when = as_of_date(as_of)
     pattern = validation.search_pattern(search)
     rows = conn.execute(
         _FEATURE_SELECT + "WHERE (? IS NULL OR f.status = ?) AND (? IS NULL OR f.kind = ?) "
         "AND (? IS NULL OR f.difficulty = ?) AND (? IS NULL OR f.zone_id = ?) "
         "AND (? IS NULL OR f.code LIKE ? ESCAPE '\\' OR f.name LIKE ? ESCAPE '\\') "
         "ORDER BY f.code",
-        (
-            clean_status,
-            clean_status,
-            clean_kind,
-            clean_kind,
-            clean_difficulty,
-            clean_difficulty,
-            zone_pk,
-            zone_pk,
-            pattern,
-            pattern,
-            pattern,
-        ),
+        (clean_status,) * 2
+        + (clean_kind,) * 2
+        + (clean_difficulty,) * 2
+        + (zone_pk,) * 2
+        + (pattern,) * 3,
     ).fetchall()
     found = [_feature_dict(row, when) for row in rows]
     return [f for f in found if f["inspection_overdue"]] if overdue_only else found
@@ -250,13 +227,7 @@ def record_inspection(
     clean_landing = validation.require_choice(
         landing_condition, "landing_condition", vocab_terrain.LANDING_CONDITIONS
     )
-    when = (
-        timeutil.parse_datetime(inspected_at, "inspected_at")
-        if inspected_at
-        else timeutil.now_utc()
-    )
-    if when > timeutil.now_utc():
-        raise ValidationError("inspected_at must not be in the future", code="date_in_future")
+    when = event_datetime(inspected_at, "inspected_at")
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
@@ -266,7 +237,7 @@ def record_inspection(
                 f"feature {feature['code']} is retired and cannot be inspected",
                 code="feature_retired",
             )
-        member_pk = terrain_common.active_member_id(store.conn, member_code, "inspector")
+        member_pk = active_member_id(store.conn, member_code, "inspector")
         if when.date() < timeutil.parse_stored_date(str(feature["built_on"])):
             raise ValidationError(
                 f"inspected_at {timeutil.format_datetime(when)} is before the feature "
@@ -333,7 +304,7 @@ def list_inspections(conn: sqlite3.Connection, feature_code: str) -> list[dict[s
 def inspections_due(
     conn: sqlite3.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    when = terrain_common.as_of_date(as_of)
+    when = as_of_date(as_of)
     rows = conn.execute(_FEATURE_SELECT + "WHERE f.status != 'retired' ORDER BY f.code").fetchall()
     due = [_feature_dict(row, when) for row in rows]
     return sorted(

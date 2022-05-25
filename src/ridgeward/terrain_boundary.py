@@ -27,35 +27,19 @@ _SEGMENT_SELECT = (
     "AS open_critical_repairs "
     "FROM boundary_segments s JOIN zones z ON z.id = s.zone_id "
 )
-_SEGMENT_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "name",
-    "kind",
-    "length_m",
-    "status",
-    "check_interval_days",
-    "installed_on",
-    "last_checked_on",
-    "next_due_on",
-    "open_repairs",
-    "open_critical_repairs",
-    "notes",
+_SEGMENT_FIELDS_TEXT = (
+    "id code zone_code name kind length_m status check_interval_days "
+    "installed_on last_checked_on next_due_on open_repairs "
+    "open_critical_repairs notes"
 )
+_SEGMENT_FIELDS: tuple[str, ...] = tuple(_SEGMENT_FIELDS_TEXT.split())
 _CHECK_SELECT = (
     "SELECT c.*, s.code AS segment_code, m.code AS member_code FROM boundary_checks c "
     "JOIN boundary_segments s ON s.id = c.segment_id "
     "JOIN members m ON m.id = c.member_id "
 )
-_CHECK_FIELDS = (
-    "id",
-    "segment_code",
-    "member_code",
-    "checked_at",
-    "result",
-    "condition_notes",
-)
+_CHECK_FIELDS_TEXT = "id segment_code member_code checked_at result condition_notes"
+_CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 
 
 def _segment_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
@@ -84,10 +68,10 @@ def create_segment(
     actor: str,
     *,
     code: str,
-    zone_code: str,
-    name: str,
-    kind: str,
     length_m: int,
+    kind: str,
+    name: str,
+    zone_code: str,
     check_interval_days: int = vocab_terrain.DEFAULT_CHECK_INTERVAL_DAYS,
     installed_on: str | None = None,
     notes: str = "",
@@ -157,17 +141,7 @@ def list_segments(
         "AND (? IS NULL OR s.zone_id = ?) "
         "AND (? IS NULL OR s.code LIKE ? ESCAPE '\\' OR s.name LIKE ? ESCAPE '\\') "
         "ORDER BY s.code",
-        (
-            clean_status,
-            clean_status,
-            clean_kind,
-            clean_kind,
-            zone_pk,
-            zone_pk,
-            pattern,
-            pattern,
-            pattern,
-        ),
+        (clean_status,) * 2 + (clean_kind,) * 2 + (zone_pk,) * 2 + (pattern,) * 3,
     ).fetchall()
     found = [_segment_dict(row, when) for row in rows]
     return [s for s in found if s["check_overdue"]] if overdue_only else found
@@ -225,9 +199,7 @@ def record_check(
     condition_notes: str = "",
 ) -> dict[str, object]:
     clean_result = validation.require_choice(result, "result", vocab_terrain.CHECK_RESULTS)
-    when = timeutil.parse_datetime(checked_at, "checked_at") if checked_at else timeutil.now_utc()
-    if when > timeutil.now_utc():
-        raise ValidationError("checked_at must not be in the future", code="date_in_future")
+    when = terrain_common.event_datetime(checked_at, "checked_at")
     clean_notes = validation.optional_text(condition_notes, "condition_notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():

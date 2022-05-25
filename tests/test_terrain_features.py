@@ -2,27 +2,17 @@
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_feature, seed_terrain_base
-
-
-def _inspect(cli: Cli, result: str, at: str, **extra: str) -> object:
-    values: dict[str, str | bool | None] = {
-        "feature": "FEA-01",
-        "member": "M-01",
-        "result": result,
-        "inspected_at": at,
-    }
-    values.update(extra)
-    return cli.ok("terrain", "inspection-record", *flags(**values))
-
-
-def _closure(cli: Cli, code: str, starts: str, ends: str) -> object:
-    return cli.ok(
-        "terrain",
-        "closure-add",
-        code,
-        *flags(feature="FEA-01", starts_on=starts, ends_on=ends, reason="Reshape lip"),
-    )
+from conftest import (
+    Cli,
+    add_closure,
+    answer,
+    flags,
+    inspect_feature,
+    seed_feature,
+    seed_park,
+    seed_terrain_base,
+    terrain_error,
+)
 
 
 def test_feature_create_requires_terrain_park_zone(cli: Cli) -> None:
@@ -34,25 +24,10 @@ def test_feature_create_requires_terrain_park_zone(cli: Cli) -> None:
     assert feature["inspection_interval_days"] == 1
     assert feature["next_inspection_due_on"] == "2026-01-02"
     assert feature["open_closures"] == 0
-    assert (
-        cli.error(
-            "terrain",
-            "feature-add",
-            "FEA-09",
-            *flags(zone="T-01", name="Trail jump", kind="jump", size_m="5"),
-            exit_code=2,
-        )
-        == "zone_not_terrain_park"
-    )
-    assert (
-        cli.error(
-            "terrain",
-            "feature-add",
-            "FEA-01",
-            *flags(zone="TP-01", name="Dupe", kind="rail", size_m="5"),
-        )
-        == "duplicate_feature_code"
-    )
+    trail = flags(zone="T-01", name="Trail jump", kind="jump", size_m="5")
+    terrain_error(cli, "zone_not_terrain_park", "feature-add", "FEA-09", *trail, exit_code=2)
+    dupe = flags(zone="TP-01", name="Dupe", kind="rail", size_m="5")
+    terrain_error(cli, "duplicate_feature_code", "feature-add", "FEA-01", *dupe)
     rail = seed_feature(cli, "FEA-02", kind="rail", size_m="6")
     assert rail["inspection_interval_days"] == 7
     assert rail["next_inspection_due_on"] == "2026-01-08"
@@ -61,19 +36,18 @@ def test_feature_create_requires_terrain_park_zone(cli: Cli) -> None:
     shown = cli.ok("terrain", "feature-show", "FEA-01", "--as-of", "2026-01-01")
     assert shown["inspections"] == []
     assert shown["closures"] == []
-    assert cli.error("terrain", "feature-show", "FEA-99") == "feature_not_found"
+    terrain_error(cli, "feature_not_found", "feature-show", "FEA-99")
 
 
 def test_failed_inspection_closes_and_pass_reopens(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_feature(cli)
-    failed = _inspect(cli, "fail", "2026-01-03T08:00", landing_condition="rutted")
+    seed_park(cli)
+    failed = inspect_feature(cli, "fail", "2026-01-03T08:00", landing_condition="rutted")
     assert failed["feature_status"] == "closed"
     assert failed["landing_condition"] == "rutted"
     assert failed["blocked_by_closure"] is False
     # The manual flip cannot override the failed inspection.
-    assert cli.error("terrain", "feature-status", "FEA-01", "open") == "feature_inspection_failed"
-    passed = _inspect(cli, "pass", "2026-01-04T08:00", landing_condition="good")
+    terrain_error(cli, "feature_inspection_failed", "feature-status", "FEA-01", "open")
+    passed = inspect_feature(cli, "pass", "2026-01-04T08:00", landing_condition="good")
     assert passed["feature_status"] == "open"
     feature = cli.ok("terrain", "feature-show", "FEA-01", "--as-of", "2026-01-04")
     assert feature["status"] == "open"
@@ -85,8 +59,7 @@ def test_failed_inspection_closes_and_pass_reopens(cli: Cli) -> None:
 
 
 def test_inspections_due_by_kind_interval(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_feature(cli)
+    seed_park(cli)
     seed_feature(cli, "FEA-02", kind="rail", size_m="6")
     seed_feature(cli, "FEA-03", kind="halfpipe", size_m="30")
     assert answer(cli, 0, "terrain", "inspections-due", "--as-of", "2026-01-02") == []
@@ -95,7 +68,7 @@ def test_inspections_due_by_kind_interval(cli: Cli) -> None:
         ("FEA-01", 3),
         ("FEA-03", 3),
     ]
-    _inspect(cli, "pass", "2026-01-05T08:00")
+    inspect_feature(cli, "pass", "2026-01-05T08:00")
     rows = answer(cli, 1, "terrain", "inspections-due", "--as-of", "2026-01-05")
     assert [row["code"] for row in rows] == ["FEA-03"]
     # Retired features drop out of the due report entirely.
@@ -104,64 +77,42 @@ def test_inspections_due_by_kind_interval(cli: Cli) -> None:
 
 
 def test_feature_status_transitions_and_retired_terminal(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_feature(cli)
-    assert cli.ok("terrain", "feature-status", "FEA-01", "maintenance")["status"] == ("maintenance")
+    seed_park(cli)
+    moved = cli.ok("terrain", "feature-status", "FEA-01", "maintenance")
+    assert moved["status"] == "maintenance"
     # Maintenance never goes straight back to the public.
-    assert cli.error("terrain", "feature-status", "FEA-01", "open") == "invalid_state_transition"
+    terrain_error(cli, "invalid_state_transition", "feature-status", "FEA-01", "open")
     assert cli.ok("terrain", "feature-status", "FEA-01", "closed")["status"] == "closed"
     assert cli.ok("terrain", "feature-status", "FEA-01", "open")["status"] == "open"
     assert cli.ok("terrain", "feature-status", "FEA-01", "retired")["status"] == "retired"
-    assert cli.error("terrain", "feature-status", "FEA-01", "open") == "invalid_state_transition"
-    assert (
-        cli.error(
-            "terrain",
-            "inspection-record",
-            *flags(
-                feature="FEA-01",
-                member="M-01",
-                result="pass",
-                inspected_at="2026-01-05T08:00",
-            ),
-        )
-        == "feature_retired"
-    )
+    terrain_error(cli, "invalid_state_transition", "feature-status", "FEA-01", "open")
+    attempt = flags(feature="FEA-01", member="M-01", result="pass", inspected_at="2026-01-05T08:00")
+    terrain_error(cli, "feature_retired", "inspection-record", *attempt)
 
 
 def test_closure_overlap_and_lifecycle_effects(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_feature(cli)
-    closure = _closure(cli, "CLO-01", "2026-01-10", "2026-01-12")
+    seed_park(cli)
+    closure = add_closure(cli, "CLO-01", "2026-01-10", "2026-01-12")
     assert closure["status"] == "scheduled"
     assert closure["feature_code"] == "FEA-01"
     assert closure["zone_code"] == "TP-01"
-    assert (
-        cli.error(
-            "terrain",
-            "closure-add",
-            "CLO-02",
-            *flags(
-                feature="FEA-01",
-                starts_on="2026-01-12",
-                ends_on="2026-01-14",
-                reason="Overlap",
-            ),
-        )
-        == "closure_overlap"
+    overlap = flags(
+        feature="FEA-01", starts_on="2026-01-12", ends_on="2026-01-14", reason="Overlap"
     )
-    _closure(cli, "CLO-02", "2026-01-13", "2026-01-14")
+    terrain_error(cli, "closure_overlap", "closure-add", "CLO-02", *overlap)
+    add_closure(cli, "CLO-02", "2026-01-13", "2026-01-14")
     active = cli.ok("terrain", "closure-advance", "CLO-01", "active")
     assert active["status"] == "active"
     assert active["feature_status"] == "maintenance"
     done = cli.ok("terrain", "closure-advance", "CLO-01", "completed")
     assert done["feature_status"] == "closed"
     # CLO-02 is still scheduled, so neither a pass nor a flip reopens.
-    passed = _inspect(cli, "pass", "2026-01-13T08:00")
+    passed = inspect_feature(cli, "pass", "2026-01-13T08:00")
     assert passed["feature_status"] == "closed"
     assert passed["blocked_by_closure"] is True
-    assert cli.error("terrain", "feature-status", "FEA-01", "open") == "feature_closure_blocking"
+    terrain_error(cli, "feature_closure_blocking", "feature-status", "FEA-01", "open")
     cli.ok("terrain", "closure-advance", "CLO-02", "cancelled")
-    reopened = _inspect(cli, "pass", "2026-01-14T08:00")
+    reopened = inspect_feature(cli, "pass", "2026-01-14T08:00")
     assert reopened["feature_status"] == "open"
     rows = cli.ok("terrain", "closure-list", "--feature", "FEA-01")
     assert [(row["code"], row["status"]) for row in rows] == [
@@ -174,94 +125,48 @@ def test_closure_overlap_and_lifecycle_effects(cli: Cli) -> None:
 
 
 def test_closure_refusals(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_feature(cli)
-    assert (
-        cli.error(
-            "terrain",
-            "closure-add",
-            "CLO-01",
-            *flags(
-                feature="FEA-01",
-                starts_on="2026-01-12",
-                ends_on="2026-01-10",
-                reason="Backwards",
-            ),
-            exit_code=2,
-        )
-        == "closure_ends_before_starts"
+    seed_park(cli)
+    backwards = flags(
+        feature="FEA-01", starts_on="2026-01-12", ends_on="2026-01-10", reason="Backwards"
     )
-    _closure(cli, "CLO-01", "2026-01-10", "2026-01-12")
+    terrain_error(
+        cli, "closure_ends_before_starts", "closure-add", "CLO-01", *backwards, exit_code=2
+    )
+    add_closure(cli, "CLO-01", "2026-01-10", "2026-01-12")
     cli.ok("terrain", "closure-advance", "CLO-01", "cancelled")
-    assert cli.error("terrain", "closure-advance", "CLO-01", "active") == "invalid_state_transition"
+    terrain_error(cli, "invalid_state_transition", "closure-advance", "CLO-01", "active")
     # A cancelled closure frees its window for a new one.
-    again = _closure(cli, "CLO-02", "2026-01-11", "2026-01-13")
+    again = add_closure(cli, "CLO-02", "2026-01-11", "2026-01-13")
     assert again["status"] == "scheduled"
     cli.ok("terrain", "feature-status", "FEA-01", "retired")
-    assert (
-        cli.error(
-            "terrain",
-            "closure-add",
-            "CLO-03",
-            *flags(
-                feature="FEA-01",
-                starts_on="2026-02-01",
-                ends_on="2026-02-02",
-                reason="Too late",
-            ),
-        )
-        == "feature_retired"
-    )
-    assert cli.error("terrain", "closure-advance", "CLO-99", "active") == ("closure_not_found")
+    late = flags(feature="FEA-01", starts_on="2026-02-01", ends_on="2026-02-02", reason="Too late")
+    terrain_error(cli, "feature_retired", "closure-add", "CLO-03", *late)
+    terrain_error(cli, "closure_not_found", "closure-advance", "CLO-99", "active")
 
 
 def test_inspection_refusals(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_feature(cli)
+    seed_park(cli)
     cli.ok(
         "member",
         "add",
         "M-02",
         *flags(name="Away Member", role="patroller", joined_on="2024-11-01", status="inactive"),
     )
-    assert (
-        cli.error(
-            "terrain",
-            "inspection-record",
-            *flags(
-                feature="FEA-01",
-                member="M-02",
-                result="pass",
-                inspected_at="2026-01-03T08:00",
-            ),
-        )
-        == "member_not_active"
+
+    def attempt(member: str, at: str) -> tuple[str, ...]:
+        return flags(feature="FEA-01", member=member, result="pass", inspected_at=at)
+
+    terrain_error(
+        cli, "member_not_active", "inspection-record", *attempt("M-02", "2026-01-03T08:00")
     )
-    assert (
-        cli.error(
-            "terrain",
-            "inspection-record",
-            *flags(
-                feature="FEA-01",
-                member="M-01",
-                result="pass",
-                inspected_at="2025-12-31T08:00",
-            ),
-            exit_code=2,
-        )
-        == "inspection_before_built"
+    terrain_error(
+        cli,
+        "inspection_before_built",
+        "inspection-record",
+        *attempt("M-01", "2025-12-31T08:00"),
+        exit_code=2,
     )
-    _inspect(cli, "pass", "2026-01-03T08:00")
-    assert (
-        cli.error(
-            "terrain",
-            "inspection-record",
-            *flags(
-                feature="FEA-01",
-                member="M-01",
-                result="fail",
-                inspected_at="2026-01-02T08:00",
-            ),
-        )
-        == "inspection_out_of_order"
+    inspect_feature(cli, "pass", "2026-01-03T08:00")
+    terrain_error(
+        cli, "inspection_out_of_order", "inspection-record", *attempt("M-01", "2026-01-02T08:00")
     )

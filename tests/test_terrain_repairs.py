@@ -2,27 +2,25 @@
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_feature, seed_repair, seed_segment, seed_terrain_base
-
-
-def _check(cli: Cli, result: str, at: str) -> object:
-    return cli.ok(
-        "terrain",
-        "check-record",
-        *flags(segment="SEG-01", member="M-01", result=result, checked_at=at),
-    )
+from conftest import (
+    Cli,
+    answer,
+    flags,
+    inspect_feature,
+    seed_boundary,
+    seed_feature,
+    seed_repair,
+    seed_segment,
+    terrain_error,
+)
+from conftest import check_segment as check
 
 
 def test_repair_lifecycle_requires_passing_recheck(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
-    _check(cli, "fail", "2026-01-05T08:00")
+    seed_boundary(cli)
+    check(cli, "fail", "2026-01-05T08:00")
     repair = seed_repair(
-        cli,
-        title="Re-tension north rope",
-        assigned="M-01",
-        priority="high",
-        due_on="2026-01-10",
+        cli, title="Re-tension north rope", assigned="M-01", priority="high", due_on="2026-01-10"
     )
     assert repair["status"] == "open"
     assert repair["segment_code"] == "SEG-01"
@@ -32,15 +30,14 @@ def test_repair_lifecycle_requires_passing_recheck(cli: Cli) -> None:
     started = cli.ok("terrain", "repair-advance", "REP-01", "in_progress")
     assert started["status"] == "in_progress"
     # The latest check is still the failure that raised the repair.
-    assert (
-        cli.error("terrain", "repair-advance", "REP-01", "done", "--on", "2026-01-07")
-        == "repair_recheck_required"
+    terrain_error(
+        cli, "repair_recheck_required", "repair-advance", "REP-01", "done", "--on", "2026-01-07"
     )
-    _check(cli, "pass", "2026-01-07T08:00")
+    check(cli, "pass", "2026-01-07T08:00")
     done = cli.ok("terrain", "repair-advance", "REP-01", "done", "--on", "2026-01-07")
     assert done["status"] == "done"
     assert done["completed_on"] == "2026-01-07"
-    assert cli.error("terrain", "repair-advance", "REP-01", "open") == "invalid_state_transition"
+    terrain_error(cli, "invalid_state_transition", "repair-advance", "REP-01", "open")
     segment = cli.ok("terrain", "segment-show", "SEG-01", "--as-of", "2026-01-08")
     assert segment["status"] == "ok"
     assert segment["open_repairs"] == 0
@@ -48,26 +45,23 @@ def test_repair_lifecycle_requires_passing_recheck(cli: Cli) -> None:
 
 
 def test_recheck_must_postdate_repair_opening(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
-    _check(cli, "pass", "2026-01-03T08:00")
+    seed_boundary(cli)
+    check(cli, "pass", "2026-01-03T08:00")
     seed_repair(cli, opened_on="2026-01-06")
     # A pass from before the repair opened does not verify the repair.
-    assert (
-        cli.error("terrain", "repair-advance", "REP-01", "done", "--on", "2026-01-07")
-        == "repair_recheck_required"
+    terrain_error(
+        cli, "repair_recheck_required", "repair-advance", "REP-01", "done", "--on", "2026-01-07"
     )
-    _check(cli, "pass", "2026-01-06T08:00")
+    check(cli, "pass", "2026-01-06T08:00")
     done = cli.ok("terrain", "repair-advance", "REP-01", "done", "--on", "2026-01-06")
     assert done["status"] == "done"
 
 
 def test_open_critical_repair_holds_segment_at_needs_repair(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
-    _check(cli, "fail", "2026-01-05T08:00")
+    seed_boundary(cli)
+    check(cli, "fail", "2026-01-05T08:00")
     seed_repair(cli, priority="critical", title="Replace snapped rope")
-    held = _check(cli, "pass", "2026-01-07T08:00")
+    held = check(cli, "pass", "2026-01-07T08:00")
     assert held["segment_status"] == "needs_repair"
     assert held["held_by_critical_repair"] is True
     segment = cli.ok("terrain", "segment-show", "SEG-01", "--as-of", "2026-01-08")
@@ -76,14 +70,13 @@ def test_open_critical_repair_holds_segment_at_needs_repair(cli: Cli) -> None:
     # Completing the repair (recheck already on record) frees the line,
     # but it still takes one more passing check to return to ok.
     cli.ok("terrain", "repair-advance", "REP-01", "done", "--on", "2026-01-07")
-    freed = _check(cli, "pass", "2026-01-08T08:00")
+    freed = check(cli, "pass", "2026-01-08T08:00")
     assert freed["segment_status"] == "ok"
     assert freed["held_by_critical_repair"] is False
 
 
 def test_repair_list_filters_order_and_overdue(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
+    seed_boundary(cli)
     seed_segment(cli, "SEG-02", kind="fence")
     seed_repair(cli, "REP-01", priority="low", due_on="2026-01-20")
     seed_repair(cli, "REP-02", priority="critical", due_on="2026-01-09")
@@ -105,42 +98,25 @@ def test_repair_list_filters_order_and_overdue(cli: Cli) -> None:
 
 
 def test_repair_create_refusals(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
+    seed_boundary(cli)
     seed_repair(cli)
-    assert (
-        cli.error("terrain", "repair-add", "REP-01", *flags(segment="SEG-01", title="Dupe"))
-        == "duplicate_repair_code"
+    dupe = flags(segment="SEG-01", title="Dupe")
+    terrain_error(cli, "duplicate_repair_code", "repair-add", "REP-01", *dupe)
+    backwards = flags(
+        segment="SEG-01", title="Backwards", opened_on="2026-01-06", due_on="2026-01-05"
     )
-    assert (
-        cli.error(
-            "terrain",
-            "repair-add",
-            "REP-09",
-            *flags(
-                segment="SEG-01",
-                title="Backwards",
-                opened_on="2026-01-06",
-                due_on="2026-01-05",
-            ),
-            exit_code=2,
-        )
-        == "due_before_opened"
-    )
+    terrain_error(cli, "due_before_opened", "repair-add", "REP-09", *backwards, exit_code=2)
     cli.ok("terrain", "segment-status", "SEG-01", "closed")
-    assert (
-        cli.error("terrain", "repair-add", "REP-09", *flags(segment="SEG-01", title="Too late"))
-        == "segment_closed"
-    )
+    late = flags(segment="SEG-01", title="Too late")
+    terrain_error(cli, "segment_closed", "repair-add", "REP-09", *late)
 
 
 def test_summary_counts_and_overdue_totals(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
+    seed_boundary(cli)
     seed_segment(cli, "SEG-02", kind="fence", length_m="100")
     seed_feature(cli)
     seed_feature(cli, "FEA-02", kind="rail", size_m="6")
-    _check(cli, "fail", "2026-01-05T08:00")
+    check(cli, "fail", "2026-01-05T08:00")
     seed_repair(cli, priority="critical", due_on="2026-01-09")
     summary = cli.ok("terrain", "summary", "--as-of", "2026-01-11")
     assert summary["as_of"] == "2026-01-11"
@@ -159,10 +135,9 @@ def test_summary_counts_and_overdue_totals(cli: Cli) -> None:
 
 
 def test_readiness_reports_blocking_issues_and_exit_code(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
+    seed_boundary(cli)
     seed_feature(cli)
-    _check(cli, "fail", "2026-01-05T08:00")
+    check(cli, "fail", "2026-01-05T08:00")
     seed_repair(cli, priority="critical", due_on="2026-01-09")
     report = answer(cli, 1, "terrain", "readiness", "--as-of", "2026-01-11")
     assert report["readiness_failures"] == 1
@@ -180,28 +155,18 @@ def test_readiness_reports_blocking_issues_and_exit_code(cli: Cli) -> None:
     assert park["features_total"] == 1
     assert park["blocking_issues"] == ["feature FEA-01 inspection overdue by 9d"]
     # Fix the line and the park; readiness goes green.
-    _check(cli, "pass", "2026-01-11T08:00")
+    check(cli, "pass", "2026-01-11T08:00")
     cli.ok("terrain", "repair-advance", "REP-01", "done", "--on", "2026-01-11")
-    _check(cli, "pass", "2026-01-11T09:00")
-    cli.ok(
-        "terrain",
-        "inspection-record",
-        *flags(
-            feature="FEA-01",
-            member="M-01",
-            result="pass",
-            inspected_at="2026-01-11T08:00",
-        ),
-    )
+    check(cli, "pass", "2026-01-11T09:00")
+    inspect_feature(cli, "pass", "2026-01-11T08:00")
     report = answer(cli, 0, "terrain", "readiness", "--as-of", "2026-01-11")
     assert report["readiness_failures"] == 0
     assert all(row["blocking_issues"] == [] for row in report["zones"])
 
 
 def test_readiness_ignores_closed_zones_for_exit_code(cli: Cli) -> None:
-    seed_terrain_base(cli)
-    seed_segment(cli)
-    _check(cli, "fail", "2026-01-05T08:00")
+    seed_boundary(cli)
+    check(cli, "fail", "2026-01-05T08:00")
     cli.ok("zone", "status", "T-01", "closed")
     report = answer(cli, 0, "terrain", "readiness", "--as-of", "2026-01-06")
     assert report["readiness_failures"] == 0

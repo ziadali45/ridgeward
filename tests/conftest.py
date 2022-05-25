@@ -147,37 +147,104 @@ def seed_terrain_base(cli: Cli) -> None:
     seed_member(cli)
 
 
+def _seed_terrain(
+    cli: Cli, leaf: str, code: str, defaults: dict[str, str], overrides: dict[str, str | None]
+) -> object:
+    values: dict[str, str | bool | None] = {**defaults, **overrides}
+    return cli.ok("terrain", leaf, code, *flags(**values))
+
+
 def seed_segment(cli: Cli, code: str = "SEG-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "zone": "T-01",
-        "name": f"Segment {code}",
-        "kind": "rope_line",
-        "length_m": "450",
-        "check_interval_days": "7",
-        "installed_on": "2026-01-01",
-    }
-    values.update(overrides)
-    return cli.ok("terrain", "segment-add", code, *flags(**values))
+    return _seed_terrain(
+        cli,
+        "segment-add",
+        code,
+        {
+            "zone": "T-01",
+            "name": f"Segment {code}",
+            "kind": "rope_line",
+            "length_m": "450",
+            "check_interval_days": "7",
+            "installed_on": "2026-01-01",
+        },
+        overrides,
+    )
 
 
 def seed_feature(cli: Cli, code: str = "FEA-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "zone": "TP-01",
-        "name": f"Feature {code}",
-        "kind": "jump",
-        "size_m": "12",
-        "built_on": "2026-01-01",
-    }
-    values.update(overrides)
-    return cli.ok("terrain", "feature-add", code, *flags(**values))
+    return _seed_terrain(
+        cli,
+        "feature-add",
+        code,
+        {
+            "zone": "TP-01",
+            "name": f"Feature {code}",
+            "kind": "jump",
+            "size_m": "12",
+            "built_on": "2026-01-01",
+        },
+        overrides,
+    )
 
 
 def seed_repair(cli: Cli, code: str = "REP-01", **overrides: str | None) -> object:
+    return _seed_terrain(
+        cli,
+        "repair-add",
+        code,
+        {
+            "segment": "SEG-01",
+            "title": f"Repair {code}",
+            "priority": "normal",
+            "opened_on": "2026-01-06",
+        },
+        overrides,
+    )
+
+
+def seed_boundary(cli: Cli) -> None:
+    """Terrain base plus segment SEG-01."""
+    seed_terrain_base(cli)
+    seed_segment(cli)
+
+
+def seed_park(cli: Cli) -> None:
+    """Terrain base plus feature FEA-01."""
+    seed_terrain_base(cli)
+    seed_feature(cli)
+
+
+def check_segment(cli: Cli, result: str, at: str, **extra: str) -> object:
     values: dict[str, str | bool | None] = {
         "segment": "SEG-01",
-        "title": f"Repair {code}",
-        "priority": "normal",
-        "opened_on": "2026-01-06",
+        "member": "M-01",
+        "result": result,
+        "checked_at": at,
+        **extra,
     }
-    values.update(overrides)
-    return cli.ok("terrain", "repair-add", code, *flags(**values))
+    return cli.ok("terrain", "check-record", *flags(**values))
+
+
+def inspect_feature(cli: Cli, result: str, at: str, **extra: str) -> object:
+    values: dict[str, str | bool | None] = {
+        "feature": "FEA-01",
+        "member": "M-01",
+        "result": result,
+        "inspected_at": at,
+        **extra,
+    }
+    return cli.ok("terrain", "inspection-record", *flags(**values))
+
+
+def add_closure(cli: Cli, code: str, starts: str, ends: str) -> object:
+    return cli.ok(
+        "terrain",
+        "closure-add",
+        code,
+        *flags(feature="FEA-01", starts_on=starts, ends_on=ends, reason="Reshape lip"),
+    )
+
+
+def terrain_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
+    """One terrain command must fail with exactly this stable code."""
+    assert cli.error("terrain", *args, exit_code=exit_code) == expected

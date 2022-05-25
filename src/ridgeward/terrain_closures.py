@@ -21,17 +21,8 @@ _CLOSURE_SELECT = (
     "JOIN terrain_features f ON f.id = c.feature_id "
     "JOIN zones z ON z.id = f.zone_id "
 )
-_CLOSURE_FIELDS = (
-    "id",
-    "code",
-    "feature_code",
-    "zone_code",
-    "starts_on",
-    "ends_on",
-    "reason",
-    "status",
-    "notes",
-)
+_CLOSURE_FIELDS_TEXT = "id code feature_code zone_code starts_on ends_on reason status notes"
+_CLOSURE_FIELDS: tuple[str, ...] = tuple(_CLOSURE_FIELDS_TEXT.split())
 
 
 def get_closure(conn: sqlite3.Connection, code: str) -> dict[str, object]:

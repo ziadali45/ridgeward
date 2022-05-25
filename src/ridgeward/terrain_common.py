@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 
 from ridgeward import members, timeutil
 from ridgeward.errors import ConflictError, ValidationError
@@ -41,3 +41,11 @@ def grouped_counts(conn: sqlite3.Connection, sql: str) -> dict[str, int]:
 def as_of_date(value: str | None) -> date:
     """A report as-of date defaulting to today; future is allowed."""
     return timeutil.parse_date(value, "as_of") if value else timeutil.today_utc()
+
+
+def event_datetime(value: str | None, field: str) -> datetime:
+    """A check/inspection timestamp defaulting to now, never future."""
+    when = timeutil.parse_datetime(value, field) if value else timeutil.now_utc()
+    if when > timeutil.now_utc():
+        raise ValidationError(f"{field} must not be in the future", code="date_in_future")
+    return when
