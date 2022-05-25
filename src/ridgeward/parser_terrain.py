@@ -1,251 +1,163 @@
-"""Argument definitions for the boundary and terrain-park group."""
+"""Argument definitions for the boundary and terrain-park group.
+
+Each leaf is one data row: name, help, handler, and an argument spec
+string. In a spec, tokens are space-separated; ``--flag!`` is required,
+``--flag:int`` is typed, ``--flag:default:CHOICES`` carries a default
+and a vocab_terrain choice tuple, ``--flag:flag`` is a boolean switch,
+and a bare token is a positional (``status:SEGMENT_STATUSES`` for a
+choice positional).
+"""
 
 from __future__ import annotations
 
 import argparse
 from typing import Any
 
-from ridgeward import handlers_terrain, vocab_terrain
+from ridgeward import handlers_terrain as h
+from ridgeward import vocab_terrain
 
-# One row per leaf: name, help, handler, then argument specs. An
-# argument spec is (flags, kwargs) exactly as add_argument takes them,
-# so the whole group stays data instead of repeated parser plumbing.
-_Arg = tuple[tuple[str, ...], dict[str, Any]]
-_Leaf = tuple[str, str, Any, tuple[_Arg, ...]]
-
-
-def _req(*flags: str, **kwargs: Any) -> _Arg:
-    return flags, {**kwargs, "required": True}
-
-
-def _opt(*flags: str, **kwargs: Any) -> _Arg:
-    return flags, kwargs
-
-
-_CODE: _Arg = (("code",), {})
-_AS_OF = _opt("--as-of")
-_SEARCH = _opt("--search")
-_NOTES = _opt("--notes")
-_OVERDUE = _opt("--overdue-only", action="store_true")
-_ZONE_REQ = _req("--zone")
-_ZONE_OPT = _opt("--zone")
-
-_LEAVES: tuple[_Leaf, ...] = (
+_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
     (
         "segment-add",
         "register a boundary segment in a zone",
-        handlers_terrain.cmd_segment_add,
-        (
-            _CODE,
-            _ZONE_REQ,
-            _req("--name"),
-            _req("--kind", choices=vocab_terrain.SEGMENT_KINDS),
-            _req("--length-m", type=int),
-            _opt(
-                "--check-interval-days",
-                type=int,
-                default=vocab_terrain.DEFAULT_CHECK_INTERVAL_DAYS,
-            ),
-            _opt("--installed-on"),
-            _NOTES,
-        ),
+        h.cmd_segment_add,
+        "code --zone! --name! --kind!:SEGMENT_KINDS --length-m!:int "
+        "--check-interval-days:int=7 --installed-on --notes",
     ),
     (
         "segment-list",
         "list boundary segments with check due state",
-        handlers_terrain.cmd_segment_list,
-        (
-            _opt("--status", choices=vocab_terrain.SEGMENT_STATUSES),
-            _opt("--kind", choices=vocab_terrain.SEGMENT_KINDS),
-            _ZONE_OPT,
-            _OVERDUE,
-            _AS_OF,
-            _SEARCH,
-        ),
+        h.cmd_segment_list,
+        "--status:SEGMENT_STATUSES --kind:SEGMENT_KINDS --zone --overdue-only:flag "
+        "--as-of --search",
     ),
-    (
-        "segment-show",
-        "one segment with its checks and repairs",
-        handlers_terrain.cmd_segment_show,
-        (_CODE, _AS_OF),
-    ),
+    ("segment-show", "one segment with its checks and repairs", h.cmd_segment_show, "code --as-of"),
     (
         "segment-status",
         "close a segment or reopen it into needs_repair",
-        handlers_terrain.cmd_segment_status,
-        (_CODE, (("status",), {"choices": vocab_terrain.SEGMENT_STATUSES})),
+        h.cmd_segment_status,
+        "code status:SEGMENT_STATUSES",
     ),
     (
         "check-record",
         "record a boundary check; fail drops the segment to needs_repair",
-        handlers_terrain.cmd_check_record,
-        (
-            _req("--segment"),
-            _req("--member"),
-            _req("--result", choices=vocab_terrain.CHECK_RESULTS),
-            _opt("--checked-at"),
-            _opt("--condition-notes"),
-        ),
+        h.cmd_check_record,
+        "--segment! --member! --result!:CHECK_RESULTS --checked-at --condition-notes",
     ),
-    (
-        "check-list",
-        "check history for one segment",
-        handlers_terrain.cmd_check_list,
-        ((("segment",), {}),),
-    ),
+    ("check-list", "check history for one segment", h.cmd_check_list, "segment"),
     (
         "checks-overdue",
         "segments past their check due date; exits 1 when any",
-        handlers_terrain.cmd_checks_overdue,
-        (_AS_OF,),
+        h.cmd_checks_overdue,
+        "--as-of",
     ),
     (
         "repair-add",
         "raise a repair task against a segment",
-        handlers_terrain.cmd_repair_add,
-        (
-            _CODE,
-            _req("--segment"),
-            _req("--title"),
-            _opt("--assigned"),
-            _opt("--priority", default="normal", choices=vocab_terrain.REPAIR_PRIORITIES),
-            _opt("--opened-on"),
-            _opt("--due-on"),
-            _NOTES,
-        ),
+        h.cmd_repair_add,
+        "code --segment! --title! --assigned --priority:normal:REPAIR_PRIORITIES "
+        "--opened-on --due-on --notes",
     ),
     (
         "repair-list",
         "list repair tasks; overdue-only exits 1 when any are late",
-        handlers_terrain.cmd_repair_list,
-        (
-            _opt("--status", choices=vocab_terrain.REPAIR_STATUSES),
-            _opt("--priority", choices=vocab_terrain.REPAIR_PRIORITIES),
-            _opt("--segment"),
-            _opt("--assigned"),
-            _OVERDUE,
-            _AS_OF,
-            _SEARCH,
-        ),
+        h.cmd_repair_list,
+        "--status:REPAIR_STATUSES --priority:REPAIR_PRIORITIES --segment --assigned "
+        "--overdue-only:flag --as-of --search",
     ),
     (
         "repair-advance",
         "move a repair; done needs a passing recheck",
-        handlers_terrain.cmd_repair_advance,
-        (_CODE, (("status",), {"choices": vocab_terrain.REPAIR_STATUSES}), _opt("--on")),
+        h.cmd_repair_advance,
+        "code status:REPAIR_STATUSES --on",
     ),
     (
         "feature-add",
         "register a terrain-park feature",
-        handlers_terrain.cmd_feature_add,
-        (
-            _CODE,
-            _ZONE_REQ,
-            _req("--name"),
-            _req("--kind", choices=vocab_terrain.FEATURE_KINDS),
-            _req("--size-m", type=int),
-            _opt("--difficulty", default="medium", choices=vocab_terrain.FEATURE_DIFFICULTIES),
-            _opt("--built-on"),
-            _NOTES,
-        ),
+        h.cmd_feature_add,
+        "code --zone! --name! --kind!:FEATURE_KINDS --size-m!:int "
+        "--difficulty:medium:FEATURE_DIFFICULTIES --built-on --notes",
     ),
     (
         "feature-list",
         "list terrain-park features with inspection due state",
-        handlers_terrain.cmd_feature_list,
-        (
-            _opt("--status", choices=vocab_terrain.FEATURE_STATUSES),
-            _opt("--kind", choices=vocab_terrain.FEATURE_KINDS),
-            _opt("--difficulty", choices=vocab_terrain.FEATURE_DIFFICULTIES),
-            _ZONE_OPT,
-            _OVERDUE,
-            _AS_OF,
-            _SEARCH,
-        ),
+        h.cmd_feature_list,
+        "--status:FEATURE_STATUSES --kind:FEATURE_KINDS "
+        "--difficulty:FEATURE_DIFFICULTIES --zone --overdue-only:flag --as-of --search",
     ),
     (
         "feature-show",
         "one feature with its inspections and closures",
-        handlers_terrain.cmd_feature_show,
-        (_CODE, _AS_OF),
+        h.cmd_feature_show,
+        "code --as-of",
     ),
     (
         "feature-status",
         "move a feature through its status transitions",
-        handlers_terrain.cmd_feature_status,
-        (_CODE, (("status",), {"choices": vocab_terrain.FEATURE_STATUSES})),
+        h.cmd_feature_status,
+        "code status:FEATURE_STATUSES",
     ),
     (
         "inspection-record",
         "record a feature inspection; fail closes the feature",
-        handlers_terrain.cmd_inspection_record,
-        (
-            _req("--feature"),
-            _req("--member"),
-            _req("--result", choices=vocab_terrain.INSPECTION_RESULTS),
-            _opt("--inspected-at"),
-            _opt(
-                "--landing-condition",
-                default="good",
-                choices=vocab_terrain.LANDING_CONDITIONS,
-            ),
-            _NOTES,
-        ),
+        h.cmd_inspection_record,
+        "--feature! --member! --result!:INSPECTION_RESULTS --inspected-at "
+        "--landing-condition:good:LANDING_CONDITIONS --notes",
     ),
-    (
-        "inspection-list",
-        "inspection history for one feature",
-        handlers_terrain.cmd_inspection_list,
-        ((("feature",), {}),),
-    ),
+    ("inspection-list", "inspection history for one feature", h.cmd_inspection_list, "feature"),
     (
         "inspections-due",
         "features past their inspection interval; exits 1 when any",
-        handlers_terrain.cmd_inspections_due,
-        (_AS_OF,),
+        h.cmd_inspections_due,
+        "--as-of",
     ),
     (
         "closure-add",
         "schedule a feature maintenance closure",
-        handlers_terrain.cmd_closure_add,
-        (
-            _CODE,
-            _req("--feature"),
-            _req("--starts-on"),
-            _req("--ends-on"),
-            _req("--reason"),
-            _NOTES,
-        ),
+        h.cmd_closure_add,
+        "code --feature! --starts-on! --ends-on! --reason! --notes",
     ),
     (
         "closure-list",
         "list feature maintenance closures",
-        handlers_terrain.cmd_closure_list,
-        (
-            _opt("--status", choices=vocab_terrain.CLOSURE_STATUSES),
-            _opt("--feature"),
-            _SEARCH,
-        ),
+        h.cmd_closure_list,
+        "--status:CLOSURE_STATUSES --feature --search",
     ),
     (
         "closure-advance",
         "activate, complete, or cancel a closure",
-        handlers_terrain.cmd_closure_advance,
-        (_CODE, (("status",), {"choices": vocab_terrain.CLOSURE_STATUSES})),
+        h.cmd_closure_advance,
+        "code status:CLOSURE_STATUSES",
     ),
-    (
-        "summary",
-        "terrain counts and overdue totals",
-        handlers_terrain.cmd_summary,
-        (_AS_OF,),
-    ),
+    ("summary", "terrain counts and overdue totals", h.cmd_summary, "--as-of"),
     (
         "readiness",
         "per-zone boundary and park readiness; exits 1 when blocked",
-        handlers_terrain.cmd_readiness,
-        (_AS_OF,),
+        h.cmd_readiness,
+        "--as-of",
     ),
 )
+
+
+def _add_argument(leaf: argparse.ArgumentParser, token: str) -> None:
+    name, _, rest = token.partition(":")
+    required = name.endswith("!")
+    name = name.rstrip("!")
+    kwargs: dict[str, Any] = {}
+    if required and name.startswith("--"):
+        kwargs["required"] = True
+    for part in rest.split(":") if rest else ():
+        if part == "int" or part.startswith("int="):
+            kwargs["type"] = int
+            if "=" in part:
+                kwargs["default"] = int(part.split("=", 1)[1])
+        elif part == "flag":
+            kwargs["action"] = "store_true"
+        elif part.isupper():
+            kwargs["choices"] = getattr(vocab_terrain, part)
+        else:
+            kwargs["default"] = part
+    leaf.add_argument(name, **kwargs)
 
 
 def add_terrain_commands(
@@ -253,8 +165,8 @@ def add_terrain_commands(
 ) -> None:
     group = sub.add_parser("terrain", help="ski-area boundary segments and terrain-park features")
     g = group.add_subparsers(dest="terrain_command", required=True)
-    for name, help_text, handler, arguments in _LEAVES:
+    for name, help_text, handler, spec in _LEAVES:
         leaf = g.add_parser(name, help=help_text)
-        for flags, kwargs in arguments:
-            leaf.add_argument(*flags, **kwargs)
+        for token in spec.split():
+            _add_argument(leaf, token)
         leaf.set_defaults(handler=handler)

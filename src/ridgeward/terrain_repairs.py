@@ -29,20 +29,11 @@ _REPAIR_SELECT = (
     "JOIN zones z ON z.id = s.zone_id "
     "LEFT JOIN members m ON m.id = r.assigned_member_id "
 )
-_REPAIR_FIELDS = (
-    "id",
-    "code",
-    "segment_code",
-    "zone_code",
-    "title",
-    "assigned_member_code",
-    "priority",
-    "opened_on",
-    "due_on",
-    "status",
-    "completed_on",
-    "notes",
+_REPAIR_FIELDS_TEXT = (
+    "id code segment_code zone_code title assigned_member_code priority "
+    "opened_on due_on status completed_on notes"
 )
+_REPAIR_FIELDS: tuple[str, ...] = tuple(_REPAIR_FIELDS_TEXT.split())
 
 
 def _repair_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
