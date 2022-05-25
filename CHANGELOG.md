@@ -7,6 +7,12 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- Boundary and terrain-park management (schema 23): boundary segments
+  with interval checks and repair tasks (a passing recheck gates repair
+  completion, an open critical repair holds a segment at needs_repair),
+  terrain-park features with per-kind inspection cadence and scheduled
+  maintenance closures, plus terrain summary and per-zone readiness
+  reports under `terrain`.
 - Local error journal (schema 22): every typed CLI refusal is recorded
   with its stable code, command, and exit code; `errors list`,
   `errors summary`, and audited `errors prune` expose it. No record
