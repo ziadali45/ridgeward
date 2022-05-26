@@ -13,6 +13,11 @@ import sqlite3
 from ridgeward import terrain_boundary, terrain_common, terrain_features, terrain_repairs, timeutil
 
 
+def _pct(part: int, whole: int) -> float | None:
+    """A one-decimal percentage, or None when there is nothing to rate."""
+    return round(100.0 * part / whole, 1) if whole else None
+
+
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
     when = terrain_common.as_of_date(as_of)
     stamp = timeutil.format_date(when)
@@ -43,6 +48,39 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
         ),
         "closures_by_status": terrain_common.grouped_counts(
             conn, "SELECT status, COUNT(*) FROM feature_closures GROUP BY status"
+        ),
+        "segments_ok_length_m": int(
+            conn.execute(
+                "SELECT COALESCE(SUM(length_m), 0) FROM boundary_segments WHERE status = 'ok'"
+            ).fetchone()[0]
+        ),
+        "features_open": int(
+            conn.execute("SELECT COUNT(*) FROM terrain_features WHERE status = 'open'").fetchone()[
+                0
+            ]
+        ),
+        "unassigned_open_repairs": int(
+            conn.execute(
+                "SELECT COUNT(*) FROM boundary_repairs "
+                "WHERE status IN ('open', 'in_progress') "
+                "AND assigned_member_id IS NULL"
+            ).fetchone()[0]
+        ),
+        "checks_last_7d": int(
+            conn.execute(
+                "SELECT COUNT(*) FROM boundary_checks "
+                "WHERE date(checked_at) > date(?, '-7 days') "
+                "AND date(checked_at) <= ?",
+                (stamp, stamp),
+            ).fetchone()[0]
+        ),
+        "inspections_last_7d": int(
+            conn.execute(
+                "SELECT COUNT(*) FROM feature_inspections "
+                "WHERE date(inspected_at) > date(?, '-7 days') "
+                "AND date(inspected_at) <= ?",
+                (stamp, stamp),
+            ).fetchone()[0]
         ),
         "overdue_checks": len(terrain_boundary.overdue_checks(conn, as_of=stamp)),
         "overdue_inspections": len(terrain_features.inspections_due(conn, as_of=stamp)),
@@ -102,9 +140,87 @@ def readiness(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str
                 "zone_status": zone["status"],
                 "segments_ok": sum(1 for s in own_segments if s["status"] == "ok"),
                 "segments_total": len(own_segments),
+                "segments_ok_pct": _pct(
+                    sum(1 for s in own_segments if s["status"] == "ok"),
+                    len(own_segments),
+                ),
+                "boundary_length_m": sum(
+                    int(str(s["length_m"])) for s in own_segments if s["status"] != "closed"
+                ),
                 "features_open": sum(1 for f in own_features if f["status"] == "open"),
                 "features_total": len(own_features),
+                "features_open_pct": _pct(
+                    sum(1 for f in own_features if f["status"] == "open"),
+                    len(own_features),
+                ),
                 "blocking_issues": issues,
             }
         )
     return {"as_of": stamp, "zones": zones_out, "readiness_failures": failures}
+
+
+def sweep(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
+    """The morning work list: everything overdue, worst first.
+
+    Open critical repairs lead, then overdue boundary checks, overdue
+    feature inspections, and other overdue repairs; inside each band
+    the longest-overdue item comes first. An empty sweep is the only
+    quiet morning, so the handler answers negative when it is not.
+    """
+    when = terrain_common.as_of_date(as_of)
+    stamp = timeutil.format_date(when)
+    items: list[dict[str, object]] = []
+    for repair in terrain_repairs.list_repairs(conn, as_of=stamp):
+        if repair["status"] not in ("open", "in_progress"):
+            continue
+        if repair["priority"] == "critical":
+            band = 0
+        elif repair["overdue"]:
+            band = 3
+        else:
+            continue
+        items.append(
+            {
+                "band": band,
+                "kind": "repair",
+                "code": repair["code"],
+                "zone_code": repair["zone_code"],
+                "detail": f"{repair['priority']} repair on {repair['segment_code']}",
+                "overdue_days": repair["overdue_days"],
+                "due_on": repair["due_on"],
+            }
+        )
+    for segment in terrain_boundary.overdue_checks(conn, as_of=stamp):
+        items.append(
+            {
+                "band": 1,
+                "kind": "boundary_check",
+                "code": segment["code"],
+                "zone_code": segment["zone_code"],
+                "detail": f"{segment['kind']} segment {segment['status']}",
+                "overdue_days": segment["overdue_days"],
+                "due_on": segment["next_due_on"],
+            }
+        )
+    for feature in terrain_features.inspections_due(conn, as_of=stamp):
+        items.append(
+            {
+                "band": 2,
+                "kind": "feature_inspection",
+                "code": feature["code"],
+                "zone_code": feature["zone_code"],
+                "detail": f"{feature['kind']} feature {feature['status']}",
+                "overdue_days": feature["overdue_days"],
+                "due_on": feature["next_inspection_due_on"],
+            }
+        )
+    items.sort(
+        key=lambda item: (
+            int(str(item["band"])),
+            -int(str(item["overdue_days"])),
+            str(item["code"]),
+        )
+    )
+    for item in items:
+        del item["band"]
+    return items

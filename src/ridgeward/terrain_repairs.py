@@ -217,3 +217,34 @@ def advance_repair(
             {"code": repair["code"], "from": repair["status"], "to": clean_status},
         )
     return get_repair(store.conn, code)
+
+
+def assign_repair(
+    store: Store, actor: str, code: str, *, assigned_member_code: str
+) -> dict[str, object]:
+    """Hand an open repair to an active member; finished work stays put."""
+    with store.write_transaction():
+        repair = get_repair(store.conn, code)
+        if repair["status"] not in vocab_terrain.REPAIR_OPEN_STATUSES:
+            raise ConflictError(
+                f"repair {repair['code']} is {repair['status']} and cannot be assigned",
+                code="repair_not_open",
+            )
+        assignee_pk = terrain_common.active_member_id(store.conn, assigned_member_code, "assignee")
+        if repair["assigned_member_code"] == assigned_member_code.upper():
+            raise ValidationError(
+                f"repair {repair['code']} is already assigned to {repair['assigned_member_code']}",
+                code="no_changes",
+            )
+        store.conn.execute(
+            "UPDATE boundary_repairs SET assigned_member_id = ?, updated_at = ? WHERE id = ?",
+            (assignee_pk, timeutil.now_stamp(), repair["id"]),
+        )
+        store.audit(
+            actor,
+            "assign",
+            "boundary_repair",
+            records.record_id(repair),
+            {"code": repair["code"], "assigned": assigned_member_code.upper()},
+        )
+    return get_repair(store.conn, code)

@@ -129,3 +129,24 @@ def cmd_feature_show(store: Store, settings: Settings, args: argparse.Namespace)
     feature["inspections"] = terrain_features.list_inspections(store.conn, args.code)
     feature["closures"] = terrain_closures.list_closures(store.conn, feature_code=args.code)
     return feature, 0
+
+
+cmd_segment_update = hc.write(
+    terrain_boundary.update_segment,
+    positional=("code",),
+    fields=("name length_m check_interval_days", hc.NOTES),
+)
+cmd_feature_update = hc.write(
+    terrain_features.update_feature,
+    positional=("code",),
+    fields=("name size_m difficulty", hc.NOTES),
+)
+cmd_repair_show = hc.read(terrain_repairs.get_repair, positional=("code",))
+cmd_repair_assign = hc.write(
+    terrain_repairs.assign_repair,
+    positional=("code",),
+    fields=(("assigned_member_code", "assigned"),),
+)
+cmd_closure_show = hc.read(terrain_closures.get_closure, positional=("code",))
+cmd_closure_sync = hc.write(terrain_closures.sync_closures, fields=("on",))
+cmd_sweep = hc.read(terrain_reports.sweep, fields=("as_of",), negative=hc.rows_negative)

@@ -141,3 +141,29 @@ def test_segment_text_output(cli: Cli) -> None:
     assert code == 0
     assert "SEG-01" in out
     assert "rope_line" in out
+
+
+def test_segment_update_pulls_due_date_with_interval(cli: Cli) -> None:
+    seed_boundary(cli)
+    check_segment(cli, "pass", "2026-01-05T08:00")
+    updated = cli.ok(
+        "terrain",
+        "segment-update",
+        "SEG-01",
+        "--name",
+        "North rope v2",
+        "--length-m",
+        "460",
+        "--check-interval-days",
+        "3",
+    )
+    assert updated["name"] == "North rope v2"
+    assert updated["length_m"] == 460
+    assert updated["check_interval_days"] == 3
+    assert updated["next_due_on"] == "2026-01-08"
+    assert updated["checks_total"] == 1
+    assert updated["checks_failed"] == 0
+    assert updated["last_check_result"] == "pass"
+    terrain_error(cli, "no_changes", "segment-update", "SEG-01", exit_code=2)
+    terrain_error(cli, "no_changes", "segment-update", "SEG-01", "--length-m", "460", exit_code=2)
+    terrain_error(cli, "out_of_range", "segment-update", "SEG-01", "--length-m", "0", exit_code=2)

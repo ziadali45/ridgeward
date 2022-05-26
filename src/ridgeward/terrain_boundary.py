@@ -24,13 +24,19 @@ _SEGMENT_SELECT = (
     "AND r.status IN ('open', 'in_progress')) AS open_repairs, "
     "(SELECT COUNT(*) FROM boundary_repairs r WHERE r.segment_id = s.id "
     "AND r.status IN ('open', 'in_progress') AND r.priority = 'critical') "
-    "AS open_critical_repairs "
+    "AS open_critical_repairs, "
+    "(SELECT COUNT(*) FROM boundary_checks c WHERE c.segment_id = s.id) AS checks_total, "
+    "(SELECT COUNT(*) FROM boundary_checks c WHERE c.segment_id = s.id "
+    "AND c.result = 'fail') AS checks_failed, "
+    "(SELECT c.result FROM boundary_checks c WHERE c.segment_id = s.id "
+    "ORDER BY c.checked_at DESC, c.id DESC LIMIT 1) AS last_check_result "
     "FROM boundary_segments s JOIN zones z ON z.id = s.zone_id "
 )
 _SEGMENT_FIELDS_TEXT = (
     "id code zone_code name kind length_m status check_interval_days "
     "installed_on last_checked_on next_due_on open_repairs "
-    "open_critical_repairs notes"
+    "open_critical_repairs checks_total checks_failed "
+    "last_check_result notes"
 )
 _SEGMENT_FIELDS: tuple[str, ...] = tuple(_SEGMENT_FIELDS_TEXT.split())
 _CHECK_SELECT = (
@@ -145,6 +151,50 @@ def list_segments(
     ).fetchall()
     found = [_segment_dict(row, when) for row in rows]
     return [s for s in found if s["check_overdue"]] if overdue_only else found
+
+
+def update_segment(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    name: str | None = None,
+    length_m: int | None = None,
+    check_interval_days: int | None = None,
+    notes: str | None = None,
+) -> dict[str, object]:
+    """Correct segment facts; a shorter interval pulls the due date in."""
+    updates: dict[str, object] = {}
+    if name is not None:
+        updates["name"] = validation.require_text(name, "name", max_length=160)
+    if length_m is not None:
+        updates["length_m"] = validation.require_int(
+            length_m, "length_m", minimum=1, maximum=vocab_terrain.MAX_SEGMENT_LENGTH_M
+        )
+    if check_interval_days is not None:
+        updates["check_interval_days"] = validation.require_int(
+            check_interval_days,
+            "check_interval_days",
+            minimum=1,
+            maximum=vocab_terrain.MAX_CHECK_INTERVAL_DAYS,
+        )
+    if notes is not None:
+        updates["notes"] = validation.optional_text(notes, "notes")
+    with store.write_transaction():
+        segment = get_segment(store.conn, code)
+        if "check_interval_days" in updates and segment["last_checked_on"]:
+            base = timeutil.parse_stored_date(str(segment["last_checked_on"]))
+            due = base + timedelta(days=int(str(updates["check_interval_days"])))
+            updates["next_due_on"] = timeutil.format_date(due)
+        terrain_common.apply_updates(
+            store,
+            actor,
+            table="boundary_segments",
+            entity="boundary_segment",
+            record=segment,
+            updates=updates,
+        )
+    return get_segment(store.conn, code)
 
 
 def set_segment_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
