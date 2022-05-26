@@ -172,3 +172,55 @@ def test_readiness_ignores_closed_zones_for_exit_code(cli: Cli) -> None:
     assert report["readiness_failures"] == 0
     trail = next(row for row in report["zones"] if row["zone_code"] == "T-01")
     assert trail["blocking_issues"] == ["segment SEG-01 needs_repair"]
+
+
+def test_repair_assign_and_show(cli: Cli) -> None:
+    seed_boundary(cli)
+    seed_repair(cli, priority="critical", due_on="2026-01-09")
+    shown = cli.ok("terrain", "repair-show", "REP-01")
+    assert shown["assigned_member_code"] is None
+    assigned = cli.ok("terrain", "repair-assign", "REP-01", "--assigned", "M-01")
+    assert assigned["assigned_member_code"] == "M-01"
+    terrain_error(cli, "no_changes", "repair-assign", "REP-01", "--assigned", "M-01", exit_code=2)
+    terrain_error(cli, "member_not_found", "repair-assign", "REP-01", "--assigned", "M-99")
+    cli.ok("terrain", "repair-advance", "REP-01", "cancelled")
+    terrain_error(cli, "repair_not_open", "repair-assign", "REP-01", "--assigned", "M-01")
+
+
+def test_sweep_orders_morning_work_list(cli: Cli) -> None:
+    seed_boundary(cli)
+    seed_feature(cli)
+    check(cli, "fail", "2026-01-05T08:00")
+    seed_repair(cli, priority="critical", due_on="2026-01-09")
+    seed_repair(cli, "REP-02", priority="low", due_on="2026-01-08")
+    items = answer(cli, 1, "terrain", "sweep", "--as-of", "2026-01-11")
+    assert [(item["kind"], item["code"], item["overdue_days"]) for item in items] == [
+        ("repair", "REP-01", 2),
+        ("feature_inspection", "FEA-01", 9),
+        ("repair", "REP-02", 3),
+    ]
+    assert items[0]["detail"] == "critical repair on SEG-01"
+    assert items[1]["zone_code"] == "TP-01"
+    early = answer(cli, 1, "terrain", "sweep", "--as-of", "2026-01-02")
+    assert [(item["kind"], item["code"]) for item in early] == [("repair", "REP-01")]
+
+
+def test_summary_activity_and_readiness_percentages(cli: Cli) -> None:
+    seed_boundary(cli)
+    seed_feature(cli)
+    check(cli, "pass", "2026-01-10T08:00")
+    inspect_feature(cli, "pass", "2026-01-10T09:00")
+    seed_repair(cli, priority="high")
+    summary = cli.ok("terrain", "summary", "--as-of", "2026-01-11")
+    assert summary["segments_ok_length_m"] == 450
+    assert summary["features_open"] == 1
+    assert summary["unassigned_open_repairs"] == 1
+    assert summary["checks_last_7d"] == 1
+    assert summary["inspections_last_7d"] == 1
+    report = answer(cli, 0, "terrain", "readiness", "--as-of", "2026-01-11")
+    zones = {row["zone_code"]: row for row in report["zones"]}
+    assert zones["T-01"]["segments_ok_pct"] == 100.0
+    assert zones["T-01"]["features_open_pct"] is None
+    assert zones["T-01"]["boundary_length_m"] == 450
+    assert zones["TP-01"]["features_open_pct"] == 100.0
+    assert zones["TP-01"]["segments_ok_pct"] is None

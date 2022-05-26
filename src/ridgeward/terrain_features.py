@@ -16,17 +16,30 @@ from datetime import date, timedelta
 from ridgeward import records, timeutil, validation, vocab_terrain, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.terrain_common import active_member_id, as_of_date, event_datetime, past_date
+from ridgeward.terrain_common import (
+    active_member_id,
+    apply_updates,
+    as_of_date,
+    event_datetime,
+    past_date,
+)
 
 _FEATURE_SELECT = (
     "SELECT f.*, z.code AS zone_code, "
     "(SELECT COUNT(*) FROM feature_closures c WHERE c.feature_id = f.id "
-    "AND c.status IN ('scheduled', 'active')) AS open_closures "
+    "AND c.status IN ('scheduled', 'active')) AS open_closures, "
+    "(SELECT COUNT(*) FROM feature_inspections i WHERE i.feature_id = f.id) "
+    "AS inspections_total, "
+    "(SELECT COUNT(*) FROM feature_inspections i WHERE i.feature_id = f.id "
+    "AND i.result = 'fail') AS inspections_failed, "
+    "(SELECT i.result FROM feature_inspections i WHERE i.feature_id = f.id "
+    "ORDER BY i.inspected_at DESC, i.id DESC LIMIT 1) AS last_inspection_result "
     "FROM terrain_features f JOIN zones z ON z.id = f.zone_id "
 )
 _FEATURE_FIELDS_TEXT = (
     "id code zone_code name kind difficulty status built_on size_m "
-    "last_inspected_on open_closures notes"
+    "last_inspected_on open_closures inspections_total "
+    "inspections_failed last_inspection_result notes"
 )
 _FEATURE_FIELDS: tuple[str, ...] = tuple(_FEATURE_FIELDS_TEXT.split())
 _INSPECTION_SELECT = (
@@ -170,6 +183,48 @@ def blocking_closures(conn: sqlite3.Connection, feature_id: int) -> list[str]:
         (feature_id,),
     ).fetchall()
     return [str(row["code"]) for row in rows]
+
+
+def update_feature(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    name: str | None = None,
+    size_m: int | None = None,
+    difficulty: str | None = None,
+    notes: str | None = None,
+) -> dict[str, object]:
+    """Correct feature facts; retired features are frozen history."""
+    updates: dict[str, object] = {}
+    if name is not None:
+        updates["name"] = validation.require_text(name, "name", max_length=160)
+    if size_m is not None:
+        updates["size_m"] = validation.require_int(
+            size_m, "size_m", minimum=1, maximum=vocab_terrain.MAX_FEATURE_SIZE_M
+        )
+    if difficulty is not None:
+        updates["difficulty"] = validation.require_choice(
+            difficulty, "difficulty", vocab_terrain.FEATURE_DIFFICULTIES
+        )
+    if notes is not None:
+        updates["notes"] = validation.optional_text(notes, "notes")
+    with store.write_transaction():
+        feature = get_feature(store.conn, code)
+        if feature["status"] == "retired":
+            raise ConflictError(
+                f"feature {feature['code']} is retired and cannot be updated",
+                code="feature_retired",
+            )
+        apply_updates(
+            store,
+            actor,
+            table="terrain_features",
+            entity="terrain_feature",
+            record=feature,
+            updates=updates,
+        )
+    return get_feature(store.conn, code)
 
 
 def set_feature_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:

@@ -5,8 +5,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime
 
-from ridgeward import members, timeutil
+from ridgeward import members, records, timeutil
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.store import Store
 
 
 def active_member_id(conn: sqlite3.Connection, code: str, role: str) -> int:
@@ -49,3 +50,37 @@ def event_datetime(value: str | None, field: str) -> datetime:
     if when > timeutil.now_utc():
         raise ValidationError(f"{field} must not be in the future", code="date_in_future")
     return when
+
+
+def apply_updates(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    updates: dict[str, object],
+) -> None:
+    """Apply a validated field update with audit, refusing no-ops.
+
+    Column names come only from the caller's fixed update dict, never
+    from user input; values stay bound parameters.
+    """
+    if not updates:
+        raise ValidationError("nothing to update", code="no_changes")
+    if all(record[key] == value for key, value in updates.items()):
+        raise ValidationError(
+            f"{entity} {record['code']} already has those values", code="no_changes"
+        )
+    assignments = ", ".join(f"{key} = ?" for key in updates)
+    store.conn.execute(
+        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
+        (*updates.values(), timeutil.now_stamp(), record["id"]),
+    )
+    store.audit(
+        actor,
+        "update",
+        entity,
+        records.record_id(record),
+        {"code": record["code"], "fields": sorted(updates)},
+    )

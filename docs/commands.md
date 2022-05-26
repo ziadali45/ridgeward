@@ -533,6 +533,13 @@ salvage. Purchase order statuses: `draft`, `sent`,
 | `terrain closure-advance CODE STATUS` | Activate (feature to maintenance), complete, or cancel (feature to closed pending inspection) |
 | `terrain summary [--as-of D]` | Segment/feature counts by status and kind, overdue totals |
 | `terrain readiness [--as-of D]` | Per-zone segments ok/total, features open/total, blocking issues; exits 1 when an open zone has a `needs_repair` segment or overdue check |
+| `terrain segment-update CODE [--name N] [--length-m N] [--check-interval-days N] [--notes T]` | Correct segment facts; a new interval re-derives the due date from the last check |
+| `terrain feature-update CODE [--name N] [--size-m N] [--difficulty D] [--notes T]` | Correct feature facts; retired features are frozen |
+| `terrain repair-show CODE` | One repair task |
+| `terrain repair-assign CODE --assigned M` | Hand an open repair to an active member |
+| `terrain closure-show CODE` | One maintenance closure |
+| `terrain closure-sync [--on D]` | Activate closures whose window started, complete those whose window ended |
+| `terrain sweep [--as-of D]` | Morning work list: open critical repairs, then overdue checks, inspections, repairs; exits 1 when any |
 
 Segment kinds: `rope_line`, `fence`, `signage`, `gate`, `netting`.
 Segment statuses: `ok`, `needs_repair`, `closed`; a closed segment

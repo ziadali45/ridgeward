@@ -170,3 +170,33 @@ def test_inspection_refusals(cli: Cli) -> None:
     terrain_error(
         cli, "inspection_out_of_order", "inspection-record", *attempt("M-01", "2026-01-02T08:00")
     )
+
+
+def test_feature_update_and_closure_sync(cli: Cli) -> None:
+    seed_park(cli)
+    inspect_feature(cli, "fail", "2026-01-03T08:00")
+    updated = cli.ok(
+        "terrain", "feature-update", "FEA-01", "--size-m", "14", "--difficulty", "extra_large"
+    )
+    assert updated["size_m"] == 14
+    assert updated["difficulty"] == "extra_large"
+    assert updated["inspections_total"] == 1
+    assert updated["inspections_failed"] == 1
+    assert updated["last_inspection_result"] == "fail"
+    terrain_error(cli, "no_changes", "feature-update", "FEA-01", exit_code=2)
+    add_closure(cli, "CLO-01", "2026-01-10", "2026-01-12")
+    add_closure(cli, "CLO-02", "2026-01-05", "2026-01-06")
+    synced = cli.ok("terrain", "closure-sync", "--on", "2026-01-11")
+    assert synced == {"on": "2026-01-11", "activated": ["CLO-01"], "completed": ["CLO-02"]}
+    shown = cli.ok("terrain", "closure-show", "CLO-01")
+    assert shown["status"] == "active"
+    feature = cli.ok("terrain", "feature-show", "FEA-01", "--as-of", "2026-01-11")
+    assert feature["status"] == "maintenance"
+    again = cli.ok("terrain", "closure-sync", "--on", "2026-01-11")
+    assert again == {"on": "2026-01-11", "activated": [], "completed": []}
+    ended = cli.ok("terrain", "closure-sync", "--on", "2026-01-13")
+    assert ended["completed"] == ["CLO-01"]
+    feature = cli.ok("terrain", "feature-show", "FEA-01", "--as-of", "2026-01-13")
+    assert feature["status"] == "closed"
+    cli.ok("terrain", "feature-status", "FEA-01", "retired")
+    terrain_error(cli, "feature_retired", "feature-update", "FEA-01", "--size-m", "9")
