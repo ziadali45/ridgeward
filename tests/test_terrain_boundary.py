@@ -167,3 +167,15 @@ def test_segment_update_pulls_due_date_with_interval(cli: Cli) -> None:
     terrain_error(cli, "no_changes", "segment-update", "SEG-01", exit_code=2)
     terrain_error(cli, "no_changes", "segment-update", "SEG-01", "--length-m", "460", exit_code=2)
     terrain_error(cli, "out_of_range", "segment-update", "SEG-01", "--length-m", "0", exit_code=2)
+
+
+def test_segment_show_history_stats(cli: Cli) -> None:
+    seed_boundary(cli)
+    check_segment(cli, "pass", "2026-01-03T08:00")
+    check_segment(cli, "fail", "2026-01-05T08:00")
+    check_segment(cli, "fail", "2026-01-06T08:00")
+    shown = cli.ok("terrain", "segment-show", "SEG-01", "--as-of", "2026-01-07")
+    assert shown["pass_rate_pct"] == 33.3
+    assert shown["consecutive_failures"] == 2
+    assert shown["checks_failed"] == 2
+    assert shown["last_check_result"] == "fail"
