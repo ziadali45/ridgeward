@@ -117,17 +117,36 @@ cmd_readiness = hc.read(
 )
 
 
+def _history_stats(rows: list[dict[str, object]]) -> dict[str, object]:
+    """Pass rate and current failure streak from an event history."""
+    results = [str(row["result"]) for row in rows]
+    streak = 0
+    for result in reversed(results):
+        if result != "fail":
+            break
+        streak += 1
+    passes = results.count("pass")
+    return {
+        "pass_rate_pct": round(100.0 * passes / len(results), 1) if results else None,
+        "consecutive_failures": streak,
+    }
+
+
 def cmd_segment_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     segment = terrain_boundary.get_segment(store.conn, args.code, as_of=args.as_of)
-    segment["checks"] = terrain_boundary.list_checks(store.conn, args.code)
+    checks = terrain_boundary.list_checks(store.conn, args.code)
+    segment["checks"] = checks
     segment["repairs"] = terrain_repairs.list_repairs(store.conn, segment_code=args.code)
+    segment.update(_history_stats(checks))
     return segment, 0
 
 
 def cmd_feature_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     feature = terrain_features.get_feature(store.conn, args.code, as_of=args.as_of)
-    feature["inspections"] = terrain_features.list_inspections(store.conn, args.code)
+    inspections = terrain_features.list_inspections(store.conn, args.code)
+    feature["inspections"] = inspections
     feature["closures"] = terrain_closures.list_closures(store.conn, feature_code=args.code)
+    feature.update(_history_stats(inspections))
     return feature, 0
 
 
