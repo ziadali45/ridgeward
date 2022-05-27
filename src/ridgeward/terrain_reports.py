@@ -10,7 +10,14 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import terrain_boundary, terrain_common, terrain_features, terrain_repairs, timeutil
+from ridgeward import (
+    terrain_boundary,
+    terrain_common,
+    terrain_features,
+    terrain_repairs,
+    timeutil,
+    validation,
+)
 
 
 def _pct(part: int, whole: int) -> float | None:
@@ -82,6 +89,30 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
                 (stamp, stamp),
             ).fetchone()[0]
         ),
+        "boundary_length_by_kind_m": {
+            str(row[0]): int(row[1])
+            for row in conn.execute(
+                "SELECT kind, SUM(length_m) FROM boundary_segments "
+                "WHERE status != 'closed' GROUP BY kind"
+            ).fetchall()
+        },
+        "zones_without_segments": [
+            str(row[0])
+            for row in conn.execute(
+                "SELECT z.code FROM zones z WHERE NOT EXISTS "
+                "(SELECT 1 FROM boundary_segments s WHERE s.zone_id = z.id) "
+                "ORDER BY z.code"
+            ).fetchall()
+        ],
+        "park_zones_without_features": [
+            str(row[0])
+            for row in conn.execute(
+                "SELECT z.code FROM zones z WHERE z.kind = 'terrain_park' "
+                "AND NOT EXISTS "
+                "(SELECT 1 FROM terrain_features f WHERE f.zone_id = z.id) "
+                "ORDER BY z.code"
+            ).fetchall()
+        ],
         "overdue_checks": len(terrain_boundary.overdue_checks(conn, as_of=stamp)),
         "overdue_inspections": len(terrain_features.inspections_due(conn, as_of=stamp)),
         "overdue_repairs": len(overdue_repairs),
@@ -224,3 +255,45 @@ def sweep(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[st
     for item in items:
         del item["band"]
     return items
+
+
+def workload(
+    conn: sqlite3.Connection, *, as_of: str | None = None, days: int = 30
+) -> list[dict[str, object]]:
+    """Who has been carrying terrain work lately, busiest first.
+
+    Counts boundary checks and feature inspections inside the trailing
+    window plus currently open assigned repairs, for every active
+    member including those at zero, so a lead can see both the load
+    and the spare hands before assigning the next repair.
+    """
+    when = terrain_common.as_of_date(as_of)
+    stamp = timeutil.format_date(when)
+    window = validation.require_int(days, "days", minimum=1, maximum=365)
+    rows = conn.execute(
+        "SELECT m.code AS member_code, m.name AS member_name, "
+        "(SELECT COUNT(*) FROM boundary_checks c WHERE c.member_id = m.id "
+        "AND date(c.checked_at) > date(?, '-' || ? || ' days') "
+        "AND date(c.checked_at) <= ?) AS checks, "
+        "(SELECT COUNT(*) FROM feature_inspections i WHERE i.member_id = m.id "
+        "AND date(i.inspected_at) > date(?, '-' || ? || ' days') "
+        "AND date(i.inspected_at) <= ?) AS inspections, "
+        "(SELECT COUNT(*) FROM boundary_repairs r "
+        "WHERE r.assigned_member_id = m.id "
+        "AND r.status IN ('open', 'in_progress')) AS open_repairs "
+        "FROM members m WHERE m.status = 'active' ORDER BY m.code",
+        (stamp, window, stamp, stamp, window, stamp),
+    ).fetchall()
+    people = [
+        {
+            "member_code": row["member_code"],
+            "member_name": row["member_name"],
+            "checks": int(row["checks"]),
+            "inspections": int(row["inspections"]),
+            "open_repairs": int(row["open_repairs"]),
+            "total": int(row["checks"]) + int(row["inspections"]) + int(row["open_repairs"]),
+        }
+        for row in rows
+    ]
+    people.sort(key=lambda person: (-int(str(person["total"])), str(person["member_code"])))
+    return people
