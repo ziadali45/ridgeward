@@ -224,3 +224,32 @@ def test_summary_activity_and_readiness_percentages(cli: Cli) -> None:
     assert zones["T-01"]["boundary_length_m"] == 450
     assert zones["TP-01"]["features_open_pct"] == 100.0
     assert zones["TP-01"]["segments_ok_pct"] is None
+
+
+def test_workload_counts_recent_terrain_work(cli: Cli) -> None:
+    seed_boundary(cli)
+    seed_feature(cli)
+    cli.ok(
+        "member",
+        "add",
+        "M-02",
+        *flags(name="Second Member", role="patroller", joined_on="2024-11-01"),
+    )
+    check(cli, "pass", "2026-01-10T08:00")
+    check(cli, "pass", "2025-11-01T08:00", member="M-02")
+    inspect_feature(cli, "pass", "2026-01-10T09:00")
+    seed_repair(cli, assigned="M-02")
+    rows = cli.ok("terrain", "workload", "--as-of", "2026-01-11")
+    assert [
+        (row["member_code"], row["checks"], row["inspections"], row["open_repairs"], row["total"])
+        for row in rows
+    ] == [
+        ("M-01", 1, 1, 0, 2),
+        ("M-02", 0, 0, 1, 1),
+    ]
+    wide = cli.ok("terrain", "workload", "--as-of", "2026-01-11", "--days", "90")
+    assert wide[1]["checks"] == 1
+    summary = cli.ok("terrain", "summary", "--as-of", "2026-01-11")
+    assert summary["boundary_length_by_kind_m"] == {"rope_line": 450}
+    assert summary["zones_without_segments"] == ["TP-01"]
+    assert summary["park_zones_without_features"] == []
