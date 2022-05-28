@@ -11,6 +11,7 @@ from conftest import (
     seed_feature,
     seed_repair,
     seed_segment,
+    seed_terrain_base,
     terrain_error,
 )
 from conftest import check_segment as check
@@ -227,7 +228,8 @@ def test_summary_activity_and_readiness_percentages(cli: Cli) -> None:
 
 
 def test_workload_counts_recent_terrain_work(cli: Cli) -> None:
-    seed_boundary(cli)
+    seed_terrain_base(cli)
+    seed_segment(cli, installed_on="2025-10-01")
     seed_feature(cli)
     cli.ok(
         "member",
@@ -235,8 +237,8 @@ def test_workload_counts_recent_terrain_work(cli: Cli) -> None:
         "M-02",
         *flags(name="Second Member", role="patroller", joined_on="2024-11-01"),
     )
-    check(cli, "pass", "2026-01-10T08:00")
     check(cli, "pass", "2025-11-01T08:00", member="M-02")
+    check(cli, "pass", "2026-01-10T08:00")
     inspect_feature(cli, "pass", "2026-01-10T09:00")
     seed_repair(cli, assigned="M-02")
     rows = cli.ok("terrain", "workload", "--as-of", "2026-01-11")

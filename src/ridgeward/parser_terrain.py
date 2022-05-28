@@ -136,6 +136,39 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_readiness,
         "--as-of",
     ),
+    (
+        "segment-update",
+        "correct segment name, length, interval, or notes",
+        h.cmd_segment_update,
+        "code --name --length-m:int --check-interval-days:int --notes",
+    ),
+    (
+        "feature-update",
+        "correct feature name, size, difficulty, or notes",
+        h.cmd_feature_update,
+        "code --name --size-m:int --difficulty:FEATURE_DIFFICULTIES --notes",
+    ),
+    ("repair-show", "one repair task", h.cmd_repair_show, "code"),
+    (
+        "repair-assign",
+        "hand an open repair to an active member",
+        h.cmd_repair_assign,
+        "code --assigned!",
+    ),
+    ("closure-show", "one maintenance closure", h.cmd_closure_show, "code"),
+    ("closure-sync", "activate and complete closures due on a day", h.cmd_closure_sync, "--on"),
+    (
+        "sweep",
+        "morning work list of overdue terrain items; exits 1 when any",
+        h.cmd_sweep,
+        "--as-of",
+    ),
+    (
+        "workload",
+        "terrain checks, inspections, and open repairs per member",
+        h.cmd_workload,
+        "--as-of --days:int=30",
+    ),
 )
 
 
