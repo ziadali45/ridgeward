@@ -60,6 +60,10 @@ CODE_TABLES = frozenset(
         "purchase_orders",
         "recall_notices",
         "warranty_claims",
+        "boundary_segments",
+        "boundary_repairs",
+        "terrain_features",
+        "feature_closures",
     }
 )
 

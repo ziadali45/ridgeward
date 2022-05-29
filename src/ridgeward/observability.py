@@ -61,6 +61,12 @@ METRIC_TABLES = (
     "pay_rates",
     "audit_log",
     "error_events",
+    "boundary_segments",
+    "boundary_checks",
+    "boundary_repairs",
+    "terrain_features",
+    "feature_inspections",
+    "feature_closures",
 )
 
 
