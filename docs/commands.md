@@ -506,3 +506,50 @@ salvage. Purchase order statuses: `draft`, `sent`,
 `partially_received`, `received`, `cancelled`. Recall severities:
 `low`, `medium`, `high`, `critical`. Warranty statuses: `filed`,
 `approved`, `denied`, `resolved`.
+
+## Boundary and terrain park
+
+| Command | Purpose |
+|---|---|
+| `terrain segment-add CODE --zone Z --name N --kind K --length-m N [--check-interval-days N] [--installed-on D]` | Register a boundary segment; first check due one interval after installation |
+| `terrain segment-list [--status S] [--kind K] [--zone Z] [--overdue-only] [--as-of D] [--search T]` | Segments with check due state; overdue-only exits 1 when any are late |
+| `terrain segment-show CODE [--as-of D]` | One segment with its checks and repairs |
+| `terrain segment-status CODE STATUS` | Close a segment, or reopen it into `needs_repair` (only a passing check earns `ok`) |
+| `terrain check-record --segment S --member M --result pass\|fail [--checked-at T] [--condition-notes T]` | Record a check; fail drops the segment to `needs_repair`, pass restores `ok` unless an open critical repair holds it |
+| `terrain check-list SEGMENT` | Check history for one segment |
+| `terrain checks-overdue [--as-of D]` | Segments past their check due date; exits 1 when any |
+| `terrain repair-add CODE --segment S --title T [--assigned M] [--priority P] [--opened-on D] [--due-on D]` | Raise a repair task against a segment |
+| `terrain repair-list [--status S] [--priority P] [--segment S] [--assigned M] [--overdue-only] [--as-of D] [--search T]` | Repair tasks by priority then due date; overdue-only exits 1 when any are late |
+| `terrain repair-advance CODE STATUS [--on D]` | Move a repair; `done` requires a passing check on or after the day it opened |
+| `terrain feature-add CODE --zone Z --name N --kind K --size-m N [--difficulty D] [--built-on D]` | Register a terrain-park feature (zone kind must be `terrain_park`) |
+| `terrain feature-list [--status S] [--kind K] [--difficulty D] [--zone Z] [--overdue-only] [--as-of D] [--search T]` | Features with inspection due state; overdue-only exits 1 when any are late |
+| `terrain feature-show CODE [--as-of D]` | One feature with its inspections and closures |
+| `terrain feature-status CODE STATUS` | Move a feature; `retired` is terminal and maintenance never reopens directly |
+| `terrain inspection-record --feature F --member M --result pass\|fail [--inspected-at T] [--landing-condition C]` | Record an inspection; fail closes the feature, pass reopens it unless a closure blocks |
+| `terrain inspection-list FEATURE` | Inspection history for one feature |
+| `terrain inspections-due [--as-of D]` | Features past their kind's inspection interval; exits 1 when any |
+| `terrain closure-add CODE --feature F --starts-on D --ends-on D --reason T` | Schedule a maintenance closure; overlaps are refused |
+| `terrain closure-list [--status S] [--feature F] [--search T]` | Maintenance closures |
+| `terrain closure-advance CODE STATUS` | Activate (feature to maintenance), complete, or cancel (feature to closed pending inspection) |
+| `terrain summary [--as-of D]` | Segment/feature counts by status and kind, overdue totals |
+| `terrain readiness [--as-of D]` | Per-zone segments ok/total, features open/total, blocking issues; exits 1 when an open zone has a `needs_repair` segment or overdue check |
+| `terrain segment-update CODE [--name N] [--length-m N] [--check-interval-days N] [--notes T]` | Correct segment facts; a new interval re-derives the due date from the last check |
+| `terrain feature-update CODE [--name N] [--size-m N] [--difficulty D] [--notes T]` | Correct feature facts; retired features are frozen |
+| `terrain repair-show CODE` | One repair task |
+| `terrain repair-assign CODE --assigned M` | Hand an open repair to an active member |
+| `terrain closure-show CODE` | One maintenance closure |
+| `terrain closure-sync [--on D]` | Activate closures whose window started, complete those whose window ended |
+| `terrain sweep [--as-of D]` | Morning work list: open critical repairs, then overdue checks, inspections, repairs; exits 1 when any |
+| `terrain workload [--as-of D] [--days N]` | Checks, inspections, and open assigned repairs per active member, busiest first |
+
+Segment kinds: `rope_line`, `fence`, `signage`, `gate`, `netting`.
+Segment statuses: `ok`, `needs_repair`, `closed`; a closed segment
+cannot be checked and is never overdue. Repair priorities: `low`,
+`normal`, `high`, `critical`; statuses `open`, `in_progress`, `done`,
+`cancelled`. Feature kinds: `jump`, `rail`, `box`, `halfpipe`,
+`quarterpipe`, `wallride`, inspected every 1, 7, 7, 1, 2, and 3 days
+respectively; difficulties `small`, `medium`, `large`, `extra_large`;
+statuses `open`, `closed`, `maintenance`, `retired`. Landing
+conditions: `good`, `firm`, `icy`, `rutted`, `thin`, `damaged`.
+Closure statuses: `scheduled`, `active`, `completed`, `cancelled`.
+Checkers, inspectors, and assignees must be active members.
