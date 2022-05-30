@@ -61,6 +61,11 @@ METRIC_TABLES = (
     "pay_rates",
     "audit_log",
     "error_events",
+    "debriefs",
+    "debrief_attendees",
+    "debrief_lessons",
+    "debrief_actions",
+    "debrief_action_reviews",
 )
 
 

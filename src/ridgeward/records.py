@@ -60,6 +60,8 @@ CODE_TABLES = frozenset(
         "purchase_orders",
         "recall_notices",
         "warranty_claims",
+        "debriefs",
+        "debrief_actions",
     }
 )
 
