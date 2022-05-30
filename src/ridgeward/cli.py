@@ -23,6 +23,7 @@ from ridgeward import (
     error_journal,
     parser_asset,
     parser_command,
+    parser_debrief,
     parser_field,
     parser_forecast,
     parser_mountain,
@@ -90,6 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_forecast.add_forecast_commands(sub)
     parser_schedule.add_schedule_commands(sub)
     parser_asset.add_asset_commands(sub)
+    parser_debrief.add_debrief_commands(sub)
     return parser
 
 

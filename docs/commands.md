@@ -506,3 +506,41 @@ salvage. Purchase order statuses: `draft`, `sent`,
 `partially_received`, `received`, `cancelled`. Recall severities:
 `low`, `medium`, `high`, `critical`. Warranty statuses: `filed`,
 `approved`, `denied`, `resolved`.
+
+## Incident debriefs and lessons learned
+
+| Command | Purpose |
+|---|---|
+| `debrief add CODE --incident I --facilitator M --scheduled-at T` | Schedule a debrief of a resolved/cancelled incident; facilitator must be active and not the incident lead; one non-cancelled debrief per incident |
+| `debrief list [--status S] [--incident I] [--facilitator M] [--overdue-only] [--as-of D]` | Debriefs with attendance/lesson/action counts; overdue-only exits 1 while a scheduled debrief is past its day |
+| `debrief show CODE` | One debrief with attendees, lessons, and actions |
+| `debrief hold CODE [--held-at T] [--summary T]` | Mark a scheduled debrief held |
+| `debrief close CODE [--summary T] [--no-lessons T]` | Close a held debrief; gate needs summary, quorum of 2 attended including the facilitator, and a lesson or an explicit no-lessons statement; blockers are named in the error |
+| `debrief cancel CODE --reason T` | Cancel a scheduled debrief (held debriefs cannot cancel) |
+| `debrief attendee-add --debrief D --member M --role R [--attended]` | Seat an attendee while scheduled/held; duplicates refused |
+| `debrief attendee-list --debrief D` | Attendees with roles and attendance |
+| `debrief attendee-mark --debrief D --member M --attended\|--no-attended` | Mark attendance while scheduled/held |
+| `debrief lesson-add --debrief D --category C --severity S --text T --recorded-by M` | Record a lesson; only while the debrief is held |
+| `debrief lesson-list [--debrief D] [--category C] [--severity S] [--incident-severity S] [--search T]` | Lessons across debriefs, with incident context |
+| `debrief lesson-summary [--debrief D]` | Lesson counts by category and severity, zero-filled |
+| `debrief action-add CODE --debrief D --title T --owner M --due-on D [--priority P] [--lesson-id N]` | Owned, dated follow-up action once the debrief has been held; owner must be active; a linked lesson must belong to the debrief |
+| `debrief action-list [--status S] [--owner M] [--debrief D] [--priority P] [--overdue-only] [--as-of D]` | Actions with overdue/blocked flags and latest verdict; overdue-only exits 1 |
+| `debrief action-advance CODE STATUS [--evidence T] [--reason T] [--completed-on D]` | Move an action; done requires evidence, dropped requires a reason |
+| `debrief action-overdue [--as-of D]` | Overdue actions with aging buckets (0-7, 8-30, 31+ days) plus blocked actions; exits 1 while any are overdue or blocked |
+| `debrief owner-workload [--as-of D]` | Open/in-progress/overdue/done action counts per owner |
+| `debrief review-add --action A --reviewer M --verdict V [--note T] [--reviewed-at T]` | Independent progress review; reviewer must not be the owner |
+| `debrief review-list --action A` | Review history of one action, oldest first |
+| `debrief stale [--as-of D]` | Open actions due within 7 days or overdue with no review in 14 days; exits 1 while any are stale |
+| `debrief summary [--as-of D]` | Programme summary: debriefs/lessons/actions by status, category, severity, overdue counts |
+| `debrief coverage [--from-on D] [--to-on D]` | Resolved incidents in the window without a closed debrief; exits 1 while any are missing (default window: last 90 days) |
+| `debrief facilitator-load` | Scheduled/held/closed/cancelled debriefs per facilitator |
+
+Debrief statuses: `scheduled`, `held`, `closed`, `cancelled`.
+Attendee roles: `lead`, `medic`, `dispatcher`, `observer`,
+`agency_rep`. Lesson categories: `communication`, `equipment`,
+`medical`, `terrain`, `staffing`, `procedure`, `other`; severities
+`info`, `minor`, `major`, `critical`. Action priorities: `low`,
+`normal`, `high`, `critical`; statuses `open`, `in_progress`,
+`done`, `dropped`. Review verdicts: `on_track`, `at_risk`,
+`blocked`; a blocked latest verdict flags the action at risk until a
+newer review replaces it.
