@@ -174,6 +174,19 @@ def list_debriefs(
     return found
 
 
+def _checked_debrief(conn: sqlite3.Connection, code: str, target: str) -> dict[str, object]:
+    """Fetch a debrief and refuse a lifecycle move it cannot make."""
+    debrief = get_debrief(conn, code)
+    records.require_transition(
+        vocab_debrief.DEBRIEF_TRANSITIONS,
+        str(debrief["status"]),
+        target,
+        "debrief",
+        str(debrief["code"]),
+    )
+    return debrief
+
+
 def hold_debrief(
     store: Store,
     actor: str,
@@ -189,14 +202,7 @@ def hold_debrief(
         validation.optional_text(summary, "summary", max_length=4000) if summary else None
     )
     with store.write_transaction():
-        debrief = get_debrief(store.conn, code)
-        records.require_transition(
-            vocab_debrief.DEBRIEF_TRANSITIONS,
-            str(debrief["status"]),
-            "held",
-            "debrief",
-            str(debrief["code"]),
-        )
+        debrief = _checked_debrief(store.conn, code, "held")
         store.conn.execute(
             "UPDATE debriefs SET status = 'held', held_at = ?, "
             "summary = COALESCE(?, summary), updated_at = ? WHERE id = ?",
@@ -215,14 +221,7 @@ def hold_debrief(
 def cancel_debrief(store: Store, actor: str, code: str, *, reason: str) -> dict[str, object]:
     clean_reason = validation.require_text(reason, "reason", max_length=500)
     with store.write_transaction():
-        debrief = get_debrief(store.conn, code)
-        records.require_transition(
-            vocab_debrief.DEBRIEF_TRANSITIONS,
-            str(debrief["status"]),
-            "cancelled",
-            "debrief",
-            str(debrief["code"]),
-        )
+        debrief = _checked_debrief(store.conn, code, "cancelled")
         store.conn.execute(
             "UPDATE debriefs SET status = 'cancelled', cancelled_at = ?, "
             "cancel_reason = ?, updated_at = ? WHERE id = ?",
@@ -277,14 +276,7 @@ def close_debrief(
         validation.optional_text(no_lessons, "no_lessons", max_length=1000) if no_lessons else None
     )
     with store.write_transaction():
-        debrief = get_debrief(store.conn, code)
-        records.require_transition(
-            vocab_debrief.DEBRIEF_TRANSITIONS,
-            str(debrief["status"]),
-            "closed",
-            "debrief",
-            str(debrief["code"]),
-        )
+        debrief = _checked_debrief(store.conn, code, "closed")
         final_summary = clean_summary if clean_summary is not None else str(debrief["summary"])
         final_no_lessons = (
             clean_no_lessons

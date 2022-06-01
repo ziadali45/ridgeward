@@ -8,17 +8,16 @@ from debrief_support import (
     add_lesson,
     seed_debrief,
     seed_held_debrief,
-    seed_people,
     seed_resolved_incident,
 )
 
 
-def test_lesson_exact_record(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
+def test_lesson_exact_record(held: Cli) -> None:
     lesson = add_lesson(
-        cli, category="terrain", severity="critical", text="Cornice was undercut above the traverse"
+        held,
+        category="terrain",
+        severity="critical",
+        text="Cornice was undercut above the traverse",
     )
     assert lesson["id"] == 1
     assert lesson["debrief_code"] == "DB-01"
@@ -30,45 +29,27 @@ def test_lesson_exact_record(cli: Cli) -> None:
     assert lesson["recorded_by_code"] == "M-FAC"
 
 
-def test_lessons_only_while_held(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_debrief(cli)
-    early = cli.error(
-        "debrief",
-        "lesson-add",
-        *flags(
-            debrief="DB-01",
-            category="medical",
-            severity="minor",
-            text="Splint took two attempts",
-            recorded_by="M-MED",
-        ),
+def test_lessons_only_while_held(resolved: Cli) -> None:
+    seed_debrief(resolved)
+    lesson_args = flags(
+        debrief="DB-01",
+        category="medical",
+        severity="minor",
+        text="Splint took two attempts",
+        recorded_by="M-MED",
     )
+    early = resolved.error("debrief", "lesson-add", *lesson_args)
     assert early == "lessons_require_held_debrief"
-    cli.ok("debrief", "cancel", "DB-01", "--reason", "Crew unavailable")
-    cancelled = cli.error(
-        "debrief",
-        "lesson-add",
-        *flags(
-            debrief="DB-01",
-            category="medical",
-            severity="minor",
-            text="Splint took two attempts",
-            recorded_by="M-MED",
-        ),
-    )
+    resolved.ok("debrief", "cancel", "DB-01", "--reason", "Crew unavailable")
+    cancelled = resolved.error("debrief", "lesson-add", *lesson_args)
     assert cancelled == "lessons_require_held_debrief"
-    assert cli.ok("debrief", "lesson-list") == []
+    assert resolved.ok("debrief", "lesson-list") == []
 
 
-def test_lesson_after_close_refused(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_lesson(cli)
-    cli.ok("debrief", "close", "DB-01")
-    late = cli.error(
+def test_lesson_after_close_refused(held: Cli) -> None:
+    add_lesson(held)
+    held.ok("debrief", "close", "DB-01")
+    late = held.error(
         "debrief",
         "lesson-add",
         *flags(
@@ -80,56 +61,53 @@ def test_lesson_after_close_refused(cli: Cli) -> None:
         ),
     )
     assert late == "lessons_require_held_debrief"
-    assert len(cli.ok("debrief", "lesson-list", "--debrief", "DB-01")) == 1
+    assert len(held.ok("debrief", "lesson-list", "--debrief", "DB-01")) == 1
 
 
-def test_lesson_filters_and_search(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_resolved_incident(cli, "INC-02", severity="minor", day="11")
-    seed_held_debrief(cli)
-    seed_held_debrief(cli, "DB-02", incident="INC-02", facilitator="M-MED")
-    add_lesson(cli, category="communication", severity="major", text="Radio channel was congested")
+def test_lesson_filters_and_search(resolved: Cli) -> None:
+    seed_resolved_incident(resolved, "INC-02", severity="minor", day="11")
+    seed_held_debrief(resolved)
+    seed_held_debrief(resolved, "DB-02", incident="INC-02", facilitator="M-MED")
     add_lesson(
-        cli,
+        resolved, category="communication", severity="major", text="Radio channel was congested"
+    )
+    add_lesson(
+        resolved,
         category="equipment",
         severity="minor",
         text="Toboggan brake iced over",
         recorded_by="M-LEAD",
     )
     add_lesson(
-        cli,
+        resolved,
         debrief="DB-02",
         category="communication",
         severity="info",
         text="Dispatch log was complete",
         recorded_by="M-MED",
     )
-    comms = cli.ok("debrief", "lesson-list", "--category", "communication")
+    comms = resolved.ok("debrief", "lesson-list", "--category", "communication")
     assert [row["text"] for row in comms] == [
         "Radio channel was congested",
         "Dispatch log was complete",
     ]
-    serious = cli.ok("debrief", "lesson-list", "--incident-severity", "serious")
+    serious = resolved.ok("debrief", "lesson-list", "--incident-severity", "serious")
     assert [row["category"] for row in serious] == ["communication", "equipment"]
-    minor = cli.ok("debrief", "lesson-list", "--severity", "minor")
+    minor = resolved.ok("debrief", "lesson-list", "--severity", "minor")
     assert [row["incident_code"] for row in minor] == ["INC-01"]
-    found = cli.ok("debrief", "lesson-list", "--search", "toboggan")
+    found = resolved.ok("debrief", "lesson-list", "--search", "toboggan")
     assert [row["id"] for row in found] == [2]
-    escaped = cli.ok("debrief", "lesson-list", "--search", "%")
+    escaped = resolved.ok("debrief", "lesson-list", "--search", "%")
     assert escaped == []
 
 
-def test_lesson_summary_counts(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_lesson(cli, category="communication", severity="major")
+def test_lesson_summary_counts(held: Cli) -> None:
+    add_lesson(held, category="communication", severity="major")
     add_lesson(
-        cli, category="communication", severity="critical", text="No repeater coverage in the bowl"
+        held, category="communication", severity="critical", text="No repeater coverage in the bowl"
     )
-    add_lesson(cli, category="staffing", severity="minor", text="Second medic arrived late")
-    summary = cli.ok("debrief", "lesson-summary", "--debrief", "DB-01")
+    add_lesson(held, category="staffing", severity="minor", text="Second medic arrived late")
+    summary = held.ok("debrief", "lesson-summary", "--debrief", "DB-01")
     assert summary == {
         "debrief_code": "DB-01",
         "total": 3,
@@ -145,17 +123,14 @@ def test_lesson_summary_counts(cli: Cli) -> None:
         "by_severity": {"info": 0, "minor": 1, "major": 1, "critical": 1},
         "critical_lessons": 1,
     }
-    overall = cli.ok("debrief", "lesson-summary")
+    overall = held.ok("debrief", "lesson-summary")
     assert overall["debrief_code"] is None
     assert overall["total"] == 3
 
 
-def test_action_exact_record_and_lesson_link(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    lesson = add_lesson(cli)
-    action = add_action(cli, priority="high", lesson_id=str(lesson["id"]))
+def test_action_exact_record_and_lesson_link(held: Cli) -> None:
+    lesson = add_lesson(held)
+    action = add_action(held, priority="high", lesson_id=str(lesson["id"]))
     assert action["code"] == "ACT-01"
     assert action["debrief_code"] == "DB-01"
     assert action["incident_code"] == "INC-01"
@@ -171,32 +146,30 @@ def test_action_exact_record_and_lesson_link(cli: Cli) -> None:
     assert action["blocked"] is False
 
 
-def test_action_creation_rules(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_debrief(cli)
-    early = cli.error(
+def test_action_creation_rules(resolved: Cli) -> None:
+    seed_debrief(resolved)
+    early = resolved.error(
         "debrief",
         "action-add",
         "ACT-01",
         *flags(debrief="DB-01", title="Too soon", owner="M-OWN", due_on="2026-02-01"),
     )
     assert early == "action_requires_held_debrief"
-    cli.ok("debrief", "hold", "DB-01", "--held-at", "2026-01-12T10:05")
-    cli.ok(
+    resolved.ok("debrief", "hold", "DB-01", "--held-at", "2026-01-12T10:05")
+    resolved.ok(
         "member",
         "add",
         "M-OLD",
         *flags(name="Retired Patroller", role="patroller", status="leave"),
     )
-    inactive_owner = cli.error(
+    inactive_owner = resolved.error(
         "debrief",
         "action-add",
         "ACT-01",
         *flags(debrief="DB-01", title="Owned by nobody", owner="M-OLD", due_on="2026-02-01"),
     )
     assert inactive_owner == "member_not_active"
-    missing_lesson = cli.error(
+    missing_lesson = resolved.error(
         "debrief",
         "action-add",
         "ACT-01",
@@ -209,8 +182,8 @@ def test_action_creation_rules(cli: Cli) -> None:
         ),
     )
     assert missing_lesson == "lesson_not_found"
-    add_action(cli)
-    duplicate = cli.error(
+    add_action(resolved)
+    duplicate = resolved.error(
         "debrief",
         "action-add",
         "ACT-01",
@@ -219,14 +192,12 @@ def test_action_creation_rules(cli: Cli) -> None:
     assert duplicate == "duplicate_action_code"
 
 
-def test_action_lesson_must_belong_to_debrief(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_resolved_incident(cli, "INC-02", severity="minor", day="11")
-    seed_held_debrief(cli)
-    seed_held_debrief(cli, "DB-02", incident="INC-02", facilitator="M-MED")
-    foreign = add_lesson(cli, debrief="DB-02", recorded_by="M-MED")
-    code = cli.error(
+def test_action_lesson_must_belong_to_debrief(resolved: Cli) -> None:
+    seed_resolved_incident(resolved, "INC-02", severity="minor", day="11")
+    seed_held_debrief(resolved)
+    seed_held_debrief(resolved, "DB-02", incident="INC-02", facilitator="M-MED")
+    foreign = add_lesson(resolved, debrief="DB-02", recorded_by="M-MED")
+    code = resolved.error(
         "debrief",
         "action-add",
         "ACT-01",
@@ -241,16 +212,13 @@ def test_action_lesson_must_belong_to_debrief(cli: Cli) -> None:
     assert code == "lesson_not_in_debrief"
 
 
-def test_action_done_requires_evidence(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_action(cli)
-    started = cli.ok("debrief", "action-advance", "ACT-01", "in_progress")
+def test_action_done_requires_evidence(held: Cli) -> None:
+    add_action(held)
+    started = held.ok("debrief", "action-advance", "ACT-01", "in_progress")
     assert started["status"] == "in_progress"
-    refused = cli.error("debrief", "action-advance", "ACT-01", "done", exit_code=2)
+    refused = held.error("debrief", "action-advance", "ACT-01", "done", exit_code=2)
     assert refused == "evidence_required"
-    done = cli.ok(
+    done = held.ok(
         "debrief",
         "action-advance",
         "ACT-01",
@@ -261,18 +229,15 @@ def test_action_done_requires_evidence(cli: Cli) -> None:
     assert done["completed_on"] == "2026-01-28"
     assert done["evidence"] == "Repeater installed, photo filed"
     assert done["overdue"] is False
-    terminal = cli.error("debrief", "action-advance", "ACT-01", "open")
+    terminal = held.error("debrief", "action-advance", "ACT-01", "open")
     assert terminal == "invalid_state_transition"
 
 
-def test_action_dropped_requires_reason(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_action(cli)
-    refused = cli.error("debrief", "action-advance", "ACT-01", "dropped", exit_code=2)
+def test_action_dropped_requires_reason(held: Cli) -> None:
+    add_action(held)
+    refused = held.error("debrief", "action-advance", "ACT-01", "dropped", exit_code=2)
     assert refused == "drop_reason_required"
-    dropped = cli.ok(
+    dropped = held.ok(
         "debrief",
         "action-advance",
         "ACT-01",
@@ -285,13 +250,10 @@ def test_action_dropped_requires_reason(cli: Cli) -> None:
     assert dropped["completed_on"] is None
 
 
-def test_action_list_filters(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_action(cli, "ACT-01", owner="M-OWN", due_on="2026-01-20", priority="low")
+def test_action_list_filters(held: Cli) -> None:
+    add_action(held, "ACT-01", owner="M-OWN", due_on="2026-01-20", priority="low")
     add_action(
-        cli,
+        held,
         "ACT-02",
         owner="M-MED",
         due_on="2026-01-20",
@@ -299,41 +261,38 @@ def test_action_list_filters(cli: Cli) -> None:
         title="Restock splints",
     )
     add_action(
-        cli,
+        held,
         "ACT-03",
         owner="M-OWN",
         due_on="2026-03-01",
         priority="high",
         title="Rewrite the radio SOP",
     )
-    cli.ok("debrief", "action-advance", "ACT-03", "in_progress")
-    listed = cli.ok("debrief", "action-list", "--as-of", "2026-01-15")
+    held.ok("debrief", "action-advance", "ACT-03", "in_progress")
+    listed = held.ok("debrief", "action-list", "--as-of", "2026-01-15")
     assert [row["code"] for row in listed] == ["ACT-02", "ACT-01", "ACT-03"]
-    by_owner = cli.ok("debrief", "action-list", "--owner", "M-OWN")
+    by_owner = held.ok("debrief", "action-list", "--owner", "M-OWN")
     assert [row["code"] for row in by_owner] == ["ACT-01", "ACT-03"]
-    in_progress = cli.ok("debrief", "action-list", "--status", "in_progress")
+    in_progress = held.ok("debrief", "action-list", "--status", "in_progress")
     assert [row["code"] for row in in_progress] == ["ACT-03"]
-    critical = cli.ok("debrief", "action-list", "--priority", "critical")
+    critical = held.ok("debrief", "action-list", "--priority", "critical")
     assert [row["code"] for row in critical] == ["ACT-02"]
 
 
-def test_overdue_actions_and_aging_buckets(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_action(cli, "ACT-01", due_on="2026-01-28", title="Three days late")
-    add_action(cli, "ACT-02", due_on="2026-01-10", title="Three weeks late")
-    add_action(cli, "ACT-03", due_on="2025-12-01", title="Two months late")
-    add_action(cli, "ACT-04", due_on="2026-02-15", title="Not yet due")
-    add_action(cli, "ACT-05", due_on="2026-01-05", title="Done late is not overdue")
-    cli.ok(
+def test_overdue_actions_and_aging_buckets(held: Cli) -> None:
+    add_action(held, "ACT-01", due_on="2026-01-28", title="Three days late")
+    add_action(held, "ACT-02", due_on="2026-01-10", title="Three weeks late")
+    add_action(held, "ACT-03", due_on="2025-12-01", title="Two months late")
+    add_action(held, "ACT-04", due_on="2026-02-15", title="Not yet due")
+    add_action(held, "ACT-05", due_on="2026-01-05", title="Done late is not overdue")
+    held.ok(
         "debrief",
         "action-advance",
         "ACT-05",
         "done",
         *flags(evidence="Finished", completed_on="2026-01-20"),
     )
-    report = answer(cli, 1, "debrief", "action-overdue", "--as-of", "2026-01-31")
+    report = answer(held, 1, "debrief", "action-overdue", "--as-of", "2026-01-31")
     assert report["as_of"] == "2026-01-31"
     assert report["overdue_count"] == 3
     assert report["at_risk_count"] == 0
@@ -344,31 +303,28 @@ def test_overdue_actions_and_aging_buckets(cli: Cli) -> None:
         ("ACT-01", 3),
     ]
     overdue_only = answer(
-        cli, 1, "debrief", "action-list", "--overdue-only", "--as-of", "2026-01-31"
+        held, 1, "debrief", "action-list", "--overdue-only", "--as-of", "2026-01-31"
     )
     assert [row["code"] for row in overdue_only] == ["ACT-03", "ACT-02", "ACT-01"]
-    clean = answer(cli, 0, "debrief", "action-overdue", "--as-of", "2025-11-30")
+    clean = answer(held, 0, "debrief", "action-overdue", "--as-of", "2025-11-30")
     assert clean["overdue_count"] == 0
     assert clean["aging"] == {"0-7": 0, "8-30": 0, "31+": 0}
 
 
-def test_owner_workload_report(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_action(cli, "ACT-01", owner="M-OWN", due_on="2026-01-20")
-    add_action(cli, "ACT-02", owner="M-OWN", due_on="2026-03-01", title="Later work")
-    add_action(cli, "ACT-03", owner="M-MED", due_on="2026-01-25", title="Medic work")
-    add_action(cli, "ACT-04", owner="M-MED", due_on="2026-01-26", title="Finished work")
-    cli.ok("debrief", "action-advance", "ACT-02", "in_progress")
-    cli.ok(
+def test_owner_workload_report(held: Cli) -> None:
+    add_action(held, "ACT-01", owner="M-OWN", due_on="2026-01-20")
+    add_action(held, "ACT-02", owner="M-OWN", due_on="2026-03-01", title="Later work")
+    add_action(held, "ACT-03", owner="M-MED", due_on="2026-01-25", title="Medic work")
+    add_action(held, "ACT-04", owner="M-MED", due_on="2026-01-26", title="Finished work")
+    held.ok("debrief", "action-advance", "ACT-02", "in_progress")
+    held.ok(
         "debrief",
         "action-advance",
         "ACT-04",
         "done",
         *flags(evidence="Done", completed_on="2026-01-27"),
     )
-    workload = cli.ok("debrief", "owner-workload", "--as-of", "2026-01-31")
+    workload = held.ok("debrief", "owner-workload", "--as-of", "2026-01-31")
     assert workload == [
         {
             "owner_code": "M-OWN",
@@ -395,15 +351,12 @@ def test_owner_workload_report(cli: Cli) -> None:
     ]
 
 
-def test_action_after_debrief_close(cli: Cli) -> None:
-    seed_people(cli)
-    seed_resolved_incident(cli)
-    seed_held_debrief(cli)
-    add_lesson(cli)
-    cli.ok("debrief", "close", "DB-01")
-    late = add_action(cli, title="Raised after closing")
+def test_action_after_debrief_close(held: Cli) -> None:
+    add_lesson(held)
+    held.ok("debrief", "close", "DB-01")
+    late = add_action(held, title="Raised after closing")
     assert late["status"] == "open"
-    shown = cli.ok("debrief", "show", "DB-01")
+    shown = held.ok("debrief", "show", "DB-01")
     assert shown["action_count"] == 1
     assert shown["open_action_count"] == 1
     assert [row["code"] for row in shown["actions"]] == ["ACT-01"]
