@@ -248,3 +248,30 @@ def add_closure(cli: Cli, code: str, starts: str, ends: str) -> object:
 def terrain_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
     """One terrain command must fail with exactly this stable code."""
     assert cli.error("terrain", *args, exit_code=exit_code) == expected
+
+
+@pytest.fixture()
+def people(cli: Cli) -> Cli:
+    """Debrief cast and zone, with no incident yet (debrief_support)."""
+    from debrief_support import seed_people
+
+    seed_people(cli)
+    return cli
+
+
+@pytest.fixture()
+def resolved(people: Cli) -> Cli:
+    """The cast plus INC-01 resolved, ready to schedule a debrief."""
+    from debrief_support import seed_resolved_incident
+
+    seed_resolved_incident(people)
+    return people
+
+
+@pytest.fixture()
+def held(resolved: Cli) -> Cli:
+    """DB-01 held with quorum present and a summary recorded."""
+    from debrief_support import seed_held_debrief
+
+    seed_held_debrief(resolved)
+    return resolved

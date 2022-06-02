@@ -64,6 +64,8 @@ CODE_TABLES = frozenset(
         "boundary_repairs",
         "terrain_features",
         "feature_closures",
+        "debriefs",
+        "debrief_actions",
     }
 )
 

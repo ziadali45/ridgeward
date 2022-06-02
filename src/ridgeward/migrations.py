@@ -11,6 +11,7 @@ from __future__ import annotations
 from ridgeward.migrations_asset import ASSET_MIGRATIONS
 from ridgeward.migrations_command import COMMAND_MIGRATIONS
 from ridgeward.migrations_core import CORE_MIGRATIONS
+from ridgeward.migrations_debrief import DEBRIEF_MIGRATIONS
 from ridgeward.migrations_field import FIELD_MIGRATIONS
 from ridgeward.migrations_forecast import FORECAST_MIGRATIONS
 from ridgeward.migrations_journal import JOURNAL_MIGRATIONS
@@ -28,6 +29,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + ASSET_MIGRATIONS
     + JOURNAL_MIGRATIONS
     + TERRAIN_MIGRATIONS
+    + DEBRIEF_MIGRATIONS
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

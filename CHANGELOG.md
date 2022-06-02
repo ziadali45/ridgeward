@@ -13,6 +13,13 @@ Keep a Changelog, and versions follow semantic versioning.
   terrain-park features with per-kind inspection cadence and scheduled
   maintenance closures, plus terrain summary and per-zone readiness
   reports under `terrain`.
+- Incident debrief and lessons-learned workflow (schema 23):
+  debriefs of resolved/cancelled incidents facilitated independently
+  of the incident lead, attendees with attendance and a closing
+  quorum, lessons recorded only while held, owned follow-up actions
+  with evidence/reason terminal gates, independent progress reviews
+  with blocked/stale surfacing, and summary, coverage, and
+  facilitator-load reports under the `debrief` command group.
 - Local error journal (schema 22): every typed CLI refusal is recorded
   with its stable code, command, and exit code; `errors list`,
   `errors summary`, and audited `errors prune` expose it. No record
