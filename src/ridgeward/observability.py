@@ -67,6 +67,11 @@ METRIC_TABLES = (
     "terrain_features",
     "feature_inspections",
     "feature_closures",
+    "debriefs",
+    "debrief_attendees",
+    "debrief_lessons",
+    "debrief_actions",
+    "debrief_action_reviews",
 )
 
 
