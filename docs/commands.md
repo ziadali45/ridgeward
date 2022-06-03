@@ -506,3 +506,36 @@ salvage. Purchase order statuses: `draft`, `sent`,
 `partially_received`, `received`, `cancelled`. Recall severities:
 `low`, `medium`, `high`, `critical`. Warranty statuses: `filed`,
 `approved`, `denied`, `resolved`.
+## Wellness and fatigue
+
+| Command | Purpose |
+|---|---|
+| `wellness checkin --member M --sleep-minutes N --fatigue N --soreness N [--on-date D] [--illness] [--notes T]` | Submit a daily check-in; resubmitting member+date updates it (`action` says which) |
+| `wellness checkin-list [--member M] [--on-date D] [--from D --to D] [--illness-only]` | List check-ins (today by default) |
+| `wellness checkin-show MEMBER [--on-date D]` | One member's check-in for a date |
+| `wellness checkin-history MEMBER [--from D --to D]` | A member's check-ins over a window (28 days by default) |
+| `wellness checkin-trends MEMBER [--from D --to D]` | Exact averages (hundredths), coverage, illness/high-fatigue/low-sleep day counts |
+| `wellness checkin-missing [--on-date D]` | Rostered members with no check-in that date; exits 1 when any |
+| `wellness exposure-add --member M --kind K --started-at T --ended-at T [--zone Z] [--altitude-m N] [--temperature-c-x10 N]` | Log field exposure (max 16h, overlaps refused, temperature in exact tenths) |
+| `wellness exposure-list [--member M] [--zone Z] [--kind K] [--from D --to D]` | List exposure logs with exact minutes |
+| `wellness exposure-totals [--member M] [--from D --to D]` | Exposure minutes per member and kind, clipped to the window |
+| `wellness exposure-zones [--from D --to D]` | Exposure minutes, logs, and members per zone |
+| `wellness flags [--on-date D] [--max-hours-7d N]` | Fatigue flags with reasons; exits 1 when anyone is flagged |
+| `wellness compliance [--on-date D] [--member M] [--violations-only]` | Rest compliance vs rest rules, exact minutes; exits 1 on violations |
+| `wellness readiness [--on-date D]` | Team green/amber/red counts and members; exits 1 when any red |
+| `wellness readiness-show MEMBER [--on-date D]` | One member's readiness, compliance, latest check-in; exits 1 when red |
+| `wellness standdown-add CODE --member M --ordered-by L --starts-on D --ends-on D --reason R` | Order a stand-down (lead only; overlapping active orders refused) |
+| `wellness standdown-list [--member M] [--status S] [--reason R] [--as-of D]` | List stand-down orders with derived status |
+| `wellness standdown-show CODE [--as-of D]` | One stand-down order |
+| `wellness standdown-clear CODE --cleared-by L [--cleared-on D]` | Clear a stand-down (lead only, never the member themselves) |
+| `wellness standdown-active [--on-date D]` | Stand-downs covering a date; exits 1 when any |
+| `wellness summary [--on-date D] [--from D --to D]` | Coverage, flags, stand-downs, exposure by kind, violations; exits 1 on problems |
+
+Exposure kinds: `patrol`, `rescue`, `training`, `avalanche_control`,
+`lift_ops`. Stand-down reasons: `fatigue`, `illness`, `injury`,
+`personal`, `other`; statuses `active`, `cleared`, and `expired`
+(derived from the end date, never stored). Duty for rest accounting is
+assigned/confirmed/completed shift assignments plus exposure, merged
+so overlaps count once, measured in exact minutes against the
+member's rest rule. An active stand-down blocks shift assignment for
+shift dates inside its range (`member_stood_down`).

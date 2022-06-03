@@ -61,6 +61,9 @@ METRIC_TABLES = (
     "pay_rates",
     "audit_log",
     "error_events",
+    "wellness_checkins",
+    "exposure_logs",
+    "stand_downs",
 )
 
 
