@@ -36,6 +36,7 @@ def add_wellness_commands(
     listing.add_argument("--on-date")
     window(listing)
     listing.add_argument("--illness-only", action="store_true")
+    listing.add_argument("--min-fatigue", type=int)
 
     show = leaf("checkin-show", "one member's check-in", handlers_wellness.cmd_checkin_show)
     show.add_argument("member_code")
@@ -79,6 +80,7 @@ def add_wellness_commands(
     exposure_list.add_argument("--zone")
     exposure_list.add_argument("--kind", choices=vocab_wellness.EXPOSURE_KINDS)
     window(exposure_list)
+    exposure_list.add_argument("--min-minutes", type=int)
 
     totals = leaf(
         "exposure-totals",

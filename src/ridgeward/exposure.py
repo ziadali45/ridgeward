@@ -129,8 +129,10 @@ def list_exposure(
     kind: str | None = None,
     from_on: str | None = None,
     to_on: str | None = None,
+    min_minutes: int | None = None,
 ) -> list[dict[str, object]]:
     member_pk = members.member_id(conn, member_code) if member_code else None
+    clean_min = validation.optional_int(min_minutes, "min_minutes", minimum=1, maximum=960)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     clean_kind = validation.optional_choice(kind, "kind", vocab_wellness.EXPOSURE_KINDS)
     start, end = wellness.window_dates(from_on, to_on) if (from_on or to_on) else (None, None)
@@ -153,7 +155,10 @@ def list_exposure(
             end.isoformat() if end else None,
         ),
     ).fetchall()
-    return [_exposure_dict(row) for row in rows]
+    records_out = [_exposure_dict(row) for row in rows]
+    if clean_min is not None:
+        records_out = [r for r in records_out if int(str(r["minutes"])) >= clean_min]
+    return records_out
 
 
 def _clipped_minutes(started: str, ended: str, start: date, end: date) -> int:
@@ -161,6 +166,62 @@ def _clipped_minutes(started: str, ended: str, start: date, end: date) -> int:
     begin = max(timeutil.parse_stored_datetime(started), wellness.day_start(start))
     finish = min(timeutil.parse_stored_datetime(ended), wellness.day_start(end + timedelta(days=1)))
     return max(0, int((finish - begin).total_seconds()) // 60)
+
+
+def _accumulate(
+    totals: dict[str, dict[str, object]],
+    key_field: str,
+    key: str,
+    kind: str,
+    minutes: int,
+    start: date,
+    end: date,
+    altitude_m: object = None,
+    temperature_c_x10: object = None,
+) -> dict[str, object]:
+    """Add one clipped log to a per-member or per-zone totals entry."""
+    entry = totals.setdefault(
+        key,
+        {
+            key_field: key,
+            "from_on": start.isoformat(),
+            "to_on": end.isoformat(),
+            "total_minutes": 0,
+            "by_kind": {},
+            "logs": 0,
+            "max_altitude_m": None,
+            "min_temperature_c_x10": None,
+        },
+    )
+    entry["total_minutes"] = int(str(entry["total_minutes"])) + minutes
+    entry["logs"] = int(str(entry["logs"])) + 1
+    by_kind = entry["by_kind"]
+    assert isinstance(by_kind, dict)
+    by_kind[kind] = int(by_kind.get(kind, 0)) + minutes
+    if altitude_m is not None:
+        current = entry["max_altitude_m"]
+        entry["max_altitude_m"] = (
+            int(str(altitude_m))
+            if current is None
+            else max(int(str(current)), int(str(altitude_m)))
+        )
+    if temperature_c_x10 is not None:
+        current_temp = entry["min_temperature_c_x10"]
+        entry["min_temperature_c_x10"] = (
+            int(str(temperature_c_x10))
+            if current_temp is None
+            else min(int(str(current_temp)), int(str(temperature_c_x10)))
+        )
+    return entry
+
+
+def _finalize(totals: dict[str, dict[str, object]]) -> list[dict[str, object]]:
+    """Sorted totals with the exact average log length in hundredths."""
+    ordered = [totals[code] for code in sorted(totals)]
+    for entry in ordered:
+        logs = int(str(entry["logs"]))
+        entry["avg_minutes_x100"] = int(str(entry["total_minutes"])) * 100 // logs if logs else 0
+    return ordered
 
 
 def exposure_totals(
@@ -188,23 +249,18 @@ def exposure_totals(
         minutes = _clipped_minutes(str(row["started_at"]), str(row["ended_at"]), start, end)
         if not minutes:
             continue
-        entry = totals.setdefault(
+        _accumulate(
+            totals,
+            "member_code",
             str(row["member_code"]),
-            {
-                "member_code": row["member_code"],
-                "from_on": start.isoformat(),
-                "to_on": end.isoformat(),
-                "total_minutes": 0,
-                "by_kind": {},
-                "logs": 0,
-            },
+            str(row["kind"]),
+            minutes,
+            start,
+            end,
+            altitude_m=row["altitude_m"],
+            temperature_c_x10=row["temperature_c_x10"],
         )
-        entry["total_minutes"] = int(str(entry["total_minutes"])) + minutes
-        entry["logs"] = int(str(entry["logs"])) + 1
-        by_kind = entry["by_kind"]
-        assert isinstance(by_kind, dict)
-        by_kind[str(row["kind"])] = int(by_kind.get(str(row["kind"]), 0)) + minutes
-    return [totals[code] for code in sorted(totals)]
+    return _finalize(totals)
 
 
 def exposure_by_zone(
@@ -230,23 +286,17 @@ def exposure_by_zone(
         if not minutes:
             continue
         zone_code = str(row["zone_code"])
-        entry = totals.setdefault(
+        entry = _accumulate(
+            totals,
+            "zone_code",
             zone_code,
-            {
-                "zone_code": zone_code,
-                "from_on": start.isoformat(),
-                "to_on": end.isoformat(),
-                "total_minutes": 0,
-                "by_kind": {},
-                "logs": 0,
-                "members": 0,
-            },
+            str(row["kind"]),
+            minutes,
+            start,
+            end,
+            altitude_m=row["altitude_m"],
+            temperature_c_x10=row["temperature_c_x10"],
         )
-        entry["total_minutes"] = int(str(entry["total_minutes"])) + minutes
-        entry["logs"] = int(str(entry["logs"])) + 1
-        by_kind = entry["by_kind"]
-        assert isinstance(by_kind, dict)
-        by_kind[str(row["kind"])] = int(by_kind.get(str(row["kind"]), 0)) + minutes
         seen.setdefault(zone_code, set()).add(str(row["member_code"]))
         entry["members"] = len(seen[zone_code])
-    return [totals[code] for code in sorted(totals)]
+    return _finalize(totals)
