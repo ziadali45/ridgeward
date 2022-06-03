@@ -168,8 +168,15 @@ def list_checkins(
     from_on: str | None = None,
     to_on: str | None = None,
     illness_only: bool = False,
+    min_fatigue: int | None = None,
 ) -> list[dict[str, object]]:
     member_pk = members.member_id(conn, member_code) if member_code else None
+    clean_min_fatigue = validation.optional_int(
+        min_fatigue,
+        "min_fatigue",
+        minimum=vocab_wellness.SCALE_MIN,
+        maximum=vocab_wellness.SCALE_MAX,
+    )
     if on_date:
         start = end = timeutil.parse_date(on_date, "on_date")
     elif from_on or to_on:
@@ -179,6 +186,7 @@ def list_checkins(
     rows = conn.execute(
         _CHECKIN_SELECT + "WHERE (? IS NULL OR c.member_id = ?) "
         "AND c.on_date >= ? AND c.on_date <= ? AND (? = 0 OR c.illness = 1) "
+        "AND (? IS NULL OR c.fatigue >= ?) "
         "ORDER BY c.on_date, m.code",
         (
             member_pk,
@@ -186,6 +194,8 @@ def list_checkins(
             timeutil.format_date(start),
             timeutil.format_date(end),
             1 if illness_only else 0,
+            clean_min_fatigue,
+            clean_min_fatigue,
         ),
     ).fetchall()
     return [_checkin_dict(row) for row in rows]
@@ -224,6 +234,20 @@ def checkin_trends(
     count = len(rows)
     window_days = (end - start).days + 1
 
+    present = {timeutil.parse_stored_date(str(row["on_date"])) for row in rows}
+    longest_streak = 0
+    streak = 0
+    day = start
+    while day <= end:
+        streak = streak + 1 if day in present else 0
+        longest_streak = max(longest_streak, streak)
+        day += timedelta(days=1)
+    trailing_streak = 0
+    day = end
+    while day in present:
+        trailing_streak += 1
+        day -= timedelta(days=1)
+
     def hundredths(field: str) -> int | None:
         if not count:
             return None
@@ -236,6 +260,9 @@ def checkin_trends(
         "window_days": window_days,
         "checkins": count,
         "coverage_basis_points": count * 10000 // window_days,
+        "missing_days": window_days - count,
+        "longest_streak_days": longest_streak,
+        "trailing_streak_days": trailing_streak,
         "avg_sleep_minutes_x100": hundredths("sleep_minutes"),
         "avg_fatigue_x100": hundredths("fatigue"),
         "avg_soreness_x100": hundredths("soreness"),

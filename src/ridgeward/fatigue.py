@@ -1,4 +1,4 @@
-"""Fatigue flags, rest compliance, readiness, and the wellness summary.
+"""Fatigue flags and rest compliance from measured duty.
 
 Duty is measured, not claimed: rostered shift assignments (assigned,
 confirmed, or completed on a non-cancelled shift) plus field exposure
@@ -15,26 +15,23 @@ import sqlite3
 from datetime import date, datetime, timedelta
 
 from ridgeward import (
-    exposure,
     members,
     records,
     rest_rules,
-    standdowns,
     timeutil,
     validation,
     wellness,
 )
 from ridgeward import vocab_wellness as vw
-from ridgeward.errors import ValidationError
 
 Period = tuple[datetime, datetime]
 
 
-def _day(value: str | None) -> date:
+def report_day(value: str | None) -> date:
     return timeutil.parse_date(value, "on_date") if value else timeutil.today_utc()
 
 
-def _active_members(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def active_members(conn: sqlite3.Connection) -> list[dict[str, object]]:
     rows = conn.execute("SELECT * FROM members WHERE status = 'active' ORDER BY code").fetchall()
     return [records.row_dict(row, ("id", "code", "name", "role", "status")) for row in rows]
 
@@ -60,7 +57,13 @@ def duty_periods(
             timeutil.parse_stored_datetime(str(row["starts_at"])),
             timeutil.parse_stored_datetime(str(row["ends_at"])),
         )
-        for row in [*shift_rows, *exposure_rows]
+        for row in shift_rows
+    ] + [
+        (
+            timeutil.parse_stored_datetime(str(row["started_at"])),
+            timeutil.parse_stored_datetime(str(row["ended_at"])),
+        )
+        for row in exposure_rows
     ]
     merged: list[Period] = []
     for start, end in sorted(raw):
@@ -134,7 +137,44 @@ def member_compliance(
     member_pk = records.record_id(member)
     rule = _rule_for(conn, str(member["role"]))
     periods_28 = _trailing(conn, member_pk, on, 28)
-    minutes_7 = _minutes(_trailing(conn, member_pk, on, 7))
+    periods_7 = _trailing(conn, member_pk, on, 7)
+    minutes_7 = _minutes(periods_7)
+    until_7 = wellness.day_start(on + timedelta(days=1))
+    since_7 = until_7 - timedelta(days=7)
+    shift_row = conn.execute(
+        "SELECT s.starts_at, s.ends_at FROM assignments a "
+        "JOIN shifts s ON s.id = a.shift_id WHERE a.member_id = ? "
+        "AND a.status IN ('assigned', 'confirmed', 'completed') "
+        "AND s.status != 'cancelled' AND s.starts_at < ? AND s.ends_at > ?",
+        (member_pk, timeutil.format_datetime(until_7), timeutil.format_datetime(since_7)),
+    ).fetchall()
+    shift_minutes_7 = sum(
+        _minutes(
+            [
+                (
+                    max(timeutil.parse_stored_datetime(str(r["starts_at"])), since_7),
+                    min(timeutil.parse_stored_datetime(str(r["ends_at"])), until_7),
+                )
+            ]
+        )
+        for r in shift_row
+    )
+    exposure_row = conn.execute(
+        "SELECT started_at, ended_at FROM exposure_logs WHERE member_id = ? "
+        "AND started_at < ? AND ended_at > ?",
+        (member_pk, timeutil.format_datetime(until_7), timeutil.format_datetime(since_7)),
+    ).fetchall()
+    exposure_minutes_7 = sum(
+        _minutes(
+            [
+                (
+                    max(timeutil.parse_stored_datetime(str(r["started_at"])), since_7),
+                    min(timeutil.parse_stored_datetime(str(r["ended_at"])), until_7),
+                )
+            ]
+        )
+        for r in exposure_row
+    )
     minutes_28 = _minutes(periods_28)
     days = _duty_days(periods_28)
     consecutive = _longest_run(days)
@@ -167,6 +207,9 @@ def member_compliance(
         "role": member["role"],
         "on_date": on.isoformat(),
         "minutes_7d": minutes_7,
+        "shift_minutes_7d": shift_minutes_7,
+        "exposure_minutes_7d": exposure_minutes_7,
+        "duty_periods_28d": len(periods_28),
         "cap_7d_minutes": cap_7,
         "minutes_28d": minutes_28,
         "cap_28d_minutes": cap_28,
@@ -189,12 +232,12 @@ def compliance_report(
     member_code: str | None = None,
     violations_only: bool = False,
 ) -> list[dict[str, object]]:
-    on = _day(on_date)
+    on = report_day(on_date)
     if member_code:
         member = members.get_member(conn, member_code)
         rows = [member_compliance(conn, member, on)]
     else:
-        rows = [member_compliance(conn, member, on) for member in _active_members(conn)]
+        rows = [member_compliance(conn, member, on) for member in active_members(conn)]
     if violations_only:
         rows = [row for row in rows if not row["compliant"]]
     return rows
@@ -229,10 +272,10 @@ def fatigue_flags(
     max_hours_7d: int | None = None,
 ) -> list[dict[str, object]]:
     """Members flagged by a recent check-in or trailing-7d duty hours."""
-    on = _day(on_date)
+    on = report_day(on_date)
     override = validation.optional_int(max_hours_7d, "max_hours_7d", minimum=1, maximum=168)
     flagged: list[dict[str, object]] = []
-    for member in _active_members(conn):
+    for member in active_members(conn):
         member_pk = records.record_id(member)
         reasons: list[dict[str, object]] = []
         checkin = wellness.latest_checkin(conn, member_pk, on_or_before=on)
@@ -260,157 +303,3 @@ def fatigue_flags(
                 }
             )
     return flagged
-
-
-def member_readiness(
-    conn: sqlite3.Connection, member: dict[str, object], on: date
-) -> dict[str, object]:
-    """Green/amber/red with explicit reasons; red beats amber beats green."""
-    member_pk = records.record_id(member)
-    compliance = member_compliance(conn, member, on)
-    checkin = wellness.latest_checkin(conn, member_pk, on_or_before=on)
-    standdown = standdowns.active_standdown_on(conn, member_pk, on)
-    red: list[dict[str, object]] = []
-    amber: list[dict[str, object]] = []
-    if standdown is not None:
-        red.append(
-            {
-                "reason": "stand_down_active",
-                "standdown_code": standdown["code"],
-                "ends_on": standdown["ends_on"],
-            }
-        )
-    if checkin is None:
-        amber.append({"reason": "no_checkin"})
-    else:
-        age = (on - timeutil.parse_stored_date(str(checkin["on_date"]))).days
-        if age > vw.CHECKIN_RECENT_DAYS:
-            amber.append(
-                {"reason": "checkin_stale", "on_date": checkin["on_date"], "age_days": age}
-            )
-        else:
-            if checkin["illness"]:
-                red.append({"reason": "illness", "on_date": checkin["on_date"]})
-            if int(str(checkin["fatigue"])) >= vw.FATIGUE_RED_LEVEL:
-                red.append({"reason": "fatigue_red", "fatigue": checkin["fatigue"]})
-            elif int(str(checkin["fatigue"])) >= vw.FATIGUE_FLAG_LEVEL:
-                amber.append({"reason": "fatigue_high", "fatigue": checkin["fatigue"]})
-            if int(str(checkin["sleep_minutes"])) < vw.SLEEP_RED_MINUTES:
-                red.append({"reason": "sleep_red", "sleep_minutes": checkin["sleep_minutes"]})
-            elif int(str(checkin["sleep_minutes"])) < vw.SLEEP_FLAG_MINUTES:
-                amber.append({"reason": "sleep_low", "sleep_minutes": checkin["sleep_minutes"]})
-            if int(str(checkin["soreness"])) >= vw.SORENESS_FLAG_LEVEL:
-                amber.append({"reason": "soreness_high", "soreness": checkin["soreness"]})
-    minutes_7 = int(str(compliance["minutes_7d"]))
-    cap_7 = int(str(compliance["cap_7d_minutes"]))
-    if minutes_7 > cap_7:
-        red.append({"reason": "hours_7d_exceeded", "minutes_7d": minutes_7, "cap_minutes": cap_7})
-    elif cap_7 and minutes_7 * 1000 >= cap_7 * vw.HOURS_AMBER_PER_MILLE:
-        amber.append({"reason": "hours_7d_near_cap", "minutes_7d": minutes_7, "cap_minutes": cap_7})
-    violations = compliance["violations"]
-    assert isinstance(violations, list)
-    for violation in violations:
-        if isinstance(violation, dict) and violation["rule"] in (
-            "max_consecutive_days",
-            "min_rest",
-        ):
-            amber.append({"reason": f"rest_{violation['rule']}", **violation})
-    level = "red" if red else "amber" if amber else "green"
-    return {
-        "member_code": member["code"],
-        "member_name": member["name"],
-        "role": member["role"],
-        "on_date": on.isoformat(),
-        "readiness": level,
-        "reasons": red + amber,
-        "latest_checkin_on": checkin["on_date"] if checkin else None,
-        "minutes_7d": minutes_7,
-        "cap_7d_minutes": cap_7,
-        "standdown_code": standdown["code"] if standdown else None,
-    }
-
-
-def readiness_report(conn: sqlite3.Connection, *, on_date: str | None = None) -> dict[str, object]:
-    on = _day(on_date)
-    rows = [member_readiness(conn, member, on) for member in _active_members(conn)]
-    counts = {
-        level: sum(1 for row in rows if row["readiness"] == level) for level in vw.READINESS_LEVELS
-    }
-    return {"on_date": on.isoformat(), "counts": counts, "members": rows}
-
-
-def readiness_show(
-    conn: sqlite3.Connection, member_code: str, *, on_date: str | None = None
-) -> dict[str, object]:
-    member = members.get_member(conn, member_code)
-    detail = member_readiness(conn, member, _day(on_date))
-    detail["compliance"] = member_compliance(conn, member, _day(on_date))
-    detail["latest_checkin"] = wellness.latest_checkin(
-        conn, records.record_id(member), on_or_before=_day(on_date)
-    )
-    return detail
-
-
-def wellness_summary(
-    conn: sqlite3.Connection,
-    *,
-    on_date: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-) -> dict[str, object]:
-    """One-screen state: coverage, flags, stand-downs, exposure, violations."""
-    on = _day(on_date)
-    start, end = (
-        wellness.window_dates(from_on, to_on)
-        if (from_on or to_on)
-        else (
-            on - timedelta(days=27),
-            on,
-        )
-    )
-    if end < start:
-        raise ValidationError("--to must not be before --from", code="window_invalid")
-    rostered = conn.execute(
-        "SELECT COUNT(DISTINCT a.member_id) AS n FROM assignments a "
-        "JOIN shifts s ON s.id = a.shift_id "
-        "WHERE a.status IN ('assigned', 'confirmed', 'completed') "
-        "AND s.status != 'cancelled' AND date(s.starts_at) = ?",
-        (on.isoformat(),),
-    ).fetchone()
-    missing = wellness.missing_checkins(conn, on_date=on.isoformat())
-    rostered_count = int(rostered["n"])
-    covered = rostered_count - len(missing)
-    active_count = len(_active_members(conn))
-    checked_in = conn.execute(
-        "SELECT COUNT(*) AS n FROM wellness_checkins WHERE on_date = ?", (on.isoformat(),)
-    ).fetchone()
-    by_kind: dict[str, int] = {}
-    for entry in exposure.exposure_totals(conn, from_on=start.isoformat(), to_on=end.isoformat()):
-        kinds = entry["by_kind"]
-        assert isinstance(kinds, dict)
-        for kind, minutes in kinds.items():
-            by_kind[kind] = by_kind.get(kind, 0) + int(minutes)
-    violations = compliance_report(conn, on_date=on.isoformat(), violations_only=True)
-    readiness = readiness_report(conn, on_date=on.isoformat())
-    return {
-        "on_date": on.isoformat(),
-        "from_on": start.isoformat(),
-        "to_on": end.isoformat(),
-        "active_members": active_count,
-        "checked_in": int(checked_in["n"]),
-        "checkin_coverage_basis_points": (
-            int(checked_in["n"]) * 10000 // active_count if active_count else 0
-        ),
-        "rostered_members": rostered_count,
-        "rostered_checked_in": covered,
-        "rostered_coverage_basis_points": (
-            covered * 10000 // rostered_count if rostered_count else 10000
-        ),
-        "missing_checkins": len(missing),
-        "flagged_members": len(fatigue_flags(conn, on_date=on.isoformat())),
-        "active_standdowns": len(standdowns.active_on(conn, on_date=on.isoformat())),
-        "exposure_minutes_by_kind": by_kind,
-        "exposure_total_minutes": sum(by_kind.values()),
-        "compliance_violation_members": len(violations),
-        "readiness_counts": readiness["counts"],
-    }

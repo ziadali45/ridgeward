@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import exposure, fatigue, standdowns, wellness
+from ridgeward import exposure, fatigue, readiness, standdowns, wellness
 from ridgeward import handlers_common as hc
 
 
@@ -46,7 +46,7 @@ cmd_checkin = hc.write(
 )
 cmd_checkin_list = hc.read(
     wellness.list_checkins,
-    fields=(("member_code", "member"), "on_date from_on to_on illness_only"),
+    fields=(("member_code", "member"), "on_date from_on to_on illness_only min_fatigue"),
 )
 cmd_checkin_show = hc.read(wellness.get_checkin, positional=("member_code",), fields=("on_date",))
 cmd_checkin_history = hc.read(
@@ -70,7 +70,7 @@ cmd_exposure_add = hc.write(
 )
 cmd_exposure_list = hc.read(
     exposure.list_exposure,
-    fields=(("member_code", "member"), hc.ZONE, "kind from_on to_on"),
+    fields=(("member_code", "member"), hc.ZONE, "kind from_on to_on min_minutes"),
 )
 cmd_exposure_totals = hc.read(
     exposure.exposure_totals,
@@ -85,9 +85,9 @@ cmd_compliance = hc.read(
     fields=("on_date", ("member_code", "member"), "violations_only"),
     negative=_any_violation,
 )
-cmd_readiness = hc.read(fatigue.readiness_report, fields=("on_date",), negative=_any_red)
+cmd_readiness = hc.read(readiness.readiness_report, fields=("on_date",), negative=_any_red)
 cmd_readiness_show = hc.read(
-    fatigue.readiness_show,
+    readiness.readiness_show,
     positional=("member_code",),
     fields=("on_date",),
     negative=_any_red,
@@ -114,7 +114,7 @@ cmd_standdown_clear = hc.write(
 )
 cmd_standdown_active = hc.read(standdowns.active_on, fields=("on_date",), negative=hc.rows_negative)
 cmd_summary = hc.read(
-    fatigue.wellness_summary,
+    readiness.wellness_summary,
     fields=("on_date", "from_on", "to_on"),
     negative=_summary_negative,
 )
