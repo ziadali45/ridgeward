@@ -171,15 +171,16 @@ def _clipped_minutes(started: str, ended: str, start: date, end: date) -> int:
 def _accumulate(
     totals: dict[str, dict[str, object]],
     key_field: str,
-    key: str,
-    kind: str,
+    row: sqlite3.Row,
     minutes: int,
     start: date,
     end: date,
-    altitude_m: object = None,
-    temperature_c_x10: object = None,
 ) -> dict[str, object]:
-    """Add one clipped log to a per-member or per-zone totals entry."""
+    """Add one clipped log row to a per-member or per-zone totals entry."""
+    key = str(row[key_field])
+    kind = str(row["kind"])
+    altitude_m = row["altitude_m"]
+    temperature_c_x10 = row["temperature_c_x10"]
     entry = totals.setdefault(
         key,
         {
@@ -249,17 +250,7 @@ def exposure_totals(
         minutes = _clipped_minutes(str(row["started_at"]), str(row["ended_at"]), start, end)
         if not minutes:
             continue
-        _accumulate(
-            totals,
-            "member_code",
-            str(row["member_code"]),
-            str(row["kind"]),
-            minutes,
-            start,
-            end,
-            altitude_m=row["altitude_m"],
-            temperature_c_x10=row["temperature_c_x10"],
-        )
+        _accumulate(totals, "member_code", row, minutes, start, end)
     return _finalize(totals)
 
 
@@ -286,17 +277,7 @@ def exposure_by_zone(
         if not minutes:
             continue
         zone_code = str(row["zone_code"])
-        entry = _accumulate(
-            totals,
-            "zone_code",
-            zone_code,
-            str(row["kind"]),
-            minutes,
-            start,
-            end,
-            altitude_m=row["altitude_m"],
-            temperature_c_x10=row["temperature_c_x10"],
-        )
+        entry = _accumulate(totals, "zone_code", row, minutes, start, end)
         seen.setdefault(zone_code, set()).add(str(row["member_code"]))
         entry["members"] = len(seen[zone_code])
     return _finalize(totals)
