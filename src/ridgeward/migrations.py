@@ -18,6 +18,7 @@ from ridgeward.migrations_journal import JOURNAL_MIGRATIONS
 from ridgeward.migrations_ops import OPS_MIGRATIONS
 from ridgeward.migrations_schedule import SCHEDULE_MIGRATIONS
 from ridgeward.migrations_terrain import TERRAIN_MIGRATIONS
+from ridgeward.migrations_wellness import WELLNESS_MIGRATIONS
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     CORE_MIGRATIONS
@@ -30,6 +31,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + JOURNAL_MIGRATIONS
     + TERRAIN_MIGRATIONS
     + DEBRIEF_MIGRATIONS
+    + WELLNESS_MIGRATIONS
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

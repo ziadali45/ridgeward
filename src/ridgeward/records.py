@@ -66,6 +66,7 @@ CODE_TABLES = frozenset(
         "feature_closures",
         "debriefs",
         "debrief_actions",
+        "stand_downs",
     }
 )
 

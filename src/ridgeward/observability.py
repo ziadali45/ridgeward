@@ -72,6 +72,9 @@ METRIC_TABLES = (
     "debrief_lessons",
     "debrief_actions",
     "debrief_action_reviews",
+    "wellness_checkins",
+    "exposure_logs",
+    "stand_downs",
 )
 
 

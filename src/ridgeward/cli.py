@@ -33,6 +33,7 @@ from ridgeward import (
     parser_response,
     parser_schedule,
     parser_terrain,
+    parser_wellness,
 )
 from ridgeward.config import LOG_LEVELS, resolve_settings
 from ridgeward.errors import RidgewardError
@@ -94,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_asset.add_asset_commands(sub)
     parser_terrain.add_terrain_commands(sub)
     parser_debrief.add_debrief_commands(sub)
+    parser_wellness.add_wellness_commands(sub)
     return parser
 
 

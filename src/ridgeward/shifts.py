@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import members, records, roster, timeutil, validation, vocab, zones
+from ridgeward import members, records, roster, standdowns, timeutil, validation, vocab, zones
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -206,6 +206,16 @@ def assign_member(
                 f"member {member['code']} has a {block['kind']} block "
                 f"({block['starts_at']} to {block['ends_at']}) covering shift {shift['code']}",
                 code="member_unavailable",
+            )
+        standdown = standdowns.active_standdown_on(
+            store.conn, records.record_id(member), shift_date
+        )
+        if standdown is not None:
+            raise ScheduleConflictError(
+                f"member {member['code']} is stood down by {standdown['code']} "
+                f"({standdown['starts_on']} to {standdown['ends_on']}, "
+                f"{standdown['reason']}) covering shift {shift['code']}",
+                code="member_stood_down",
             )
         declared = roster.declared_unavailable(
             store.conn, records.record_id(member), str(shift["starts_at"]), str(shift["ends_at"])
