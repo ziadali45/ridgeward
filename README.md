@@ -43,8 +43,8 @@ A devcontainer definition (`.devcontainer/`) and a Compose file for
 running the CLI against a named data volume are included:
 
 ```bash
-docker compose run --rm ridgeward init
-docker compose run --rm ridgeward dashboard
+docker compose run ridgeward init
+docker compose run ridgeward dashboard
 ```
 
 ## Quick start
