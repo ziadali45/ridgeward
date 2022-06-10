@@ -20,6 +20,12 @@ Keep a Changelog, and versions follow semantic versioning.
   with evidence/reason terminal gates, independent progress reviews
   with blocked/stale surfacing, and summary, coverage, and
   facilitator-load reports under the `debrief` command group.
+- Member wellness/fatigue management (schema 23): daily check-ins
+  (unique per member+date, resubmission updates), field exposure logs
+  with exact minutes and integer-tenths temperature, fatigue flags,
+  rest compliance against rest rules, green/amber/red readiness,
+  lead-ordered stand-downs that block shift assignment, and a wellness
+  summary. Twenty `wellness` leaves; problem reports exit 1.
 - Local error journal (schema 22): every typed CLI refusal is recorded
   with its stable code, command, and exit code; `errors list`,
   `errors summary`, and audited `errors prune` expose it. No record
