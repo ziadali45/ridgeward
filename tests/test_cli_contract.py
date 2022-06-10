@@ -99,3 +99,22 @@ def test_leaf_command_count() -> None:
 
     walk(parser, "")
     assert len(leaves) == 364
+    assert "shift assign" in leaves
+    assert "report coverage" in leaves
+    assert "terrain readiness" in leaves
+    assert "debrief summary" in leaves
+    assert "wellness readiness" in leaves
+
+
+def test_module_entry_point_subprocess(tmp_path: Path) -> None:
+    db_path = tmp_path / "sub.db"
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).parent.parent / "src")}
+    result = subprocess.run(
+        [sys.executable, "-m", "ridgeward", "--db", str(db_path), "init"],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "schema_version" in result.stdout
