@@ -11,11 +11,14 @@ import io
 import json
 import os
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 
 from ridgeward import (
     assets,
     billing,
+    debrief_actions,
+    debriefs,
     equipment,
     fleet,
     forecast,
@@ -25,11 +28,15 @@ from ridgeward import (
     permits,
     safety,
     scheduling,
+    standdowns,
     teams,
     telemetry,
+    terrain_boundary,
+    terrain_features,
     training,
     volunteers,
     weather_alerts,
+    wellness,
     zones,
 )
 from ridgeward.errors import ValidationError
@@ -53,6 +60,12 @@ EXPORT_KINDS = (
     "bulletins",
     "requirements",
     "assets",
+    "segments",
+    "features",
+    "debriefs",
+    "actions",
+    "standdowns",
+    "checkins",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -131,8 +144,68 @@ _ASSET_FIELDS_TEXT = (
 )
 ASSET_FIELDS: tuple[str, ...] = tuple(_ASSET_FIELDS_TEXT.split())
 
+# Terrain exports carry the register inputs plus earned status. Only
+# an ok segment / open feature imports back: needs-repair, closed,
+# maintenance, and retired are earned through checks, inspections,
+# and closures, and import refuses to fabricate them.
+_SEGMENT_FIELDS_TEXT = (
+    "code zone_code name kind length_m status check_interval_days installed_on notes"
+)
+SEGMENT_FIELDS: tuple[str, ...] = tuple(_SEGMENT_FIELDS_TEXT.split())
+
+_FEATURE_FIELDS_TEXT = "code zone_code name kind difficulty status built_on size_m notes"
+FEATURE_FIELDS: tuple[str, ...] = tuple(_FEATURE_FIELDS_TEXT.split())
+
+# Debrief, action, stand-down, and check-in exports are the record as
+# it stands. None imports back: each is a workflow outcome with its
+# own gates (independence, quorum, evidence, lead authority), not a
+# row copy.
+_DEBRIEF_FIELDS_TEXT = (
+    "code incident_code facilitator_code scheduled_at status summary "
+    "held_at closed_at lesson_count action_count open_action_count"
+)
+DEBRIEF_FIELDS: tuple[str, ...] = tuple(_DEBRIEF_FIELDS_TEXT.split())
+
+_ACTION_FIELDS_TEXT = (
+    "code debrief_code incident_code title owner_code due_on priority status completed_on evidence"
+)
+ACTION_FIELDS: tuple[str, ...] = tuple(_ACTION_FIELDS_TEXT.split())
+
+_STANDDOWN_FIELDS_TEXT = (
+    "code member_code ordered_by_code starts_on ends_on reason status "
+    "cleared_by_code cleared_on notes"
+)
+STANDDOWN_FIELDS: tuple[str, ...] = tuple(_STANDDOWN_FIELDS_TEXT.split())
+
+_CHECKIN_FIELDS_TEXT = "member_code on_date sleep_minutes fatigue soreness illness notes"
+CHECKIN_FIELDS: tuple[str, ...] = tuple(_CHECKIN_FIELDS_TEXT.split())
+
+
+# Kinds that export as one list call projected onto a field tuple.
+# Kinds with reshaping logic keep explicit branches below.
+_ListRows = Callable[[sqlite3.Connection], list[dict[str, object]]]
+_PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
+    "teams": (teams.list_teams, TEAM_FIELDS),
+    "courses": (training.list_courses, COURSE_FIELDS),
+    "stations": (telemetry.list_stations, STATION_FIELDS),
+    "vehicles": (fleet.list_vehicles, VEHICLE_FIELDS),
+    "volunteers": (volunteers.list_volunteers, VOLUNTEER_FIELDS),
+    "bulletins": (forecast.list_bulletins, BULLETIN_FIELDS),
+    "assets": (assets.list_assets, ASSET_FIELDS),
+    "segments": (terrain_boundary.list_segments, SEGMENT_FIELDS),
+    "features": (terrain_features.list_features, FEATURE_FIELDS),
+    "debriefs": (debriefs.list_debriefs, DEBRIEF_FIELDS),
+    "actions": (debrief_actions.list_actions, ACTION_FIELDS),
+    "standdowns": (standdowns.list_standdowns, STANDDOWN_FIELDS),
+}
+
 
 def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
+    projected = _PROJECTED.get(kind)
+    if projected is not None:
+        list_rows, fields = projected
+        rows = list_rows(conn)
+        return [{field: row[field] for field in fields} for row in rows]
     if kind == "members":
         rows = members.list_members(conn, limit=100000)
         return [{field: row[field] for field in MEMBER_FIELDS} for row in rows]
@@ -156,25 +229,10 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         ]
     if kind == "certifications":
         return members.list_certifications(conn)
-    if kind == "teams":
-        rows = teams.list_teams(conn)
-        return [{field: row[field] for field in TEAM_FIELDS} for row in rows]
     if kind == "patients":
         return patients.list_patients(conn)
-    if kind == "courses":
-        rows = training.list_courses(conn)
-        return [{field: row[field] for field in COURSE_FIELDS} for row in rows]
     if kind == "materials":
         return materials.list_stock(conn)
-    if kind == "stations":
-        rows = telemetry.list_stations(conn)
-        return [{field: row[field] for field in STATION_FIELDS} for row in rows]
-    if kind == "vehicles":
-        rows = fleet.list_vehicles(conn)
-        return [{field: row[field] for field in VEHICLE_FIELDS} for row in rows]
-    if kind == "volunteers":
-        rows = volunteers.list_volunteers(conn)
-        return [{field: row[field] for field in VOLUNTEER_FIELDS} for row in rows]
     if kind == "signs":
         return safety.list_signs(conn)
     if kind == "invoices":
@@ -183,9 +241,6 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         return permits.list_permits(conn)
     if kind == "alerts":
         return weather_alerts.list_alerts(conn)
-    if kind == "bulletins":
-        rows = forecast.list_bulletins(conn)
-        return [{field: row[field] for field in BULLETIN_FIELDS} for row in rows]
     if kind == "requirements":
         exported: list[dict[str, object]] = []
         for row in scheduling.list_requirements(conn):
@@ -194,9 +249,9 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
             record["weekdays"] = ",".join(weekdays) if isinstance(weekdays, list) else ""
             exported.append(record)
         return exported
-    if kind == "assets":
-        rows = assets.list_assets(conn)
-        return [{field: row[field] for field in ASSET_FIELDS} for row in rows]
+    if kind == "checkins":
+        rows = wellness.list_checkins(conn, from_on="1970-01-01")
+        return [{field: row[field] for field in CHECKIN_FIELDS} for row in rows]
     raise ValidationError(
         f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}", code="invalid_choice"
     )
