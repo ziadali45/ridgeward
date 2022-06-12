@@ -21,6 +21,8 @@ from ridgeward import (
     scheduling,
     teams,
     telemetry,
+    terrain_boundary,
+    terrain_features,
     training,
     validation,
     vocab,
@@ -32,8 +34,10 @@ from ridgeward.exports import (
     ASSET_FIELDS,
     COURSE_FIELDS,
     EQUIPMENT_FIELDS,
+    FEATURE_FIELDS,
     MEMBER_FIELDS,
     REQUIREMENT_FIELDS,
+    SEGMENT_FIELDS,
     STATION_FIELDS,
     TEAM_FIELDS,
     VEHICLE_FIELDS,
@@ -53,6 +57,8 @@ IMPORT_KINDS = (
     "volunteers",
     "requirements",
     "assets",
+    "segments",
+    "features",
 )
 
 
@@ -299,6 +305,57 @@ def _import_asset(store: Store, actor: str, record: dict[str, object]) -> dict[s
     )
 
 
+def _terrain_common(record: dict[str, object]) -> dict[str, str]:
+    """The code/zone/name/kind head every terrain register row shares."""
+    return {
+        "code": _text_field(record, "code"),
+        "zone_code": _text_field(record, "zone_code"),
+        "name": _text_field(record, "name"),
+        "kind": _text_field(record, "kind"),
+    }
+
+
+def _import_segment(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    validation.reject_unknown_fields(record, SEGMENT_FIELDS, "segment record")
+    status = _text_field(record, "status", "ok") or "ok"
+    if status != "ok":
+        raise ValidationError(
+            f"segment status {status!r} cannot be imported; only ok segments "
+            "import, and repair state is earned through boundary checks",
+            code="segment_status_not_importable",
+        )
+    interval = _optional_int_field(record, "check_interval_days")
+    return terrain_boundary.create_segment(
+        store,
+        actor,
+        **_terrain_common(record),
+        length_m=_required_int_field(record, "length_m"),
+        check_interval_days=7 if interval is None else interval,
+        installed_on=_optional_text_field(record, "installed_on"),
+        notes=_text_field(record, "notes"),
+    )
+
+
+def _import_feature(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+    validation.reject_unknown_fields(record, FEATURE_FIELDS, "feature record")
+    status = _text_field(record, "status", "open") or "open"
+    if status != "open":
+        raise ValidationError(
+            f"feature status {status!r} cannot be imported; only open features "
+            "import, and closure state is earned through inspections",
+            code="feature_status_not_importable",
+        )
+    return terrain_features.create_feature(
+        store,
+        actor,
+        **_terrain_common(record),
+        difficulty=_text_field(record, "difficulty", "medium") or "medium",
+        size_m=_required_int_field(record, "size_m"),
+        built_on=_optional_text_field(record, "built_on"),
+        notes=_text_field(record, "notes"),
+    )
+
+
 _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object]]] = {
     "members": _import_member,
     "zones": _import_zone,
@@ -310,6 +367,8 @@ _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object
     "volunteers": _import_volunteer,
     "requirements": _import_requirement,
     "assets": _import_asset,
+    "segments": _import_segment,
+    "features": _import_feature,
 }
 
 
