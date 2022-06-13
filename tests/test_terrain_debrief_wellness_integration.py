@@ -14,6 +14,12 @@ from pathlib import Path
 from conftest import Cli, flags, seed_member, seed_zone
 
 
+def _write_json(tmp_path: Path, name: str, payload: object) -> Path:
+    target = tmp_path / name
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    return target
+
+
 def _day(offset: int) -> str:
     return (datetime.now(UTC).date() + timedelta(days=offset)).isoformat()
 
@@ -252,3 +258,88 @@ def test_morning_briefing_quiet_on_empty_database(cli: Cli) -> None:
     assert briefing["quiet"] is True
     assert briefing["attention"] == []
     assert briefing["attention_count"] == 0
+
+
+def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
+    _seed(cli)
+    checkin_file = _write_json(
+        tmp_path,
+        "checkins.json",
+        [
+            {
+                "member_code": "M-01",
+                "on_date": _day(0),
+                "sleep_minutes": 450,
+                "fatigue": 2,
+                "soreness": 1,
+                "illness": False,
+                "notes": "",
+            }
+        ],
+    )
+    imported = cli.ok("import", "checkins", str(checkin_file))
+    assert isinstance(imported, dict)
+    assert imported["imported"] == [f"M-01@{_day(0)}"]
+
+    standdown_file = _write_json(
+        tmp_path,
+        "standdowns.json",
+        [
+            {
+                "code": "SD-02",
+                "member_code": "M-01",
+                "ordered_by_code": "M-01",
+                "starts_on": _day(3),
+                "ends_on": _day(4),
+                "reason": "personal",
+                "status": "cleared",
+                "cleared_by_code": "M-01",
+                "cleared_on": _day(0),
+                "notes": "",
+            }
+        ],
+    )
+    code, result, _ = cli.json("import", "standdowns", str(standdown_file))
+    assert code == 1
+    assert isinstance(result, dict)
+    failures = result["failures"]
+    assert isinstance(failures, list)
+    assert failures[0]["error"] == "standdown_status_not_importable"
+
+    action_file = _write_json(
+        tmp_path,
+        "actions.json",
+        [
+            {
+                "code": "ACT-02",
+                "debrief_code": "DB-01",
+                "incident_code": "INC-01",
+                "title": "Update rope log",
+                "owner_code": "M-01",
+                "due_on": _day(7),
+                "priority": "high",
+                "status": "open",
+                "completed_on": None,
+                "evidence": "",
+            },
+            {
+                "code": "ACT-03",
+                "debrief_code": "DB-01",
+                "incident_code": "INC-01",
+                "title": "Already done",
+                "owner_code": "M-01",
+                "due_on": _day(7),
+                "priority": "normal",
+                "status": "done",
+                "completed_on": _day(0),
+                "evidence": "filed",
+            },
+        ],
+    )
+    code, result, _ = cli.json("import", "actions", str(action_file))
+    assert code == 1
+    assert isinstance(result, dict)
+    assert result["imported"] == ["ACT-02"]
+    failures = result["failures"]
+    assert isinstance(failures, list)
+    assert failures[0]["error"] == "action_status_not_importable"
