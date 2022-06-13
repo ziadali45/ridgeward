@@ -168,6 +168,10 @@ def add_report_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]
     zones = report_sub.add_parser("zones", help="zone counts by status")
     zones.set_defaults(handler=handlers_ops.cmd_report_zones)
 
+    briefing = report_sub.add_parser("briefing", help="morning attention list across all areas")
+    briefing.add_argument("--on-date")
+    briefing.set_defaults(handler=handlers_ops.cmd_report_briefing)
+
 
 def add_core_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Setup, overview, audit, transfer, and backup command definitions."""

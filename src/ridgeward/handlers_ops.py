@@ -8,6 +8,7 @@ from pathlib import Path
 from ridgeward import (
     audit,
     backup,
+    briefing,
     conditions,
     equipment,
     error_journal,
@@ -250,3 +251,8 @@ cmd_errors_summary = hc.read(
     error_journal.summary, fields=("days",), negative=hc.key_negative("total")
 )
 cmd_errors_prune = hc.write(error_journal.prune, fields=("older_than_days",))
+
+
+def cmd_report_briefing(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    result = briefing.morning_briefing(store.conn, on_date=args.on_date)
+    return result, 0 if result["quiet"] else 1

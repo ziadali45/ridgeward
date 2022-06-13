@@ -219,3 +219,36 @@ def test_metrics_gauges_cover_new_areas(cli: Cli) -> None:
     assert counts["boundary_segments"] == 1
     assert counts["debriefs"] == 1
     assert counts["wellness_checkins"] == 1
+
+
+def test_morning_briefing_collects_attention(cli: Cli) -> None:
+    _seed(cli)
+    code, briefing, _ = cli.json("report", "briefing")
+    assert code == 1  # not a quiet morning
+    assert isinstance(briefing, dict)
+    assert briefing["quiet"] is False
+    attention = briefing["attention"]
+    assert isinstance(attention, list)
+    items = {(entry["area"], entry["item"]) for entry in attention}
+    assert ("terrain", "SEG-01") in items
+    assert ("debrief", "ACT-01") in items
+    assert ("wellness", "M-02") in items
+    assert ("wellness", "SD-01") in items
+    assert briefing["attention_count"] == len(attention)
+    header = briefing["header"]
+    assert isinstance(header, dict)
+    assert header["segment_checks_overdue"] == 1
+    assert header["standdowns_active"] == 1
+    counts = briefing["readiness_counts"]
+    assert isinstance(counts, dict)
+    assert counts["red"] >= 1
+    assert briefing["error_events_7d"] == 0
+
+
+def test_morning_briefing_quiet_on_empty_database(cli: Cli) -> None:
+    code, briefing, _ = cli.json("report", "briefing")
+    assert code == 0
+    assert isinstance(briefing, dict)
+    assert briefing["quiet"] is True
+    assert briefing["attention"] == []
+    assert briefing["attention_count"] == 0

@@ -118,6 +118,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, and wellness (exit 1 when not quiet) |
 
 ## Import, export, backup
 
