@@ -15,6 +15,7 @@ import sqlite3
 
 from ridgeward import (
     debrief_actions,
+    debriefs,
     error_journal,
     fatigue,
     readiness,
@@ -22,6 +23,7 @@ from ridgeward import (
     standdowns,
     terrain_reports,
     timeutil,
+    wellness,
 )
 
 # Dashboard keys worth repeating in the briefing header. The full
@@ -70,6 +72,15 @@ def morning_briefing(conn: sqlite3.Connection, *, on_date: str | None = None) ->
                 f"(owner {action['owner_code']}, due {action['due_on']})",
             )
         )
+    for debrief in debriefs.list_debriefs(conn, overdue_only=True, as_of=stamp):
+        attention.append(
+            _attention(
+                "debrief",
+                str(debrief["code"]),
+                f"debrief of {debrief['incident_code']} scheduled "
+                f"{debrief['scheduled_at']} still not held",
+            )
+        )
     for flag in fatigue.fatigue_flags(conn, on_date=stamp):
         reasons = flag["reasons"]
         names = (
@@ -84,6 +95,15 @@ def morning_briefing(conn: sqlite3.Connection, *, on_date: str | None = None) ->
                 "wellness",
                 str(order["code"]),
                 f"{order['member_code']} stood down ({order['reason']}) until {order['ends_on']}",
+            )
+        )
+
+    for missing in wellness.missing_checkins(conn, on_date=stamp):
+        attention.append(
+            _attention(
+                "wellness",
+                str(missing["member_code"]),
+                f"rostered on {missing['shift_codes']} with no check-in",
             )
         )
 

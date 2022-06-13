@@ -18,8 +18,11 @@ from ridgeward import (
     assets,
     billing,
     debrief_actions,
+    debrief_lessons,
     debriefs,
     equipment,
+    error_journal,
+    exposure,
     fleet,
     forecast,
     materials,
@@ -33,6 +36,7 @@ from ridgeward import (
     telemetry,
     terrain_boundary,
     terrain_features,
+    terrain_repairs,
     training,
     volunteers,
     weather_alerts,
@@ -66,6 +70,10 @@ EXPORT_KINDS = (
     "actions",
     "standdowns",
     "checkins",
+    "repairs",
+    "lessons",
+    "exposure",
+    "errors",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -180,6 +188,26 @@ STANDDOWN_FIELDS: tuple[str, ...] = tuple(_STANDDOWN_FIELDS_TEXT.split())
 _CHECKIN_FIELDS_TEXT = "member_code on_date sleep_minutes fatigue soreness illness notes"
 CHECKIN_FIELDS: tuple[str, ...] = tuple(_CHECKIN_FIELDS_TEXT.split())
 
+_REPAIR_FIELDS_TEXT = (
+    "code segment_code zone_code title assigned_member_code priority "
+    "opened_on due_on status completed_on notes"
+)
+REPAIR_FIELDS: tuple[str, ...] = tuple(_REPAIR_FIELDS_TEXT.split())
+
+_LESSON_FIELDS_TEXT = (
+    "id debrief_code incident_code incident_severity category severity "
+    "text recorded_by_code created_at"
+)
+LESSON_FIELDS: tuple[str, ...] = tuple(_LESSON_FIELDS_TEXT.split())
+
+_EXPOSURE_FIELDS_TEXT = (
+    "id member_code zone_code kind started_at ended_at minutes altitude_m temperature_c_x10 notes"
+)
+EXPOSURE_FIELDS: tuple[str, ...] = tuple(_EXPOSURE_FIELDS_TEXT.split())
+
+_ERROR_FIELDS_TEXT = "id at code exit_code command actor message"
+ERROR_FIELDS: tuple[str, ...] = tuple(_ERROR_FIELDS_TEXT.split())
+
 
 # Kinds that export as one list call projected onto a field tuple.
 # Kinds with reshaping logic keep explicit branches below.
@@ -197,6 +225,9 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "debriefs": (debriefs.list_debriefs, DEBRIEF_FIELDS),
     "actions": (debrief_actions.list_actions, ACTION_FIELDS),
     "standdowns": (standdowns.list_standdowns, STANDDOWN_FIELDS),
+    "repairs": (terrain_repairs.list_repairs, REPAIR_FIELDS),
+    "lessons": (debrief_lessons.list_lessons, LESSON_FIELDS),
+    "exposure": (exposure.list_exposure, EXPOSURE_FIELDS),
 }
 
 
@@ -249,6 +280,9 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
             record["weekdays"] = ",".join(weekdays) if isinstance(weekdays, list) else ""
             exported.append(record)
         return exported
+    if kind == "errors":
+        rows = error_journal.list_events(conn, limit=error_journal.MAX_LIMIT)
+        return [{field: row[field] for field in ERROR_FIELDS} for row in rows]
     if kind == "checkins":
         rows = wellness.list_checkins(conn, from_on="1970-01-01")
         return [{field: row[field] for field in CHECKIN_FIELDS} for row in rows]

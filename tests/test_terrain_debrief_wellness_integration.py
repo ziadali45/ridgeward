@@ -24,6 +24,17 @@ def _day(offset: int) -> str:
     return (datetime.now(UTC).date() + timedelta(days=offset)).isoformat()
 
 
+def _resolve_incident(cli: Cli, code: str, title: str, severity: str) -> None:
+    cli.ok(
+        "incident",
+        "report",
+        code,
+        *flags(title=title, severity=severity, zone="T-01", lead="M-01"),
+    )
+    for status in ("dispatched", "on_scene", "resolved"):
+        cli.ok("incident", "advance", code, status)
+
+
 def _seed(cli: Cli) -> None:
     seed_zone(cli)
     cli.ok("zone", "add", "TP-01", *flags(name="Park", kind="terrain_park"))
@@ -54,14 +65,7 @@ def _seed(cli: Cli) -> None:
             built_on=_day(0),
         ),
     )
-    cli.ok(
-        "incident",
-        "report",
-        "INC-01",
-        *flags(title="Skier down", severity="minor", zone="T-01", lead="M-01"),
-    )
-    for status in ("dispatched", "on_scene", "resolved"):
-        cli.ok("incident", "advance", "INC-01", status)
+    _resolve_incident(cli, "INC-01", "Skier down", "minor")
     cli.ok(
         "debrief",
         "add",
@@ -96,6 +100,13 @@ def _seed(cli: Cli) -> None:
             reason="fatigue",
         ),
     )
+
+
+def _briefing(cli: Cli) -> dict[str, object]:
+    code, briefing, err = cli.json("report", "briefing")
+    assert code == 1, err  # not a quiet morning
+    assert isinstance(briefing, dict)
+    return briefing
 
 
 def _export(cli: Cli, kind: str) -> list[dict[str, object]]:
@@ -229,9 +240,7 @@ def test_metrics_gauges_cover_new_areas(cli: Cli) -> None:
 
 def test_morning_briefing_collects_attention(cli: Cli) -> None:
     _seed(cli)
-    code, briefing, _ = cli.json("report", "briefing")
-    assert code == 1  # not a quiet morning
-    assert isinstance(briefing, dict)
+    briefing = _briefing(cli)
     assert briefing["quiet"] is False
     attention = briefing["attention"]
     assert isinstance(attention, list)
@@ -343,3 +352,133 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
     failures = result["failures"]
     assert isinstance(failures, list)
     assert failures[0]["error"] == "action_status_not_importable"
+
+
+def test_repair_and_lesson_exports(cli: Cli) -> None:
+    _seed(cli)
+    cli.ok(
+        "terrain",
+        "repair-add",
+        "REP-01",
+        *flags(segment="SEG-01", title="Re-tension rope", priority="critical"),
+    )
+    repairs = _export(cli, "repairs")
+    assert len(repairs) == 1
+    assert repairs[0]["segment_code"] == "SEG-01"
+    assert repairs[0]["priority"] == "critical"
+    assert repairs[0]["status"] == "open"
+    lessons = _export(cli, "lessons")
+    assert lessons == []
+
+
+def test_exposure_export_and_overdue_debrief_attention(cli: Cli) -> None:
+    _seed(cli)
+    cli.ok(
+        "wellness",
+        "exposure-add",
+        *flags(
+            member="M-01",
+            zone="T-01",
+            kind="patrol",
+            started_at=f"{_day(0)}T08:00",
+            ended_at=f"{_day(0)}T12:30",
+            altitude_m="2800",
+            temperature_c_x10="-85",
+        ),
+    )
+    rows = _export(cli, "exposure")
+    assert len(rows) == 1
+    assert rows[0]["member_code"] == "M-01"
+    assert rows[0]["minutes"] == 270
+    assert rows[0]["temperature_c_x10"] == -85
+
+
+def test_error_export_and_overdue_debrief_in_briefing(cli: Cli) -> None:
+    _seed(cli)
+    assert cli.error("member", "show", "M-99") == "member_not_found"
+    rows = _export(cli, "errors")
+    assert len(rows) == 1
+    assert rows[0]["code"] == "member_not_found"
+    assert rows[0]["command"] == "member"
+    assert rows[0]["exit_code"] == 1
+
+    _resolve_incident(cli, "INC-02", "Lost skier", "moderate")
+    cli.ok(
+        "debrief",
+        "add",
+        "DB-02",
+        *flags(
+            incident="INC-02",
+            facilitator="M-02",
+            scheduled_at=f"{_day(-3)}T09:00",
+        ),
+    )
+    briefing = _briefing(cli)
+    attention = briefing["attention"]
+    assert isinstance(attention, list)
+    items = {(entry["area"], entry["item"]) for entry in attention}
+    assert ("debrief", "DB-02") in items
+    assert briefing["error_events_7d"] == 1
+
+
+def test_briefing_flags_rostered_member_without_checkin(cli: Cli) -> None:
+    _seed(cli)
+    cli.ok(
+        "shift",
+        "add",
+        "S-01",
+        *flags(
+            zone="T-01",
+            starts_at=f"{_day(0)}T08:00",
+            ends_at=f"{_day(0)}T16:00",
+            min_staff="1",
+        ),
+    )
+    cli.ok("shift", "assign", "S-01", "M-01", *flags(role="lead"))
+    briefing = _briefing(cli)
+    attention = briefing["attention"]
+    assert isinstance(attention, list)
+    missing = [
+        entry for entry in attention if entry["area"] == "wellness" and entry["item"] == "M-01"
+    ]
+    assert len(missing) == 1
+    assert "S-01" in str(missing[0]["detail"])
+    assert "no check-in" in str(missing[0]["detail"])
+
+
+def test_segment_export_csv_headers(cli: Cli) -> None:
+    _seed(cli)
+    code, out, err = cli.run("export", "segments", "--format", "csv")
+    assert code == 0, err
+    lines = out.strip().splitlines()
+    assert lines[0] == (
+        "code,zone_code,name,kind,length_m,status,check_interval_days,installed_on,notes"
+    )
+    assert lines[1].startswith("SEG-01,T-01,North rope,rope_line,400,ok,7,")
+
+
+def test_briefing_header_shape_and_explicit_date(cli: Cli) -> None:
+    _seed(cli)
+    code, briefing, err = cli.json("report", "briefing", "--on-date", _day(0))
+    assert code == 1, err
+    assert isinstance(briefing, dict)
+    assert briefing["on_date"] == _day(0)
+    header = briefing["header"]
+    assert isinstance(header, dict)
+    assert set(header) == {
+        "active_members",
+        "open_zones",
+        "closed_zones",
+        "open_incidents",
+        "equipment_overdue",
+        "expired_certifications",
+        "forecast_stale_regions",
+        "segments_needs_repair",
+        "segment_checks_overdue",
+        "debrief_actions_overdue",
+        "standdowns_active",
+        "wellness_flags_today",
+    }
+    assert header["active_members"] == 2
+    assert header["open_incidents"] == 0
+    assert header["wellness_flags_today"] == 1
