@@ -117,6 +117,24 @@ as success.
   serialized assets, manufacturer recalls quarantine matched units
   until inspected, and disposal records gain or loss against the
   book value frozen at retirement.
+- **Boundary and terrain.** Rope lines, fences, and signage are
+  checked on an interval; a segment earns its `ok` status back only
+  through a passing check, and an open critical repair holds it in
+  `needs_repair`. Terrain-park features are inspected on a per-kind
+  interval, a failed inspection closes the feature, and scheduled
+  maintenance closures block reopening until a pass.
+- **Debriefs and lessons.** A resolved incident is debriefed by a
+  facilitator who did not lead it. Lessons and owned, dated actions
+  are recorded while the debrief is held; closing needs a summary,
+  a quorum, and lessons or an explicit no-lessons statement. Actions
+  are reviewed independently and overdue work is reported with aging.
+- **Wellness and fatigue.** Daily check-ins (sleep, fatigue,
+  soreness, illness), exposure logs with exact minutes, rest-rule
+  compliance over trailing windows, green/amber/red readiness with
+  reasons, and lead-ordered stand-downs that block shift assignment.
+  `report briefing` composes the morning attention list across
+  terrain, debrief, and wellness; the local error journal
+  (`errors list|summary|prune`) records every typed refusal.
 
 ## Output and exit codes
 
