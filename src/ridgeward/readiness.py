@@ -62,8 +62,7 @@ def member_readiness(
         red.append({"reason": "hours_7d_exceeded", "minutes_7d": minutes_7, "cap_minutes": cap_7})
     elif cap_7 and minutes_7 * 1000 >= cap_7 * vw.HOURS_AMBER_PER_MILLE:
         amber.append({"reason": "hours_7d_near_cap", "minutes_7d": minutes_7, "cap_minutes": cap_7})
-    violations = compliance["violations"]
-    assert isinstance(violations, list)
+    violations = records.dict_list(compliance["violations"], "compliance violations")
     for violation in violations:
         if isinstance(violation, dict) and violation["rule"] in (
             "max_consecutive_days",
@@ -144,10 +143,8 @@ def wellness_summary(
     ).fetchone()
     by_kind: dict[str, int] = {}
     for entry in exposure.exposure_totals(conn, from_on=start.isoformat(), to_on=end.isoformat()):
-        kinds = entry["by_kind"]
-        assert isinstance(kinds, dict)
-        for kind, minutes in kinds.items():
-            by_kind[kind] = by_kind.get(kind, 0) + int(minutes)
+        for kind, minutes in records.int_dict(entry["by_kind"], "exposure by_kind").items():
+            by_kind[kind] = by_kind.get(kind, 0) + minutes
     violations = fatigue.compliance_report(conn, on_date=on.isoformat(), violations_only=True)
     readiness = readiness_report(conn, on_date=on.isoformat())
     return {
