@@ -196,9 +196,9 @@ def _accumulate(
     )
     entry["total_minutes"] = int(str(entry["total_minutes"])) + minutes
     entry["logs"] = int(str(entry["logs"])) + 1
-    by_kind = entry["by_kind"]
-    assert isinstance(by_kind, dict)
-    by_kind[kind] = int(by_kind.get(kind, 0)) + minutes
+    by_kind = records.int_dict(entry["by_kind"], "exposure by_kind")
+    by_kind[kind] = by_kind.get(kind, 0) + minutes
+    entry["by_kind"] = by_kind
     if altitude_m is not None:
         current = entry["max_altitude_m"]
         entry["max_altitude_m"] = (

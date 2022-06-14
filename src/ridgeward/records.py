@@ -12,7 +12,13 @@ import sqlite3
 from collections.abc import Callable, Mapping
 
 from ridgeward import validation
-from ridgeward.errors import DuplicateError, NotFoundError, StateTransitionError, ValidationError
+from ridgeward.errors import (
+    DuplicateError,
+    EnvironmentError_,
+    NotFoundError,
+    StateTransitionError,
+    ValidationError,
+)
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -150,3 +156,23 @@ def code_getter(
         return row_dict(row, fields)
 
     return get
+
+
+def dict_list(value: object, label: str) -> list[dict[str, object]]:
+    """A nested record list, checked instead of asserted.
+
+    Domain dicts carry nested rows as ``object``; production code must
+    not narrow that with ``assert`` (it vanishes under ``python -O``),
+    so the shape is verified and a violation is a loud environment
+    error rather than a silent skip.
+    """
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        raise EnvironmentError_(f"internal record shape broken: {label} is not a list of records")
+    return value
+
+
+def int_dict(value: object, label: str) -> dict[str, int]:
+    """A nested string-to-int mapping, checked instead of asserted."""
+    if not isinstance(value, dict):
+        raise EnvironmentError_(f"internal record shape broken: {label} is not a mapping")
+    return {str(key): int(str(item)) for key, item in value.items()}

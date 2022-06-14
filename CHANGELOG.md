@@ -13,19 +13,27 @@ Keep a Changelog, and versions follow semantic versioning.
   terrain-park features with per-kind inspection cadence and scheduled
   maintenance closures, plus terrain summary and per-zone readiness
   reports under `terrain`.
-- Incident debrief and lessons-learned workflow (schema 23):
+- Incident debrief and lessons-learned workflow (schema 24):
   debriefs of resolved/cancelled incidents facilitated independently
   of the incident lead, attendees with attendance and a closing
   quorum, lessons recorded only while held, owned follow-up actions
   with evidence/reason terminal gates, independent progress reviews
   with blocked/stale surfacing, and summary, coverage, and
   facilitator-load reports under the `debrief` command group.
-- Member wellness/fatigue management (schema 23): daily check-ins
+- Member wellness/fatigue management (schema 25): daily check-ins
   (unique per member+date, resubmission updates), field exposure logs
   with exact minutes and integer-tenths temperature, fatigue flags,
   rest compliance against rest rules, green/amber/red readiness,
   lead-ordered stand-downs that block shift assignment, and a wellness
   summary. Twenty `wellness` leaves; problem reports exit 1.
+- Cross-area integration: export kinds for segments, features,
+  repairs, lessons, debriefs, actions, stand-downs, check-ins,
+  exposure, and the error journal; import kinds for segments,
+  features, check-ins, stand-downs, and actions (earned statuses
+  refuse to import); dashboard and metrics counts for the new areas;
+  and `report briefing`, a morning attention list composing the
+  terrain sweep, overdue debrief work, fatigue flags, missing
+  check-ins, and active stand-downs.
 - Local error journal (schema 22): every typed CLI refusal is recorded
   with its stable code, command, and exit code; `errors list`,
   `errors summary`, and audited `errors prune` expose it. No record
@@ -35,6 +43,11 @@ Keep a Changelog, and versions follow semantic versioning.
   and devcontainer definitions.
 
 ### Changed
+
+- Purchase-order listing batches its line query instead of fetching
+  per order; asset-code allocation reads existing suffixes once
+  instead of probing candidate by candidate; production type
+  narrowing uses checked extraction instead of `assert`.
 
 - Thin CLI handlers in the asset, billing, forecast, permit, and
   schedule areas are declared as data through shared handler
