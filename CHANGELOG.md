@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2023-12-24
+
 ### Added
 
 - Boundary and terrain-park management (schema 23): boundary segments
