@@ -168,6 +168,10 @@ def add_report_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]
     zones = report_sub.add_parser("zones", help="zone counts by status")
     zones.set_defaults(handler=handlers_ops.cmd_report_zones)
 
+    briefing = report_sub.add_parser("briefing", help="morning attention list across all areas")
+    briefing.add_argument("--on-date")
+    briefing.set_defaults(handler=handlers_ops.cmd_report_briefing)
+
 
 def add_core_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Setup, overview, audit, transfer, and backup command definitions."""
@@ -183,6 +187,21 @@ def add_core_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) 
     metrics = sub.add_parser("metrics", help="table counts and open-work gauges")
     metrics.add_argument("--format", choices=("text", "prometheus"), default="text")
     metrics.set_defaults(handler=handlers_ops.cmd_metrics)
+
+    errors_parser = sub.add_parser("errors", help="inspect the local error journal")
+    errors_sub = errors_parser.add_subparsers(dest="errors_command", required=True)
+    errors_list = errors_sub.add_parser("list", help="list recent error events")
+    errors_list.add_argument("--code")
+    errors_list.add_argument("--command")
+    errors_list.add_argument("--since")
+    errors_list.add_argument("--limit", type=int, default=50)
+    errors_list.set_defaults(handler=handlers_ops.cmd_errors_list)
+    errors_summary = errors_sub.add_parser("summary", help="error counts by code and command")
+    errors_summary.add_argument("--days", type=int, default=30)
+    errors_summary.set_defaults(handler=handlers_ops.cmd_errors_summary)
+    errors_prune = errors_sub.add_parser("prune", help="delete old error events")
+    errors_prune.add_argument("--older-than-days", type=int, required=True)
+    errors_prune.set_defaults(handler=handlers_ops.cmd_errors_prune)
 
     audit_parser = sub.add_parser("audit", help="inspect the audit trail")
     audit_sub = audit_parser.add_subparsers(dest="audit_command", required=True)

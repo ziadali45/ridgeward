@@ -3,7 +3,9 @@
 Imports run in one transaction with a savepoint per row: valid rows land,
 invalid rows are reported with their position and reason, and the caller
 gets a partial result (exit 1) rather than a silent skip or a lost batch.
-Unknown fields are refused, never ignored.
+Unknown fields are refused, never ignored. Register imports live
+here; workflow imports (terrain, wellness, debrief) live in
+``transfer_workflow`` and field extraction in ``transfer_fields``.
 """
 
 from __future__ import annotations
@@ -41,6 +43,20 @@ from ridgeward.exports import (
     ZONE_FIELDS,
 )
 from ridgeward.store import Store
+from ridgeward.transfer_fields import (
+    _optional_int_field,
+    _optional_text_field,
+    _required_int_field,
+    _text_field,
+    _weekdays_field,
+)
+from ridgeward.transfer_workflow import (
+    _import_action,
+    _import_checkin,
+    _import_feature,
+    _import_segment,
+    _import_standdown,
+)
 
 IMPORT_KINDS = (
     "members",
@@ -53,43 +69,12 @@ IMPORT_KINDS = (
     "volunteers",
     "requirements",
     "assets",
+    "segments",
+    "features",
+    "checkins",
+    "standdowns",
+    "actions",
 )
-
-
-def _text_field(record: dict[str, object], field: str, default: str = "") -> str:
-    value = record.get(field, default)
-    if value is None:
-        return default
-    if not isinstance(value, str):
-        raise ValidationError(f"{field} must be text, got {value!r}", code="invalid_type")
-    return value
-
-
-def _optional_text_field(record: dict[str, object], field: str) -> str | None:
-    value = record.get(field)
-    if value is None or value == "":
-        return None
-    if not isinstance(value, str):
-        raise ValidationError(f"{field} must be text, got {value!r}", code="invalid_type")
-    return value
-
-
-def _optional_int_field(record: dict[str, object], field: str) -> int | None:
-    value = record.get(field)
-    if value is None or value == "":
-        return None
-    if isinstance(value, bool):
-        raise ValidationError(f"{field} must be an integer, got {value!r}", code="invalid_type")
-    if isinstance(value, int):
-        return value
-    if isinstance(value, str):
-        try:
-            return int(value.strip())
-        except ValueError:
-            raise ValidationError(
-                f"{field} must be an integer, got {value!r}", code="invalid_int"
-            ) from None
-    raise ValidationError(f"{field} must be an integer, got {value!r}", code="invalid_type")
 
 
 def _import_member(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
@@ -215,27 +200,6 @@ def _import_volunteer(store: Store, actor: str, record: dict[str, object]) -> di
     )
 
 
-def _required_int_field(record: dict[str, object], field: str) -> int:
-    value = _optional_int_field(record, field)
-    if value is None:
-        raise ValidationError(f"{field} is required", code="missing_field")
-    return value
-
-
-def _weekdays_field(record: dict[str, object]) -> str | None:
-    """Weekdays as the export comma list, or a JSON list of day codes."""
-    value = record.get("weekdays")
-    if value is None or value == "":
-        return None
-    if isinstance(value, str):
-        return value
-    if isinstance(value, list) and all(isinstance(day, str) for day in value):
-        return ",".join(value) or None
-    raise ValidationError(
-        f"weekdays must be text or a list of day codes, got {value!r}", code="invalid_type"
-    )
-
-
 def _import_requirement(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
     validation.reject_unknown_fields(record, REQUIREMENT_FIELDS, "requirement record")
     status = validation.require_choice(
@@ -310,6 +274,11 @@ _IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object
     "volunteers": _import_volunteer,
     "requirements": _import_requirement,
     "assets": _import_asset,
+    "segments": _import_segment,
+    "features": _import_feature,
+    "checkins": _import_checkin,
+    "standdowns": _import_standdown,
+    "actions": _import_action,
 }
 
 

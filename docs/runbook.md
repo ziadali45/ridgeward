@@ -110,3 +110,36 @@ rate on file.
 version are wrong. Scrape `ridgeward metrics --format prometheus` for
 table counts and open-work gauges. Raise `--log-level info` for
 structured per-command JSON logs on stderr.
+
+
+## Morning briefing
+
+Start the duty day with the composed attention list:
+
+```bash
+ridgeward report briefing
+ridgeward terrain sweep
+ridgeward wellness flags
+ridgeward debrief actions --overdue-only
+```
+
+`report briefing` exits 1 whenever anything needs attention: overdue
+boundary checks, feature inspections, and repairs; overdue or
+unheld debrief work; fatigue flags; rostered members without a
+check-in; and active stand-downs. A quiet briefing (exit 0) means
+none of those queues has work. Follow up in the owning area command
+(`terrain`, `debrief`, `wellness`) rather than editing data by hand.
+
+## Error journal
+
+Recurring refusals are journalled locally with their stable codes:
+
+```bash
+ridgeward errors summary --days 7
+ridgeward errors list --code member_not_found
+ridgeward errors prune --older-than-days 90
+```
+
+A rising count for one code usually means a stale script, a roster
+rule that no longer matches practice, or training material that
+needs updating. Pruning is audited; nothing leaves the database file.

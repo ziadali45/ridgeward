@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_zone, seed_zone_and_member
+from conftest import (
+    Cli,
+    answer,
+    flags,
+    seed_member,
+    seed_open_incident,
+    seed_zone,
+    seed_zone_and_member,
+)
 
 
 def seed_incident(cli: Cli, code: str = "INC-01") -> None:
@@ -226,3 +234,173 @@ def test_rate_card_mismatch_and_void(cli: Cli) -> None:
         )
         == "invoice_not_payable"
     )
+
+
+def _channel(cli: Cli, code: str = "CH-01", **overrides: str) -> object:
+    values = {"name": f"Channel {code}", "frequency": "146.520"}
+    values.update(overrides)
+    return cli.ok("radio", "channel-add", code, *flags(**values))
+
+
+def _message(cli: Cli, exit_code: int = 0, **overrides: str) -> object:
+    values = {
+        "channel": "CH-01",
+        "from_call": "Summit",
+        "to_call": "Base",
+        "message": "All clear on the ridge",
+        "at": "2026-01-10T09:00:00",
+    }
+    values.update(overrides)
+    return answer(cli, exit_code, "radio", "log-add", *flags(**values))
+
+
+def _message_refusal(cli: Cli, exit_code: int = 2, **overrides: str) -> str:
+    values = {
+        "channel": "CH-01",
+        "from_call": "Summit",
+        "to_call": "Base",
+        "message": "Refused traffic",
+        "at": "2026-01-10T09:00:00",
+    }
+    values.update(overrides)
+    return cli.error("radio", "log-add", *flags(**values), exit_code=exit_code)
+
+
+def test_channel_status_filters_and_no_changes(cli: Cli) -> None:
+    _channel(cli, "CH-01")
+    _channel(cli, "CH-02", frequency="147.100", purpose="emergency", status="restricted")
+    _channel(cli, "CH-03", frequency="148.250", purpose="lift")
+    assert cli.error("radio", "channel-status", "CH-01", "active", exit_code=2) == "no_changes"
+    restricted = cli.ok("radio", "channel-list", "--status", "restricted")
+    assert [row["code"] for row in restricted] == ["CH-02"]
+    lift = cli.ok("radio", "channel-list", "--purpose", "lift")
+    assert [row["code"] for row in lift] == ["CH-03"]
+    assert lift[0]["frequency"] == "148.250"
+    patrol_active = cli.ok("radio", "channel-list", "--status", "active", "--purpose", "patrol")
+    assert [row["code"] for row in patrol_active] == ["CH-01"]
+    retired = cli.ok("radio", "channel-status", "CH-03", "retired")
+    assert retired["status"] == "retired"
+
+
+def test_retired_and_restricted_channel_traffic(cli: Cli) -> None:
+    seed_zone(cli)
+    seed_open_incident(cli)
+    _channel(cli, "CH-01", status="restricted", purpose="emergency")
+    _channel(cli, "CH-02", frequency="147.100")
+    cli.ok("radio", "channel-status", "CH-02", "retired")
+    routine = _message_refusal(cli, exit_code=1, message="Routine check")
+    assert routine == "channel_restricted"
+    emergency = _message(
+        cli, exit_code=1, kind="emergency", incident="INC-01", message="Need a toboggan"
+    )
+    assert emergency["kind"] == "emergency"
+    assert emergency["incident_code"] == "INC-01"
+    retired_log = _message_refusal(
+        cli, exit_code=1, channel="CH-02", message="Anyone there", at="2026-01-10T09:05:00"
+    )
+    assert retired_log == "channel_retired"
+    seed_member(cli, "M-01", certs=())
+    retired_check = cli.error(
+        "radio",
+        "check-add",
+        *flags(channel="CH-02", member="M-01", result="clear", at="2026-01-10T09:10:00"),
+    )
+    assert retired_check == "channel_retired"
+
+
+def test_radio_log_validation(cli: Cli) -> None:
+    _channel(cli)
+    assert _message_refusal(cli, to_call="summit") == "radio_self_call"
+    assert _message_refusal(cli, at="2999-01-10T09:00:00") == "date_in_future"
+    assert _message_refusal(cli, kind="medical") == "incident_required"
+    assert cli.ok("radio", "log-list", "--channel", "CH-01") == []
+
+
+def test_radio_log_and_check_filters(cli: Cli) -> None:
+    seed_zone(cli)
+    seed_member(cli, "M-01", certs=())
+    seed_member(cli, "M-02", certs=())
+    seed_open_incident(cli)
+    _channel(cli, "CH-01")
+    _channel(cli, "CH-02", frequency="147.100", purpose="dispatch")
+    _message(cli, message="First routine")
+    _message(cli, channel="CH-02", message="Dispatch copy", at="2026-01-10T09:05:00")
+    _message(
+        cli,
+        exit_code=1,
+        kind="emergency",
+        incident="INC-01",
+        message="Need help",
+        at="2026-01-10T09:10:00",
+    )
+    by_channel = cli.ok("radio", "log-list", "--channel", "CH-02")
+    assert [row["message"] for row in by_channel] == ["Dispatch copy"]
+    by_incident = cli.ok("radio", "log-list", "--incident", "INC-01")
+    assert [row["message"] for row in by_incident] == ["Need help"]
+    by_kind = cli.ok("radio", "log-list", "--kind", "routine")
+    assert [row["message"] for row in by_kind] == ["First routine", "Dispatch copy"]
+    limited = cli.ok("radio", "log-list", "--limit", "2")
+    assert [row["message"] for row in limited] == ["First routine", "Dispatch copy"]
+    cli.ok(
+        "radio",
+        "check-add",
+        *flags(
+            channel="CH-01",
+            member="M-01",
+            result="clear",
+            location="Summit",
+            at="2026-01-10T08:00:00",
+        ),
+    )
+    cli.ok(
+        "radio",
+        "check-add",
+        *flags(
+            channel="CH-01",
+            member="M-02",
+            result="weak",
+            location="Cirque",
+            at="2026-01-10T08:30:00",
+        ),
+    )
+    mine = cli.ok("radio", "check-list", "--member", "M-01")
+    assert len(mine) == 1
+    assert mine[0]["result"] == "clear"
+    assert mine[0]["location"] == "Summit"
+    weak = cli.ok("radio", "check-list", "--result", "weak")
+    assert [row["member_code"] for row in weak] == ["M-02"]
+    future_check = cli.error(
+        "radio",
+        "check-add",
+        *flags(channel="CH-01", member="M-01", result="clear", at="2999-01-10T08:00:00"),
+        exit_code=2,
+    )
+    assert future_check == "date_in_future"
+
+
+def test_radio_summary_stale_and_unreachable(cli: Cli) -> None:
+    seed_member(cli, "M-01", certs=())
+    seed_member(cli, "M-02", certs=())
+    seed_member(cli, "M-03", certs=())
+    _channel(cli)
+    _message(cli, message="Morning traffic")
+    answer(
+        cli,
+        1,
+        "radio",
+        "check-add",
+        *flags(
+            channel="CH-01",
+            member="M-02",
+            result="unreachable",
+            location="North bowl",
+            at="2026-01-10T08:00:00",
+        ),
+    )
+    summary = answer(cli, 1, "radio", "summary", "--stale-hours", "12")
+    assert summary["traffic_by_kind"] == {"routine": 1}
+    # Nobody has a clear check inside the window, so all three are stale.
+    assert summary["members_without_clear_check"] == ["M-01", "M-02", "M-03"]
+    assert summary["unreachable_members"] == [
+        {"member_code": "M-02", "last_unreachable_at": "2026-01-10T08:00:00"}
+    ]

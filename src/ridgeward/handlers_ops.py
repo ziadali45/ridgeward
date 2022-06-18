@@ -8,14 +8,17 @@ from pathlib import Path
 from ridgeward import (
     audit,
     backup,
+    briefing,
     conditions,
     equipment,
+    error_journal,
     exports,
     incidents,
     observability,
     reports,
     transfer,
 )
+from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.errors import ValidationError
 from ridgeward.handlers_common import Result, actor
@@ -241,3 +244,15 @@ def cmd_import(store: Store, settings: Settings, args: argparse.Namespace) -> Re
 
 def cmd_backup(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     return backup.backup_database(store, Path(args.destination), force=args.force), 0
+
+
+cmd_errors_list = hc.read(error_journal.list_events, fields=("code", "command", "since", "limit"))
+cmd_errors_summary = hc.read(
+    error_journal.summary, fields=("days",), negative=hc.key_negative("total")
+)
+cmd_errors_prune = hc.write(error_journal.prune, fields=("older_than_days",))
+
+
+def cmd_report_briefing(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+    result = briefing.morning_briefing(store.conn, on_date=args.on_date)
+    return result, 0 if result["quiet"] else 1

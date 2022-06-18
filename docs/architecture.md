@@ -81,6 +81,14 @@ vocab, timeutil, config  time parsing, settings
 | `search_operations` / `search_areas` / `search_clues` | Search probability, coverage, clues |
 | `courses` / `course_sessions` / `attendance` / `competency_signoffs` | Training and eligibility |
 | `availability_blocks` / `pay_rates` | Roster blocks and hourly rates |
+| `forecast_regions` / `forecast_bulletins` / `forecast_ratings` / `forecast_problems` / `forecast_evidence` | Avalanche forecast publication workflow |
+| `coverage_requirements` / `schedule_availability` / `rest_rules` / `schedule_plans` / `plan_assignments` | Scheduling inputs, rest rules, planner output |
+| `assets` / `purchase_orders` / `purchase_order_lines` / `recall_notices` / `recall_assets` / `warranty_claims` | Equipment lifecycle and depreciation |
+| `error_events` | Local journal of typed CLI refusals (code, command, exit code) |
+| `boundary_segments` / `boundary_checks` / `boundary_repairs` | Ski-area boundary register, checks, repair tasks |
+| `terrain_features` / `feature_inspections` / `feature_closures` | Terrain-park features and inspection cadence |
+| `debriefs` / `debrief_attendees` / `debrief_lessons` / `debrief_actions` / `debrief_action_reviews` | Post-incident review and follow-up tracking |
+| `wellness_checkins` / `exposure_logs` / `stand_downs` | Fatigue management and lead-ordered rest |
 | `audit_log` | Every mutation: actor, action, entity, detail |
 | `meta` | Schema version and creation stamp |
 

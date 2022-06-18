@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ridgeward"
-version = "0.5.0"
+version = "0.6.0"
 description = "Ski patrol and mountain rescue operations command line tool"
 readme = "README.md"
 license = { text = "MIT" }
@@ -60,4 +60,4 @@ branch = true
 
 [tool.coverage.report]
 show_missing = true
-fail_under = 93
+fail_under = 95

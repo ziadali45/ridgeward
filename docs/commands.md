@@ -17,6 +17,9 @@ Mutations require `--actor` or `RIDGEWARD_ACTOR`. Exit codes: 0 success,
 | `init` | Create or migrate the database |
 | `dashboard` | Operational snapshot counts |
 | `audit list [--entity E] [--limit N]` | Recent audit entries, newest first |
+| `errors list [--code C] [--command C] [--since T] [--limit N]` | Recent journalled error events |
+| `errors summary [--days N]` | Error counts by code and command (exit 1 when any) |
+| `errors prune --older-than-days N` | Delete old error events (audited) |
 
 ## Members and certifications
 
@@ -115,13 +118,14 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, and wellness (exit 1 when not quiet) |
 
 ## Import, export, backup
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, or `assets` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, or `assets`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, or `errors` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, or `actions`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -503,3 +507,120 @@ salvage. Purchase order statuses: `draft`, `sent`,
 `partially_received`, `received`, `cancelled`. Recall severities:
 `low`, `medium`, `high`, `critical`. Warranty statuses: `filed`,
 `approved`, `denied`, `resolved`.
+
+## Boundary and terrain park
+
+| Command | Purpose |
+|---|---|
+| `terrain segment-add CODE --zone Z --name N --kind K --length-m N [--check-interval-days N] [--installed-on D]` | Register a boundary segment; first check due one interval after installation |
+| `terrain segment-list [--status S] [--kind K] [--zone Z] [--overdue-only] [--as-of D] [--search T]` | Segments with check due state; overdue-only exits 1 when any are late |
+| `terrain segment-show CODE [--as-of D]` | One segment with its checks and repairs |
+| `terrain segment-status CODE STATUS` | Close a segment, or reopen it into `needs_repair` (only a passing check earns `ok`) |
+| `terrain check-record --segment S --member M --result pass\|fail [--checked-at T] [--condition-notes T]` | Record a check; fail drops the segment to `needs_repair`, pass restores `ok` unless an open critical repair holds it |
+| `terrain check-list SEGMENT` | Check history for one segment |
+| `terrain checks-overdue [--as-of D]` | Segments past their check due date; exits 1 when any |
+| `terrain repair-add CODE --segment S --title T [--assigned M] [--priority P] [--opened-on D] [--due-on D]` | Raise a repair task against a segment |
+| `terrain repair-list [--status S] [--priority P] [--segment S] [--assigned M] [--overdue-only] [--as-of D] [--search T]` | Repair tasks by priority then due date; overdue-only exits 1 when any are late |
+| `terrain repair-advance CODE STATUS [--on D]` | Move a repair; `done` requires a passing check on or after the day it opened |
+| `terrain feature-add CODE --zone Z --name N --kind K --size-m N [--difficulty D] [--built-on D]` | Register a terrain-park feature (zone kind must be `terrain_park`) |
+| `terrain feature-list [--status S] [--kind K] [--difficulty D] [--zone Z] [--overdue-only] [--as-of D] [--search T]` | Features with inspection due state; overdue-only exits 1 when any are late |
+| `terrain feature-show CODE [--as-of D]` | One feature with its inspections and closures |
+| `terrain feature-status CODE STATUS` | Move a feature; `retired` is terminal and maintenance never reopens directly |
+| `terrain inspection-record --feature F --member M --result pass\|fail [--inspected-at T] [--landing-condition C]` | Record an inspection; fail closes the feature, pass reopens it unless a closure blocks |
+| `terrain inspection-list FEATURE` | Inspection history for one feature |
+| `terrain inspections-due [--as-of D]` | Features past their kind's inspection interval; exits 1 when any |
+| `terrain closure-add CODE --feature F --starts-on D --ends-on D --reason T` | Schedule a maintenance closure; overlaps are refused |
+| `terrain closure-list [--status S] [--feature F] [--search T]` | Maintenance closures |
+| `terrain closure-advance CODE STATUS` | Activate (feature to maintenance), complete, or cancel (feature to closed pending inspection) |
+| `terrain summary [--as-of D]` | Segment/feature counts by status and kind, overdue totals |
+| `terrain readiness [--as-of D]` | Per-zone segments ok/total, features open/total, blocking issues; exits 1 when an open zone has a `needs_repair` segment or overdue check |
+| `terrain segment-update CODE [--name N] [--length-m N] [--check-interval-days N] [--notes T]` | Correct segment facts; a new interval re-derives the due date from the last check |
+| `terrain feature-update CODE [--name N] [--size-m N] [--difficulty D] [--notes T]` | Correct feature facts; retired features are frozen |
+| `terrain repair-show CODE` | One repair task |
+| `terrain repair-assign CODE --assigned M` | Hand an open repair to an active member |
+| `terrain closure-show CODE` | One maintenance closure |
+| `terrain closure-sync [--on D]` | Activate closures whose window started, complete those whose window ended |
+| `terrain sweep [--as-of D]` | Morning work list: open critical repairs, then overdue checks, inspections, repairs; exits 1 when any |
+| `terrain workload [--as-of D] [--days N]` | Checks, inspections, and open assigned repairs per active member, busiest first |
+
+Segment kinds: `rope_line`, `fence`, `signage`, `gate`, `netting`.
+Segment statuses: `ok`, `needs_repair`, `closed`; a closed segment
+cannot be checked and is never overdue. Repair priorities: `low`,
+`normal`, `high`, `critical`; statuses `open`, `in_progress`, `done`,
+`cancelled`. Feature kinds: `jump`, `rail`, `box`, `halfpipe`,
+`quarterpipe`, `wallride`, inspected every 1, 7, 7, 1, 2, and 3 days
+respectively; difficulties `small`, `medium`, `large`, `extra_large`;
+statuses `open`, `closed`, `maintenance`, `retired`. Landing
+conditions: `good`, `firm`, `icy`, `rutted`, `thin`, `damaged`.
+Closure statuses: `scheduled`, `active`, `completed`, `cancelled`.
+Checkers, inspectors, and assignees must be active members.
+## Incident debriefs and lessons learned
+
+| Command | Purpose |
+|---|---|
+| `debrief add CODE --incident I --facilitator M --scheduled-at T` | Schedule a debrief of a resolved/cancelled incident; facilitator must be active and not the incident lead; one non-cancelled debrief per incident |
+| `debrief list [--status S] [--incident I] [--facilitator M] [--overdue-only] [--as-of D]` | Debriefs with attendance/lesson/action counts; overdue-only exits 1 while a scheduled debrief is past its day |
+| `debrief show CODE` | One debrief with attendees, lessons, and actions |
+| `debrief hold CODE [--held-at T] [--summary T]` | Mark a scheduled debrief held |
+| `debrief close CODE [--summary T] [--no-lessons T]` | Close a held debrief; gate needs summary, quorum of 2 attended including the facilitator, and a lesson or an explicit no-lessons statement; blockers are named in the error |
+| `debrief cancel CODE --reason T` | Cancel a scheduled debrief (held debriefs cannot cancel) |
+| `debrief attendee-add --debrief D --member M --role R [--attended]` | Seat an attendee while scheduled/held; duplicates refused |
+| `debrief attendee-list --debrief D` | Attendees with roles and attendance |
+| `debrief attendee-mark --debrief D --member M --attended\|--no-attended` | Mark attendance while scheduled/held |
+| `debrief lesson-add --debrief D --category C --severity S --text T --recorded-by M` | Record a lesson; only while the debrief is held |
+| `debrief lesson-list [--debrief D] [--category C] [--severity S] [--incident-severity S] [--search T]` | Lessons across debriefs, with incident context |
+| `debrief lesson-summary [--debrief D]` | Lesson counts by category and severity, zero-filled |
+| `debrief action-add CODE --debrief D --title T --owner M --due-on D [--priority P] [--lesson-id N]` | Owned, dated follow-up action once the debrief has been held; owner must be active; a linked lesson must belong to the debrief |
+| `debrief action-list [--status S] [--owner M] [--debrief D] [--priority P] [--overdue-only] [--as-of D]` | Actions with overdue/blocked flags and latest verdict; overdue-only exits 1 |
+| `debrief action-advance CODE STATUS [--evidence T] [--reason T] [--completed-on D]` | Move an action; done requires evidence, dropped requires a reason |
+| `debrief action-overdue [--as-of D]` | Overdue actions with aging buckets (0-7, 8-30, 31+ days) plus blocked actions; exits 1 while any are overdue or blocked |
+| `debrief owner-workload [--as-of D]` | Open/in-progress/overdue/done action counts per owner |
+| `debrief review-add --action A --reviewer M --verdict V [--note T] [--reviewed-at T]` | Independent progress review; reviewer must not be the owner |
+| `debrief review-list --action A` | Review history of one action, oldest first |
+| `debrief stale [--as-of D]` | Open actions due within 7 days or overdue with no review in 14 days; exits 1 while any are stale |
+| `debrief summary [--as-of D]` | Programme summary: debriefs/lessons/actions by status, category, severity, overdue counts |
+| `debrief coverage [--from-on D] [--to-on D]` | Resolved incidents in the window without a closed debrief; exits 1 while any are missing (default window: last 90 days) |
+| `debrief facilitator-load` | Scheduled/held/closed/cancelled debriefs per facilitator |
+
+Debrief statuses: `scheduled`, `held`, `closed`, `cancelled`.
+Attendee roles: `lead`, `medic`, `dispatcher`, `observer`,
+`agency_rep`. Lesson categories: `communication`, `equipment`,
+`medical`, `terrain`, `staffing`, `procedure`, `other`; severities
+`info`, `minor`, `major`, `critical`. Action priorities: `low`,
+`normal`, `high`, `critical`; statuses `open`, `in_progress`,
+`done`, `dropped`. Review verdicts: `on_track`, `at_risk`,
+`blocked`; a blocked latest verdict flags the action at risk until a
+newer review replaces it.
+## Wellness and fatigue
+
+| Command | Purpose |
+|---|---|
+| `wellness checkin --member M --sleep-minutes N --fatigue N --soreness N [--on-date D] [--illness] [--notes T]` | Submit a daily check-in; resubmitting member+date updates it (`action` says which) |
+| `wellness checkin-list [--member M] [--on-date D] [--from D --to D] [--illness-only] [--min-fatigue N]` | List check-ins (today by default) |
+| `wellness checkin-show MEMBER [--on-date D]` | One member's check-in for a date |
+| `wellness checkin-history MEMBER [--from D --to D]` | A member's check-ins over a window (28 days by default) |
+| `wellness checkin-trends MEMBER [--from D --to D]` | Exact averages (hundredths), coverage, illness/high-fatigue/low-sleep day counts |
+| `wellness checkin-missing [--on-date D]` | Rostered members with no check-in that date; exits 1 when any |
+| `wellness exposure-add --member M --kind K --started-at T --ended-at T [--zone Z] [--altitude-m N] [--temperature-c-x10 N]` | Log field exposure (max 16h, overlaps refused, temperature in exact tenths) |
+| `wellness exposure-list [--member M] [--zone Z] [--kind K] [--from D --to D] [--min-minutes N]` | List exposure logs with exact minutes |
+| `wellness exposure-totals [--member M] [--from D --to D]` | Exposure minutes per member and kind, clipped to the window |
+| `wellness exposure-zones [--from D --to D]` | Exposure minutes, logs, and members per zone |
+| `wellness flags [--on-date D] [--max-hours-7d N]` | Fatigue flags with reasons; exits 1 when anyone is flagged |
+| `wellness compliance [--on-date D] [--member M] [--violations-only]` | Rest compliance vs rest rules, exact minutes; exits 1 on violations |
+| `wellness readiness [--on-date D]` | Team green/amber/red counts and members; exits 1 when any red |
+| `wellness readiness-show MEMBER [--on-date D]` | One member's readiness, compliance, latest check-in; exits 1 when red |
+| `wellness standdown-add CODE --member M --ordered-by L --starts-on D --ends-on D --reason R` | Order a stand-down (lead only; overlapping active orders refused) |
+| `wellness standdown-list [--member M] [--status S] [--reason R] [--as-of D]` | List stand-down orders with derived status |
+| `wellness standdown-show CODE [--as-of D]` | One stand-down order |
+| `wellness standdown-clear CODE --cleared-by L [--cleared-on D]` | Clear a stand-down (lead only, never the member themselves) |
+| `wellness standdown-active [--on-date D]` | Stand-downs covering a date; exits 1 when any |
+| `wellness summary [--on-date D] [--from D --to D]` | Coverage, flags, stand-downs, exposure by kind, violations; exits 1 on problems |
+
+Exposure kinds: `patrol`, `rescue`, `training`, `avalanche_control`,
+`lift_ops`. Stand-down reasons: `fatigue`, `illness`, `injury`,
+`personal`, `other`; statuses `active`, `cleared`, and `expired`
+(derived from the end date, never stored). Duty for rest accounting is
+assigned/confirmed/completed shift assignments plus exposure, merged
+so overlaps count once, measured in exact minutes against the
+member's rest rule. An active stand-down blocks shift assignment for
+shift dates inside its range (`member_stood_down`).

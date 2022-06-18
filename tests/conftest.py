@@ -1,4 +1,4 @@
-"""Shared fixtures: a fresh database and a CLI runner through main()."""
+"""Shared fixtures and seed helpers: a fresh database and a CLI runner."""
 
 from __future__ import annotations
 
@@ -103,6 +103,23 @@ def seed_zone_and_member(cli: Cli) -> None:
     seed_member(cli)
 
 
+def seed_open_incident(cli: Cli, code: str = "INC-01") -> object:
+    """Report a minor incident in zone T-01 and return its record."""
+    return cli.ok(
+        "incident",
+        "report",
+        code,
+        *flags(title="Skier down", severity="minor", zone="T-01"),
+    )
+
+
+def answer(cli: Cli, expected: int, *args: str) -> object:
+    """Run a command whose exit code is part of the answer."""
+    code, payload, err = cli.json(*args)
+    assert code == expected, f"expected exit {expected}, got {code}: {err}"
+    return payload
+
+
 def flags(**values: str | bool | None) -> tuple[str, ...]:
     """Build CLI flag arguments from keyword values.
 
@@ -121,3 +138,140 @@ def flags(**values: str | bool | None) -> tuple[str, ...]:
 
 
 SeedMember = Callable[..., None]
+
+
+def seed_terrain_base(cli: Cli) -> None:
+    """Trail zone T-01, terrain-park zone TP-01, and lead member M-01."""
+    seed_zone(cli)
+    seed_zone(cli, "TP-01", kind="terrain_park")
+    seed_member(cli)
+
+
+def _seed_terrain(
+    cli: Cli, leaf: str, code: str, defaults: dict[str, str], overrides: dict[str, str | None]
+) -> object:
+    values: dict[str, str | bool | None] = {**defaults, **overrides}
+    return cli.ok("terrain", leaf, code, *flags(**values))
+
+
+def seed_segment(cli: Cli, code: str = "SEG-01", **overrides: str | None) -> object:
+    return _seed_terrain(
+        cli,
+        "segment-add",
+        code,
+        {
+            "zone": "T-01",
+            "name": f"Segment {code}",
+            "kind": "rope_line",
+            "length_m": "450",
+            "check_interval_days": "7",
+            "installed_on": "2026-01-01",
+        },
+        overrides,
+    )
+
+
+def seed_feature(cli: Cli, code: str = "FEA-01", **overrides: str | None) -> object:
+    return _seed_terrain(
+        cli,
+        "feature-add",
+        code,
+        {
+            "zone": "TP-01",
+            "name": f"Feature {code}",
+            "kind": "jump",
+            "size_m": "12",
+            "built_on": "2026-01-01",
+        },
+        overrides,
+    )
+
+
+def seed_repair(cli: Cli, code: str = "REP-01", **overrides: str | None) -> object:
+    return _seed_terrain(
+        cli,
+        "repair-add",
+        code,
+        {
+            "segment": "SEG-01",
+            "title": f"Repair {code}",
+            "priority": "normal",
+            "opened_on": "2026-01-06",
+        },
+        overrides,
+    )
+
+
+def seed_boundary(cli: Cli) -> None:
+    """Terrain base plus segment SEG-01."""
+    seed_terrain_base(cli)
+    seed_segment(cli)
+
+
+def seed_park(cli: Cli) -> None:
+    """Terrain base plus feature FEA-01."""
+    seed_terrain_base(cli)
+    seed_feature(cli)
+
+
+def check_segment(cli: Cli, result: str, at: str, **extra: str) -> object:
+    values: dict[str, str | bool | None] = {
+        "segment": "SEG-01",
+        "member": "M-01",
+        "result": result,
+        "checked_at": at,
+        **extra,
+    }
+    return cli.ok("terrain", "check-record", *flags(**values))
+
+
+def inspect_feature(cli: Cli, result: str, at: str, **extra: str) -> object:
+    values: dict[str, str | bool | None] = {
+        "feature": "FEA-01",
+        "member": "M-01",
+        "result": result,
+        "inspected_at": at,
+        **extra,
+    }
+    return cli.ok("terrain", "inspection-record", *flags(**values))
+
+
+def add_closure(cli: Cli, code: str, starts: str, ends: str) -> object:
+    return cli.ok(
+        "terrain",
+        "closure-add",
+        code,
+        *flags(feature="FEA-01", starts_on=starts, ends_on=ends, reason="Reshape lip"),
+    )
+
+
+def terrain_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
+    """One terrain command must fail with exactly this stable code."""
+    assert cli.error("terrain", *args, exit_code=exit_code) == expected
+
+
+@pytest.fixture()
+def people(cli: Cli) -> Cli:
+    """Debrief cast and zone, with no incident yet (debrief_support)."""
+    from debrief_support import seed_people
+
+    seed_people(cli)
+    return cli
+
+
+@pytest.fixture()
+def resolved(people: Cli) -> Cli:
+    """The cast plus INC-01 resolved, ready to schedule a debrief."""
+    from debrief_support import seed_resolved_incident
+
+    seed_resolved_incident(people)
+    return people
+
+
+@pytest.fixture()
+def held(resolved: Cli) -> Cli:
+    """DB-01 held with quorum present and a summary recorded."""
+    from debrief_support import seed_held_debrief
+
+    seed_held_debrief(resolved)
+    return resolved

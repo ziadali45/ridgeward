@@ -243,7 +243,30 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM recall_notices WHERE status = 'open') AS recalls_open, "
         "(SELECT COUNT(*) FROM purchase_orders "
         "  WHERE status IN ('sent', 'partially_received') "
-        "  AND expected_on IS NOT NULL AND expected_on < :today) AS purchase_orders_overdue",
+        "  AND expected_on IS NOT NULL AND expected_on < :today) AS purchase_orders_overdue, "
+        "(SELECT COUNT(*) FROM boundary_segments WHERE status = 'needs_repair') "
+        "  AS segments_needs_repair, "
+        "(SELECT COUNT(*) FROM boundary_segments "
+        "  WHERE status != 'closed' AND next_due_on < :today) AS segment_checks_overdue, "
+        "(SELECT COUNT(*) FROM boundary_repairs "
+        "  WHERE status IN ('open', 'in_progress') AND due_on < :today) "
+        "  AS boundary_repairs_overdue, "
+        "(SELECT COUNT(*) FROM terrain_features WHERE status = 'closed') "
+        "  AS features_closed, "
+        "(SELECT COUNT(*) FROM terrain_features WHERE status = 'maintenance') "
+        "  AS features_maintenance, "
+        "(SELECT COUNT(*) FROM debriefs WHERE status = 'scheduled' "
+        "  AND scheduled_at < :moment) AS debriefs_overdue, "
+        "(SELECT COUNT(*) FROM debrief_actions "
+        "  WHERE status IN ('open', 'in_progress') AND due_on < :today) "
+        "  AS debrief_actions_overdue, "
+        "(SELECT COUNT(*) FROM stand_downs WHERE status = 'active' "
+        "  AND starts_on <= :today AND ends_on >= :today) AS standdowns_active, "
+        "(SELECT COUNT(*) FROM wellness_checkins c WHERE c.on_date = :today "
+        "  AND (c.fatigue >= 4 OR c.sleep_minutes < 360 OR c.illness = 1)) "
+        "  AS wellness_flags_today, "
+        "(SELECT COUNT(*) FROM error_events WHERE at >= date(:today, '-7 days')) "
+        "  AS error_events_7d",
         {"today": today, "moment": moment},
     ).fetchone()
     return dict(row)

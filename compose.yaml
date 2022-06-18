@@ -1,0 +1,16 @@
+# Local operations stack: the CLI against a named data volume.
+#   docker compose run --rm ridgeward init
+#   docker compose run --rm ridgeward dashboard
+services:
+  ridgeward:
+    build: .
+    image: ridgeward:local
+    environment:
+      RIDGEWARD_DB: /data/ridgeward.db
+      RIDGEWARD_LOG_LEVEL: info
+    volumes:
+      - ridgeward-data:/data
+    command: ["--help"]
+
+volumes:
+  ridgeward-data:
