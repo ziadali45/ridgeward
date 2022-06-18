@@ -49,6 +49,10 @@ def test_metrics_counts_and_gauges(cli: Cli) -> None:
         "closed_zones": 0,
         "equipment_out_of_service": 0,
         "active_closures": 0,
+        "segments_needs_repair": 0,
+        "debrief_actions_open": 0,
+        "standdowns_active": 0,
+        "error_events_7d": 0,
     }
 
 
