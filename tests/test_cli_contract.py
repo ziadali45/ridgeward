@@ -98,9 +98,12 @@ def test_leaf_command_count() -> None:
                 walk(sub_parser, f"{prefix} {name}".strip())
 
     walk(parser, "")
-    assert len(leaves) == 288
+    assert len(leaves) == 365
     assert "shift assign" in leaves
     assert "report coverage" in leaves
+    assert "terrain readiness" in leaves
+    assert "debrief summary" in leaves
+    assert "wellness readiness" in leaves
 
 
 def test_module_entry_point_subprocess(tmp_path: Path) -> None:

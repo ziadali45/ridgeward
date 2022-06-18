@@ -9,6 +9,7 @@ same transaction, so stock and the asset register can never disagree.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 from ridgeward import assets, records, timeutil, validation, vocab
@@ -51,14 +52,7 @@ def _order_lines(conn: sqlite3.Connection, order_id: int) -> list[dict[str, obje
     return records.list_rows(conn, _LINE_SELECT, (order_id,), _LINE_FIELDS)
 
 
-def get_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    order = records.code_getter(
-        "SELECT * FROM purchase_orders WHERE code = ?",
-        _ORDER_FIELDS,
-        "purchase order",
-        "purchase_order_not_found",
-    )(conn, code)
-    lines = _order_lines(conn, records.record_id(order))
+def _enrich_order(order: dict[str, object], lines: list[dict[str, object]]) -> dict[str, object]:
     order["lines"] = lines
     order["ordered_cents"] = sum(int(str(line["line_total_cents"])) for line in lines)
     order["received_cents"] = sum(int(str(line["received_cents"])) for line in lines)
@@ -71,6 +65,16 @@ def get_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
         and str(order["expected_on"]) < timeutil.format_date(timeutil.today_utc())
     )
     return order
+
+
+def get_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+    order = records.code_getter(
+        "SELECT * FROM purchase_orders WHERE code = ?",
+        _ORDER_FIELDS,
+        "purchase order",
+        "purchase_order_not_found",
+    )(conn, code)
+    return _enrich_order(order, _order_lines(conn, records.record_id(order)))
 
 
 def create_order(
@@ -190,7 +194,25 @@ def list_orders(
         (clean_status, clean_status, pattern, pattern, 1 if overdue_only else 0, today),
         _ORDER_FIELDS,
     )
-    return [get_order(conn, str(row["code"])) for row in rows]
+    if not rows:
+        return []
+    # One batched line query for the whole page, grouped in Python;
+    # listing orders must not degrade into a query per order.
+    ids = [records.record_id(row) for row in rows]
+    line_rows = conn.execute(
+        "SELECT l.*, ROW_NUMBER() OVER (PARTITION BY l.order_id ORDER BY l.id) "
+        "AS line_number, l.quantity - l.received_quantity AS outstanding_quantity, "
+        "l.quantity * l.unit_cost_cents AS line_total_cents, "
+        "l.received_quantity * l.unit_cost_cents AS received_cents "
+        "FROM purchase_order_lines l "
+        "WHERE l.order_id IN (SELECT value FROM json_each(?)) "
+        "ORDER BY l.order_id, l.id",
+        (json.dumps(ids),),
+    ).fetchall()
+    grouped: dict[int, list[dict[str, object]]] = {order_id: [] for order_id in ids}
+    for line_row in line_rows:
+        grouped[int(line_row["order_id"])].append(records.row_dict(line_row, _LINE_FIELDS))
+    return [_enrich_order(row, grouped[records.record_id(row)]) for row in rows]
 
 
 def advance_order(
@@ -215,8 +237,7 @@ def advance_order(
                 f"on {timeutil.format_date(when)} is before ordered_on {order['ordered_on']}",
                 code="date_before_order",
             )
-        lines = order["lines"]
-        assert isinstance(lines, list)
+        lines = records.dict_list(order["lines"], "order lines")
         if target == "sent" and not lines:
             raise ValidationError(
                 f"purchase order {order['code']} has no lines to send", code="order_empty"
@@ -244,13 +265,25 @@ def advance_order(
 
 
 def _next_asset_code(conn: sqlite3.Connection, prefix: str) -> str:
+    """First free ``PREFIX-NNN`` asset code, from one bounded query.
+
+    Existing suffixes are read once; the first gap (or one past the
+    largest) is the answer, so allocation is O(existing) with no
+    probe-per-candidate loop.
+    """
+    rows = conn.execute(
+        "SELECT code FROM assets WHERE code LIKE ? ESCAPE '\\'",
+        (validation.escape_like(prefix) + "-%",),
+    ).fetchall()
+    taken: set[int] = set()
+    for row in rows:
+        suffix = str(row["code"]).rsplit("-", 1)[-1]
+        if suffix.isdigit():
+            taken.add(int(suffix))
     number = 1
-    while True:
-        candidate = f"{prefix}-{number:03d}"
-        taken = conn.execute("SELECT id FROM assets WHERE code = ?", (candidate,)).fetchone()
-        if taken is None:
-            return validation.require_code(candidate, "asset code")
+    while number in taken:
         number += 1
+    return validation.require_code(f"{prefix}-{number:03d}", "asset code")
 
 
 def receive_line(
@@ -310,8 +343,7 @@ def receive_line(
                 f"ordered_on {order['ordered_on']}",
                 code="date_before_order",
             )
-        lines = order["lines"]
-        assert isinstance(lines, list)
+        lines = records.dict_list(order["lines"], "order lines")
         if clean_line > len(lines):
             raise NotFoundError(
                 f"purchase order {order['code']} has no line {clean_line}",
@@ -331,7 +363,8 @@ def receive_line(
             (clean_quantity, timeutil.now_stamp(), line["id"]),
         )
         for serial in serials:
-            assert prefix is not None
+            if prefix is None:  # guarded by serial validation above
+                raise ValidationError("asset prefix is required with serials", code="missing_field")
             asset = assets.create_asset(
                 store,
                 actor,
@@ -352,8 +385,7 @@ def receive_line(
             )
             created_codes.append(str(asset["code"]))
         refreshed = get_order(store.conn, order_code)
-        refreshed_lines = refreshed["lines"]
-        assert isinstance(refreshed_lines, list)
+        refreshed_lines = records.dict_list(refreshed["lines"], "order lines")
         complete = all(int(str(item["outstanding_quantity"])) == 0 for item in refreshed_lines)
         new_status = "received" if complete else "partially_received"
         store.conn.execute(

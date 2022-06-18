@@ -1,99 +1,67 @@
-"""Handlers for billing: rate cards, invoices, and payments."""
+"""Handlers for billing: rate cards, invoices, and payments.
+
+Declared as data through the shared handler factories; only the
+invoice detail and list, which inspect overdue state per row, stay
+explicit.
+"""
 
 from __future__ import annotations
 
 import argparse
 
 from ridgeward import billing, payments, rates
+from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
-from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
 
+cmd_rate_add = hc.write(
+    rates.create_rate_card,
+    fields=(
+        "code service unit rate_cents effective_from",
+        hc.NOTES,
+    ),
+)
+cmd_rate_list = hc.read(rates.list_rate_cards, fields=("service",))
+cmd_rate_current = hc.read(rates.current_rate, positional=("service", "on"))
+cmd_invoice_add = hc.write(
+    billing.create_invoice,
+    fields=(
+        "code",
+        ("payer_name", "payer"),
+        ("incident_code", "incident"),
+        ("payer_email", "payer_email", hc.text_or_blank),
+        hc.NOTES,
+    ),
+)
+cmd_invoice_line_add = hc.write(
+    billing.add_line,
+    fields=(
+        ("invoice_code", "invoice"),
+        "service description quantity unit_rate_cents",
+        ("rate_card_code", "rate_card"),
+    ),
+)
+cmd_invoice_issue = hc.write(
+    billing.issue_invoice, positional=("code",), fields=("issued_on", "due_days")
+)
+cmd_invoice_void = hc.write(billing.void_invoice, positional=("code",))
+cmd_invoice_pay = hc.write(
+    payments.record_payment,
+    fields=(
+        ("invoice_code", "invoice"),
+        "amount_cents method paid_at",
+        ("reference", "reference", hc.text_or_blank),
+    ),
+)
+cmd_billing_summary = hc.read(billing.billing_summary, negative=hc.key_negative("overdue_invoices"))
 
-def cmd_rate_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    card = rates.create_rate_card(
-        store,
-        actor(settings),
-        code=args.code,
-        service=args.service,
-        unit=args.unit,
-        rate_cents=args.rate_cents,
-        effective_from=args.effective_from,
-        notes=args.notes or "",
-    )
-    return card, 0
 
-
-def cmd_rate_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return rates.list_rate_cards(store.conn, service=args.service), 0
-
-
-def cmd_rate_current(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return rates.current_rate(store.conn, args.service, args.on), 0
-
-
-def cmd_invoice_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    invoice = billing.create_invoice(
-        store,
-        actor(settings),
-        code=args.code,
-        payer_name=args.payer,
-        incident_code=args.incident,
-        payer_email=args.payer_email or "",
-        notes=args.notes or "",
-    )
-    return invoice, 0
-
-
-def cmd_invoice_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+def cmd_invoice_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     invoice = billing.get_invoice(store.conn, args.code)
     invoice["lines"] = billing.list_lines(store.conn, args.code)
     return invoice, 1 if invoice["overdue"] else 0
 
 
-def cmd_invoice_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+def cmd_invoice_list(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     invoices = billing.list_invoices(store.conn, status=args.status, overdue_only=args.overdue_only)
     return invoices, 1 if any(invoice["overdue"] for invoice in invoices) else 0
-
-
-def cmd_invoice_line_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    line = billing.add_line(
-        store,
-        actor(settings),
-        invoice_code=args.invoice,
-        service=args.service,
-        description=args.description,
-        quantity=args.quantity,
-        unit_rate_cents=args.unit_rate_cents,
-        rate_card_code=args.rate_card,
-    )
-    return line, 0
-
-
-def cmd_invoice_issue(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    invoice = billing.issue_invoice(
-        store, actor(settings), args.code, issued_on=args.issued_on, due_days=args.due_days
-    )
-    return invoice, 0
-
-
-def cmd_invoice_void(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return billing.void_invoice(store, actor(settings), args.code), 0
-
-
-def cmd_invoice_pay(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    payment = payments.record_payment(
-        store,
-        actor(settings),
-        invoice_code=args.invoice,
-        amount_cents=args.amount_cents,
-        method=args.method,
-        paid_at=args.paid_at,
-        reference=args.reference or "",
-    )
-    return payment, 0
-
-
-def cmd_billing_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    summary = billing.billing_summary(store.conn)
-    return summary, 1 if summary["overdue_invoices"] else 0

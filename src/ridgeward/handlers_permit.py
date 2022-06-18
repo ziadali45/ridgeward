@@ -1,96 +1,54 @@
-"""Handlers for backcountry permits and trailhead registers."""
+"""Handlers for backcountry permits and trailhead registers.
+
+Declared as data through the shared handler factories; only the
+summary, whose negative answer inspects a nested list, stays explicit.
+"""
 
 from __future__ import annotations
 
 import argparse
 
+from ridgeward import handlers_common as hc
 from ridgeward import permits, trailheads
 from ridgeward.config import Settings
-from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
 
-
-def cmd_trailhead_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    trailhead = trailheads.create_trailhead(
-        store,
-        actor(settings),
-        code=args.code,
-        name=args.name,
-        zone_code=args.zone,
-        capacity_parties=args.capacity_parties,
-        notes=args.notes or "",
-    )
-    return trailhead, 0
-
-
-def cmd_trailhead_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return trailheads.list_trailheads(store.conn, status=args.status), 0
-
-
-def cmd_trailhead_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return trailheads.get_trailhead(store.conn, args.code), 0
-
-
-def cmd_trailhead_status(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return trailheads.set_trailhead_status(store, actor(settings), args.code, args.status), 0
-
-
-def cmd_permit_issue(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    permit = permits.issue_permit(
-        store,
-        actor(settings),
-        code=args.code,
-        trailhead_code=args.trailhead,
-        leader_name=args.leader,
-        contact=args.contact,
-        party_size=args.party_size,
-        route=args.route,
-        starts_on=args.starts_on,
-        expected_return_at=args.expected_return_at,
-        vehicle_plate=args.vehicle_plate or "",
-        notes=args.notes or "",
-    )
-    return permit, 0
+cmd_trailhead_add = hc.write(
+    trailheads.create_trailhead,
+    fields=(
+        "code name",
+        hc.ZONE,
+        "capacity_parties",
+        hc.NOTES,
+    ),
+)
+cmd_trailhead_list = hc.read(trailheads.list_trailheads, fields=("status",))
+cmd_trailhead_show = hc.read(trailheads.get_trailhead, positional=("code",))
+cmd_trailhead_status = hc.write(trailheads.set_trailhead_status, positional=("code", "status"))
+cmd_permit_issue = hc.write(
+    permits.issue_permit,
+    fields=(
+        "code",
+        ("trailhead_code", "trailhead"),
+        ("leader_name", "leader"),
+        "contact party_size route starts_on expected_return_at",
+        ("vehicle_plate", "vehicle_plate", hc.text_or_blank),
+        hc.NOTES,
+    ),
+)
+cmd_permit_list = hc.read(permits.list_permits, fields=("status", ("trailhead_code", "trailhead")))
+cmd_permit_show = hc.read(permits.get_permit, positional=("code",))
+cmd_permit_advance = hc.write(permits.advance_permit, fields=("code", "status", "members_returned"))
+cmd_permit_partial = hc.write(
+    permits.record_partial_return,
+    fields=("code", "members_returned"),
+    negative=hc.always_negative,
+)
+cmd_permit_overdue = hc.read(permits.overdue_permits, negative=hc.rows_negative)
+cmd_permit_mark_overdue = hc.write(permits.mark_overdue, negative=hc.key_negative("count"))
 
 
-def cmd_permit_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = permits.list_permits(store.conn, status=args.status, trailhead_code=args.trailhead)
-    return rows, 0
-
-
-def cmd_permit_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return permits.get_permit(store.conn, args.code), 0
-
-
-def cmd_permit_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    permit = permits.advance_permit(
-        store,
-        actor(settings),
-        code=args.code,
-        status=args.status,
-        members_returned=args.members_returned,
-    )
-    return permit, 0
-
-
-def cmd_permit_partial(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    permit = permits.record_partial_return(
-        store, actor(settings), code=args.code, members_returned=args.members_returned
-    )
-    return permit, 1
-
-
-def cmd_permit_overdue(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = permits.overdue_permits(store.conn)
-    return rows, 1 if rows else 0
-
-
-def cmd_permit_mark_overdue(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = permits.mark_overdue(store, actor(settings))
-    return result, 1 if result["count"] else 0
-
-
-def cmd_permit_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+def cmd_permit_summary(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     summary = permits.permit_summary(store.conn)
     overdue = summary["overdue_permits"]
     return summary, 1 if isinstance(overdue, list) and overdue else 0

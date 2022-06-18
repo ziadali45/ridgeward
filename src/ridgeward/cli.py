@@ -20,8 +20,10 @@ from pathlib import Path
 from ridgeward import (
     __version__,
     backup,
+    error_journal,
     parser_asset,
     parser_command,
+    parser_debrief,
     parser_field,
     parser_forecast,
     parser_mountain,
@@ -30,6 +32,8 @@ from ridgeward import (
     parser_people,
     parser_response,
     parser_schedule,
+    parser_terrain,
+    parser_wellness,
 )
 from ridgeward.config import LOG_LEVELS, resolve_settings
 from ridgeward.errors import RidgewardError
@@ -89,6 +93,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser_forecast.add_forecast_commands(sub)
     parser_schedule.add_schedule_commands(sub)
     parser_asset.add_asset_commands(sub)
+    parser_terrain.add_terrain_commands(sub)
+    parser_debrief.add_debrief_commands(sub)
+    parser_wellness.add_wellness_commands(sub)
     return parser
 
 
@@ -98,6 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = resolve_settings(args.db, args.actor, args.json, log_level=args.log_level)
     logger = configure_logging(settings.log_level)
     log_event(logger, logging.INFO, "command_started", command=args.command)
+    store: Store | None = None
     try:
         if args.restore:
             payload: object = backup.restore_database(
@@ -106,18 +114,37 @@ def main(argv: list[str] | None = None) -> int:
             print(render(payload, json_output=settings.json_output))
             return 0
         store = Store(settings.db_path).open(create=bool(args.creates_db))
-        try:
-            handler: Handler = args.handler
-            payload, exit_code = handler(store, settings, args)
-        finally:
-            store.close()
+        handler: Handler = args.handler
+        payload, exit_code = handler(store, settings, args)
     except RidgewardError as exc:
         log_event(logger, logging.INFO, "command_failed", command=args.command, error=exc.code)
+        if store is not None:
+            # The journal is best-effort evidence: a failed write is
+            # logged, never allowed to mask the original error.
+            try:
+                error_journal.record(
+                    store.conn,
+                    code=exc.code,
+                    exit_code=exc.exit_code,
+                    command=str(args.command or ""),
+                    actor=settings.actor or "",
+                    message=exc.message,
+                )
+            except Exception as journal_exc:
+                log_event(
+                    logger,
+                    logging.WARNING,
+                    "error_journal_failed",
+                    error=type(journal_exc).__name__,
+                )
         if settings.json_output:
             print(render(exc.to_dict(), json_output=True), file=sys.stderr)
         else:
             print(f"error [{exc.code}]: {exc.message}", file=sys.stderr)
         return exc.exit_code
+    finally:
+        if store is not None:
+            store.close()
     log_event(logger, logging.INFO, "command_finished", command=args.command, exit_code=exit_code)
     if isinstance(payload, str):
         sys.stdout.write(payload)

@@ -60,6 +60,21 @@ METRIC_TABLES = (
     "availability_blocks",
     "pay_rates",
     "audit_log",
+    "error_events",
+    "boundary_segments",
+    "boundary_checks",
+    "boundary_repairs",
+    "terrain_features",
+    "feature_inspections",
+    "feature_closures",
+    "debriefs",
+    "debrief_attendees",
+    "debrief_lessons",
+    "debrief_actions",
+    "debrief_action_reviews",
+    "wellness_checkins",
+    "exposure_logs",
+    "stand_downs",
 )
 
 
@@ -150,7 +165,16 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM zones WHERE status = 'closed') AS closed_zones, "
         "(SELECT COUNT(*) FROM equipment WHERE status = 'out_of_service') "
         "  AS equipment_out_of_service, "
-        "(SELECT COUNT(*) FROM closures WHERE status = 'active') AS active_closures"
+        "(SELECT COUNT(*) FROM closures WHERE status = 'active') AS active_closures, "
+        "(SELECT COUNT(*) FROM boundary_segments WHERE status = 'needs_repair') "
+        "  AS segments_needs_repair, "
+        "(SELECT COUNT(*) FROM debrief_actions "
+        "  WHERE status IN ('open', 'in_progress')) AS debrief_actions_open, "
+        "(SELECT COUNT(*) FROM stand_downs WHERE status = 'active' "
+        "  AND starts_on <= date('now') AND ends_on >= date('now')) "
+        "  AS standdowns_active, "
+        "(SELECT COUNT(*) FROM error_events "
+        "  WHERE at >= datetime('now', '-7 days')) AS error_events_7d"
     ).fetchone()
     return {
         "version": __version__,
@@ -164,6 +188,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "closed_zones",
                 "equipment_out_of_service",
                 "active_closures",
+                "segments_needs_repair",
+                "debrief_actions_open",
+                "standdowns_active",
+                "error_events_7d",
             )
         },
     }
