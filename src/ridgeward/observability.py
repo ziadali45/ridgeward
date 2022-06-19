@@ -75,6 +75,12 @@ METRIC_TABLES = (
     "wellness_checkins",
     "exposure_logs",
     "stand_downs",
+    "snow_guns",
+    "snow_sources",
+    "snow_source_adjustments",
+    "snow_windows",
+    "snow_runs",
+    "snow_service_tasks",
 )
 
 

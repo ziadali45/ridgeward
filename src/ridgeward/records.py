@@ -73,6 +73,11 @@ CODE_TABLES = frozenset(
         "debriefs",
         "debrief_actions",
         "stand_downs",
+        "snow_guns",
+        "snow_sources",
+        "snow_windows",
+        "snow_runs",
+        "snow_service_tasks",
     }
 )
 
