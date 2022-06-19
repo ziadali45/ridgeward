@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import snow_guns, snow_sources, snow_windows
+from ridgeward import snow_guns, snow_production, snow_runs, snow_sources, snow_windows
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -58,10 +58,56 @@ cmd_window_report = hc.read(
 
 
 def cmd_gun_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    return snow_guns.get_gun(store.conn, args.code), 0
+    gun = snow_guns.get_gun(store.conn, args.code)
+    gun["runs"] = snow_runs.list_runs(store.conn, gun_code=args.code)
+    return gun, 0
 
 
 def cmd_source_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     source = snow_sources.get_source(store.conn, args.code)
     source["adjustments"] = snow_sources.list_adjustments(store.conn, args.code)
     return source, 0
+
+
+cmd_run_plan = hc.write(
+    snow_runs.plan_run,
+    fields=(
+        "code",
+        ("gun_code", "gun"),
+        ("source_code", "source"),
+        ("operator_code", "operator"),
+        "starts_at ends_at",
+        ("window_code", "window"),
+        "planned_water_litres",
+        hc.NOTES,
+    ),
+)
+cmd_run_start = hc.write(snow_runs.start_run, positional=("code",), fields=("at",))
+cmd_run_complete = hc.write(
+    snow_production.complete_run,
+    positional=("code",),
+    fields=("ended_at wet_bulb_c_x10 water_litres energy_kwh_x10 snow_depth_cm",),
+)
+cmd_run_cancel = hc.write(snow_runs.cancel_run, positional=("code",))
+cmd_run_record = hc.write(
+    snow_production.record_run,
+    fields=(
+        "code",
+        ("gun_code", "gun"),
+        ("source_code", "source"),
+        ("operator_code", "operator"),
+        "started_at ended_at wet_bulb_c_x10 water_litres energy_kwh_x10 snow_depth_cm",
+        hc.NOTES,
+    ),
+)
+cmd_run_list = hc.read(
+    snow_runs.list_runs,
+    fields=(
+        ("gun_code", "gun"),
+        ("source_code", "source"),
+        ("operator_code", "operator"),
+        ("window_code", "window"),
+        "status from_on to_on",
+    ),
+)
+cmd_run_show = hc.read(snow_runs.get_run, positional=("code",))
