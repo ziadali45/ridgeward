@@ -1,0 +1,95 @@
+"""Argument definitions for the snowmaking group.
+
+Each leaf is one data row in the spec language shared with the
+terrain parser: ``--flag!`` required, ``--flag:int`` typed,
+``--flag:default:CHOICES`` a default plus a vocab_snowmaking choice
+tuple, ``--flag:flag`` a boolean switch, bare tokens positionals.
+"""
+
+from __future__ import annotations
+
+import argparse
+from typing import Any
+
+from ridgeward import handlers_snowmaking as h
+from ridgeward import vocab_snowmaking
+from ridgeward.parser_terrain import add_spec_group
+
+_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+    (
+        "gun-add",
+        "register a snow gun in a zone",
+        h.cmd_gun_add,
+        "code --zone! --name! --kind!:GUN_KINDS --rated-flow-lpm!:int --installed-on --notes",
+    ),
+    (
+        "gun-list",
+        "list snow guns with season production totals",
+        h.cmd_gun_list,
+        "--status:GUN_STATUSES --kind:GUN_KINDS --zone --search",
+    ),
+    ("gun-show", "one snow gun with its runs and service tasks", h.cmd_gun_show, "code"),
+    (
+        "gun-status",
+        "move a gun to maintenance, ready, or retired (running is earned)",
+        h.cmd_gun_status,
+        "code status:GUN_STATUSES",
+    ),
+    (
+        "gun-update",
+        "correct gun name, rated flow, or notes",
+        h.cmd_gun_update,
+        "code --name --rated-flow-lpm:int --notes",
+    ),
+    (
+        "source-add",
+        "register a water source with capacity and current level",
+        h.cmd_source_add,
+        "code --name! --capacity-litres!:int --level-litres!:int "
+        "--refill-lpm:int=0 --low-level-pct:int=20 --notes",
+    ),
+    (
+        "source-list",
+        "water sources with level percent; low-only exits 1 when any are low",
+        h.cmd_source_list,
+        "--low-only:flag --search",
+    ),
+    ("source-show", "one water source with its adjustment history", h.cmd_source_show, "code"),
+    (
+        "source-adjust",
+        "draw or refill a source with a reason; never past empty or full",
+        h.cmd_source_adjust,
+        "code --kind!:ADJUSTMENT_KINDS --litres!:int --reason! --at",
+    ),
+    (
+        "window-add",
+        "record a forecast weather window with wet bulb and wind",
+        h.cmd_window_add,
+        "code --starts-at! --ends-at! --wet-bulb-c-x10!:int --wind-kmh!:int --notes",
+    ),
+    (
+        "window-list",
+        "forecast windows with suitability verdicts",
+        h.cmd_window_list,
+        "--verdict:WINDOW_VERDICTS --from-on --to-on",
+    ),
+    (
+        "window-report",
+        "upcoming window suitability; exits 1 when none is suitable",
+        h.cmd_window_report,
+        "--as-of",
+    ),
+)
+
+
+def add_snowmaking_commands(
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> None:
+    add_spec_group(
+        sub,
+        name="snowmaking",
+        help_text="snow guns, water sources, weather windows, production runs",
+        dest="snowmaking_command",
+        leaves=_LEAVES,
+        vocab=vocab_snowmaking,
+    )

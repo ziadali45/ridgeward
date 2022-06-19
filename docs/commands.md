@@ -624,3 +624,29 @@ assigned/confirmed/completed shift assignments plus exposure, merged
 so overlaps count once, measured in exact minutes against the
 member's rest rule. An active stand-down blocks shift assignment for
 shift dates inside its range (`member_stood_down`).
+
+## Snowmaking
+
+| Command | Purpose |
+|---|---|
+| `snowmaking gun-add CODE --zone Z --name N --kind K --rated-flow-lpm N [--installed-on D]` | Register a snow gun in a zone |
+| `snowmaking gun-list [--status S] [--kind K] [--zone Z] [--search T]` | Guns with season production totals |
+| `snowmaking gun-show CODE` | One gun with its runs and service tasks |
+| `snowmaking gun-status CODE STATUS` | Move to maintenance, ready, or retired; `running` is earned by a started run and retired is terminal |
+| `snowmaking gun-update CODE [--name N] [--rated-flow-lpm N] [--notes T]` | Correct gun facts; retired guns are frozen |
+| `snowmaking source-add CODE --name N --capacity-litres N --level-litres N [--refill-lpm N] [--low-level-pct N]` | Register a water source |
+| `snowmaking source-list [--low-only] [--search T]` | Sources with level percent and headroom; low-only exits 1 when any are low |
+| `snowmaking source-show CODE` | One source with its adjustment history |
+| `snowmaking source-adjust CODE --kind draw\|refill --litres N --reason T [--at T]` | Audited level change; never past empty or capacity |
+| `snowmaking window-add CODE --starts-at T --ends-at T --wet-bulb-c-x10 N --wind-kmh N` | Record a forecast weather window |
+| `snowmaking window-list [--verdict V] [--from-on D] [--to-on D]` | Windows with derived suitability verdicts |
+| `snowmaking window-report [--as-of D]` | Upcoming verdict counts and next suitable window; exits 1 when none is suitable |
+
+Gun kinds: `fan`, `lance`, `tower`; statuses `ready`, `running`,
+`maintenance`, `retired`. Wet-bulb temperature is exact tenths of a
+degree Celsius (`--wet-bulb-c-x10 -45` is -4.5 C) and energy is
+tenths of a kilowatt-hour. A window is `suitable` at -3.0 C or
+colder with wind at most 30 km/h, `marginal` while it still freezes
+(-2.0 C or colder, wind at most 50 km/h), otherwise `unsuitable`.
+A source is low at or below its `--low-level-pct` of capacity
+(default 20).
