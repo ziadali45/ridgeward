@@ -641,6 +641,13 @@ shift dates inside its range (`member_stood_down`).
 | `snowmaking window-add CODE --starts-at T --ends-at T --wet-bulb-c-x10 N --wind-kmh N` | Record a forecast weather window |
 | `snowmaking window-list [--verdict V] [--from-on D] [--to-on D]` | Windows with derived suitability verdicts |
 | `snowmaking window-report [--as-of D]` | Upcoming verdict counts and next suitable window; exits 1 when none is suitable |
+| `snowmaking run-plan CODE --gun G --source S --operator M --starts-at T --ends-at T [--window W] [--planned-water-litres N]` | Plan a run; overlaps per gun and unsuitable windows are refused |
+| `snowmaking run-start CODE [--at T]` | Start a planned run; the gun goes `running` |
+| `snowmaking run-complete CODE --ended-at T --wet-bulb-c-x10 N --water-litres N --energy-kwh-x10 N --snow-depth-cm N` | Complete a started run; draws water, stops the gun |
+| `snowmaking run-cancel CODE` | Cancel a planned or started run without drawing water |
+| `snowmaking run-record CODE --gun G --source S --operator M --started-at T --ended-at T --wet-bulb-c-x10 N --water-litres N --energy-kwh-x10 N --snow-depth-cm N` | Record a completed run after the fact |
+| `snowmaking run-list [--gun G] [--source S] [--operator M] [--window W] [--status S] [--from-on D] [--to-on D]` | Runs with derived flow and efficiency |
+| `snowmaking run-show CODE` | One production run |
 
 Gun kinds: `fan`, `lance`, `tower`; statuses `ready`, `running`,
 `maintenance`, `retired`. Wet-bulb temperature is exact tenths of a
@@ -650,3 +657,15 @@ colder with wind at most 30 km/h, `marginal` while it still freezes
 (-2.0 C or colder, wind at most 50 km/h), otherwise `unsuitable`.
 A source is low at or below its `--low-level-pct` of capacity
 (default 20).
+
+Run statuses: `planned`, `started`, `completed`, `cancelled`. A run
+lasts at most 24 hours, no two planned/started/completed runs for
+one gun overlap, the operator must be an active member, and the wet
+bulb must be -2.0 C or colder (`--wet-bulb-c-x10` at most -20) or
+the run is refused. Completing or recording a run draws its water
+from the source (refused when the source holds less) and returns a
+running gun to `ready`. Derived rates are exact integers:
+`flow_lpm_x10` tenths of a litre per minute, `kwh_per_m3_x100`
+hundredths of a kWh per cubic metre of water, `rated_flow_pct_x10`
+tenths of a percent of the gun's rated flow (flow above 150 percent
+of rated is refused as a meter error).

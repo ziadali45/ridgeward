@@ -74,6 +74,37 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "--verdict:WINDOW_VERDICTS --from-on --to-on",
     ),
     (
+        "run-plan",
+        "plan a production run, optionally inside a weather window",
+        h.cmd_run_plan,
+        "code --gun! --source! --operator! --starts-at! --ends-at! "
+        "--window --planned-water-litres:int --notes",
+    ),
+    ("run-start", "start a planned run; the gun goes running", h.cmd_run_start, "code --at"),
+    (
+        "run-complete",
+        "complete a started run; draws water and stops the gun",
+        h.cmd_run_complete,
+        "code --ended-at! --wet-bulb-c-x10!:int --water-litres!:int "
+        "--energy-kwh-x10!:int --snow-depth-cm!:int",
+    ),
+    ("run-cancel", "cancel a planned or started run", h.cmd_run_cancel, "code"),
+    (
+        "run-record",
+        "record a completed run after the fact; draws its water",
+        h.cmd_run_record,
+        "code --gun! --source! --operator! --started-at! --ended-at! "
+        "--wet-bulb-c-x10!:int --water-litres!:int --energy-kwh-x10!:int "
+        "--snow-depth-cm!:int --notes",
+    ),
+    (
+        "run-list",
+        "production runs with derived flow and efficiency",
+        h.cmd_run_list,
+        "--gun --source --operator --window --status:RUN_STATUSES --from-on --to-on",
+    ),
+    ("run-show", "one production run", h.cmd_run_show, "code"),
+    (
         "window-report",
         "upcoming window suitability; exits 1 when none is suitable",
         h.cmd_window_report,
