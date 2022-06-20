@@ -73,6 +73,11 @@ CODE_TABLES = frozenset(
         "debriefs",
         "debrief_actions",
         "stand_downs",
+        "facilities",
+        "building_systems",
+        "contractors",
+        "work_orders",
+        "facility_inspections",
     }
 )
 

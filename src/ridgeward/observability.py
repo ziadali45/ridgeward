@@ -75,6 +75,12 @@ METRIC_TABLES = (
     "wellness_checkins",
     "exposure_logs",
     "stand_downs",
+    "facilities",
+    "building_systems",
+    "system_services",
+    "contractors",
+    "work_orders",
+    "facility_inspections",
 )
 
 
