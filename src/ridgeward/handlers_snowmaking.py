@@ -10,7 +10,15 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import snow_guns, snow_production, snow_runs, snow_sources, snow_windows
+from ridgeward import (
+    snow_guns,
+    snow_production,
+    snow_reports,
+    snow_runs,
+    snow_service,
+    snow_sources,
+    snow_windows,
+)
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -60,6 +68,7 @@ cmd_window_report = hc.read(
 def cmd_gun_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     gun = snow_guns.get_gun(store.conn, args.code)
     gun["runs"] = snow_runs.list_runs(store.conn, gun_code=args.code)
+    gun["service_tasks"] = snow_service.list_service(store.conn, gun_code=args.code)
     return gun, 0
 
 
@@ -111,3 +120,37 @@ cmd_run_list = hc.read(
     ),
 )
 cmd_run_show = hc.read(snow_runs.get_run, positional=("code",))
+
+cmd_service_add = hc.write(
+    snow_service.create_service,
+    fields=(
+        "code",
+        ("gun_code", "gun"),
+        "title due_on priority",
+        ("assigned_member_code", "assigned"),
+        "opened_on",
+        hc.NOTES,
+    ),
+)
+cmd_service_list = hc.read(
+    snow_service.list_service,
+    fields=(
+        "status priority",
+        ("gun_code", "gun"),
+        ("assigned_member_code", "assigned"),
+        "overdue_only as_of search",
+    ),
+    negative=hc.flag_rows_negative("overdue_only"),
+)
+cmd_service_advance = hc.write(
+    snow_service.advance_service, positional=("code", "status"), fields=("on",)
+)
+cmd_service_overdue = hc.read(
+    snow_service.overdue_service, fields=("as_of",), negative=hc.rows_negative
+)
+cmd_production = hc.read(snow_reports.production, fields=("by from_on to_on",))
+cmd_season = hc.read(snow_reports.season, fields=("from_on to_on",))
+cmd_utilization = hc.read(snow_reports.utilization, fields=("from_on to_on",))
+cmd_summary = hc.read(
+    snow_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
+)
