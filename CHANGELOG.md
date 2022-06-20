@@ -5,6 +5,18 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Snowmaking operations (schema 26): snow guns by zone with earned
+  running status, water sources with audited draw/refill adjustments
+  and low-level surfacing, forecast weather windows with derived
+  suitability verdicts, production runs (planned against windows,
+  started, completed, cancelled, or recorded after the fact) with
+  overlap refusal, a -2.0 C wet-bulb floor, source water draw, and
+  exact integer flow/efficiency rates, gun service tasks whose open
+  critical work holds a gun in maintenance, and production, season,
+  utilization, and summary reports under `snowmaking` (27 leaves).
+
 ## [0.6.0] - 2026-12-24
 
 ### Added
