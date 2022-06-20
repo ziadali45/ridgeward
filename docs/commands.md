@@ -624,3 +624,60 @@ assigned/confirmed/completed shift assignments plus exposure, merged
 so overlaps count once, measured in exact minutes against the
 member's rest rule. An active stand-down blocks shift assignment for
 shift dates inside its range (`member_stood_down`).
+
+## Snowmaking
+
+| Command | Purpose |
+|---|---|
+| `snowmaking gun-add CODE --zone Z --name N --kind K --rated-flow-lpm N [--installed-on D]` | Register a snow gun in a zone |
+| `snowmaking gun-list [--status S] [--kind K] [--zone Z] [--search T]` | Guns with season production totals |
+| `snowmaking gun-show CODE` | One gun with its runs and service tasks |
+| `snowmaking gun-status CODE STATUS` | Move to maintenance, ready, or retired; `running` is earned by a started run and retired is terminal |
+| `snowmaking gun-update CODE [--name N] [--rated-flow-lpm N] [--notes T]` | Correct gun facts; retired guns are frozen |
+| `snowmaking source-add CODE --name N --capacity-litres N --level-litres N [--refill-lpm N] [--low-level-pct N]` | Register a water source |
+| `snowmaking source-list [--low-only] [--search T]` | Sources with level percent and headroom; low-only exits 1 when any are low |
+| `snowmaking source-show CODE` | One source with its adjustment history |
+| `snowmaking source-adjust CODE --kind draw\|refill --litres N --reason T [--at T]` | Audited level change; never past empty or capacity |
+| `snowmaking window-add CODE --starts-at T --ends-at T --wet-bulb-c-x10 N --wind-kmh N` | Record a forecast weather window |
+| `snowmaking window-list [--verdict V] [--from-on D] [--to-on D]` | Windows with derived suitability verdicts |
+| `snowmaking window-report [--as-of D]` | Upcoming verdict counts and next suitable window; exits 1 when none is suitable |
+| `snowmaking service-add CODE --gun G --title T --due-on D [--priority P] [--assigned M] [--opened-on D]` | Raise a service task; critical drops a ready gun to `maintenance` |
+| `snowmaking service-list [--status S] [--priority P] [--gun G] [--assigned M] [--overdue-only] [--as-of D] [--search T]` | Tasks by priority then due date; overdue-only exits 1 when any are late |
+| `snowmaking service-advance CODE STATUS [--on D]` | Move a task; closing the last open critical returns the gun to `ready` |
+| `snowmaking service-overdue [--as-of D]` | Overdue service tasks; exits 1 when any |
+| `snowmaking production [--by zone\|gun\|day] [--from-on D] [--to-on D]` | Completed runs, minutes, water, energy, depth, and efficiency per group |
+| `snowmaking season [--from-on D] [--to-on D]` | Season totals, guns/sources/zones used, wet-bulb average, per-kind breakdown |
+| `snowmaking utilization --from-on D --to-on D` | Per-gun completed minutes as tenths of a percent of the period |
+| `snowmaking summary [--as-of D]` | Gun/run counts, low sources, overdue service; exits 1 when attention is needed |
+| `snowmaking run-plan CODE --gun G --source S --operator M --starts-at T --ends-at T [--window W] [--planned-water-litres N]` | Plan a run; overlaps per gun and unsuitable windows are refused |
+| `snowmaking run-start CODE [--at T]` | Start a planned run; the gun goes `running` |
+| `snowmaking run-complete CODE --ended-at T --wet-bulb-c-x10 N --water-litres N --energy-kwh-x10 N --snow-depth-cm N` | Complete a started run; draws water, stops the gun |
+| `snowmaking run-cancel CODE` | Cancel a planned or started run without drawing water |
+| `snowmaking run-record CODE --gun G --source S --operator M --started-at T --ended-at T --wet-bulb-c-x10 N --water-litres N --energy-kwh-x10 N --snow-depth-cm N` | Record a completed run after the fact |
+| `snowmaking run-list [--gun G] [--source S] [--operator M] [--window W] [--status S] [--from-on D] [--to-on D]` | Runs with derived flow and efficiency |
+| `snowmaking run-show CODE` | One production run |
+
+Gun kinds: `fan`, `lance`, `tower`; statuses `ready`, `running`,
+`maintenance`, `retired`. Wet-bulb temperature is exact tenths of a
+degree Celsius (`--wet-bulb-c-x10 -45` is -4.5 C) and energy is
+tenths of a kilowatt-hour. A window is `suitable` at -3.0 C or
+colder with wind at most 30 km/h, `marginal` while it still freezes
+(-2.0 C or colder, wind at most 50 km/h), otherwise `unsuitable`.
+A source is low at or below its `--low-level-pct` of capacity
+(default 20).
+
+Run statuses: `planned`, `started`, `completed`, `cancelled`. A run
+lasts at most 24 hours, no two planned/started/completed runs for
+one gun overlap, the operator must be an active member, and the wet
+bulb must be -2.0 C or colder (`--wet-bulb-c-x10` at most -20) or
+the run is refused. Completing or recording a run draws its water
+from the source (refused when the source holds less) and returns a
+running gun to `ready`. Derived rates are exact integers:
+`flow_lpm_x10` tenths of a litre per minute, `kwh_per_m3_x100`
+hundredths of a kWh per cubic metre of water, `rated_flow_pct_x10`
+tenths of a percent of the gun's rated flow (flow above 150 percent
+of rated is refused as a meter error).
+
+Service priorities: `low`, `normal`, `high`, `critical`; statuses
+`open`, `in_progress`, `done`, `cancelled`. An open critical task
+holds its gun in `maintenance` until it closes.

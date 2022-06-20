@@ -172,7 +172,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def _add_argument(leaf: argparse.ArgumentParser, token: str) -> None:
+def add_spec_argument(leaf: argparse.ArgumentParser, token: str, vocab: Any) -> None:
+    """One spec token as an argument; choice names resolve in ``vocab``.
+
+    Shared with the snowmaking parser so the spec language has one
+    implementation instead of a copy per command group.
+    """
     name, _, rest = token.partition(":")
     required = name.endswith("!")
     name = name.rstrip("!")
@@ -187,19 +192,38 @@ def _add_argument(leaf: argparse.ArgumentParser, token: str) -> None:
         elif part == "flag":
             kwargs["action"] = "store_true"
         elif part.isupper():
-            kwargs["choices"] = getattr(vocab_terrain, part)
+            kwargs["choices"] = getattr(vocab, part)
         else:
             kwargs["default"] = part
     leaf.add_argument(name, **kwargs)
 
 
+def add_spec_group(
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    *,
+    name: str,
+    help_text: str,
+    dest: str,
+    leaves: tuple[tuple[str, str, Any, str], ...],
+    vocab: Any,
+) -> None:
+    group = sub.add_parser(name, help=help_text)
+    g = group.add_subparsers(dest=dest, required=True)
+    for leaf_name, leaf_help, handler, spec in leaves:
+        leaf = g.add_parser(leaf_name, help=leaf_help)
+        for token in spec.split():
+            add_spec_argument(leaf, token, vocab)
+        leaf.set_defaults(handler=handler)
+
+
 def add_terrain_commands(
     sub: argparse._SubParsersAction[argparse.ArgumentParser],
 ) -> None:
-    group = sub.add_parser("terrain", help="ski-area boundary segments and terrain-park features")
-    g = group.add_subparsers(dest="terrain_command", required=True)
-    for name, help_text, handler, spec in _LEAVES:
-        leaf = g.add_parser(name, help=help_text)
-        for token in spec.split():
-            _add_argument(leaf, token)
-        leaf.set_defaults(handler=handler)
+    add_spec_group(
+        sub,
+        name="terrain",
+        help_text="ski-area boundary segments and terrain-park features",
+        dest="terrain_command",
+        leaves=_LEAVES,
+        vocab=vocab_terrain,
+    )
