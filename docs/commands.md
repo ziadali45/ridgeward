@@ -641,6 +641,14 @@ shift dates inside its range (`member_stood_down`).
 | `snowmaking window-add CODE --starts-at T --ends-at T --wet-bulb-c-x10 N --wind-kmh N` | Record a forecast weather window |
 | `snowmaking window-list [--verdict V] [--from-on D] [--to-on D]` | Windows with derived suitability verdicts |
 | `snowmaking window-report [--as-of D]` | Upcoming verdict counts and next suitable window; exits 1 when none is suitable |
+| `snowmaking service-add CODE --gun G --title T --due-on D [--priority P] [--assigned M] [--opened-on D]` | Raise a service task; critical drops a ready gun to `maintenance` |
+| `snowmaking service-list [--status S] [--priority P] [--gun G] [--assigned M] [--overdue-only] [--as-of D] [--search T]` | Tasks by priority then due date; overdue-only exits 1 when any are late |
+| `snowmaking service-advance CODE STATUS [--on D]` | Move a task; closing the last open critical returns the gun to `ready` |
+| `snowmaking service-overdue [--as-of D]` | Overdue service tasks; exits 1 when any |
+| `snowmaking production [--by zone\|gun\|day] [--from-on D] [--to-on D]` | Completed runs, minutes, water, energy, depth, and efficiency per group |
+| `snowmaking season [--from-on D] [--to-on D]` | Season totals, guns/sources/zones used, wet-bulb average, per-kind breakdown |
+| `snowmaking utilization --from-on D --to-on D` | Per-gun completed minutes as tenths of a percent of the period |
+| `snowmaking summary [--as-of D]` | Gun/run counts, low sources, overdue service; exits 1 when attention is needed |
 | `snowmaking run-plan CODE --gun G --source S --operator M --starts-at T --ends-at T [--window W] [--planned-water-litres N]` | Plan a run; overlaps per gun and unsuitable windows are refused |
 | `snowmaking run-start CODE [--at T]` | Start a planned run; the gun goes `running` |
 | `snowmaking run-complete CODE --ended-at T --wet-bulb-c-x10 N --water-litres N --energy-kwh-x10 N --snow-depth-cm N` | Complete a started run; draws water, stops the gun |
@@ -669,3 +677,7 @@ running gun to `ready`. Derived rates are exact integers:
 hundredths of a kWh per cubic metre of water, `rated_flow_pct_x10`
 tenths of a percent of the gun's rated flow (flow above 150 percent
 of rated is refused as a meter error).
+
+Service priorities: `low`, `normal`, `high`, `critical`; statuses
+`open`, `in_progress`, `done`, `cancelled`. An open critical task
+holds its gun in `maintenance` until it closes.

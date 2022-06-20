@@ -105,6 +105,56 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
     ),
     ("run-show", "one production run", h.cmd_run_show, "code"),
     (
+        "service-add",
+        "raise a gun service task; critical drops a ready gun to maintenance",
+        h.cmd_service_add,
+        "code --gun! --title! --due-on! --priority:normal:SERVICE_PRIORITIES "
+        "--assigned --opened-on --notes",
+    ),
+    (
+        "service-list",
+        "service tasks by priority; overdue-only exits 1 when any are late",
+        h.cmd_service_list,
+        "--status:SERVICE_STATUSES --priority:SERVICE_PRIORITIES --gun --assigned "
+        "--overdue-only:flag --as-of --search",
+    ),
+    (
+        "service-advance",
+        "move a service task; closing the last critical frees the gun",
+        h.cmd_service_advance,
+        "code status:SERVICE_STATUSES --on",
+    ),
+    (
+        "service-overdue",
+        "overdue service tasks; exits 1 when any",
+        h.cmd_service_overdue,
+        "--as-of",
+    ),
+    (
+        "production",
+        "completed production by zone, gun, or day",
+        h.cmd_production,
+        "--by:zone:PRODUCTION_GROUPINGS --from-on --to-on",
+    ),
+    (
+        "season",
+        "season production totals with per-kind breakdown",
+        h.cmd_season,
+        "--from-on --to-on",
+    ),
+    (
+        "utilization",
+        "per-gun run minutes as a share of the period",
+        h.cmd_utilization,
+        "--from-on! --to-on!",
+    ),
+    (
+        "summary",
+        "snowmaking counts; exits 1 on low sources or overdue service",
+        h.cmd_summary,
+        "--as-of",
+    ),
+    (
         "window-report",
         "upcoming window suitability; exits 1 when none is suitable",
         h.cmd_window_report,
