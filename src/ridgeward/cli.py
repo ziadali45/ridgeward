@@ -24,6 +24,7 @@ from ridgeward import (
     parser_asset,
     parser_command,
     parser_debrief,
+    parser_facilities,
     parser_field,
     parser_forecast,
     parser_mountain,
@@ -96,6 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_terrain.add_terrain_commands(sub)
     parser_debrief.add_debrief_commands(sub)
     parser_wellness.add_wellness_commands(sub)
+    parser_facilities.add_facility_commands(sub)
     return parser
 
 
