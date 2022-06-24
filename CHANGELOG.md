@@ -5,6 +5,21 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Base facilities and work orders (schema 26): facilities with zone,
+  capacity, and status holds; building systems whose service due dates
+  derive from passing service records (a failed critical system --
+  heating, water, electrical, fire alarm -- restricts its facility
+  until fixed); work orders with member/contractor assignment,
+  blocked reasons, completion cost/note gates, exact-cent and
+  basis-point variance, overdue and aging reports; inspections where
+  a failed fire inspection closes the facility until a passing
+  reinspection; contractors with validated contacts and insurance
+  expiry gating assignment; and summary, spend, and contractor
+  workload reports. Twenty-five `facility` leaves; problem reports
+  exit 1.
+
 ## [0.6.0] - 2023-12-24
 
 ### Added
