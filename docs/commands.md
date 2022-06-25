@@ -125,7 +125,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | Command | Purpose |
 |---|---|
 | `facility add CODE --name N --kind K [--zone Z] [--status S] [--capacity N] [--opened-on D]` | Register a lodge, patrol hut, workshop, garage, lift station, or storage building |
-| `facility list [--status S] [--kind K] [--zone Z] [--search T]` / `facility show CODE` | Inspect facilities |
+| `facility list [--status S] [--kind K] [--zone Z] [--search T]` / `facility show CODE [--as-of D]` | Inspect facilities; show adds system/work/inspection counts |
 | `facility status CODE STATUS [--reason T]` | Set open/restricted/closed; safety holds refuse a manual reopen |
 | `facility update CODE [--name N] [--capacity N] [--zone Z \| --clear-zone] [--notes T]` | Update facility details |
 | `facility system-add CODE --facility F --kind K --installed-on D --service-interval-days N [--status S]` | Register a heating, water, electrical, fire-alarm, generator, or septic system |
@@ -144,7 +144,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `facility contractor-list [--status S] [--trade T] [--search T] [--as-of D]` | Contractors with insurance days left |
 | `facility contractor-expiring [--as-of D] [--within-days N]` | Active insurance expired or expiring in window; exits 1 when any |
 | `facility summary [--as-of D] [--from D --to D]` | Per-facility open work by priority, overdue services/inspections, window spend; exits 1 on attention |
-| `facility spend [--from D --to D] [--as-of D]` | Window spend by category and facility, exact USD cents |
+| `facility spend [--from D --to D] [--as-of D]` | Window spend by category and facility plus estimate variance, exact USD cents |
 | `facility contractor-workload [--from D --to D] [--as-of D]` | Contractor open/blocked/overdue load and completed spend; exits 1 on overdue or uninsured open work |
 
 Critical systems are heating, water, electrical, and fire_alarm: a

@@ -7,9 +7,13 @@ from facility_support import (
     add_contractor,
     add_system,
     add_work,
+    advance,
+    complete,
+    contractor_error,
     fac_ans,
     fac_err,
     fac_ok,
+    inspection_error,
     record_inspection,
     seed_base,
     service,
@@ -73,62 +77,12 @@ def test_fire_hold_downgrades_to_critical_restriction(cli: Cli) -> None:
 
 def test_inspection_validation(cli: Cli) -> None:
     seed_base(cli)
-    no_findings = fac_err(
-        cli,
-        "inspection-record",
-        "INS-01",
-        "--facility",
-        "LODGE-01",
-        "--inspector",
-        "M-01",
-        "--on-date",
-        "2026-01-05",
-        "--kind",
-        "fire",
-        "--result",
-        "fail",
-        "--next-due-on",
-        "2026-02-05",
-        exit_code=2,
-    )
-    assert no_findings == "findings_required"
-    bad_due = fac_err(
-        cli,
-        "inspection-record",
-        "INS-01",
-        "--facility",
-        "LODGE-01",
-        "--inspector",
-        "M-01",
-        "--on-date",
-        "2026-01-05",
-        "--kind",
-        "fire",
-        "--result",
-        "pass",
-        "--next-due-on",
-        "2026-01-05",
-        exit_code=2,
-    )
+    failed = inspection_error(cli, kind="fire", result="fail", next_due_on="2026-02-05")
+    assert failed == "findings_required"
+    bad_due = inspection_error(cli, kind="fire", next_due_on="2026-01-05")
     assert bad_due == "invalid_next_due"
     record_inspection(cli)
-    duplicate = fac_err(
-        cli,
-        "inspection-record",
-        "INS-01",
-        "--facility",
-        "LODGE-01",
-        "--inspector",
-        "M-01",
-        "--on-date",
-        "2026-01-06",
-        "--kind",
-        "general",
-        "--result",
-        "pass",
-        "--next-due-on",
-        "2026-07-06",
-    )
+    duplicate = inspection_error(cli, exit_code=1, on_date="2026-01-06", next_due_on="2026-07-06")
     assert duplicate == "duplicate_inspection_code"
 
 
@@ -151,62 +105,10 @@ def test_contractor_create_and_contact_validation(cli: Cli) -> None:
     assert contractor["trade"] == "hvac"  # type: ignore[index]
     assert contractor["insurance_expired"] is False  # type: ignore[index]
     assert contractor["usable"] is True  # type: ignore[index]
-    bad_email = fac_err(
-        cli,
-        "contractor-add",
-        "BAD-01",
-        "--name",
-        "Bad",
-        "--trade",
-        "general",
-        "--insurance-expires-on",
-        "2027-01-01",
-        "--email",
-        "not-an-email",
-        exit_code=2,
-    )
-    assert bad_email == "invalid_email"
-    bad_phone = fac_err(
-        cli,
-        "contractor-add",
-        "BAD-02",
-        "--name",
-        "Bad",
-        "--trade",
-        "general",
-        "--insurance-expires-on",
-        "2027-01-01",
-        "--phone",
-        "call me",
-        exit_code=2,
-    )
-    assert bad_phone == "invalid_phone"
-    no_contact = fac_err(
-        cli,
-        "contractor-add",
-        "BAD-03",
-        "--name",
-        "Bad",
-        "--trade",
-        "general",
-        "--insurance-expires-on",
-        "2027-01-01",
-        exit_code=2,
-    )
-    assert no_contact == "missing_contact"
-    duplicate = fac_err(
-        cli,
-        "contractor-add",
-        "CON-01",
-        "--name",
-        "Again",
-        "--trade",
-        "general",
-        "--insurance-expires-on",
-        "2027-01-01",
-        "--email",
-        "a@example.com",
-    )
+    assert contractor_error(cli, "BAD-01", email="not-an-email") == "invalid_email"
+    assert contractor_error(cli, "BAD-02", email=None, phone="call me") == "invalid_phone"
+    assert contractor_error(cli, "BAD-03", email=None) == "missing_contact"
+    duplicate = contractor_error(cli, "CON-01", exit_code=1, name="Again")
     assert duplicate == "duplicate_contractor_code"
     listed = fac_ok(cli, "contractor-list", "--trade", "hvac", "--as-of", "2026-01-01")
     assert listed[0]["insurance_days_left"] == 365  # type: ignore[index]
@@ -233,33 +135,9 @@ def _seed_spend(cli: Cli) -> None:
     add_system(cli)
     service(cli, "HEAT-01", "2026-01-10", "passed", cost_cents="45000")
     add_work(cli, "WO-01", category="repair")
-    fac_ok(
-        cli,
-        "work-advance",
-        "WO-01",
-        "--status",
-        "done",
-        "--actual-cost-cents",
-        "125000",
-        "--completion-note",
-        "Fixed",
-        "--completed-on",
-        "2026-01-15",
-    )
+    complete(cli, "WO-01", "125000")
     add_work(cli, "WO-02", facility="HUT-01", category="safety")
-    fac_ok(
-        cli,
-        "work-advance",
-        "WO-02",
-        "--status",
-        "done",
-        "--actual-cost-cents",
-        "30000",
-        "--completion-note",
-        "Rails",
-        "--completed-on",
-        "2026-02-01",
-    )
+    complete(cli, "WO-02", "30000", on="2026-02-01")
     add_work(cli, "WO-03", category="repair", due_on="2026-03-01")
 
 
@@ -269,6 +147,10 @@ def test_spend_report_exact(cli: Cli) -> None:
     assert spend["work_order_cents"] == 125000  # type: ignore[index]
     assert spend["service_cents"] == 45000  # type: ignore[index]
     assert spend["total_cents"] == 170000  # type: ignore[index]
+    assert spend["completed_work_count"] == 1  # type: ignore[index]
+    assert spend["estimated_work_cents"] == 100000  # type: ignore[index]
+    assert spend["work_variance_cents"] == 25000  # type: ignore[index]
+    assert spend["work_variance_basis_points"] == 2500  # type: ignore[index]
     by_category = {row["category"]: row["cents"] for row in spend["by_category"]}  # type: ignore[union-attr]
     assert by_category == {
         "repair": 125000,
@@ -293,7 +175,7 @@ def test_summary_attention_and_totals(cli: Cli) -> None:
     _seed_spend(cli)
     add_work(cli, "WO-04", priority="urgent", due_on="2026-01-10")
     add_work(cli, "WO-05", priority="low", due_on="2026-03-01")
-    fac_ok(cli, "work-advance", "WO-05", "--status", "blocked", "--blocked-reason", "Parts")
+    advance(cli, "WO-05", "blocked", blocked_reason="Parts")
     record_inspection(cli, "INS-01", kind="fire", next_due_on="2026-01-20")
     summary = fac_ans(
         cli, 1, "summary", "--as-of", "2026-02-01", "--from", "2026-01-01", "--to", "2026-01-31"
@@ -307,6 +189,9 @@ def test_summary_attention_and_totals(cli: Cli) -> None:
     assert totals["overdue_service_count"] == 0
     assert totals["spend_cents"] == 170000
     assert totals["attention_count"] == 2
+    assert totals["critical_systems_out"] == 0
+    assert totals["contractors_insurance_expired"] == 0
+    assert totals["contractors_insurance_expiring_30d"] == 0
     lodge = next(row for row in summary["facilities"] if row["facility_code"] == "LODGE-01")  # type: ignore[union-attr]
     assert lodge["open_work_by_priority"] == {
         "low": 1,
@@ -333,21 +218,9 @@ def test_contractor_workload_report(cli: Cli) -> None:
     add_contractor(cli, "CON-02", trade="plumbing")
     add_work(cli, "WO-01", contractor="CON-01", due_on="2026-01-10", estimated_cost_cents="50000")
     add_work(cli, "WO-02", contractor="CON-01", estimated_cost_cents="70000")
-    fac_ok(cli, "work-advance", "WO-02", "--status", "blocked", "--blocked-reason", "Access")
+    advance(cli, "WO-02", "blocked", blocked_reason="Access")
     add_work(cli, "WO-03", contractor="CON-01", estimated_cost_cents="90000")
-    fac_ok(
-        cli,
-        "work-advance",
-        "WO-03",
-        "--status",
-        "done",
-        "--actual-cost-cents",
-        "95000",
-        "--completion-note",
-        "Done",
-        "--completed-on",
-        "2026-01-18",
-    )
+    complete(cli, "WO-03", "95000", on="2026-01-18")
     workload = fac_ans(
         cli,
         1,

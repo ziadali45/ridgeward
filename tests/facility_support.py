@@ -78,16 +78,18 @@ def add_work(cli: Cli, code: str = "WO-01", **overrides: str | None) -> object:
     return fac_ok(cli, "work-add", code, *flags(**values))
 
 
+_INSPECTION_DEFAULTS = {
+    "facility": "LODGE-01",
+    "inspector": "M-01",
+    "on_date": "2026-01-05",
+    "kind": "general",
+    "result": "pass",
+    "next_due_on": "2026-07-05",
+}
+
+
 def record_inspection(cli: Cli, code: str = "INS-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "facility": "LODGE-01",
-        "inspector": "M-01",
-        "on_date": "2026-01-05",
-        "kind": "general",
-        "result": "pass",
-        "next_due_on": "2026-07-05",
-        **overrides,
-    }
+    values: dict[str, str | bool | None] = {**_INSPECTION_DEFAULTS, **overrides}
     return fac_ok(cli, "inspection-record", code, *flags(**values))
 
 
@@ -100,3 +102,83 @@ def service(cli: Cli, system: str, on: str, result: str, **extra: str) -> object
         **extra,
     }
     return fac_ok(cli, "service-record", *flags(**values))
+
+
+def _seeded_error(
+    cli: Cli, leaf: str, code: str, defaults: dict, overrides: dict, exit_code: int
+) -> str:
+    values: dict[str, str | bool | None] = {**defaults, **overrides}
+    return fac_err(cli, leaf, code, *flags(**values), exit_code=exit_code)
+
+
+_WORK_DEFAULTS = {
+    "facility": "LODGE-01",
+    "title": "Fix it",
+    "category": "repair",
+    "requested_by": "M-01",
+    "opened_on": "2026-01-01",
+    "due_on": "2026-01-20",
+}
+
+
+def work_error(
+    cli: Cli, code: str = "WO-01", *, exit_code: int = 1, **overrides: str | None
+) -> str:
+    return _seeded_error(cli, "work-add", code, _WORK_DEFAULTS, overrides, exit_code)
+
+
+def advance(cli: Cli, code: str, status: str, **extra: str) -> object:
+    return fac_ok(cli, "work-advance", code, *flags(status=status, **extra))
+
+
+def advance_error(cli: Cli, code: str, status: str, *, exit_code: int = 1, **extra: str) -> str:
+    return fac_err(cli, "work-advance", code, *flags(status=status, **extra), exit_code=exit_code)
+
+
+def complete(cli: Cli, code: str, actual: str, on: str = "2026-01-15") -> object:
+    return advance(
+        cli, code, "done", actual_cost_cents=actual, completion_note="Finished", completed_on=on
+    )
+
+
+_SERVICE_DEFAULTS = {
+    "system": "HEAT-01",
+    "result": "passed",
+    "on_date": "2026-01-10",
+    "member": "M-01",
+}
+
+
+def service_error(cli: Cli, *, exit_code: int = 2, **overrides: str | None) -> str:
+    values: dict[str, str | bool | None] = {**_SERVICE_DEFAULTS, **overrides}
+    return fac_err(cli, "service-record", *flags(**values), exit_code=exit_code)
+
+
+_SYSTEM_DEFAULTS = {
+    "facility": "LODGE-01",
+    "kind": "water",
+    "installed_on": "2025-01-01",
+    "service_interval_days": "30",
+}
+
+
+def system_error(cli: Cli, code: str, *, exit_code: int = 1, **overrides: str | None) -> str:
+    return _seeded_error(cli, "system-add", code, _SYSTEM_DEFAULTS, overrides, exit_code)
+
+
+def inspection_error(
+    cli: Cli, code: str = "INS-01", *, exit_code: int = 2, **overrides: str | None
+) -> str:
+    return _seeded_error(cli, "inspection-record", code, _INSPECTION_DEFAULTS, overrides, exit_code)
+
+
+_CONTRACTOR_DEFAULTS = {
+    "name": "Bad Co",
+    "trade": "general",
+    "insurance_expires_on": "2027-01-01",
+    "email": "crew@example.com",
+}
+
+
+def contractor_error(cli: Cli, code: str, *, exit_code: int = 2, **overrides: str | None) -> str:
+    return _seeded_error(cli, "contractor-add", code, _CONTRACTOR_DEFAULTS, overrides, exit_code)

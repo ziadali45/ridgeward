@@ -1,15 +1,16 @@
-"""Base facilities, building systems, and service records.
+"""Base facilities and the safety holds that restrict or close them.
 
 A failed service on a critical system (heating, water, electrical,
 fire_alarm) restricts its facility until a passing service clears the
 last critical failure; generator and septic failures do not restrict
-occupancy. Restrictions record their reason, so recovery only lifts a
-restriction the rule itself imposed, never a manual one. Service due
-dates derive from the latest passing service (or the install date).
+occupancy. A failed fire inspection closes it until a fire pass.
+Restrictions record their reason, so recovery only lifts a hold the
+rule itself imposed, never a manual one.
 """
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import date
 
@@ -26,10 +27,10 @@ _FACILITY_FIELDS = (
     "code",
     "name",
     "kind",
-    "zone_code",
     "status",
     "status_reason",
     "capacity",
+    "zone_code",
     "opened_on",
     "notes",
 )
@@ -53,6 +54,43 @@ def window(from_on: str | None, to_on: str | None) -> tuple[date | None, date | 
     if start is not None and end is not None and end < start:
         raise ValidationError("to_on must not be before from_on", code="invalid_window")
     return start, end
+
+
+_CONDITION = re.compile(r"^[A-Za-z0-9_ .()'=<>?\\]+$")
+
+
+def where_clause(filters: tuple[tuple[str, object], ...]) -> tuple[str, tuple[object, ...]]:
+    """Build a WHERE clause from optional internal filter conditions.
+
+    Each condition is a literal fragment with ``?`` placeholders (a
+    search condition repeats its pattern per placeholder); filters
+    whose value is None drop out entirely instead of binding NULLs.
+    Conditions are code constants, checked against a strict shape so
+    no caller text can reach the SQL.
+    """
+    clauses: list[str] = []
+    values: list[object] = []
+    for condition, value in filters:
+        if value is None:
+            continue
+        if not _CONDITION.match(condition) or "?" not in condition:
+            raise ValidationError(f"bad filter condition {condition!r}", code="invalid_table")
+        clauses.append(condition)
+        values.extend([value] * condition.count("?"))
+    sql = f"WHERE {' AND '.join(clauses)} " if clauses else ""
+    return sql, tuple(values)
+
+
+def notes_and_stamp(notes: str) -> tuple[str, str]:
+    """Cleaned notes plus the creation stamp every insert shares."""
+    return validation.optional_text(notes, "notes"), timeutil.now_stamp()
+
+
+def code_and_name(code: str, label: str, name: str) -> tuple[str, str]:
+    """The validated human code and display name a registration needs."""
+    return validation.require_code(code, f"{label} code"), validation.require_text(
+        name, "name", max_length=160
+    )
 
 
 def get_facility(conn: sqlite3.Connection, code: str) -> dict[str, object]:
@@ -125,6 +163,36 @@ def refresh_facility_hold(store: Store, actor: str, facility_pk: int) -> None:
         apply_facility_status(store, actor, facility, wanted[0], wanted[1])
 
 
+def facility_detail(
+    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+) -> dict[str, object]:
+    """One facility with its system, work, and inspection counts."""
+    facility = get_facility(conn, code)
+    when = parse_day(as_of, "as_of")
+    row = conn.execute(
+        "SELECT "
+        "(SELECT COUNT(*) FROM building_systems WHERE facility_id = ?) AS systems, "
+        "(SELECT COUNT(*) FROM building_systems WHERE facility_id = ? "
+        "  AND status = 'out_of_service') AS systems_out, "
+        "(SELECT COUNT(*) FROM work_orders WHERE facility_id = ? "
+        "  AND status IN ('open', 'in_progress', 'blocked')) AS open_work, "
+        "(SELECT COUNT(*) FROM work_orders WHERE facility_id = ? "
+        "  AND status IN ('open', 'in_progress', 'blocked') AND due_on < ?) AS overdue_work, "
+        "(SELECT COUNT(*) FROM facility_inspections WHERE facility_id = ?) AS inspections, "
+        "(SELECT MAX(on_date) FROM facility_inspections WHERE facility_id = ? "
+        "  AND kind = 'fire' AND result = 'pass') AS last_fire_pass_on",
+        (facility["id"],) * 4 + (timeutil.format_date(when), facility["id"], facility["id"]),
+    ).fetchone()
+    facility["as_of"] = timeutil.format_date(when)
+    facility["system_count"] = int(row["systems"])
+    facility["systems_out_of_service"] = int(row["systems_out"])
+    facility["open_work_count"] = int(row["open_work"])
+    facility["overdue_work_count"] = int(row["overdue_work"])
+    facility["inspection_count"] = int(row["inspections"])
+    facility["last_fire_pass_on"] = row["last_fire_pass_on"]
+    return facility
+
+
 def create_facility(
     store: Store,
     actor: str,
@@ -138,16 +206,14 @@ def create_facility(
     opened_on: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = validation.require_code(code, "facility code")
-    clean_name = validation.require_text(name, "name", max_length=160)
+    clean_code, clean_name = code_and_name(code, "facility", name)
     clean_kind = validation.require_choice(kind, "kind", vocab.FACILITY_KINDS)
     clean_status = validation.require_choice(status, "status", vocab.FACILITY_STATUSES)
     clean_capacity = validation.require_int(
         capacity, "capacity", minimum=0, maximum=vocab.MAX_CAPACITY
     )
     opened = require_not_future(parse_day(opened_on, "opened_on"), "opened_on")
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
+    clean_notes, stamp = notes_and_stamp(notes)
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -171,7 +237,7 @@ def create_facility(
                 stamp,
                 stamp,
             ),
-            {"code": clean_code, "kind": clean_kind},
+            {"code": clean_code, "kind": clean_kind, "status": clean_status},
         )
     return get_facility(store.conn, clean_code)
 
@@ -184,28 +250,19 @@ def list_facilities(
     zone_code: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.FACILITY_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.FACILITY_KINDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    pattern = validation.search_pattern(search)
-    return records.list_rows(
-        conn,
-        _FACILITY_SELECT + "WHERE (? IS NULL OR f.status = ?) AND (? IS NULL OR f.kind = ?) "
-        "AND (? IS NULL OR f.zone_id = ?) "
-        "AND (? IS NULL OR f.code LIKE ? ESCAPE '\\' OR f.name LIKE ? ESCAPE '\\') "
-        "ORDER BY f.code",
+    clause, values = where_clause(
         (
-            clean_status,
-            clean_status,
-            clean_kind,
-            clean_kind,
-            zone_pk,
-            zone_pk,
-            pattern,
-            pattern,
-            pattern,
-        ),
-        _FACILITY_FIELDS,
+            ("f.status = ?", validation.optional_choice(status, "status", vocab.FACILITY_STATUSES)),
+            ("f.kind = ?", validation.optional_choice(kind, "kind", vocab.FACILITY_KINDS)),
+            ("f.zone_id = ?", zones.zone_id(conn, zone_code) if zone_code else None),
+            (
+                "(f.code LIKE ? ESCAPE '\\' OR f.name LIKE ? ESCAPE '\\')",
+                validation.search_pattern(search),
+            ),
+        )
+    )
+    return records.list_rows(
+        conn, _FACILITY_SELECT + clause + "ORDER BY f.code", values, _FACILITY_FIELDS
     )
 
 
@@ -218,14 +275,12 @@ def set_facility_status(
         facility = get_facility(store.conn, code)
         if facility["status"] == clean_status and not clean_reason:
             raise ValidationError(
-                f"facility {facility['code']} is already {clean_status}",
-                code="status_unchanged",
+                f"facility {facility['code']} is already {clean_status}", code="status_unchanged"
             )
         pk = records.record_id(facility)
         if clean_status == "open" and fire_hold_open(store.conn, pk):
             raise ConflictError(
-                "facility stays closed until a fire inspection passes",
-                code="facility_fire_hold",
+                "facility stays closed until a fire inspection passes", code="facility_fire_hold"
             )
         if clean_status == "open" and critical_failure_open(store.conn, pk):
             raise ConflictError(

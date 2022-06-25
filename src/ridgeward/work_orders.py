@@ -119,8 +119,7 @@ def create_work_order(
         raise ValidationError(
             "assign either a member or a contractor, not both", code="conflicting_fields"
         )
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
+    clean_notes, stamp = facilities.notes_and_stamp(notes)
     with store.write_transaction():
         facility = facilities.get_facility(store.conn, facility_code)
         requester_pk = members.member_id(store.conn, requested_by_code)
@@ -160,7 +159,7 @@ def create_work_order(
                 stamp,
                 stamp,
             ),
-            {"code": clean_code, "facility": facility["code"]},
+            {"code": clean_code, "facility": facility["code"], "category": clean_category},
         )
     return get_work_order(store.conn, clean_code, as_of=timeutil.format_date(opened))
 
@@ -176,40 +175,35 @@ def list_work_orders(
     assigned_member_code: str | None = None,
     as_of: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.WORK_STATUSES)
-    clean_priority = validation.optional_choice(priority, "priority", vocab.WORK_PRIORITIES)
-    clean_category = validation.optional_choice(category, "category", vocab.WORK_CATEGORIES)
-    facility_pk = facilities.facility_id(conn, facility_code) if facility_code else None
     contractor_pk = (
         records.record_id(facility_contractors.get_contractor(conn, contractor_code))
         if contractor_code
         else None
     )
-    member_pk = members.member_id(conn, assigned_member_code) if assigned_member_code else None
-    when = facilities.parse_day(as_of, "as_of")
-    rows = records.list_rows(
-        conn,
-        _SELECT + "WHERE (? IS NULL OR w.facility_id = ?) AND (? IS NULL OR w.status = ?) "
-        "AND (? IS NULL OR w.priority = ?) AND (? IS NULL OR w.category = ?) "
-        "AND (? IS NULL OR w.contractor_id = ?) "
-        "AND (? IS NULL OR w.assigned_member_id = ?) "
-        "ORDER BY w.due_on, w.code",
+    clause, values = facilities.where_clause(
         (
-            facility_pk,
-            facility_pk,
-            clean_status,
-            clean_status,
-            clean_priority,
-            clean_priority,
-            clean_category,
-            clean_category,
-            contractor_pk,
-            contractor_pk,
-            member_pk,
-            member_pk,
-        ),
-        _FIELDS,
+            (
+                "w.facility_id = ?",
+                facilities.facility_id(conn, facility_code) if facility_code else None,
+            ),
+            ("w.status = ?", validation.optional_choice(status, "status", vocab.WORK_STATUSES)),
+            (
+                "w.priority = ?",
+                validation.optional_choice(priority, "priority", vocab.WORK_PRIORITIES),
+            ),
+            (
+                "w.category = ?",
+                validation.optional_choice(category, "category", vocab.WORK_CATEGORIES),
+            ),
+            ("w.contractor_id = ?", contractor_pk),
+            (
+                "w.assigned_member_id = ?",
+                members.member_id(conn, assigned_member_code) if assigned_member_code else None,
+            ),
+        )
     )
+    rows = records.list_rows(conn, _SELECT + clause + "ORDER BY w.due_on, w.code", values, _FIELDS)
+    when = facilities.parse_day(as_of, "as_of")
     return [_enrich(row, when) for row in rows]
 
 
@@ -251,8 +245,7 @@ def advance_work_order(
         if clean_status == "done":
             if actual_cost_cents is None:
                 raise ValidationError(
-                    "completing a work order needs --actual-cost-cents",
-                    code="actual_cost_required",
+                    "completing a work order needs --actual-cost-cents", code="actual_cost_required"
                 )
             actual = validation.require_int(
                 actual_cost_cents, "actual_cost_cents", minimum=0, maximum=vocab.MAX_COST_CENTS

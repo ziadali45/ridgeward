@@ -74,21 +74,18 @@ def record_inspection(
     )
     if clean_result == "fail" and findings == 0:
         raise ValidationError(
-            "a failed inspection must record at least one finding",
-            code="findings_required",
+            "a failed inspection must record at least one finding", code="findings_required"
         )
     inspected = facilities.require_not_future(facilities.parse_day(on_date, "on_date"), "on_date")
     next_due = timeutil.parse_date(next_due_on, "next_due_on")
     if next_due <= inspected:
         raise ValidationError("next_due_on must be after on_date", code="invalid_next_due")
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
+    clean_notes, stamp = facilities.notes_and_stamp(notes)
     with store.write_transaction():
         facility = facilities.get_facility(store.conn, facility_code)
         if inspected < timeutil.parse_stored_date(str(facility["opened_on"])):
             raise ValidationError(
-                "on_date must not precede the facility opened_on",
-                code="inspection_before_opened",
+                "on_date must not precede the facility opened_on", code="inspection_before_opened"
             )
         inspector_pk = members.member_id(store.conn, inspector_code)
         records.ensure_code_available(
@@ -146,31 +143,26 @@ def list_inspections(
     to_on: str | None = None,
     as_of: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_kind = validation.optional_choice(kind, "kind", vocab.INSPECTION_KINDS)
-    clean_result = validation.optional_choice(result, "result", vocab.INSPECTION_RESULTS)
-    facility_pk = facilities.facility_id(conn, facility_code) if facility_code else None
     start, end = facilities.window(from_on, to_on)
-    when = facilities.parse_day(as_of, "as_of")
-    rows = records.list_rows(
-        conn,
-        _SELECT + "WHERE (? IS NULL OR i.facility_id = ?) AND (? IS NULL OR i.kind = ?) "
-        "AND (? IS NULL OR i.result = ?) "
-        "AND (? IS NULL OR i.on_date >= ?) AND (? IS NULL OR i.on_date <= ?) "
-        "ORDER BY i.on_date DESC, i.code",
+    clause, values = facilities.where_clause(
         (
-            facility_pk,
-            facility_pk,
-            clean_kind,
-            clean_kind,
-            clean_result,
-            clean_result,
-            timeutil.format_date(start) if start else None,
-            timeutil.format_date(start) if start else None,
-            timeutil.format_date(end) if end else None,
-            timeutil.format_date(end) if end else None,
-        ),
-        _FIELDS,
+            (
+                "i.facility_id = ?",
+                facilities.facility_id(conn, facility_code) if facility_code else None,
+            ),
+            ("i.kind = ?", validation.optional_choice(kind, "kind", vocab.INSPECTION_KINDS)),
+            (
+                "i.result = ?",
+                validation.optional_choice(result, "result", vocab.INSPECTION_RESULTS),
+            ),
+            ("i.on_date >= ?", timeutil.format_date(start) if start else None),
+            ("i.on_date <= ?", timeutil.format_date(end) if end else None),
+        )
     )
+    rows = records.list_rows(
+        conn, _SELECT + clause + "ORDER BY i.on_date DESC, i.code", values, _FIELDS
+    )
+    when = facilities.parse_day(as_of, "as_of")
     return [_enrich(row, when) for row in rows]
 
 

@@ -42,11 +42,7 @@ def get_contractor(
     conn: sqlite3.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
-        conn,
-        "SELECT * FROM contractors WHERE code = ?",
-        code,
-        "contractor",
-        "contractor_not_found",
+        conn, "SELECT * FROM contractors WHERE code = ?", code, "contractor", "contractor_not_found"
     )
     return _enrich(records.row_dict(row, _FIELDS), facilities.parse_day(as_of, "as_of"))
 
@@ -90,8 +86,7 @@ def create_contractor(
     status: str = "active",
     notes: str = "",
 ) -> dict[str, object]:
-    clean_code = validation.require_code(code, "contractor code")
-    clean_name = validation.require_text(name, "name", max_length=160)
+    clean_code, clean_name = facilities.code_and_name(code, "contractor", name)
     clean_trade = validation.require_choice(trade, "trade", vocab.CONTRACTOR_TRADES)
     clean_status = validation.require_choice(status, "status", vocab.CONTRACTOR_STATUSES)
     clean_email = validation.require_email(email, "email")
@@ -101,8 +96,7 @@ def create_contractor(
             "a contractor needs an email or a phone number", code="missing_contact"
         )
     expires = timeutil.parse_date(insurance_expires_on, "insurance_expires_on")
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
+    clean_notes, stamp = facilities.notes_and_stamp(notes)
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "contractors", clean_code, "contractor", "duplicate_contractor_code"
@@ -139,18 +133,20 @@ def list_contractors(
     as_of: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.CONTRACTOR_STATUSES)
-    clean_trade = validation.optional_choice(trade, "trade", vocab.CONTRACTOR_TRADES)
-    when = facilities.parse_day(as_of, "as_of")
-    pattern = validation.search_pattern(search)
-    rows = records.list_rows(
-        conn,
-        "SELECT * FROM contractors WHERE (? IS NULL OR status = ?) "
-        "AND (? IS NULL OR trade = ?) "
-        "AND (? IS NULL OR code LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\') ORDER BY code",
-        (clean_status, clean_status, clean_trade, clean_trade, pattern, pattern, pattern),
-        _FIELDS,
+    clause, values = facilities.where_clause(
+        (
+            ("status = ?", validation.optional_choice(status, "status", vocab.CONTRACTOR_STATUSES)),
+            ("trade = ?", validation.optional_choice(trade, "trade", vocab.CONTRACTOR_TRADES)),
+            (
+                "(code LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')",
+                validation.search_pattern(search),
+            ),
+        )
     )
+    rows = records.list_rows(
+        conn, "SELECT * FROM contractors " + clause + "ORDER BY code", values, _FIELDS
+    )
+    when = facilities.parse_day(as_of, "as_of")
     return [_enrich(row, when) for row in rows]
 
 
