@@ -11,7 +11,14 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import building_systems, facilities, facility_inspections, records, timeutil
+from ridgeward import (
+    building_systems,
+    facilities,
+    facility_inspections,
+    records,
+    timeutil,
+    work_orders,
+)
 from ridgeward import vocab_facilities as vocab
 
 
@@ -70,12 +77,25 @@ def spend_report(
     ]
     work_total = sum(by_category.values())
     service_total = sum(service_by_facility.values())
+    variance_row = conn.execute(
+        "SELECT COUNT(*) AS done_count, "
+        "COALESCE(SUM(estimated_cost_cents), 0) AS estimated_cents "
+        "FROM work_orders WHERE status = 'done' AND completed_on BETWEEN ? AND ?",
+        bounds,
+    ).fetchone()
+    estimated_total = int(variance_row["estimated_cents"])
     return {
         "from_on": bounds[0],
         "to_on": bounds[1],
         "work_order_cents": work_total,
         "service_cents": service_total,
         "total_cents": work_total + service_total,
+        "completed_work_count": int(variance_row["done_count"]),
+        "estimated_work_cents": estimated_total,
+        "work_variance_cents": work_total - estimated_total,
+        "work_variance_basis_points": work_orders.variance_basis_points(
+            estimated_total, work_total
+        ),
         "by_category": [
             {"category": category, "cents": by_category.get(category, 0)}
             for category in vocab.WORK_CATEGORIES
@@ -206,6 +226,17 @@ def facility_summary(
                 "attention_count": attention,
             }
         )
+    critical_kinds = ",".join("?" for _ in vocab.CRITICAL_SYSTEM_KINDS)
+    risk_row = conn.execute(
+        "SELECT "
+        f"(SELECT COUNT(*) FROM building_systems WHERE status = 'out_of_service' "
+        f"  AND kind IN ({critical_kinds})) AS critical_out, "
+        "(SELECT COUNT(*) FROM contractors WHERE status = 'active' "
+        "  AND insurance_expires_on < ?) AS insurance_expired, "
+        "(SELECT COUNT(*) FROM contractors WHERE status = 'active' "
+        "  AND insurance_expires_on BETWEEN ? AND date(?, '+30 days')) AS insurance_expiring",
+        (*vocab.CRITICAL_SYSTEM_KINDS, *(timeutil.format_date(when),) * 3),
+    ).fetchone()
     totals = {
         "facilities": len(summaries),
         "open": sum(1 for row in summaries if row["status"] == "open"),
@@ -217,6 +248,9 @@ def facility_summary(
         "overdue_inspection_count": sum(overdue_inspection_counts.values()),
         "spend_cents": spend["total_cents"],
         "attention_count": sum(int(str(row["attention_count"])) for row in summaries),
+        "critical_systems_out": int(risk_row["critical_out"]),
+        "contractors_insurance_expired": int(risk_row["insurance_expired"]),
+        "contractors_insurance_expiring_30d": int(risk_row["insurance_expiring"]),
     }
     return {
         "as_of": timeutil.format_date(when),

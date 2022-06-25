@@ -12,6 +12,8 @@ from facility_support import (
     fac_ok,
     seed_base,
     service,
+    service_error,
+    system_error,
 )
 
 
@@ -30,6 +32,9 @@ def test_facility_create_show_list_exact(cli: Cli) -> None:
     assert [row["code"] for row in listed] == ["HUT-01"]  # type: ignore[union-attr]
     searched = fac_ok(cli, "list", "--search", "Main")
     assert [row["code"] for row in searched] == ["LODGE-01"]  # type: ignore[union-attr]
+    assert lodge["system_count"] == 0  # type: ignore[index]
+    assert lodge["open_work_count"] == 0  # type: ignore[index]
+    assert lodge["last_fire_pass_on"] is None  # type: ignore[index]
     by_zone = fac_ok(cli, "list", "--zone", "T-01")
     assert [row["code"] for row in by_zone] == ["LODGE-01"]  # type: ignore[union-attr]
 
@@ -191,35 +196,9 @@ def test_service_actor_rules(cli: Cli) -> None:
     seed_base(cli)
     add_system(cli)
     add_contractor(cli)
-    neither = fac_err(
-        cli,
-        "service-record",
-        "--system",
-        "HEAT-01",
-        "--result",
-        "passed",
-        "--on-date",
-        "2026-01-10",
-        exit_code=2,
-    )
-    assert neither == "conflicting_fields"
-    both = fac_err(
-        cli,
-        "service-record",
-        "--system",
-        "HEAT-01",
-        "--result",
-        "passed",
-        "--on-date",
-        "2026-01-10",
-        "--member",
-        "M-01",
-        "--contractor",
-        "CON-01",
-        exit_code=2,
-    )
-    assert both == "conflicting_fields"
-    by_contractor = fac_ok(
+    assert service_error(cli, member=None) == "conflicting_fields"
+    assert service_error(cli, contractor="CON-01") == "conflicting_fields"
+    done = fac_ok(
         cli,
         "service-record",
         "--system",
@@ -233,92 +212,27 @@ def test_service_actor_rules(cli: Cli) -> None:
         "--cost-cents",
         "30000",
     )
-    assert by_contractor["contractor_code"] == "CON-01"  # type: ignore[index]
-    assert by_contractor["member_code"] is None  # type: ignore[index]
+    assert done["contractor_code"] == "CON-01"  # type: ignore[index]
+    assert done["member_code"] is None  # type: ignore[index]
 
 
 def test_service_validation(cli: Cli) -> None:
     seed_base(cli)
     add_system(cli)
-    early = fac_err(
-        cli,
-        "service-record",
-        "--system",
-        "HEAT-01",
-        "--result",
-        "passed",
-        "--on-date",
-        "2024-12-31",
-        "--member",
-        "M-01",
-        exit_code=2,
-    )
-    assert early == "service_before_installed"
+    assert service_error(cli, on_date="2024-12-31") == "service_before_installed"
     assert fac_err(cli, "system-show", "NOPE-01") == "system_not_found"
-    duplicate = fac_err(
-        cli,
-        "system-add",
-        "HEAT-01",
-        "--facility",
-        "LODGE-01",
-        "--kind",
-        "water",
-        "--installed-on",
-        "2025-01-01",
-        "--service-interval-days",
-        "30",
-    )
-    assert duplicate == "duplicate_system_code"
-    before_open = fac_err(
-        cli,
-        "system-add",
-        "OLD-01",
-        "--facility",
-        "LODGE-01",
-        "--kind",
-        "water",
-        "--installed-on",
-        "2019-01-01",
-        "--service-interval-days",
-        "30",
-        exit_code=2,
-    )
-    assert before_open == "installed_before_opened"
-    bad_interval = fac_err(
-        cli,
-        "system-add",
-        "WAT-01",
-        "--facility",
-        "LODGE-01",
-        "--kind",
-        "water",
-        "--installed-on",
-        "2025-01-01",
-        "--service-interval-days",
-        "0",
-        exit_code=2,
-    )
-    assert bad_interval == "out_of_range"
+    assert system_error(cli, "HEAT-01") == "duplicate_system_code"
+    early = system_error(cli, "OLD-01", exit_code=2, installed_on="2019-01-01")
+    assert early == "installed_before_opened"
+    bad = system_error(cli, "WAT-01", exit_code=2, service_interval_days="0")
+    assert bad == "out_of_range"
 
 
 def test_retired_system_refuses_service_and_skips_overdue(cli: Cli) -> None:
     seed_base(cli)
     add_system(cli, status="retired")
-    refused = fac_err(
-        cli,
-        "service-record",
-        "--system",
-        "HEAT-01",
-        "--result",
-        "passed",
-        "--on-date",
-        "2026-01-10",
-        "--member",
-        "M-01",
-    )
-    assert refused == "system_retired"
-    overdue = fac_ans(cli, 0, "service-overdue", "--as-of", "2026-01-10")
-    assert overdue == []
+    assert service_error(cli, exit_code=1) == "system_retired"
+    assert fac_ans(cli, 0, "service-overdue", "--as-of", "2026-01-10") == []
 
 
 def test_all_facility_kinds_register(cli: Cli) -> None:

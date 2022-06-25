@@ -49,15 +49,7 @@ INSPECTION_KINDS = ("fire", "structural", "electrical", "general")
 INSPECTION_RESULTS = ("pass", "fail")
 MAX_FINDINGS = 10_000
 
-CONTRACTOR_TRADES = (
-    "plumbing",
-    "electrical",
-    "hvac",
-    "roofing",
-    "general",
-    "fire_safety",
-    "other",
-)
+CONTRACTOR_TRADES = ("plumbing", "electrical", "hvac", "roofing", "general", "fire_safety", "other")
 CONTRACTOR_STATUSES = ("active", "inactive", "suspended")
 DEFAULT_INSURANCE_WINDOW_DAYS = 30
 MAX_INSURANCE_WINDOW_DAYS = 3650

@@ -82,8 +82,7 @@ def create_system(
     installed = facilities.require_not_future(
         timeutil.parse_date(installed_on, "installed_on"), "installed_on"
     )
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
+    clean_notes, stamp = facilities.notes_and_stamp(notes)
     with store.write_transaction():
         facility = facilities.get_facility(store.conn, facility_code)
         if timeutil.parse_stored_date(str(facility["opened_on"])) > installed:
@@ -112,7 +111,7 @@ def create_system(
                 stamp,
                 stamp,
             ),
-            {"code": clean_code, "facility": facility["code"]},
+            {"code": clean_code, "facility": facility["code"], "kind": clean_kind},
         )
         if clean_status == "out_of_service" and clean_kind in vocab.CRITICAL_SYSTEM_KINDS:
             _restrict(store, actor, facility)
@@ -134,17 +133,20 @@ def list_systems(
     status: str | None = None,
     as_of: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_kind = validation.optional_choice(kind, "kind", vocab.SYSTEM_KINDS)
-    clean_status = validation.optional_choice(status, "status", vocab.SYSTEM_STATUSES)
-    facility_pk = facilities.facility_id(conn, facility_code) if facility_code else None
-    when = facilities.parse_day(as_of, "as_of")
-    rows = records.list_rows(
-        conn,
-        _SYSTEM_SELECT + "WHERE (? IS NULL OR s.facility_id = ?) AND (? IS NULL OR s.kind = ?) "
-        "AND (? IS NULL OR s.status = ?) ORDER BY f.code, s.code",
-        (facility_pk, facility_pk, clean_kind, clean_kind, clean_status, clean_status),
-        _SYSTEM_FIELDS,
+    clause, values = facilities.where_clause(
+        (
+            (
+                "s.facility_id = ?",
+                facilities.facility_id(conn, facility_code) if facility_code else None,
+            ),
+            ("s.kind = ?", validation.optional_choice(kind, "kind", vocab.SYSTEM_KINDS)),
+            ("s.status = ?", validation.optional_choice(status, "status", vocab.SYSTEM_STATUSES)),
+        )
     )
+    rows = records.list_rows(
+        conn, _SYSTEM_SELECT + clause + "ORDER BY f.code, s.code", values, _SYSTEM_FIELDS
+    )
+    when = facilities.parse_day(as_of, "as_of")
     return [_enrich_system(row, when) for row in rows]
 
 
@@ -169,8 +171,7 @@ def record_service(
         raise ValidationError(
             "name exactly one of --member or --contractor", code="conflicting_fields"
         )
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
+    clean_notes, stamp = facilities.notes_and_stamp(notes)
     with store.write_transaction():
         system = get_system(store.conn, system_code)
         if system["status"] == "retired":
