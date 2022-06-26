@@ -81,6 +81,12 @@ METRIC_TABLES = (
     "snow_windows",
     "snow_runs",
     "snow_service_tasks",
+    "facilities",
+    "building_systems",
+    "system_services",
+    "contractors",
+    "work_orders",
+    "facility_inspections",
 )
 
 

@@ -120,6 +120,44 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report zones` | Zone counts by status | never |
 | `report briefing [--on-date D]` | Morning attention list across terrain, debrief, and wellness (exit 1 when not quiet) |
 
+## Facilities and work orders
+
+| Command | Purpose |
+|---|---|
+| `facility add CODE --name N --kind K [--zone Z] [--status S] [--capacity N] [--opened-on D]` | Register a lodge, patrol hut, workshop, garage, lift station, or storage building |
+| `facility list [--status S] [--kind K] [--zone Z] [--search T]` / `facility show CODE [--as-of D]` | Inspect facilities; show adds system/work/inspection counts |
+| `facility status CODE STATUS [--reason T]` | Set open/restricted/closed; safety holds refuse a manual reopen |
+| `facility update CODE [--name N] [--capacity N] [--zone Z \| --clear-zone] [--notes T]` | Update facility details |
+| `facility system-add CODE --facility F --kind K --installed-on D --service-interval-days N [--status S]` | Register a heating, water, electrical, fire-alarm, generator, or septic system |
+| `facility system-list [--facility F] [--kind K] [--status S] [--as-of D]` / `facility system-show CODE [--as-of D]` | Systems with derived last-service and next-due dates |
+| `facility service-record --system S --result passed\|failed (--member M \| --contractor C) [--on-date D] [--cost-cents N]` | Record a service; a critical failure restricts the facility, a pass advances the due date |
+| `facility service-overdue [--facility F] [--as-of D]` | Systems past due; exits 1 when any |
+| `facility work-add CODE --facility F --title T --category C --requested-by M --due-on D [--priority P] [--assigned-member M \| --contractor C] [--opened-on D] [--estimated-cost-cents N]` | Open a work order (expired-insurance contractors refused) |
+| `facility work-list [--facility F] [--status S] [--priority P] [--category C] [--contractor C] [--assigned-member M] [--as-of D]` / `facility work-show CODE [--as-of D]` | Work orders with age and cost variance |
+| `facility work-advance CODE --status S [--blocked-reason T] [--actual-cost-cents N --completion-note T] [--completed-on D]` | Move an order; blocked needs a reason, done needs actual cost and a note |
+| `facility work-overdue [--facility F] [--as-of D]` | Open orders past due; exits 1 when any |
+| `facility work-aging [--as-of D]` | Open-work aging buckets (0-7, 8-30, 31-90, 91+ days); exits 1 when any overdue |
+| `facility inspection-record CODE --facility F --inspector M --kind K --result pass\|fail --next-due-on D [--on-date D] [--findings-count N]` | Record an inspection; a failed fire inspection closes the facility until a fire pass |
+| `facility inspection-list [--facility F] [--kind K] [--result R] [--from D --to D] [--as-of D]` | List inspections |
+| `facility inspection-overdue [--facility F] [--as-of D]` | Latest inspection per facility+kind past next due; exits 1 when any |
+| `facility contractor-add CODE --name N --trade T --insurance-expires-on D [--email E] [--phone P] [--status S]` | Register a contractor (email or phone required, both validated) |
+| `facility contractor-list [--status S] [--trade T] [--search T] [--as-of D]` | Contractors with insurance days left |
+| `facility contractor-expiring [--as-of D] [--within-days N]` | Active insurance expired or expiring in window; exits 1 when any |
+| `facility summary [--as-of D] [--from D --to D]` | Per-facility open work by priority, overdue services/inspections, window spend; exits 1 on attention |
+| `facility spend [--from D --to D] [--as-of D]` | Window spend by category and facility plus estimate variance, exact USD cents |
+| `facility contractor-workload [--from D --to D] [--as-of D]` | Contractor open/blocked/overdue load and completed spend; exits 1 on overdue or uninsured open work |
+
+Critical systems are heating, water, electrical, and fire_alarm: a
+failed service on one restricts its facility (`critical_system_failure`)
+until a passing service clears the last critical failure; generator
+and septic failures do not restrict occupancy. A failed fire
+inspection closes the facility (`failed_fire_inspection`) until a
+later fire inspection passes, downgrading to restricted if a critical
+system is still out. Manual restrictions are never lifted by these
+recoveries. Money is exact USD cents; work-order variance is reported
+in cents and basis points. Contractor insurance covers through its
+expiry date and lapses the day after.
+
 ## Import, export, backup
 
 | Command | Purpose |
