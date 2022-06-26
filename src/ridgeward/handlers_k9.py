@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import k9_common, k9_dogs, timeutil
+from ridgeward import k9_common, k9_deployments, k9_dogs, k9_training, timeutil
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -58,6 +58,53 @@ cmd_cert_expiring = hc.read(
     fields=("as_of within_days",),
     negative=hc.rows_negative,
 )
+
+cmd_training_add = hc.write(
+    k9_training.add_training,
+    fields=(
+        ("dog_code", "dog"),
+        "handler_code on_date kind duration_minutes result",
+        hc.NOTES,
+    ),
+)
+cmd_training_list = hc.read(
+    k9_training.list_training,
+    fields=(("dog_code", "dog"), "handler_code kind from_on to_on"),
+)
+cmd_training_weekly = hc.read(
+    k9_training.weekly_training,
+    fields=("as_of week_start target_minutes",),
+    negative=lambda payload, _args: (
+        isinstance(payload, list)
+        and any(isinstance(row, dict) and not row.get("met") for row in payload)
+    ),
+)
+cmd_deploy_add = hc.write(
+    k9_deployments.create_deployment,
+    fields=(
+        "code",
+        ("dog_code", "dog"),
+        ("incident_code", "incident"),
+        "deployed_at handler_code",
+        ("substitute_reason", "substitute_reason", hc.text_or_blank),
+        "returned_at outcome area_searched_m2",
+        hc.NOTES,
+    ),
+)
+cmd_deploy_close = hc.write(
+    k9_deployments.close_deployment,
+    positional=("code",),
+    fields=("returned_at outcome area_searched_m2",),
+)
+cmd_deploy_list = hc.read(
+    k9_deployments.list_deployments,
+    fields=(
+        ("dog_code", "dog"),
+        ("incident_code", "incident"),
+        "handler_code outcome open_only",
+    ),
+)
+cmd_deploy_stats = hc.read(k9_deployments.deployment_stats, fields=("from_on to_on",))
 
 
 def cmd_dog_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
