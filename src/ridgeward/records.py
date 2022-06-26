@@ -73,6 +73,8 @@ CODE_TABLES = frozenset(
         "debriefs",
         "debrief_actions",
         "stand_downs",
+        "k9_dogs",
+        "k9_deployments",
     }
 )
 

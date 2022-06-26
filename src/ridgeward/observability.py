@@ -75,6 +75,12 @@ METRIC_TABLES = (
     "wellness_checkins",
     "exposure_logs",
     "stand_downs",
+    "k9_dogs",
+    "k9_certifications",
+    "k9_training_sessions",
+    "k9_deployments",
+    "k9_vet_visits",
+    "k9_weight_logs",
 )
 
 
