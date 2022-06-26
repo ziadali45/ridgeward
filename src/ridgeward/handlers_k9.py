@@ -13,7 +13,15 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import k9_common, k9_deployments, k9_dogs, k9_training, timeutil
+from ridgeward import (
+    k9_common,
+    k9_deployments,
+    k9_dogs,
+    k9_health,
+    k9_readiness,
+    k9_training,
+    timeutil,
+)
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -106,6 +114,38 @@ cmd_deploy_list = hc.read(
 )
 cmd_deploy_stats = hc.read(k9_deployments.deployment_stats, fields=("from_on to_on",))
 
+cmd_vet_add = hc.write(
+    k9_health.add_vet_visit,
+    fields=(
+        ("dog_code", "dog"),
+        "on_date kind",
+        ("vet_name", "vet_name"),
+        "next_due_on cleared",
+        hc.NOTES,
+    ),
+)
+cmd_vet_list = hc.read(k9_health.list_vet_visits, fields=(("dog_code", "dog"), "kind"))
+cmd_vet_overdue = hc.read(k9_health.overdue_vet, fields=("as_of",), negative=hc.rows_negative)
+cmd_weight_add = hc.write(
+    k9_health.add_weight,
+    fields=(("dog_code", "dog"), "on_date kg_x10", hc.NOTES),
+)
+cmd_readiness = hc.read(
+    k9_readiness.readiness,
+    fields=("at rest_hours target_minutes",),
+    negative=lambda payload, _args: (
+        isinstance(payload, list)
+        and any(
+            isinstance(row, dict)
+            and row.get("dog_status") == "operational"
+            and not row.get("ready")
+            for row in payload
+        )
+    ),
+)
+cmd_summary = hc.read(k9_readiness.summary, fields=("as_of",), negative=hc.key_negative("problems"))
+cmd_handler_workload = hc.read(k9_readiness.handler_workload, fields=("as_of days",))
+
 
 def cmd_dog_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     when = timeutil.parse_date(args.as_of, "as_of") if args.as_of else timeutil.today_utc()
@@ -117,4 +157,8 @@ def cmd_dog_show(store: Store, settings: Settings, args: argparse.Namespace) -> 
     dog["injury_blocked"] = k9_common.injury_blocked_on(store.conn, int(str(dog["id"])), when)
     due = k9_common.vet_due_on(store.conn, int(str(dog["id"])), when)
     dog["vet_due_on"] = timeutil.format_date(due) if due else None
+    dog["vet_visits"] = k9_health.list_vet_visits(store.conn, dog_code=args.code)
+    dog["weights"] = k9_health.list_weights(store.conn, args.code)
+    dog["deployments"] = k9_deployments.list_deployments(store.conn, dog_code=args.code)
+    dog["training"] = k9_training.list_training(store.conn, dog_code=args.code)
     return dog, 0
