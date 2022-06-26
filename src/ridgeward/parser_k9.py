@@ -72,6 +72,7 @@ def add_k9_commands(
     cert_expiring.add_argument("--within-days", type=int, default=vocab_k9.CERT_EXPIRY_WARNING_DAYS)
     cert_expiring.set_defaults(handler=handlers_k9.cmd_cert_expiring)
     _add_activity_commands(g)
+    _add_health_commands(g)
 
 
 def _add_activity_commands(g: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -135,3 +136,53 @@ def _add_activity_commands(g: argparse._SubParsersAction[argparse.ArgumentParser
     deploy_stats.add_argument("--from-on")
     deploy_stats.add_argument("--to-on")
     deploy_stats.set_defaults(handler=handlers_k9.cmd_deploy_stats)
+
+
+def _add_health_commands(g: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    vet_add = g.add_parser("vet-add", help="record a veterinary visit")
+    vet_add.add_argument("--dog", required=True)
+    vet_add.add_argument("--on-date", required=True)
+    vet_add.add_argument("--kind", required=True, choices=vocab_k9.VET_KINDS)
+    vet_add.add_argument("--vet-name", required=True)
+    vet_add.add_argument("--next-due-on")
+    vet_add.add_argument("--cleared", action="store_true", help="clears an earlier injury")
+    vet_add.add_argument("--notes")
+    vet_add.set_defaults(handler=handlers_k9.cmd_vet_add)
+
+    vet_list = g.add_parser("vet-list", help="veterinary visits with effective due dates")
+    vet_list.add_argument("--dog")
+    vet_list.add_argument("--kind", choices=vocab_k9.VET_KINDS)
+    vet_list.set_defaults(handler=handlers_k9.cmd_vet_list)
+
+    vet_overdue = g.add_parser(
+        "vet-overdue", help="dogs past vet due date or never seen; exits 1 when any"
+    )
+    vet_overdue.add_argument("--as-of")
+    vet_overdue.set_defaults(handler=handlers_k9.cmd_vet_overdue)
+
+    weight_add = g.add_parser("weight-add", help="log weight in exact tenths of a kilogram")
+    weight_add.add_argument("--dog", required=True)
+    weight_add.add_argument("--on-date", required=True)
+    weight_add.add_argument("--kg-x10", required=True, type=int)
+    weight_add.add_argument("--notes")
+    weight_add.set_defaults(handler=handlers_k9.cmd_weight_add)
+
+    readiness = g.add_parser(
+        "readiness",
+        help="per-dog readiness with blockers; exits 1 when an operational dog is unready",
+    )
+    readiness.add_argument("--at")
+    readiness.add_argument("--rest-hours", type=int, default=vocab_k9.DEFAULT_REST_HOURS)
+    readiness.add_argument(
+        "--target-minutes", type=int, default=vocab_k9.WEEKLY_TRAINING_TARGET_MINUTES
+    )
+    readiness.set_defaults(handler=handlers_k9.cmd_readiness)
+
+    summary = g.add_parser("summary", help="K9 team summary; exits 1 while problems remain")
+    summary.add_argument("--as-of")
+    summary.set_defaults(handler=handlers_k9.cmd_summary)
+
+    workload = g.add_parser("handler-workload", help="dogs and work per handler, busiest first")
+    workload.add_argument("--as-of")
+    workload.add_argument("--days", type=int, default=90)
+    workload.set_defaults(handler=handlers_k9.cmd_handler_workload)
