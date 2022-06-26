@@ -78,6 +78,11 @@ CODE_TABLES = frozenset(
         "snow_windows",
         "snow_runs",
         "snow_service_tasks",
+        "facilities",
+        "building_systems",
+        "contractors",
+        "work_orders",
+        "facility_inspections",
     }
 )
 
