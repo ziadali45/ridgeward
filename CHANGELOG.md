@@ -5,6 +5,17 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Avalanche rescue dog (K9) programme (schema 26): dog register with
+  one active handler per dog and terminal retirement, independently
+  assessed certifications gating operational status, weekly training
+  minutes against a target, deployments to open incidents with
+  substitute-handler reasons and overlap refusal, veterinary visits
+  with injury blocking until cleared, exact weight logs, and
+  readiness, summary, and handler-workload reports under `k9`.
+  Twenty-two leaves; problem reports exit 1.
+
 ## [0.6.0] - 2023-12-24
 
 ### Added
