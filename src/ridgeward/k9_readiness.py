@@ -216,16 +216,7 @@ def handler_workload(
         "OR EXISTS (SELECT 1 FROM k9_training_sessions t "
         "WHERE t.handler_id = m.id) "
         "ORDER BY deployment_minutes DESC, training_minutes DESC, m.code",
-        (
-            start_stamp,
-            end_stamp,
-            start_stamp,
-            end_stamp,
-            start_stamp,
-            end_stamp,
-            start_stamp,
-            end_stamp,
-        ),
+        (start_stamp, end_stamp) * 4,
     ).fetchall()
     return [
         {

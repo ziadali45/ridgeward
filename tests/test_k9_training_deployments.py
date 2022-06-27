@@ -5,30 +5,21 @@ from __future__ import annotations
 from conftest import Cli, answer, flags
 from k9_support import (
     add_dog,
+    deploy_dog,
+    deploy_error,
     k9_error,
     open_incident,
-    seed_k9_people,
+    seed_deployable,
+    seed_dog,
     seed_operational_dog,
+    training_error,
+    training_session,
 )
 
 
-def _train(cli: Cli, dog: str, on_date: str, minutes: str, **extra: str) -> object:
-    values: dict[str, str | bool | None] = {
-        "dog": dog,
-        "handler": "M-HAN",
-        "on_date": on_date,
-        "kind": "search",
-        "duration_minutes": minutes,
-        "result": "pass",
-        **extra,
-    }
-    return cli.ok("k9", "training-add", *flags(**values))
-
-
 def test_training_session_record_and_refusals(cli: Cli) -> None:
-    seed_k9_people(cli)
-    add_dog(cli)
-    session = _train(cli, "K9-01", "2026-01-12", "60", notes="Buried subjects x2")
+    seed_dog(cli)
+    session = training_session(cli, "K9-01", "2026-01-12", "60", notes="Buried subjects x2")
     assert session == {
         "id": 1,
         "dog_code": "K9-01",
@@ -39,64 +30,25 @@ def test_training_session_record_and_refusals(cli: Cli) -> None:
         "result": "pass",
         "notes": "Buried subjects x2",
     }
-    k9_error(
-        cli,
-        "out_of_range",
-        "training-add",
-        *flags(
-            dog="K9-01",
-            handler="M-HAN",
-            on_date="2026-01-13",
-            kind="scent",
-            duration_minutes="0",
-            result="pass",
-        ),
-        exit_code=2,
-    )
-    k9_error(
-        cli,
-        "date_in_future",
-        "training-add",
-        *flags(
-            dog="K9-01",
-            handler="M-HAN",
-            on_date="2999-01-13",
-            kind="scent",
-            duration_minutes="30",
-            result="pass",
-        ),
-        exit_code=2,
-    )
+    training_error(cli, "out_of_range", exit_code=2, duration_minutes="0")
+    training_error(cli, "date_in_future", exit_code=2, on_date="2999-01-13")
     listed = cli.ok("k9", "training-list", "--dog", "K9-01", "--kind", "search")
     assert [row["id"] for row in listed] == [1]
     assert cli.ok("k9", "training-list", "--kind", "agility") == []
     cli.ok("k9", "dog-status", "K9-01", "retired", "--on-date", "2026-01-20")
-    k9_error(
-        cli,
-        "dog_retired",
-        "training-add",
-        *flags(
-            dog="K9-01",
-            handler="M-HAN",
-            on_date="2026-01-21",
-            kind="scent",
-            duration_minutes="30",
-            result="pass",
-        ),
-    )
+    training_error(cli, "dog_retired", on_date="2026-01-21")
 
 
 def test_weekly_training_target_report(cli: Cli) -> None:
-    seed_k9_people(cli)
-    add_dog(cli)
+    seed_dog(cli)
     add_dog(cli, "K9-02", name="Rex", breed="Labrador", sex="male", handler="M-ALT")
     add_dog(cli, "K9-03", name="Old", breed="Labrador", sex="male", handler="M-ALT")
     cli.ok("k9", "dog-status", "K9-03", "retired", "--on-date", "2026-01-05")
-    _train(cli, "K9-01", "2026-01-12", "60")
-    _train(cli, "K9-01", "2026-01-14", "90", kind="scent", result="partial")
-    _train(cli, "K9-01", "2026-01-18", "30", kind="obedience")
-    _train(cli, "K9-01", "2026-01-19", "120")  # next week, excluded
-    _train(cli, "K9-02", "2026-01-13", "45", handler="M-ALT", result="fail")
+    training_session(cli, "K9-01", "2026-01-12", "60")
+    training_session(cli, "K9-01", "2026-01-14", "90", kind="scent", result="partial")
+    training_session(cli, "K9-01", "2026-01-18", "30", kind="obedience")
+    training_session(cli, "K9-01", "2026-01-19", "120")  # next week, excluded
+    training_session(cli, "K9-02", "2026-01-13", "45", handler="M-ALT", result="fail")
     report = answer(cli, 1, "k9", "training-weekly", "--as-of", "2026-01-15")
     assert report == [
         {
@@ -126,32 +78,23 @@ def test_weekly_training_target_report(cli: Cli) -> None:
             "met": True,
         },
     ]
-    # A lower explicit target turns the same week green.
     lowered = answer(
         cli, 0, "k9", "training-weekly", "--week-start", "2026-01-12", "--target-minutes", "45"
     )
     assert [row["met"] for row in lowered] == [True, True]
     k9_error(
-        cli, "week_start_not_monday", "training-weekly", "--week-start", "2026-01-13", exit_code=2
+        cli,
+        "week_start_not_monday",
+        "training-weekly",
+        "--week-start",
+        "2026-01-13",
+        exit_code=2,
     )
 
 
-def _deploy(cli: Cli, code: str = "DEP-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "dog": "K9-01",
-        "incident": "INC-01",
-        "deployed_at": "2026-01-12T09:00",
-        **overrides,
-    }
-    return cli.ok("k9", "deploy-add", code, *flags(**values))
-
-
 def test_deployment_lifecycle_exact(cli: Cli) -> None:
-    seed_k9_people(cli)
-    seed_operational_dog(cli)
-    open_incident(cli)
-    opened = _deploy(cli)
-    assert opened == {
+    seed_deployable(cli)
+    assert deploy_dog(cli) == {
         "id": 1,
         "code": "DEP-01",
         "dog_code": "K9-01",
@@ -168,7 +111,7 @@ def test_deployment_lifecycle_exact(cli: Cli) -> None:
         "duration_minutes": None,
         "open": True,
     }
-    assert [row["code"] for row in cli.ok("k9", "deploy-list", "--open-only")] == ["DEP-01"]
+    assert [r["code"] for r in cli.ok("k9", "deploy-list", "--open-only")] == ["DEP-01"]
     k9_error(
         cli,
         "area_searched_required",
@@ -183,9 +126,7 @@ def test_deployment_lifecycle_exact(cli: Cli) -> None:
         "DEP-01",
         *flags(returned_at="2026-01-12T11:30", outcome="find", area_searched_m2="12000"),
     )
-    assert closed["duration_minutes"] == 150
-    assert closed["open"] is False
-    assert closed["outcome"] == "find"
+    assert (closed["duration_minutes"], closed["open"], closed["outcome"]) == (150, False, "find")
     k9_error(
         cli,
         "deployment_already_closed",
@@ -194,109 +135,48 @@ def test_deployment_lifecycle_exact(cli: Cli) -> None:
         *flags(returned_at="2026-01-12T12:00", outcome="no_find", area_searched_m2="10"),
     )
     assert cli.ok("k9", "deploy-list", "--open-only") == []
-    assert [row["code"] for row in cli.ok("k9", "deploy-list", "--outcome", "find")] == ["DEP-01"]
+    assert [r["code"] for r in cli.ok("k9", "deploy-list", "--outcome", "find")] == ["DEP-01"]
 
 
 def test_deployment_gates(cli: Cli) -> None:
-    seed_k9_people(cli)
-    add_dog(cli)  # still in training
+    seed_dog(cli)  # still in training
     open_incident(cli)
-    k9_error(
-        cli,
-        "dog_not_operational",
-        "deploy-add",
-        "DEP-01",
-        *flags(dog="K9-01", incident="INC-01", deployed_at="2026-01-12T09:00"),
-    )
+    deploy_error(cli, "dog_not_operational")
     seed_operational_dog(cli, "K9-02", name="Rex", breed="Labrador", sex="male")
-    # Certificate lapsed by the deployment date (expires 2026-06-01).
-    k9_error(
-        cli,
-        "k9_certification_required",
-        "deploy-add",
-        "DEP-01",
-        *flags(dog="K9-02", incident="INC-01", deployed_at="2026-06-02T09:00"),
+    deploy_error(  # certificate lapsed by the deployment date
+        cli, "k9_certification_required", dog="K9-02", deployed_at="2026-06-02T09:00"
     )
-    k9_error(
-        cli,
-        "incident_not_found",
-        "deploy-add",
-        "DEP-01",
-        *flags(dog="K9-02", incident="INC-99", deployed_at="2026-01-12T09:00"),
-    )
-    # Resolved incidents take no dogs.
+    deploy_error(cli, "incident_not_found", dog="K9-02", incident="INC-99")
     cli.ok("incident", "advance", "INC-01", "dispatched", "--at", "2026-01-10T09:00")
     cli.ok("incident", "advance", "INC-01", "on_scene", "--at", "2026-01-10T10:00")
     cli.ok("incident", "advance", "INC-01", "resolved", "--at", "2026-01-10T12:00")
-    k9_error(
-        cli,
-        "incident_not_open",
-        "deploy-add",
-        "DEP-01",
-        *flags(dog="K9-02", incident="INC-01", deployed_at="2026-01-12T09:00"),
-    )
+    deploy_error(cli, "incident_not_open", dog="K9-02")
     assert cli.ok("k9", "deploy-list") == []
 
 
 def test_substitute_handler_and_overlap(cli: Cli) -> None:
-    seed_k9_people(cli)
-    seed_operational_dog(cli)
-    open_incident(cli)
-    k9_error(
-        cli,
-        "substitute_reason_required",
-        "deploy-add",
-        "DEP-01",
-        *flags(dog="K9-01", incident="INC-01", deployed_at="2026-01-12T09:00", handler="M-ALT"),
-        exit_code=2,
-    )
-    k9_error(
-        cli,
-        "substitute_reason_unexpected",
-        "deploy-add",
-        "DEP-01",
-        *flags(
-            dog="K9-01",
-            incident="INC-01",
-            deployed_at="2026-01-12T09:00",
-            substitute_reason="Handler ill",
-        ),
-        exit_code=2,
-    )
-    subbed = _deploy(cli, handler="M-ALT", substitute_reason="Handler ill")
-    assert subbed["substitute"] is True
-    assert subbed["handler_code"] == "M-ALT"
-    # An open deployment blocks any later one for the same dog.
-    k9_error(
-        cli,
-        "deployment_overlap",
-        "deploy-add",
-        "DEP-02",
-        *flags(dog="K9-01", incident="INC-01", deployed_at="2026-01-13T09:00"),
-    )
+    seed_deployable(cli)
+    deploy_error(cli, "substitute_reason_required", exit_code=2, handler="M-ALT")
+    deploy_error(cli, "substitute_reason_unexpected", exit_code=2, substitute_reason="Handler ill")
+    subbed = deploy_dog(cli, handler="M-ALT", substitute_reason="Handler ill")
+    assert (subbed["substitute"], subbed["handler_code"]) == (True, "M-ALT")
+    deploy_error(cli, "deployment_overlap", code="DEP-02", deployed_at="2026-01-13T09:00")
     cli.ok(
         "k9",
         "deploy-close",
         "DEP-01",
         *flags(returned_at="2026-01-12T10:00", outcome="stood_down"),
     )
-    # Backdated into the closed window still overlaps.
-    k9_error(
+    deploy_error(  # backdated into the closed window still overlaps
         cli,
         "deployment_overlap",
-        "deploy-add",
-        "DEP-02",
-        *flags(
-            dog="K9-01",
-            incident="INC-01",
-            deployed_at="2026-01-12T09:30",
-            returned_at="2026-01-12T10:30",
-            outcome="no_find",
-            area_searched_m2="500",
-        ),
+        code="DEP-02",
+        deployed_at="2026-01-12T09:30",
+        returned_at="2026-01-12T10:30",
+        outcome="no_find",
+        area_searched_m2="500",
     )
-    # Starting exactly at the return time is a fresh deployment.
-    nxt = _deploy(
+    nxt = deploy_dog(  # starting at the return time is a fresh deployment
         cli,
         "DEP-02",
         deployed_at="2026-01-12T10:00",
@@ -308,25 +188,17 @@ def test_substitute_handler_and_overlap(cli: Cli) -> None:
 
 
 def test_deployment_stats_exact(cli: Cli) -> None:
-    seed_k9_people(cli)
-    seed_operational_dog(cli)
-    open_incident(cli)
-    _deploy(
-        cli,
-        returned_at="2026-01-12T11:30",
-        outcome="find",
-        area_searched_m2="12000",
-    )
-    _deploy(
+    seed_deployable(cli)
+    deploy_dog(cli, returned_at="2026-01-12T11:30", outcome="find", area_searched_m2="12000")
+    deploy_dog(
         cli,
         "DEP-02",
         deployed_at="2026-01-13T09:00",
         returned_at="2026-01-13T10:00",
         outcome="stood_down",
     )
-    _deploy(cli, "DEP-03", deployed_at="2026-01-14T09:00")
-    stats = cli.ok("k9", "deploy-stats")
-    assert stats == {
+    deploy_dog(cli, "DEP-03", deployed_at="2026-01-14T09:00")
+    assert cli.ok("k9", "deploy-stats") == {
         "deployments": 3,
         "open": 1,
         "closed": 2,
@@ -338,19 +210,13 @@ def test_deployment_stats_exact(cli: Cli) -> None:
         "to_on": None,
     }
     windowed = cli.ok("k9", "deploy-stats", "--from-on", "2026-01-13", "--to-on", "2026-01-13")
-    assert windowed["deployments"] == 1
-    assert windowed["deployment_minutes"] == 60
-    k9_error(
+    assert (windowed["deployments"], windowed["deployment_minutes"]) == (1, 60)
+    deploy_error(
         cli,
         "deployment_return_incomplete",
-        "deploy-add",
-        "DEP-04",
-        *flags(
-            dog="K9-01",
-            incident="INC-01",
-            deployed_at="2026-01-15T09:00",
-            outcome="find",
-            area_searched_m2="10",
-        ),
+        code="DEP-04",
         exit_code=2,
+        deployed_at="2026-01-15T09:00",
+        outcome="find",
+        area_searched_m2="10",
     )

@@ -169,6 +169,13 @@ def create_deployment(
                 f"dog {dog['code']} already has deployment {clash['code']} overlapping that window",
                 code="deployment_overlap",
             )
+        detail = {
+            "code": clean_code,
+            "dog": dog["code"],
+            "incident": incident["code"],
+            "handler": handler["code"],
+            "substitute": substitute,
+        }
         store.insert_audited(
             actor,
             "create",
@@ -191,13 +198,7 @@ def create_deployment(
                 stamp,
                 stamp,
             ),
-            {
-                "code": clean_code,
-                "dog": dog["code"],
-                "incident": incident["code"],
-                "handler": handler["code"],
-                "substitute": substitute,
-            },
+            detail,
         )
     return _get_deployment(store.conn, clean_code)
 
@@ -290,12 +291,7 @@ def deployment_stats(
         "SELECT outcome, deployed_at, returned_at, area_searched_m2 "
         "FROM k9_deployments WHERE (? IS NULL OR date(deployed_at) >= ?) "
         "AND (? IS NULL OR date(deployed_at) <= ?) ORDER BY deployed_at, id",
-        (
-            timeutil.format_date(start) if start else None,
-            timeutil.format_date(start) if start else None,
-            timeutil.format_date(end) if end else None,
-            timeutil.format_date(end) if end else None,
-        ),
+        k9_common.window_params(start, end),
     ).fetchall()
     by_outcome = dict.fromkeys(vocab_k9.DEPLOYMENT_OUTCOMES, 0)
     minutes = 0

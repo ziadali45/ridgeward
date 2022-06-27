@@ -124,16 +124,7 @@ def list_dogs(
         + "WHERE (? IS NULL OR d.status = ?) AND (? IS NULL OR d.handler_id = ?) "
         "AND (? IS NULL OR d.name LIKE ? ESCAPE '\\' OR d.code LIKE ? ESCAPE '\\' "
         "OR d.breed LIKE ? ESCAPE '\\') ORDER BY d.code",
-        (
-            clean_status,
-            clean_status,
-            handler_pk,
-            handler_pk,
-            pattern,
-            pattern,
-            pattern,
-            pattern,
-        ),
+        (clean_status, clean_status, handler_pk, handler_pk, *((pattern,) * 4)),
     ).fetchall()
     return [k9_common.dog_dict(row, when) for row in rows]
 

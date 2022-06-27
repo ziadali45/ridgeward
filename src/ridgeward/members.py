@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation, vocab
-from ridgeward.errors import DuplicateError, ValidationError
+from ridgeward.errors import ConflictError, DuplicateError, ValidationError
 from ridgeward.store import Store
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -22,6 +22,17 @@ def get_member(conn: sqlite3.Connection, code: str) -> dict[str, object]:
         conn, "SELECT * FROM members WHERE code = ?", code, "member", "member_not_found"
     )
     return _member_dict(row)
+
+
+def active_member(conn: sqlite3.Connection, code: str, label: str) -> dict[str, object]:
+    """A member who may take a role: exists and is currently active."""
+    member = get_member(conn, code)
+    if member["status"] != "active":
+        raise ConflictError(
+            f"{label} {member['code']} is {member['status']}, not active",
+            code="member_not_active",
+        )
+    return member
 
 
 def member_id(conn: sqlite3.Connection, code: str) -> int:

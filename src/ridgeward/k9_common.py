@@ -62,13 +62,18 @@ def get_dog(conn: sqlite3.Connection, code: str, as_of: date | None = None) -> d
 
 def active_member(conn: sqlite3.Connection, code: str, label: str) -> dict[str, object]:
     """A member who may take a K9 role: exists and is active."""
-    member = members.get_member(conn, code)
-    if member["status"] != "active":
-        raise ConflictError(
-            f"{label} {member['code']} is {member['status']}, not active",
-            code="member_not_active",
-        )
-    return member
+    return members.active_member(conn, code, label)
+
+
+def window_params(start: date | None, end: date | None) -> tuple[str | None, ...]:
+    """Bound pairs for an optional date window: each bound twice.
+
+    List queries test ``(? IS NULL OR col >= ?)`` per bound, so the
+    start and end stamps each appear twice in the parameter tuple.
+    """
+    first = timeutil.format_date(start) if start else None
+    last = timeutil.format_date(end) if end else None
+    return (first, first, last, last)
 
 
 def require_not_retired(dog: dict[str, object], action: str) -> None:

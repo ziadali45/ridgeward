@@ -112,10 +112,7 @@ def list_training(
             handler_pk,
             clean_kind,
             clean_kind,
-            timeutil.format_date(start) if start else None,
-            timeutil.format_date(start) if start else None,
-            timeutil.format_date(end) if end else None,
-            timeutil.format_date(end) if end else None,
+            *k9_common.window_params(start, end),
         ),
     ).fetchall()
     return [records.row_dict(row, _TRAINING_FIELDS) for row in rows]
