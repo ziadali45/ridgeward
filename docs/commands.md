@@ -624,3 +624,44 @@ assigned/confirmed/completed shift assignments plus exposure, merged
 so overlaps count once, measured in exact minutes against the
 member's rest rule. An active stand-down blocks shift assignment for
 shift dates inside its range (`member_stood_down`).
+
+## Avalanche rescue dogs (K9)
+
+| Command | Purpose |
+|---|---|
+| `k9 dog-add CODE --name N --breed B --born-on D --sex S --handler M [--status S] [--notes T]` | Register a dog to an active handler; operational at registration is refused (no certification yet) |
+| `k9 dog-list [--status S] [--handler M] [--search T] [--as-of D]` | Dogs with handler, record counts, latest weight, and derived age |
+| `k9 dog-show CODE [--as-of D]` | One dog with certifications, vet visits, weights, deployments, and training |
+| `k9 dog-status CODE STATUS [--on-date D]` | Move training/operational/rest/retired; operational requires a valid avalanche-search certification that day; retired is terminal |
+| `k9 dog-update CODE [--name N] [--breed B] [--handler M] [--notes T]` | Update a dog; handler changes are audited with from/to |
+| `k9 cert-add --dog D --kind K --issued-on D --expires-on D --assessor M [--notes T]` | Record a certification; assessor must be active and not the handler; same-kind windows may not overlap |
+| `k9 cert-list [--dog D] [--kind K] [--as-of D]` | Certifications with derived upcoming/valid/expired state and days to expiry |
+| `k9 cert-expiring [--as-of D] [--within-days N]` | Latest certification per dog+kind expired or expiring within the window (default 30); exits 1 when any |
+| `k9 training-add --dog D --handler M --on-date D --kind K --duration-minutes N --result R [--notes T]` | Log a training session (retired dogs refused) |
+| `k9 training-list [--dog D] [--handler M] [--kind K] [--from-on D] [--to-on D]` | Training sessions in a window |
+| `k9 training-weekly [--as-of D] [--week-start D] [--target-minutes N]` | ISO-week minutes per non-retired dog vs target (default 180), deficit named; exits 1 when any below |
+| `k9 deploy-add CODE --dog D --incident I --deployed-at T [--handler M] [--substitute-reason T] [--returned-at T --outcome O] [--area-searched-m2 N] [--notes T]` | Deploy an operational, certified, injury-free dog to an open incident; substitute handlers need a reason; overlaps refused |
+| `k9 deploy-close CODE --returned-at T --outcome O [--area-searched-m2 N]` | Record an open deployment's return; find/no_find require searched area |
+| `k9 deploy-list [--dog D] [--incident I] [--handler M] [--outcome O] [--open-only]` | Deployments with substitute flag, open state, and exact duration minutes |
+| `k9 deploy-stats [--from-on D] [--to-on D]` | Outcome counts (zero-filled), exact deployment minutes and hours x100, total area searched |
+| `k9 vet-add --dog D --on-date D --kind K --vet-name N [--next-due-on D] [--cleared] [--notes T]` | Record a vet visit; `--cleared` on a checkup ends an injury block |
+| `k9 vet-list [--dog D] [--kind K]` | Vet visits with effective due date (explicit, or visit + 365 days) |
+| `k9 vet-overdue [--as-of D]` | Non-retired dogs past due or never seen, worst first; exits 1 when any |
+| `k9 weight-add --dog D --on-date D --kg-x10 N [--notes T]` | Log weight in exact tenths of a kilogram, with change from the previous log |
+| `k9 readiness [--at T] [--rest-hours N] [--target-minutes N]` | Per-dog readiness with named blockers; exits 1 when an operational dog is unready |
+| `k9 summary [--as-of D]` | Team counts, ready dogs, expiring certifications, overdue vet care, deployment and training totals; exits 1 while problems remain |
+| `k9 handler-workload [--as-of D] [--days N]` | Dogs carried, deployments, deployment minutes, and training per handler over a trailing window, busiest first |
+
+Dog statuses: `training`, `operational`, `rest`, `retired`
+(terminal). Certification kinds: `avalanche_search` (gates
+operational status and deployment), `tracking`, `obedience`,
+`first_aid_k9`. Training kinds: `search`, `obedience`, `agility`,
+`scent`; results `pass`, `fail`, `partial`. Deployment outcomes:
+`find`, `no_find`, `stood_down`; dogs deploy only to incidents in
+`reported`, `dispatched`, `on_scene`, or `transporting`. Vet kinds:
+`checkup`, `vaccination`, `injury`; an injury blocks deployment
+until a later visit is recorded `--cleared`. Readiness blockers:
+`not_operational`, `certification_invalid`, `injury_blocked`,
+`vet_never_seen`, `vet_overdue`, `training_below_target`,
+`currently_deployed`, `rest_insufficient` (default rest 12 hours
+after returning).
