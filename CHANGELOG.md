@@ -14,7 +14,7 @@ Keep a Changelog, and versions follow semantic versioning.
   substitute-handler reasons and overlap refusal, veterinary visits
   with injury blocking until cleared, exact weight logs, and
   readiness, summary, and handler-workload reports under `k9`.
-  Twenty-two leaves; problem reports exit 1.
+  Twenty-three leaves; problem reports exit 1.
 
 ## [0.6.0] - 2023-12-24
 

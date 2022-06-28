@@ -165,3 +165,27 @@ def test_dog_list_filters(cli: Cli) -> None:
     assert [d["code"] for d in cli.ok("k9", "dog-list", "--handler", "M-HAN")] == ["K9-01"]
     assert [d["code"] for d in cli.ok("k9", "dog-list", "--search", "labra")] == ["K9-02"]
     assert cli.ok("k9", "dog-list", "--search", "husky") == []
+
+
+def test_dog_update_fields_and_cert_expiring_window(cli: Cli) -> None:
+    seed_dog(cli)
+    updated = cli.ok(
+        "k9",
+        "dog-update",
+        "K9-01",
+        "--breed",
+        "Border Collie (working)",
+        "--notes",
+        "Strong indication on buried scent",
+    )
+    assert updated["breed"] == "Border Collie (working)"
+    assert updated["notes"] == "Strong indication on buried scent"
+    assert updated["handler_code"] == "M-HAN"
+    add_cert(cli)
+    # Sixty-one days out: quiet at the default window, flagged at 61.
+    assert answer(cli, 0, "k9", "cert-expiring", "--as-of", "2026-04-01") == []
+    flagged = answer(cli, 1, "k9", "cert-expiring", "--as-of", "2026-04-01", "--within-days", "61")
+    assert [(row["kind"], row["days_to_expiry"]) for row in flagged] == [("avalanche_search", 61)]
+    k9_error(cli, "out_of_range", "cert-expiring", "--within-days", "-1", exit_code=2)
+    by_kind = cli.ok("k9", "cert-list", "--kind", "tracking", "--as-of", "2026-01-15")
+    assert by_kind == []

@@ -648,6 +648,7 @@ shift dates inside its range (`member_stood_down`).
 | `k9 vet-list [--dog D] [--kind K]` | Vet visits with effective due date (explicit, or visit + 365 days) |
 | `k9 vet-overdue [--as-of D]` | Non-retired dogs past due or never seen, worst first; exits 1 when any |
 | `k9 weight-add --dog D --on-date D --kg-x10 N [--notes T]` | Log weight in exact tenths of a kilogram, with change from the previous log |
+| `k9 weight-list DOG` | Weight history oldest first, each with exact change from the previous log |
 | `k9 readiness [--at T] [--rest-hours N] [--target-minutes N]` | Per-dog readiness with named blockers; exits 1 when an operational dog is unready |
 | `k9 summary [--as-of D]` | Team counts, ready dogs, expiring certifications, overdue vet care, deployment and training totals; exits 1 while problems remain |
 | `k9 handler-workload [--as-of D] [--days N]` | Dogs carried, deployments, deployment minutes, and training per handler over a trailing window, busiest first |

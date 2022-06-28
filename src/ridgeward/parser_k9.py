@@ -167,6 +167,10 @@ def _add_health_commands(g: argparse._SubParsersAction[argparse.ArgumentParser])
     weight_add.add_argument("--notes")
     weight_add.set_defaults(handler=handlers_k9.cmd_weight_add)
 
+    weight_list = g.add_parser("weight-list", help="weight history with exact changes")
+    weight_list.add_argument("dog_code")
+    weight_list.set_defaults(handler=handlers_k9.cmd_weight_list)
+
     readiness = g.add_parser(
         "readiness",
         help="per-dog readiness with blockers; exits 1 when an operational dog is unready",

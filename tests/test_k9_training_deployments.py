@@ -220,3 +220,34 @@ def test_deployment_stats_exact(cli: Cli) -> None:
         outcome="find",
         area_searched_m2="10",
     )
+
+
+def test_training_window_and_deployment_filters(cli: Cli) -> None:
+    seed_deployable(cli)
+    training_session(cli, "K9-01", "2026-01-12", "60")
+    training_session(cli, "K9-01", "2026-01-20", "45", kind="agility", result="partial")
+    windowed = cli.ok("k9", "training-list", "--from-on", "2026-01-13", "--to-on", "2026-01-31")
+    assert [(row["on_date"], row["kind"]) for row in windowed] == [("2026-01-20", "agility")]
+    k9_error(
+        cli,
+        "date_window_invalid",
+        "training-list",
+        "--from-on",
+        "2026-03-01",
+        "--to-on",
+        "2026-02-01",
+        exit_code=2,
+    )
+    deploy_dog(
+        cli,
+        handler="M-ALT",
+        substitute_reason="Handler on leave",
+        returned_at="2026-01-12T10:30",
+        outcome="no_find",
+        area_searched_m2="4000",
+    )
+    by_handler = cli.ok("k9", "deploy-list", "--handler", "M-ALT")
+    assert [(row["code"], row["substitute"]) for row in by_handler] == [("DEP-01", True)]
+    by_incident = cli.ok("k9", "deploy-list", "--incident", "INC-01")
+    assert [row["duration_minutes"] for row in by_incident] == [90]
+    assert cli.ok("k9", "deploy-list", "--dog", "K9-01", "--outcome", "find") == []
