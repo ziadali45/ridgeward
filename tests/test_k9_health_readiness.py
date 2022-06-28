@@ -214,3 +214,34 @@ def test_summary_and_handler_workload_exact(cli: Cli) -> None:
             "to_on": "2026-01-15",
         },
     ]
+
+
+def test_weight_list_and_quiet_summary(cli: Cli) -> None:
+    seed_deployable(cli)
+    vet_visit(cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
+    add_weight(cli, "2026-01-05", "245")
+    add_weight(cli, "2026-01-12", "250")
+    history = cli.ok("k9", "weight-list", "K9-01")
+    assert [(row["on_date"], row["kg_x10"], row["change_kg_x10"]) for row in history] == [
+        ("2026-01-05", 245, None),
+        ("2026-01-12", 250, 5),
+    ]
+    k9_error(cli, "dog_not_found", "weight-list", "K9-99")
+    for on_date in ("2026-01-12", "2026-01-14", "2026-01-16"):
+        training_session(cli, "K9-01", on_date, "60")
+    summary = answer(cli, 0, "k9", "summary", "--as-of", "2026-01-15")
+    assert summary["problems"] == 0
+    assert summary["ready_dogs"] == ["K9-01"]
+    assert summary["training_minutes_week"] == 120
+    workload = cli.ok("k9", "handler-workload", "--as-of", "2026-01-15", "--days", "7")
+    assert workload[0]["from_on"] == "2026-01-09"
+    assert workload[0]["training_minutes"] == 120
+
+
+def test_readiness_vet_overdue_blocker(cli: Cli) -> None:
+    seed_deployable(cli)
+    vet_visit(cli, "K9-01", "2025-01-10", "checkup")  # due 2026-01-10
+    training_session(cli, "K9-01", "2026-01-12", "180")
+    report = answer(cli, 1, "k9", "readiness", "--at", "2026-01-15T12:00")
+    assert report[0]["blockers"] == ["vet_overdue"]
+    assert report[0]["vet_due_on"] == "2026-01-10"

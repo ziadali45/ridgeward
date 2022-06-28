@@ -130,6 +130,7 @@ cmd_weight_add = hc.write(
     k9_health.add_weight,
     fields=(("dog_code", "dog"), "on_date kg_x10", hc.NOTES),
 )
+cmd_weight_list = hc.read(k9_health.list_weights, positional=("dog_code",))
 cmd_readiness = hc.read(
     k9_readiness.readiness,
     fields=("at rest_hours target_minutes",),
