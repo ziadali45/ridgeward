@@ -132,6 +132,10 @@ def _add_activity_commands(g: argparse._SubParsersAction[argparse.ArgumentParser
     deploy_list.add_argument("--open-only", action="store_true")
     deploy_list.set_defaults(handler=handlers_k9.cmd_deploy_list)
 
+    deploy_show = g.add_parser("deploy-show", help="one deployment by code")
+    deploy_show.add_argument("code")
+    deploy_show.set_defaults(handler=handlers_k9.cmd_deploy_show)
+
     deploy_stats = g.add_parser("deploy-stats", help="outcome counts, deployed time, area")
     deploy_stats.add_argument("--from-on")
     deploy_stats.add_argument("--to-on")
@@ -176,6 +180,7 @@ def _add_health_commands(g: argparse._SubParsersAction[argparse.ArgumentParser])
         help="per-dog readiness with blockers; exits 1 when an operational dog is unready",
     )
     readiness.add_argument("--at")
+    readiness.add_argument("--dog", dest="dog_code")
     readiness.add_argument("--rest-hours", type=int, default=vocab_k9.DEFAULT_REST_HOURS)
     readiness.add_argument(
         "--target-minutes", type=int, default=vocab_k9.WEEKLY_TRAINING_TARGET_MINUTES

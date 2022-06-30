@@ -14,7 +14,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import k9_dogs, k9_health, timeutil, validation, vocab_k9
+from ridgeward import k9_common, k9_dogs, k9_health, records, timeutil, validation, vocab_k9
 
 _READINESS_SQL = (
     "SELECT d.code AS dog_code, d.status AS dog_status, "
@@ -41,7 +41,7 @@ _READINESS_SQL = (
     "AND p.returned_at IS NOT NULL AND p.returned_at <= ?) "
     "AS last_returned_at "
     "FROM k9_dogs d JOIN members h ON h.id = d.handler_id "
-    "WHERE d.status != 'retired' ORDER BY d.code"
+    "WHERE d.status != 'retired' AND (? IS NULL OR d.id = ?) ORDER BY d.code"
 )
 
 
@@ -51,6 +51,7 @@ def readiness(
     at: str | None = None,
     rest_hours: int = vocab_k9.DEFAULT_REST_HOURS,
     target_minutes: int = vocab_k9.WEEKLY_TRAINING_TARGET_MINUTES,
+    dog_code: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-dog readiness with named blockers, judged at one moment."""
     rest = validation.require_int(rest_hours, "rest_hours", minimum=0, maximum=168)
@@ -59,6 +60,7 @@ def readiness(
     day = moment.date()
     monday = day - timedelta(days=day.weekday())
     sunday = monday + timedelta(days=6)
+    dog_pk = records.record_id(k9_common.get_dog(conn, dog_code)) if dog_code else None
     day_stamp = timeutil.format_date(day)
     moment_stamp = timeutil.format_datetime(moment)
     rows = conn.execute(
@@ -75,6 +77,8 @@ def readiness(
             timeutil.format_date(sunday),
             moment_stamp,
             moment_stamp,
+            dog_pk,
+            dog_pk,
         ),
     ).fetchall()
     report = []
