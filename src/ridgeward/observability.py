@@ -87,6 +87,12 @@ METRIC_TABLES = (
     "contractors",
     "work_orders",
     "facility_inspections",
+    "k9_dogs",
+    "k9_certifications",
+    "k9_training_sessions",
+    "k9_deployments",
+    "k9_vet_visits",
+    "k9_weight_logs",
 )
 
 
