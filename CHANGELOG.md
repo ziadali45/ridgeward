@@ -28,6 +28,14 @@ Keep a Changelog, and versions follow semantic versioning.
   expiry gating assignment; and summary, spend, and contractor
   workload reports. Twenty-five `facility` leaves; problem reports
   exit 1.
+- Avalanche rescue dog (K9) programme (schema 28): dog register with
+  one active handler per dog and terminal retirement, independently
+  assessed certifications gating operational status, weekly training
+  minutes against a target, deployments to open incidents with
+  substitute-handler reasons and overlap refusal, veterinary visits
+  with injury blocking until cleared, exact weight logs, and
+  readiness, summary, and handler-workload reports under `k9`.
+  Twenty-four leaves; problem reports exit 1.
 
 ## [0.6.0] - 2026-12-24
 
