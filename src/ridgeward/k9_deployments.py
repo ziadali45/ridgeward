@@ -55,7 +55,7 @@ def _deploy_dict(row: sqlite3.Row) -> dict[str, object]:
     return deployment
 
 
-def _get_deployment(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_deployment(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _DEPLOY_SELECT + "WHERE p.code = ?", code, "deployment", "deployment_not_found"
     )
@@ -200,7 +200,7 @@ def create_deployment(
             ),
             detail,
         )
-    return _get_deployment(store.conn, clean_code)
+    return get_deployment(store.conn, clean_code)
 
 
 def close_deployment(
@@ -214,7 +214,7 @@ def close_deployment(
 ) -> dict[str, object]:
     area = validation.require_int(area_searched_m2, "area_searched_m2", minimum=0, maximum=10**9)
     with store.write_transaction():
-        deployment = _get_deployment(store.conn, code)
+        deployment = get_deployment(store.conn, code)
         if not deployment["open"]:
             raise ConflictError(
                 f"deployment {deployment['code']} already returned with "
@@ -239,7 +239,7 @@ def close_deployment(
             records.record_id(deployment),
             {"code": deployment["code"], "outcome": clean_outcome, "area_m2": area},
         )
-    return _get_deployment(store.conn, code)
+    return get_deployment(store.conn, code)
 
 
 def list_deployments(

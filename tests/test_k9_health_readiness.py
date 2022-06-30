@@ -245,3 +245,17 @@ def test_readiness_vet_overdue_blocker(cli: Cli) -> None:
     report = answer(cli, 1, "k9", "readiness", "--at", "2026-01-15T12:00")
     assert report[0]["blockers"] == ["vet_overdue"]
     assert report[0]["vet_due_on"] == "2026-01-10"
+
+
+def test_readiness_single_dog_filter(cli: Cli) -> None:
+    seed_deployable(cli)
+    vet_visit(cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
+    add_dog(cli, "K9-02", name="Pup", breed="Labrador", sex="male", handler="M-ALT")
+    training_session(cli, "K9-01", "2026-01-12", "180")
+    single = answer(cli, 0, "k9", "readiness", "--at", "2026-01-15T12:00", "--dog", "K9-01")
+    assert [row["dog_code"] for row in single] == ["K9-01"]
+    assert single[0]["ready"] is True
+    assert single[0]["blockers"] == []
+    assert single[0]["training_minutes"] == 180
+    assert single[0]["cert_valid"] is True
+    k9_error(cli, "dog_not_found", "readiness", "--dog", "K9-99")

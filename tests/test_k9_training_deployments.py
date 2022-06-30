@@ -251,3 +251,20 @@ def test_training_window_and_deployment_filters(cli: Cli) -> None:
     by_incident = cli.ok("k9", "deploy-list", "--incident", "INC-01")
     assert [row["duration_minutes"] for row in by_incident] == [90]
     assert cli.ok("k9", "deploy-list", "--dog", "K9-01", "--outcome", "find") == []
+
+
+def test_deployment_show_by_code(cli: Cli) -> None:
+    seed_deployable(cli)
+    deploy_dog(
+        cli,
+        returned_at="2026-01-12T12:00",
+        outcome="find",
+        area_searched_m2="15000",
+        notes="Subject located under debris",
+    )
+    shown = cli.ok("k9", "deploy-show", "DEP-01")
+    assert shown["duration_minutes"] == 180
+    assert shown["area_searched_m2"] == 15000
+    assert shown["notes"] == "Subject located under debris"
+    assert shown["incident_status"] == "reported"
+    k9_error(cli, "deployment_not_found", "deploy-show", "DEP-99")

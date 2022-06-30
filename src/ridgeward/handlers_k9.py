@@ -112,6 +112,7 @@ cmd_deploy_list = hc.read(
         "handler_code outcome open_only",
     ),
 )
+cmd_deploy_show = hc.read(k9_deployments.get_deployment, positional=("code",))
 cmd_deploy_stats = hc.read(k9_deployments.deployment_stats, fields=("from_on to_on",))
 
 cmd_vet_add = hc.write(
@@ -133,7 +134,7 @@ cmd_weight_add = hc.write(
 cmd_weight_list = hc.read(k9_health.list_weights, positional=("dog_code",))
 cmd_readiness = hc.read(
     k9_readiness.readiness,
-    fields=("at rest_hours target_minutes",),
+    fields=("at rest_hours target_minutes dog_code",),
     negative=lambda payload, _args: (
         isinstance(payload, list)
         and any(
