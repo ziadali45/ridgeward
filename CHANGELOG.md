@@ -36,6 +36,18 @@ Keep a Changelog, and versions follow semantic versioning.
   with injury blocking until cleared, exact weight logs, and
   readiness, summary, and handler-workload reports under `k9`.
   Twenty-four leaves; problem reports exit 1.
+- Integration of the three new areas: export kinds `snowguns`,
+  `snowsources`, `snowruns`, `facilities`, `workorders`,
+  `contractors`, `dogs`, and `deployments`; register imports for
+  snow guns (ready only), snow sources, facilities (open only),
+  contractors, and dogs (training or rest only), with earned
+  statuses refused rather than fabricated; dashboard counts and
+  metrics gauges for running guns, low sources, overdue service and
+  work, restricted/closed facilities, expired contractor insurance,
+  operational dogs, and open deployments; and morning-briefing
+  attention items for low sources, overdue gun service, work
+  orders, and inspections, expired insurance, and overdue vet
+  visits.
 
 ## [0.6.0] - 2026-12-24
 

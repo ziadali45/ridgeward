@@ -23,14 +23,21 @@ from ridgeward import (
     equipment,
     error_journal,
     exposure,
+    facilities,
+    facility_contractors,
     fleet,
     forecast,
+    k9_deployments,
+    k9_dogs,
     materials,
     members,
     patients,
     permits,
     safety,
     scheduling,
+    snow_guns,
+    snow_runs,
+    snow_sources,
     standdowns,
     teams,
     telemetry,
@@ -41,6 +48,7 @@ from ridgeward import (
     volunteers,
     weather_alerts,
     wellness,
+    work_orders,
     zones,
 )
 from ridgeward.errors import ValidationError
@@ -74,6 +82,14 @@ EXPORT_KINDS = (
     "lessons",
     "exposure",
     "errors",
+    "snowguns",
+    "snowsources",
+    "snowruns",
+    "facilities",
+    "workorders",
+    "contractors",
+    "dogs",
+    "deployments",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -208,6 +224,54 @@ EXPOSURE_FIELDS: tuple[str, ...] = tuple(_EXPOSURE_FIELDS_TEXT.split())
 _ERROR_FIELDS_TEXT = "id at code exit_code command actor message"
 ERROR_FIELDS: tuple[str, ...] = tuple(_ERROR_FIELDS_TEXT.split())
 
+# Snowmaking register exports carry the inputs plus earned status.
+# Only a ready gun imports back: running is earned by a run, the
+# maintenance hold by open critical service, and retirement is
+# terminal. A source imports with its level as recorded. Runs are
+# workflow outcomes and never import.
+_SNOWGUN_FIELDS_TEXT = "code name zone_code kind status rated_flow_lpm installed_on notes"
+SNOWGUN_FIELDS: tuple[str, ...] = tuple(_SNOWGUN_FIELDS_TEXT.split())
+
+_SNOWSOURCE_FIELDS_TEXT = "code name capacity_litres level_litres refill_lpm low_level_pct notes"
+SNOWSOURCE_FIELDS: tuple[str, ...] = tuple(_SNOWSOURCE_FIELDS_TEXT.split())
+
+_SNOWRUN_FIELDS_TEXT = (
+    "code gun_code zone_code source_code operator_code window_code status "
+    "starts_at ends_at planned_water_litres wet_bulb_c_x10 water_litres "
+    "energy_kwh_x10 snow_depth_cm notes"
+)
+SNOWRUN_FIELDS: tuple[str, ...] = tuple(_SNOWRUN_FIELDS_TEXT.split())
+
+# Facility register exports likewise: only an open facility imports
+# back, because restricted and closed can be safety holds with a
+# recorded reason. Contractors import as registered. Work orders are
+# workflow outcomes and never import.
+_FACILITY_FIELDS_TEXT = "code name kind status capacity zone_code opened_on notes"
+FACILITY_FIELDS: tuple[str, ...] = tuple(_FACILITY_FIELDS_TEXT.split())
+
+_WORKORDER_FIELDS_TEXT = (
+    "code facility_code title category priority status requested_by_code "
+    "assigned_member_code contractor_code opened_on due_on "
+    "estimated_cost_cents actual_cost_cents completed_on notes"
+)
+WORKORDER_FIELDS: tuple[str, ...] = tuple(_WORKORDER_FIELDS_TEXT.split())
+
+_CONTRACTOR_FIELDS_TEXT = "code name trade email phone insurance_expires_on status notes"
+CONTRACTOR_FIELDS: tuple[str, ...] = tuple(_CONTRACTOR_FIELDS_TEXT.split())
+
+# Dog exports carry the register inputs plus earned status. Only a
+# training or resting dog imports back: operational is gated on a
+# valid avalanche-search certification and retirement is terminal.
+# Deployments are incident workflow outcomes and never import.
+_DOG_FIELDS_TEXT = "code name breed born_on sex status handler_code notes"
+DOG_FIELDS: tuple[str, ...] = tuple(_DOG_FIELDS_TEXT.split())
+
+_DEPLOYMENT_FIELDS_TEXT = (
+    "code dog_code incident_code handler_code deployed_at returned_at "
+    "outcome area_searched_m2 notes"
+)
+DEPLOYMENT_FIELDS: tuple[str, ...] = tuple(_DEPLOYMENT_FIELDS_TEXT.split())
+
 
 # Kinds that export as one list call projected onto a field tuple.
 # Kinds with reshaping logic keep explicit branches below.
@@ -228,6 +292,14 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "repairs": (terrain_repairs.list_repairs, REPAIR_FIELDS),
     "lessons": (debrief_lessons.list_lessons, LESSON_FIELDS),
     "exposure": (exposure.list_exposure, EXPOSURE_FIELDS),
+    "snowguns": (snow_guns.list_guns, SNOWGUN_FIELDS),
+    "snowsources": (snow_sources.list_sources, SNOWSOURCE_FIELDS),
+    "snowruns": (snow_runs.list_runs, SNOWRUN_FIELDS),
+    "facilities": (facilities.list_facilities, FACILITY_FIELDS),
+    "workorders": (work_orders.list_work_orders, WORKORDER_FIELDS),
+    "contractors": (facility_contractors.list_contractors, CONTRACTOR_FIELDS),
+    "dogs": (k9_dogs.list_dogs, DOG_FIELDS),
+    "deployments": (k9_deployments.list_deployments, DEPLOYMENT_FIELDS),
 }
 
 
