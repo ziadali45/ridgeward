@@ -26,10 +26,15 @@ TRIVIAL = {"}", ")", "]", "else:", "try:", "return", '"""', "(", "[", "{", ","}
 # when dead duplicate order/period definitions left command modules.
 # src filtered 32.99% / 77 blocks; tests filtered 28.56% / 5 blocks;
 # round 06 data-driven handlers lowered src filtered 33.44 -> 32.98.
+# Round 07 merged three areas at 33.24% / 79 blocks and deduped
+# back under: one active-member rule, a register-insert tail, a
+# briefing source table, and spec-driven register importers brought
+# src to 32.93% / 65 blocks and tests to 27.75% / 5; ceilings
+# ratcheted down to match.
 # near-duplicate pairs 0 in both trees.
 CEILINGS: dict[str, dict[str, float]] = {
-    "src": {"filtered_pct": 32.99, "blocks": 77, "near_dup_pairs": 0},
-    "tests": {"filtered_pct": 28.56, "blocks": 5, "near_dup_pairs": 0},
+    "src": {"filtered_pct": 32.94, "blocks": 65, "near_dup_pairs": 0},
+    "tests": {"filtered_pct": 27.76, "blocks": 5, "near_dup_pairs": 0},
 }
 
 

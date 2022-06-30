@@ -53,6 +53,10 @@ def test_metrics_counts_and_gauges(cli: Cli) -> None:
         "debrief_actions_open": 0,
         "standdowns_active": 0,
         "error_events_7d": 0,
+        "snow_guns_running": 0,
+        "facilities_closed": 0,
+        "work_orders_open": 0,
+        "dogs_operational": 0,
     }
 
 

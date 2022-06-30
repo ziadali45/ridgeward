@@ -192,7 +192,12 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "  AND starts_on <= date('now') AND ends_on >= date('now')) "
         "  AS standdowns_active, "
         "(SELECT COUNT(*) FROM error_events "
-        "  WHERE at >= datetime('now', '-7 days')) AS error_events_7d"
+        "  WHERE at >= datetime('now', '-7 days')) AS error_events_7d, "
+        "(SELECT COUNT(*) FROM snow_guns WHERE status = 'running') AS snow_guns_running, "
+        "(SELECT COUNT(*) FROM facilities WHERE status = 'closed') AS facilities_closed, "
+        "(SELECT COUNT(*) FROM work_orders "
+        "  WHERE status IN ('open', 'in_progress', 'blocked')) AS work_orders_open, "
+        "(SELECT COUNT(*) FROM k9_dogs WHERE status = 'operational') AS dogs_operational"
     ).fetchone()
     return {
         "version": __version__,
@@ -210,6 +215,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "debrief_actions_open",
                 "standdowns_active",
                 "error_events_7d",
+                "snow_guns_running",
+                "facilities_closed",
+                "work_orders_open",
+                "dogs_operational",
             )
         },
     }
