@@ -38,7 +38,6 @@ def create_rate_card(
     clean_rate = validation.require_int(rate_cents, "rate_cents", minimum=0, maximum=100_000_000)
     clean_effective = timeutil.format_date(timeutil.parse_date(effective_from, "effective_from"))
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn,
@@ -47,9 +46,8 @@ def create_rate_card(
             label="rate card",
             error_code="duplicate_rate_card_code",
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "rate_card",
             "INSERT INTO rate_cards(code, service, unit, rate_cents, effective_from, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -60,10 +58,8 @@ def create_rate_card(
                 clean_rate,
                 clean_effective,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_rate_card(store.conn, clean_code)
 

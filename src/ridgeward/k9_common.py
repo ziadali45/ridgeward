@@ -12,7 +12,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
-from ridgeward import members, records, timeutil, vocab_k9
+from ridgeward import records, timeutil, vocab_k9
 from ridgeward.errors import ConflictError
 
 DOG_SELECT = (
@@ -58,11 +58,6 @@ def dog_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
 def get_dog(conn: sqlite3.Connection, code: str, as_of: date | None = None) -> dict[str, object]:
     row = records.fetch_by_code(conn, DOG_SELECT + "WHERE d.code = ?", code, "dog", "dog_not_found")
     return dog_dict(row, as_of or timeutil.today_utc())
-
-
-def active_member(conn: sqlite3.Connection, code: str, label: str) -> dict[str, object]:
-    """A member who may take a K9 role: exists and is active."""
-    return members.active_member(conn, code, label)
 
 
 def window_params(start: date | None, end: date | None) -> tuple[str | None, ...]:

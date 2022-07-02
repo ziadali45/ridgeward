@@ -84,7 +84,6 @@ def create_landing_zone(
         max_weight_kg, "max_weight_kg", minimum=500, maximum=50000
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -94,9 +93,8 @@ def create_landing_zone(
             label="landing zone",
             error_code="duplicate_landing_zone_code",
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "landing_zone",
             "INSERT INTO landing_zones(code, zone_id, name, elevation_m, surface, "
             "status, max_weight_kg, notes, created_at, updated_at) "
@@ -109,10 +107,8 @@ def create_landing_zone(
                 clean_surface,
                 clean_weight,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_landing_zone(store.conn, clean_code)
 

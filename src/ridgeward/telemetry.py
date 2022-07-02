@@ -72,7 +72,6 @@ def create_station(
         else None
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
@@ -82,9 +81,8 @@ def create_station(
             label="weather station",
             error_code="duplicate_station_code",
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "weather_station",
             "INSERT INTO weather_stations(code, zone_id, name, elevation_m, status, "
             "installed_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -96,10 +94,8 @@ def create_station(
                 clean_status,
                 clean_installed,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_station(store.conn, clean_code)
 

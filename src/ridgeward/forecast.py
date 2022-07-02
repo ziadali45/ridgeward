@@ -71,17 +71,6 @@ def get_bulletin(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return bulletin
 
 
-def active_member(conn: sqlite3.Connection, code: str, role: str) -> dict[str, object]:
-    """Resolve a member who must currently be on the active roster."""
-    member = members.get_member(conn, code)
-    if member["status"] != "active":
-        raise ConflictError(
-            f"{role} {member['code']} is {member['status']}, not active",
-            code=f"{role}_not_active",
-        )
-    return member
-
-
 def validate_window(valid_from: str, valid_until: str) -> tuple[datetime, datetime]:
     """A bulletin window runs forward and speaks for at most 72 hours."""
     starts = timeutil.parse_datetime(valid_from, "valid_from")
@@ -129,7 +118,9 @@ def create_bulletin(
     cloned_problems = 0
     with store.write_transaction():
         region = forecast_regions.get_region(store.conn, region_code)
-        author = active_member(store.conn, author_code, "author")
+        author = members.active_member(
+            store.conn, author_code, "author", error_code="author_not_active"
+        )
         source = get_bulletin(store.conn, clone_from) if clone_from else None
         if source is not None and source["region_code"] != region["code"]:
             raise ConflictError(
@@ -267,7 +258,9 @@ def update_bulletin(
         # which also frees the outgoing author to act as reviewer.
         author_id = bulletin["author_id"]
         if author_code is not None:
-            author_id = active_member(store.conn, author_code, "author")["id"]
+            author_id = members.active_member(
+                store.conn, author_code, "author", error_code="author_not_active"
+            )["id"]
         store.conn.execute(
             "UPDATE forecast_bulletins SET headline = ?, summary = ?, "
             "no_problem_statement = ?, valid_from = ?, valid_until = ?, "

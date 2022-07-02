@@ -60,7 +60,7 @@ def add_training(
             raise ValidationError(
                 "on_date must not precede the dog's birth", code="date_before_birth"
             )
-        handler = k9_common.active_member(store.conn, handler_code, "handler")
+        handler = members.active_member(store.conn, handler_code, "handler")
         new_id = store.insert_audited(
             actor,
             "create",

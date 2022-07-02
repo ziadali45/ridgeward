@@ -17,6 +17,7 @@ import sqlite3
 from datetime import datetime
 
 from ridgeward import (
+    members,
     records,
     snow_guns,
     snow_sources,
@@ -179,7 +180,7 @@ def resolve_parties(
     gun = snow_guns.get_gun(store.conn, gun_code)
     snow_guns.require_runnable(gun)
     source = snow_sources.get_source(store.conn, source_code)
-    operator_pk = snowmaking_common.active_member_id(store.conn, operator_code, "operator")
+    operator_pk = members.active_member_id(store.conn, operator_code, "operator")
     return gun, source, operator_pk
 
 

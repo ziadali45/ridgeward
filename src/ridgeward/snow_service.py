@@ -11,7 +11,15 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from ridgeward import records, snow_guns, snowmaking_common, timeutil, validation, vocab_snowmaking
+from ridgeward import (
+    members,
+    records,
+    snow_guns,
+    snowmaking_common,
+    timeutil,
+    validation,
+    vocab_snowmaking,
+)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -91,7 +99,7 @@ def create_service(
                 code="gun_retired",
             )
         assigned_pk = (
-            snowmaking_common.active_member_id(store.conn, assigned_member_code, "assignee")
+            members.active_member_id(store.conn, assigned_member_code, "assignee")
             if assigned_member_code
             else None
         )

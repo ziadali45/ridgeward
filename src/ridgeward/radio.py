@@ -65,7 +65,6 @@ def create_channel(
     clean_purpose = validation.require_choice(purpose, "purpose", vocab.CHANNEL_PURPOSES)
     clean_status = validation.require_choice(status, "status", vocab.CHANNEL_STATUSES)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         clash = store.conn.execute(
             "SELECT code FROM radio_channels WHERE frequency = ? AND status != 'retired'",
@@ -83,9 +82,8 @@ def create_channel(
             label="radio channel",
             error_code="duplicate_channel_code",
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "radio_channel",
             "INSERT INTO radio_channels(code, name, frequency, purpose, status, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -96,10 +94,8 @@ def create_channel(
                 clean_purpose,
                 clean_status,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_channel(store.conn, clean_code)
 

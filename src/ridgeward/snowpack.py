@@ -74,16 +74,14 @@ def create_pit(
         raise ValidationError("dug_at must not be in the future", code="date_in_future")
     clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         observer_pk = members.member_id(store.conn, observer_code) if observer_code else None
         records.ensure_code_available(
             store.conn, "snow_pits", clean_code, label="snow pit", error_code="duplicate_pit_code"
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "snow_pit",
             "INSERT INTO snow_pits(code, zone_id, observer_member_id, dug_at, elevation_m, "
             "aspect, slope_degrees, total_depth_cm, notes, created_at, updated_at) "
@@ -98,10 +96,8 @@ def create_pit(
                 clean_slope,
                 clean_depth,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_pit(store.conn, clean_code)
 

@@ -166,6 +166,28 @@ class Store:
         self.audit(actor, action, entity, new_id, detail)
         return new_id
 
+    def insert_register(
+        self,
+        actor: str,
+        entity: str,
+        sql: str,
+        values: tuple[object, ...],
+        code: str,
+    ) -> int:
+        """Insert one coded register row and audit its creation.
+
+        Every register create ends the same way: notes, then equal
+        created/updated stamps, audited as ``create`` with the code
+        as detail. Call sites state entity, SQL (ending ``notes,
+        created_at, updated_at)``), domain values, and the code;
+        the shared tail lives here. Runs inside the caller's write
+        transaction.
+        """
+        stamp = timeutil.now_stamp()
+        return self.insert_audited(
+            actor, "create", entity, sql, (*values, stamp, stamp), {"code": code}
+        )
+
     @contextmanager
     def write_transaction(self) -> Iterator[None]:
         if self._depth > 0:
