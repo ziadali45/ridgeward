@@ -79,7 +79,7 @@ def create_dog(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        handler = k9_common.active_member(store.conn, handler_code, "handler")
+        handler = members.active_member(store.conn, handler_code, "handler")
         records.ensure_code_available(
             store.conn, "k9_dogs", clean_code, "dog", "duplicate_dog_code"
         )
@@ -193,7 +193,7 @@ def update_dog(
         k9_common.require_not_retired(dog, "updating the record")
         detail: dict[str, object] = {"code": dog["code"], "fields": sorted(updates)}
         if handler_code is not None:
-            handler = k9_common.active_member(store.conn, handler_code, "handler")
+            handler = members.active_member(store.conn, handler_code, "handler")
             if handler["code"] == dog["handler_code"]:
                 raise ConflictError(
                     f"dog {dog['code']} is already handled by {handler['code']}",
@@ -242,7 +242,7 @@ def add_certification(
             raise ValidationError(
                 "issued_on must not precede the dog's birth", code="date_before_birth"
             )
-        assessor = k9_common.active_member(store.conn, assessor_code, "assessor")
+        assessor = members.active_member(store.conn, assessor_code, "assessor")
         if assessor["code"] == dog["handler_code"]:
             raise ConflictError(
                 f"assessor {assessor['code']} handles dog {dog['code']}; "

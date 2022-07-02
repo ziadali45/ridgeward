@@ -140,9 +140,9 @@ def create_deployment(
                 code="incident_not_open",
             )
         handler = (
-            k9_common.active_member(store.conn, handler_code, "handler")
+            members.active_member(store.conn, handler_code, "handler")
             if handler_code
-            else k9_common.active_member(store.conn, str(dog["handler_code"]), "handler")
+            else members.active_member(store.conn, str(dog["handler_code"]), "handler")
         )
         substitute = handler["code"] != dog["handler_code"]
         if substitute and not clean_reason:

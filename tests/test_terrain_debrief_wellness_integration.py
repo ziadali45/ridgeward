@@ -8,20 +8,9 @@ plumbing every other area already uses.
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from conftest import Cli, flags, seed_member, seed_zone
-
-
-def _write_json(tmp_path: Path, name: str, payload: object) -> Path:
-    target = tmp_path / name
-    target.write_text(json.dumps(payload), encoding="utf-8")
-    return target
-
-
-def _day(offset: int) -> str:
-    return (datetime.now(UTC).date() + timedelta(days=offset)).isoformat()
+from conftest import Cli, day_offset, flags, seed_member, seed_zone, write_json
 
 
 def _resolve_incident(cli: Cli, code: str, title: str, severity: str) -> None:
@@ -50,7 +39,7 @@ def _seed(cli: Cli) -> None:
             kind="rope_line",
             length_m="400",
             check_interval_days="7",
-            installed_on=_day(-30),
+            installed_on=day_offset(-30),
         ),
     )
     cli.ok(
@@ -62,7 +51,7 @@ def _seed(cli: Cli) -> None:
             name="Big jump",
             kind="jump",
             size_m="12",
-            built_on=_day(0),
+            built_on=day_offset(0),
         ),
     )
     _resolve_incident(cli, "INC-01", "Skier down", "minor")
@@ -73,15 +62,15 @@ def _seed(cli: Cli) -> None:
         *flags(
             incident="INC-01",
             facilitator="M-02",
-            scheduled_at=f"{_day(-2)}T09:00",
+            scheduled_at=f"{day_offset(-2)}T09:00",
         ),
     )
-    cli.ok("debrief", "hold", "DB-01", *flags(held_at=f"{_day(-1)}T09:00"))
+    cli.ok("debrief", "hold", "DB-01", *flags(held_at=f"{day_offset(-1)}T09:00"))
     cli.ok(
         "debrief",
         "action-add",
         "ACT-01",
-        *flags(debrief="DB-01", title="Restock splints", owner="M-02", due_on=_day(-1)),
+        *flags(debrief="DB-01", title="Restock splints", owner="M-02", due_on=day_offset(-1)),
     )
     cli.ok(
         "wellness",
@@ -95,8 +84,8 @@ def _seed(cli: Cli) -> None:
         *flags(
             member="M-02",
             ordered_by="M-01",
-            starts_on=_day(0),
-            ends_on=_day(2),
+            starts_on=day_offset(0),
+            ends_on=day_offset(2),
             reason="fatigue",
         ),
     )
@@ -165,7 +154,7 @@ def test_segment_and_feature_import_round_trip(cli: Cli, tmp_path: Path) -> None
                         "length_m": 250,
                         "status": "ok",
                         "check_interval_days": 7,
-                        "installed_on": _day(-1),
+                        "installed_on": day_offset(-1),
                         "notes": "",
                     },
                     {
@@ -176,7 +165,7 @@ def test_segment_and_feature_import_round_trip(cli: Cli, tmp_path: Path) -> None
                         "length_m": 80,
                         "status": "needs_repair",
                         "check_interval_days": 7,
-                        "installed_on": _day(-1),
+                        "installed_on": day_offset(-1),
                         "notes": "",
                     },
                 ],
@@ -196,7 +185,7 @@ def test_segment_and_feature_import_round_trip(cli: Cli, tmp_path: Path) -> None
     feature_file = tmp_path / "features.csv"
     feature_file.write_text(
         "code,zone_code,name,kind,difficulty,status,built_on,size_m,notes\n"
-        f"F-02,TP-01,Flat rail,rail,small,open,{_day(0)},6,\n",
+        f"F-02,TP-01,Flat rail,rail,small,open,{day_offset(0)},6,\n",
         encoding="utf-8",
     )
     imported = cli.ok("import", "features", str(feature_file))
@@ -271,13 +260,13 @@ def test_morning_briefing_quiet_on_empty_database(cli: Cli) -> None:
 
 def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
     _seed(cli)
-    checkin_file = _write_json(
+    checkin_file = write_json(
         tmp_path,
         "checkins.json",
         [
             {
                 "member_code": "M-01",
-                "on_date": _day(0),
+                "on_date": day_offset(0),
                 "sleep_minutes": 450,
                 "fatigue": 2,
                 "soreness": 1,
@@ -288,9 +277,9 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
     )
     imported = cli.ok("import", "checkins", str(checkin_file))
     assert isinstance(imported, dict)
-    assert imported["imported"] == [f"M-01@{_day(0)}"]
+    assert imported["imported"] == [f"M-01@{day_offset(0)}"]
 
-    standdown_file = _write_json(
+    standdown_file = write_json(
         tmp_path,
         "standdowns.json",
         [
@@ -298,12 +287,12 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
                 "code": "SD-02",
                 "member_code": "M-01",
                 "ordered_by_code": "M-01",
-                "starts_on": _day(3),
-                "ends_on": _day(4),
+                "starts_on": day_offset(3),
+                "ends_on": day_offset(4),
                 "reason": "personal",
                 "status": "cleared",
                 "cleared_by_code": "M-01",
-                "cleared_on": _day(0),
+                "cleared_on": day_offset(0),
                 "notes": "",
             }
         ],
@@ -315,7 +304,7 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
     assert isinstance(failures, list)
     assert failures[0]["error"] == "standdown_status_not_importable"
 
-    action_file = _write_json(
+    action_file = write_json(
         tmp_path,
         "actions.json",
         [
@@ -325,7 +314,7 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
                 "incident_code": "INC-01",
                 "title": "Update rope log",
                 "owner_code": "M-01",
-                "due_on": _day(7),
+                "due_on": day_offset(7),
                 "priority": "high",
                 "status": "open",
                 "completed_on": None,
@@ -337,10 +326,10 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
                 "incident_code": "INC-01",
                 "title": "Already done",
                 "owner_code": "M-01",
-                "due_on": _day(7),
+                "due_on": day_offset(7),
                 "priority": "normal",
                 "status": "done",
-                "completed_on": _day(0),
+                "completed_on": day_offset(0),
                 "evidence": "filed",
             },
         ],
@@ -380,8 +369,8 @@ def test_exposure_export_and_overdue_debrief_attention(cli: Cli) -> None:
             member="M-01",
             zone="T-01",
             kind="patrol",
-            started_at=f"{_day(0)}T08:00",
-            ended_at=f"{_day(0)}T12:30",
+            started_at=f"{day_offset(0)}T08:00",
+            ended_at=f"{day_offset(0)}T12:30",
             altitude_m="2800",
             temperature_c_x10="-85",
         ),
@@ -410,7 +399,7 @@ def test_error_export_and_overdue_debrief_in_briefing(cli: Cli) -> None:
         *flags(
             incident="INC-02",
             facilitator="M-02",
-            scheduled_at=f"{_day(-3)}T09:00",
+            scheduled_at=f"{day_offset(-3)}T09:00",
         ),
     )
     briefing = _briefing(cli)
@@ -429,8 +418,8 @@ def test_briefing_flags_rostered_member_without_checkin(cli: Cli) -> None:
         "S-01",
         *flags(
             zone="T-01",
-            starts_at=f"{_day(0)}T08:00",
-            ends_at=f"{_day(0)}T16:00",
+            starts_at=f"{day_offset(0)}T08:00",
+            ends_at=f"{day_offset(0)}T16:00",
             min_staff="1",
         ),
     )
@@ -459,10 +448,10 @@ def test_segment_export_csv_headers(cli: Cli) -> None:
 
 def test_briefing_header_shape_and_explicit_date(cli: Cli) -> None:
     _seed(cli)
-    code, briefing, err = cli.json("report", "briefing", "--on-date", _day(0))
+    code, briefing, err = cli.json("report", "briefing", "--on-date", day_offset(0))
     assert code == 1, err
     assert isinstance(briefing, dict)
-    assert briefing["on_date"] == _day(0)
+    assert briefing["on_date"] == day_offset(0)
     header = briefing["header"]
     assert isinstance(header, dict)
     assert set(header) == {
@@ -478,6 +467,12 @@ def test_briefing_header_shape_and_explicit_date(cli: Cli) -> None:
         "debrief_actions_overdue",
         "standdowns_active",
         "wellness_flags_today",
+        "snow_guns_running",
+        "snow_sources_low",
+        "facilities_closed",
+        "work_orders_overdue",
+        "dogs_operational",
+        "k9_deployments_open",
     }
     assert header["active_members"] == 2
     assert header["open_incidents"] == 0

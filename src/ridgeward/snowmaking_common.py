@@ -14,7 +14,6 @@ from datetime import date, datetime, timedelta
 from ridgeward import terrain_common, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 
-active_member_id = terrain_common.active_member_id
 past_date = terrain_common.past_date
 as_of_date = terrain_common.as_of_date
 apply_updates = terrain_common.apply_updates

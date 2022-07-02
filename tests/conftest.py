@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -91,6 +92,18 @@ def seed_member(
             "--expires-on",
             expires_on,
         )
+
+
+def day_offset(offset: int) -> str:
+    """An ISO date offset from today (UTC), for relative-date seeds."""
+    return (datetime.now(UTC).date() + timedelta(days=offset)).isoformat()
+
+
+def write_json(tmp_path: Path, name: str, payload: object) -> Path:
+    """Write a JSON import payload under tmp_path and return its path."""
+    target = tmp_path / name
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    return target
 
 
 def seed_zone(cli: Cli, code: str = "T-01", *, kind: str = "trail") -> None:

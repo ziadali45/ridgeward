@@ -106,12 +106,7 @@ def create_action(
                 "created only once a debrief has been held",
                 code="action_requires_held_debrief",
             )
-        owner = members.get_member(store.conn, owner_code)
-        if owner["status"] != "active":
-            raise ConflictError(
-                f"owner {owner['code']} is {owner['status']}, not active",
-                code="member_not_active",
-            )
+        owner = members.active_member(store.conn, owner_code, "owner")
         if clean_lesson is not None:
             lesson = store.conn.execute(
                 "SELECT debrief_id FROM debrief_lessons WHERE id = ?", (clean_lesson,)

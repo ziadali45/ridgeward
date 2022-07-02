@@ -88,7 +88,6 @@ def create_campaign(
         raise ValidationError("ends_on must not precede starts_on", code="campaign_window_invalid")
     clean_audience = validation.optional_text(audience, "audience", max_length=200)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn,
@@ -97,9 +96,8 @@ def create_campaign(
             label="safety campaign",
             error_code="duplicate_campaign_code",
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "safety_campaign",
             "INSERT INTO safety_campaigns(code, name, theme, status, starts_on, ends_on, "
             "audience, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -112,10 +110,8 @@ def create_campaign(
                 timeutil.format_date(ends),
                 clean_audience,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_campaign(store.conn, clean_code)
 

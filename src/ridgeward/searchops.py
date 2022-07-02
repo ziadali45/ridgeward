@@ -59,11 +59,7 @@ def create_operation(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        lead = members.get_member(store.conn, lead_member_code)
-        if lead["status"] != "active":
-            raise ConflictError(
-                f"member {lead['code']} is {lead['status']}, not active", code="member_not_active"
-            )
+        lead = members.active_member(store.conn, lead_member_code, "member")
         held = members.valid_certification_kinds(
             store.conn, records.record_id(lead), timeutil.now_utc().date()
         )

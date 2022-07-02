@@ -5,20 +5,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime
 
-from ridgeward import members, records, timeutil
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward import records, timeutil
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-
-
-def active_member_id(conn: sqlite3.Connection, code: str, role: str) -> int:
-    """Resolve a member who must be active to do terrain work."""
-    member = members.get_member(conn, code)
-    if member["status"] != "active":
-        raise ConflictError(
-            f"{role} {member['code']} is {member['status']}, not active",
-            code="member_not_active",
-        )
-    return int(str(member["id"]))
 
 
 def past_date(value: str | None, field: str) -> date:
