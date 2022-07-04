@@ -170,3 +170,18 @@ def expiring_insurance(
         _FIELDS,
     )
     return [_enrich(row, when) for row in rows]
+
+
+def expired_insurance(
+    conn: sqlite3.Connection, *, as_of: str | None = None
+) -> list[dict[str, object]]:
+    """Active contractors whose insurance has already lapsed."""
+    when = facilities.parse_day(as_of, "as_of")
+    rows = records.list_rows(
+        conn,
+        "SELECT * FROM contractors WHERE status = 'active' "
+        "AND insurance_expires_on < ? ORDER BY insurance_expires_on, code",
+        (timeutil.format_date(when),),
+        _FIELDS,
+    )
+    return [_enrich(row, when) for row in rows]
