@@ -86,11 +86,7 @@ def _vet_detail(dog: _Row) -> str:
 
 
 def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
-    expired = [
-        contractor
-        for contractor in facility_contractors.list_contractors(conn)
-        if contractor["status"] == "active" and contractor["insurance_expired"]
-    ]
+    expired = facility_contractors.expired_insurance(conn, as_of=stamp)
     return [
         (
             "terrain",

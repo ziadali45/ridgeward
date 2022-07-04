@@ -18,13 +18,23 @@ from ridgeward.errors import ValidationError
 
 
 def member_readiness(
-    conn: sqlite3.Connection, member: dict[str, object], on: date
+    conn: sqlite3.Connection,
+    member: dict[str, object],
+    on: date,
+    *,
+    compliance: dict[str, object] | None = None,
+    checkin: dict[str, object] | None = None,
+    standdown: dict[str, object] | None = None,
+    precomputed: bool = False,
 ) -> dict[str, object]:
     """Green/amber/red with explicit reasons; red beats amber beats green."""
     member_pk = records.record_id(member)
-    compliance = fatigue.member_compliance(conn, member, on)
-    checkin = wellness.latest_checkin(conn, member_pk, on_or_before=on)
-    standdown = standdowns.active_standdown_on(conn, member_pk, on)
+    if not precomputed:
+        compliance = fatigue.member_compliance(conn, member, on)
+        checkin = wellness.latest_checkin(conn, member_pk, on_or_before=on)
+        standdown = standdowns.active_standdown_on(conn, member_pk, on)
+    if compliance is None:
+        compliance = fatigue.member_compliance(conn, member, on)
     red: list[dict[str, object]] = []
     amber: list[dict[str, object]] = []
     if standdown is not None:
@@ -86,7 +96,35 @@ def member_readiness(
 
 def readiness_report(conn: sqlite3.Connection, *, on_date: str | None = None) -> dict[str, object]:
     on = fatigue.report_day(on_date)
-    rows = [member_readiness(conn, member, on) for member in fatigue.active_members(conn)]
+    roster = fatigue.active_members(conn)
+    compliance = {
+        str(row["member_code"]): row
+        for row in fatigue.compliance_report(conn, on_date=on.isoformat())
+    }
+    checkins = wellness.latest_checkins(
+        conn, [records.record_id(member) for member in roster], on_or_before=on
+    )
+    standdown_by_member: dict[str, dict[str, object]] = {}
+    for order in standdowns.active_on(conn, on_date=on.isoformat()):
+        code = str(order["member_code"])
+        current = standdown_by_member.get(code)
+        if current is None or (str(order["starts_on"]), str(order["code"])) < (
+            str(current["starts_on"]),
+            str(current["code"]),
+        ):
+            standdown_by_member[code] = order
+    rows = [
+        member_readiness(
+            conn,
+            member,
+            on,
+            compliance=compliance[str(member["code"])],
+            checkin=checkins.get(records.record_id(member)),
+            standdown=standdown_by_member.get(str(member["code"])),
+            precomputed=True,
+        )
+        for member in roster
+    ]
     counts = {
         level: sum(1 for row in rows if row["readiness"] == level) for level in vw.READINESS_LEVELS
     }

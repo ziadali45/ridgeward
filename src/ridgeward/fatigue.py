@@ -36,35 +36,52 @@ def active_members(conn: sqlite3.Connection) -> list[dict[str, object]]:
     return [records.row_dict(row, ("id", "code", "name", "role", "status")) for row in rows]
 
 
-def duty_periods(
-    conn: sqlite3.Connection, member_pk: int, *, since: datetime, until: datetime
-) -> list[Period]:
-    """Merged duty periods (shifts + exposure) intersecting a window."""
+def _raw_duty(
+    conn: sqlite3.Connection, member_pks: list[int], *, since: datetime, until: datetime
+) -> dict[int, tuple[list[Period], list[Period]]]:
+    """Shift and exposure periods per member, two queries for any roster.
+
+    Periods come back unclipped; merging and window clipping happen
+    in Python so one fetch serves every trailing window.
+    """
+    raw: dict[int, tuple[list[Period], list[Period]]] = {pk: ([], []) for pk in member_pks}
+    if not member_pks:
+        return raw
+    placeholders = ", ".join("?" for _ in member_pks)
+    window = (timeutil.format_datetime(until), timeutil.format_datetime(since))
     shift_rows = conn.execute(
-        "SELECT s.starts_at, s.ends_at FROM assignments a "
-        "JOIN shifts s ON s.id = a.shift_id WHERE a.member_id = ? "
+        "SELECT a.member_id, s.starts_at, s.ends_at FROM assignments a "
+        "JOIN shifts s ON s.id = a.shift_id "
+        f"WHERE a.member_id IN ({placeholders}) "
         "AND a.status IN ('assigned', 'confirmed', 'completed') "
         "AND s.status != 'cancelled' AND s.starts_at < ? AND s.ends_at > ?",
-        (member_pk, timeutil.format_datetime(until), timeutil.format_datetime(since)),
+        (*member_pks, *window),
     ).fetchall()
+    for row in shift_rows:
+        raw[int(row["member_id"])][0].append(
+            (
+                timeutil.parse_stored_datetime(str(row["starts_at"])),
+                timeutil.parse_stored_datetime(str(row["ends_at"])),
+            )
+        )
     exposure_rows = conn.execute(
-        "SELECT started_at, ended_at FROM exposure_logs WHERE member_id = ? "
+        "SELECT member_id, started_at, ended_at FROM exposure_logs "
+        f"WHERE member_id IN ({placeholders}) "
         "AND started_at < ? AND ended_at > ?",
-        (member_pk, timeutil.format_datetime(until), timeutil.format_datetime(since)),
+        (*member_pks, *window),
     ).fetchall()
-    raw: list[Period] = [
-        (
-            timeutil.parse_stored_datetime(str(row["starts_at"])),
-            timeutil.parse_stored_datetime(str(row["ends_at"])),
+    for row in exposure_rows:
+        raw[int(row["member_id"])][1].append(
+            (
+                timeutil.parse_stored_datetime(str(row["started_at"])),
+                timeutil.parse_stored_datetime(str(row["ended_at"])),
+            )
         )
-        for row in shift_rows
-    ] + [
-        (
-            timeutil.parse_stored_datetime(str(row["started_at"])),
-            timeutil.parse_stored_datetime(str(row["ended_at"])),
-        )
-        for row in exposure_rows
-    ]
+    return raw
+
+
+def _merge(raw: list[Period], since: datetime, until: datetime) -> list[Period]:
+    """Clip periods to a window and merge overlaps so time counts once."""
     merged: list[Period] = []
     for start, end in sorted(raw):
         start, end = max(start, since), min(end, until)
@@ -77,13 +94,24 @@ def duty_periods(
     return merged
 
 
+def duty_periods(
+    conn: sqlite3.Connection, member_pk: int, *, since: datetime, until: datetime
+) -> list[Period]:
+    """Merged duty periods (shifts + exposure) intersecting a window."""
+    shifts, exposure = _raw_duty(conn, [member_pk], since=since, until=until)[member_pk]
+    return _merge(shifts + exposure, since, until)
+
+
+def duty_periods_by_member(
+    conn: sqlite3.Connection, member_pks: list[int], *, since: datetime, until: datetime
+) -> dict[int, list[Period]]:
+    """Merged duty periods for a whole roster in two queries."""
+    raw = _raw_duty(conn, member_pks, since=since, until=until)
+    return {pk: _merge(shifts + exposure, since, until) for pk, (shifts, exposure) in raw.items()}
+
+
 def _minutes(periods: list[Period]) -> int:
     return sum(int((end - start).total_seconds()) // 60 for start, end in periods)
-
-
-def _trailing(conn: sqlite3.Connection, member_pk: int, on: date, days: int) -> list[Period]:
-    until = wellness.day_start(on + timedelta(days=1))
-    return duty_periods(conn, member_pk, since=until - timedelta(days=days), until=until)
 
 
 def _duty_days(periods: list[Period]) -> list[date]:
@@ -130,51 +158,52 @@ def _rule_for(conn: sqlite3.Connection, role: str) -> dict[str, object]:
     return rest_rules.effective_rest_rule(conn, scope)
 
 
+# One member's measured duty: merged 28-day periods plus the
+# shift/exposure split of trailing-7d minutes, fetched in batch.
+_Duty = tuple[list[Period], int, int]
+
+
+def _duty_by_member(conn: sqlite3.Connection, member_pks: list[int], on: date) -> dict[int, _Duty]:
+    """Measured duty for a roster: two queries however large it is."""
+    until = wellness.day_start(on + timedelta(days=1))
+    since_28 = until - timedelta(days=28)
+    since_7 = until - timedelta(days=7)
+    raw = _raw_duty(conn, member_pks, since=since_28, until=until)
+
+    def clipped_minutes(periods: list[Period]) -> int:
+        return sum(
+            _minutes([(max(start, since_7), min(end, until))])
+            for start, end in periods
+            if end > since_7 and start < until
+        )
+
+    return {
+        pk: (
+            _merge(shifts + exposure, since_28, until),
+            clipped_minutes(shifts),
+            clipped_minutes(exposure),
+        )
+        for pk, (shifts, exposure) in raw.items()
+    }
+
+
 def member_compliance(
-    conn: sqlite3.Connection, member: dict[str, object], on: date
+    conn: sqlite3.Connection,
+    member: dict[str, object],
+    on: date,
+    duty: _Duty | None = None,
+    rule: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """One member's measured duty against their rest rule, exact minutes."""
     member_pk = records.record_id(member)
-    rule = _rule_for(conn, str(member["role"]))
-    periods_28 = _trailing(conn, member_pk, on, 28)
-    periods_7 = _trailing(conn, member_pk, on, 7)
-    minutes_7 = _minutes(periods_7)
+    if rule is None:
+        rule = _rule_for(conn, str(member["role"]))
+    if duty is None:
+        duty = _duty_by_member(conn, [member_pk], on)[member_pk]
+    periods_28, shift_minutes_7, exposure_minutes_7 = duty
     until_7 = wellness.day_start(on + timedelta(days=1))
-    since_7 = until_7 - timedelta(days=7)
-    shift_row = conn.execute(
-        "SELECT s.starts_at, s.ends_at FROM assignments a "
-        "JOIN shifts s ON s.id = a.shift_id WHERE a.member_id = ? "
-        "AND a.status IN ('assigned', 'confirmed', 'completed') "
-        "AND s.status != 'cancelled' AND s.starts_at < ? AND s.ends_at > ?",
-        (member_pk, timeutil.format_datetime(until_7), timeutil.format_datetime(since_7)),
-    ).fetchall()
-    shift_minutes_7 = sum(
-        _minutes(
-            [
-                (
-                    max(timeutil.parse_stored_datetime(str(r["starts_at"])), since_7),
-                    min(timeutil.parse_stored_datetime(str(r["ends_at"])), until_7),
-                )
-            ]
-        )
-        for r in shift_row
-    )
-    exposure_row = conn.execute(
-        "SELECT started_at, ended_at FROM exposure_logs WHERE member_id = ? "
-        "AND started_at < ? AND ended_at > ?",
-        (member_pk, timeutil.format_datetime(until_7), timeutil.format_datetime(since_7)),
-    ).fetchall()
-    exposure_minutes_7 = sum(
-        _minutes(
-            [
-                (
-                    max(timeutil.parse_stored_datetime(str(r["started_at"])), since_7),
-                    min(timeutil.parse_stored_datetime(str(r["ended_at"])), until_7),
-                )
-            ]
-        )
-        for r in exposure_row
-    )
+    periods_7 = _merge(periods_28, until_7 - timedelta(days=7), until_7)
+    minutes_7 = _minutes(periods_7)
     minutes_28 = _minutes(periods_28)
     days = _duty_days(periods_28)
     consecutive = _longest_run(days)
@@ -237,7 +266,23 @@ def compliance_report(
         member = members.get_member(conn, member_code)
         rows = [member_compliance(conn, member, on)]
     else:
-        rows = [member_compliance(conn, member, on) for member in active_members(conn)]
+        roster = active_members(conn)
+        duty = _duty_by_member(conn, [records.record_id(m) for m in roster], on)
+        rules: dict[str, dict[str, object]] = {}
+        rows = []
+        for member in roster:
+            role = str(member["role"])
+            if role not in rules:
+                rules[role] = _rule_for(conn, role)
+            rows.append(
+                member_compliance(
+                    conn,
+                    member,
+                    on,
+                    duty=duty[records.record_id(member)],
+                    rule=rules[role],
+                )
+            )
     if violations_only:
         rows = [row for row in rows if not row["compliant"]]
     return rows
@@ -274,19 +319,27 @@ def fatigue_flags(
     """Members flagged by a recent check-in or trailing-7d duty hours."""
     on = report_day(on_date)
     override = validation.optional_int(max_hours_7d, "max_hours_7d", minimum=1, maximum=168)
+    roster = active_members(conn)
+    pks = [records.record_id(member) for member in roster]
+    checkins = wellness.latest_checkins(conn, pks, on_or_before=on)
+    until = wellness.day_start(on + timedelta(days=1))
+    periods = duty_periods_by_member(conn, pks, since=until - timedelta(days=7), until=until)
+    rules: dict[str, dict[str, object]] = {}
     flagged: list[dict[str, object]] = []
-    for member in active_members(conn):
+    for member in roster:
         member_pk = records.record_id(member)
         reasons: list[dict[str, object]] = []
-        checkin = wellness.latest_checkin(conn, member_pk, on_or_before=on)
+        checkin = checkins.get(member_pk)
         if checkin is not None:
             reasons.extend(_checkin_reasons(checkin, on))
-        minutes_7 = _minutes(_trailing(conn, member_pk, on, 7))
-        cap = (
-            override
-            if override is not None
-            else int(str(_rule_for(conn, str(member["role"]))["max_hours_7d"]))
-        ) * 60
+        minutes_7 = _minutes(periods[member_pk])
+        if override is not None:
+            cap = override * 60
+        else:
+            role = str(member["role"])
+            if role not in rules:
+                rules[role] = _rule_for(conn, role)
+            cap = int(str(rules[role]["max_hours_7d"])) * 60
         if minutes_7 > cap:
             reasons.append(
                 {"reason": "hours_7d_exceeded", "minutes_7d": minutes_7, "cap_minutes": cap}
