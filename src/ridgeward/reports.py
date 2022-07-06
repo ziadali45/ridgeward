@@ -266,7 +266,27 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "  AND (c.fatigue >= 4 OR c.sleep_minutes < 360 OR c.illness = 1)) "
         "  AS wellness_flags_today, "
         "(SELECT COUNT(*) FROM error_events WHERE at >= date(:today, '-7 days')) "
-        "  AS error_events_7d",
+        "  AS error_events_7d, "
+        "(SELECT COUNT(*) FROM snow_guns WHERE status = 'running') AS snow_guns_running, "
+        "(SELECT COUNT(*) FROM snow_guns WHERE status = 'maintenance') "
+        "  AS snow_guns_maintenance, "
+        "(SELECT COUNT(*) FROM snow_sources "
+        "  WHERE level_litres * 100 <= capacity_litres * low_level_pct) "
+        "  AS snow_sources_low, "
+        "(SELECT COUNT(*) FROM snow_service_tasks "
+        "  WHERE status IN ('open', 'in_progress') AND due_on < :today) "
+        "  AS snow_service_overdue, "
+        "(SELECT COUNT(*) FROM facilities WHERE status = 'restricted') "
+        "  AS facilities_restricted, "
+        "(SELECT COUNT(*) FROM facilities WHERE status = 'closed') AS facilities_closed, "
+        "(SELECT COUNT(*) FROM work_orders "
+        "  WHERE status IN ('open', 'in_progress', 'blocked') AND due_on < :today) "
+        "  AS work_orders_overdue, "
+        "(SELECT COUNT(*) FROM contractors WHERE status = 'active' "
+        "  AND insurance_expires_on < :today) AS contractors_insurance_expired, "
+        "(SELECT COUNT(*) FROM k9_dogs WHERE status = 'operational') AS dogs_operational, "
+        "(SELECT COUNT(*) FROM k9_deployments WHERE returned_at IS NULL) "
+        "  AS k9_deployments_open",
         {"today": today, "moment": moment},
     ).fetchone()
     return dict(row)

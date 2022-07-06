@@ -14,7 +14,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
-from ridgeward import records, terrain_common, timeutil, validation, vocab_terrain, zones
+from ridgeward import members, records, terrain_common, timeutil, validation, vocab_terrain, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -259,7 +259,7 @@ def record_check(
                 f"segment {segment['code']} is closed and cannot be checked",
                 code="segment_closed",
             )
-        member_pk = terrain_common.active_member_id(store.conn, member_code, "checker")
+        member_pk = members.active_member_id(store.conn, member_code, "checker")
         if when.date() < timeutil.parse_stored_date(str(segment["installed_on"])):
             raise ValidationError(
                 f"checked_at {timeutil.format_datetime(when)} is before installation "

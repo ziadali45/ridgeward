@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation, vocab
-from ridgeward.errors import DuplicateError, ValidationError
+from ridgeward.errors import ConflictError, DuplicateError, ValidationError
 from ridgeward.store import Store
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -22,6 +22,28 @@ def get_member(conn: sqlite3.Connection, code: str) -> dict[str, object]:
         conn, "SELECT * FROM members WHERE code = ?", code, "member", "member_not_found"
     )
     return _member_dict(row)
+
+
+def active_member(
+    conn: sqlite3.Connection, code: str, label: str, *, error_code: str = "member_not_active"
+) -> dict[str, object]:
+    """A member who may take a role: exists and is currently active.
+
+    Areas whose refusal names the role (forecast author/reviewer)
+    pass their own stable error code; the rule is the same.
+    """
+    member = get_member(conn, code)
+    if member["status"] != "active":
+        raise ConflictError(
+            f"{label} {member['code']} is {member['status']}, not active",
+            code=error_code,
+        )
+    return member
+
+
+def active_member_id(conn: sqlite3.Connection, code: str, label: str) -> int:
+    """The id of a member who may take a role: exists and is active."""
+    return records.record_id(active_member(conn, code, label))
 
 
 def member_id(conn: sqlite3.Connection, code: str) -> int:
@@ -52,14 +74,12 @@ def create_member(
     if joined > timeutil.today_utc():
         raise ValidationError("joined_on must not be in the future", code="date_in_future")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "members", clean_code, label="member", error_code="duplicate_member_code"
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "member",
             "INSERT INTO members(code, name, role, status, phone, email, joined_on, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -72,10 +92,8 @@ def create_member(
                 clean_email,
                 timeutil.format_date(joined),
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_member(store.conn, clean_code)
 

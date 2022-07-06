@@ -167,12 +167,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
                 f"incident {incident['code']} is {incident['status']} and takes no lead",
                 code="incident_terminal",
             )
-        member = members.get_member(store.conn, member_code)
-        if member["status"] != "active":
-            raise ConflictError(
-                f"member {member['code']} is {member['status']}, not active",
-                code="member_not_active",
-            )
+        member = members.active_member(store.conn, member_code, "member")
         store.conn.execute(
             "UPDATE incidents SET lead_member_id = ?, updated_at = ? WHERE id = ?",
             (member["id"], timeutil.now_stamp(), incident["id"]),

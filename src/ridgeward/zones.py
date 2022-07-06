@@ -45,14 +45,12 @@ def create_zone(
     clean_status = validation.require_choice(status, "status", vocab.ZONE_STATUSES)
     clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "zones", clean_code, label="zone", error_code="duplicate_zone_code"
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "zone",
             "INSERT INTO zones(code, name, kind, difficulty, status, elevation_m, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -64,10 +62,8 @@ def create_zone(
                 clean_status,
                 clean_elevation,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_zone(store.conn, clean_code)
 

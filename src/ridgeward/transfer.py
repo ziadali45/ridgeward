@@ -18,9 +18,14 @@ from collections.abc import Callable
 from ridgeward import (
     assets,
     equipment,
+    facilities,
+    facility_contractors,
     fleet,
+    k9_dogs,
     members,
     scheduling,
+    snow_guns,
+    snow_sources,
     teams,
     telemetry,
     training,
@@ -32,10 +37,15 @@ from ridgeward import (
 from ridgeward.errors import RidgewardError, ValidationError
 from ridgeward.exports import (
     ASSET_FIELDS,
+    CONTRACTOR_FIELDS,
     COURSE_FIELDS,
+    DOG_FIELDS,
     EQUIPMENT_FIELDS,
+    FACILITY_FIELDS,
     MEMBER_FIELDS,
     REQUIREMENT_FIELDS,
+    SNOWGUN_FIELDS,
+    SNOWSOURCE_FIELDS,
     STATION_FIELDS,
     TEAM_FIELDS,
     VEHICLE_FIELDS,
@@ -74,133 +84,79 @@ IMPORT_KINDS = (
     "checkins",
     "standdowns",
     "actions",
+    "snowguns",
+    "snowsources",
+    "facilities",
+    "contractors",
+    "dogs",
 )
 
 
-def _import_member(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, MEMBER_FIELDS, "member record")
-    return members.create_member(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        role=_text_field(record, "role"),
-        status=_text_field(record, "status", "active") or "active",
-        phone=_text_field(record, "phone"),
-        email=_text_field(record, "email"),
-        joined_on=_optional_text_field(record, "joined_on"),
-        notes=_text_field(record, "notes"),
-    )
+_Record = dict[str, object]
+_Importer = Callable[[Store, str, _Record], _Record]
+# A status gate: statuses that may import, the default when absent,
+# and the refusal for earned statuses import must not fabricate.
+_Gate = tuple[tuple[str, ...], str, str, Callable[[str], str]]
 
 
-def _import_zone(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, ZONE_FIELDS, "zone record")
-    return zones.create_zone(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        kind=_text_field(record, "kind"),
-        difficulty=_text_field(record, "difficulty", "unrated") or "unrated",
-        status=_text_field(record, "status", "open") or "open",
-        elevation_m=_optional_int_field(record, "elevation_m"),
-        notes=_text_field(record, "notes"),
-    )
+def _build_kwargs(spec: str, record: _Record) -> dict[str, object]:
+    """Extract create-function arguments from a field specification.
+
+    One token per field: ``name`` text, ``name?`` optional text,
+    ``name!`` required integer, ``name~`` optional integer,
+    ``name~12`` integer defaulting to 12,
+    ``name=active`` text defaulting to ``active``. The specification
+    is the import contract for the kind, read against the export
+    field tuple beside it in ``exports``.
+    """
+    kwargs: dict[str, object] = {}
+    for token in spec.split():
+        if token.endswith("?"):
+            kwargs[token[:-1]] = _optional_text_field(record, token[:-1])
+        elif token.endswith("!"):
+            kwargs[token[:-1]] = _required_int_field(record, token[:-1])
+        elif "~" in token:
+            field, _, default = token.partition("~")
+            value = _optional_int_field(record, field)
+            if value is None and default:
+                value = int(default)
+            kwargs[field] = value
+        elif "=" in token:
+            field, _, default = token.partition("=")
+            kwargs[field] = _text_field(record, field, default) or default
+        else:
+            kwargs[token] = _text_field(record, token)
+    return kwargs
 
 
-def _import_equipment(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, EQUIPMENT_FIELDS, "equipment record")
-    return equipment.create_equipment(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        kind=_text_field(record, "kind"),
-        zone_code=_optional_text_field(record, "zone_code"),
-        serial=_text_field(record, "serial"),
-        last_checked_on=_optional_text_field(record, "last_checked_on"),
-    )
+def _register_importer(
+    fields: tuple[str, ...],
+    label: str,
+    create: Callable[..., _Record],
+    spec: str,
+    gate: _Gate | None = None,
+) -> _Importer:
+    """One register importer from its declaration.
+
+    Every register import is the same shape: refuse unknown fields,
+    refuse earned statuses where a gate stands, extract typed fields
+    per the specification, and hand them to the area's create
+    function, which re-validates and audits.
+    """
+
+    def importer(store: Store, actor: str, record: _Record) -> _Record:
+        validation.reject_unknown_fields(record, fields, label)
+        if gate is not None:
+            allowed, default, code, message = gate
+            status = _text_field(record, "status", default) or default
+            if status not in allowed:
+                raise ValidationError(message(status), code=code)
+        return create(store, actor, **_build_kwargs(spec, record))
+
+    return importer
 
 
-def _import_team(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, TEAM_FIELDS, "team record")
-    return teams.create_team(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        kind=_text_field(record, "kind"),
-        status=_text_field(record, "status", "standby") or "standby",
-        zone_code=_optional_text_field(record, "zone_code"),
-        notes=_text_field(record, "notes"),
-    )
-
-
-def _import_course(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, COURSE_FIELDS, "course record")
-    duration = _optional_int_field(record, "duration_minutes")
-    if duration is None:
-        raise ValidationError("duration_minutes is required", code="missing_field")
-    return training.create_course(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        title=_text_field(record, "title"),
-        certification_kind=_text_field(record, "certification_kind"),
-        duration_minutes=duration,
-        provider=_text_field(record, "provider"),
-    )
-
-
-def _import_station(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, STATION_FIELDS, "station record")
-    return telemetry.create_station(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        zone_code=_optional_text_field(record, "zone_code"),
-        elevation_m=_optional_int_field(record, "elevation_m"),
-        status=_text_field(record, "status", "active") or "active",
-        installed_on=_optional_text_field(record, "installed_on"),
-        notes=_text_field(record, "notes"),
-    )
-
-
-def _import_vehicle(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, VEHICLE_FIELDS, "vehicle record")
-    return fleet.create_vehicle(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        kind=_text_field(record, "kind"),
-        status=_text_field(record, "status", "in_service") or "in_service",
-        odometer_km=_optional_int_field(record, "odometer_km") or 0,
-        engine_hours=_optional_int_field(record, "engine_hours") or 0,
-        acquired_on=_optional_text_field(record, "acquired_on"),
-        notes=_text_field(record, "notes"),
-    )
-
-
-def _import_volunteer(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, VOLUNTEER_FIELDS, "volunteer record")
-    return volunteers.create_volunteer(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        email=_text_field(record, "email"),
-        phone=_text_field(record, "phone"),
-        joined_on=_optional_text_field(record, "joined_on"),
-        orientation_on=_optional_text_field(record, "orientation_on"),
-        waiver_on=_optional_text_field(record, "waiver_on"),
-        emergency_contact=_text_field(record, "emergency_contact"),
-        notes=_text_field(record, "notes"),
-    )
-
-
-def _import_requirement(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
+def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
     validation.reject_unknown_fields(record, REQUIREMENT_FIELDS, "requirement record")
     status = validation.require_choice(
         _text_field(record, "status", "active") or "active",
@@ -228,52 +184,137 @@ def _import_requirement(store: Store, actor: str, record: dict[str, object]) -> 
     return created
 
 
-def _import_asset(store: Store, actor: str, record: dict[str, object]) -> dict[str, object]:
-    validation.reject_unknown_fields(record, ASSET_FIELDS, "asset record")
-    status = _text_field(record, "status", "in_service") or "in_service"
-    if status != "in_service":
-        # Quarantine, retirement, and disposal are audited transitions
-        # with their own evidence; import must not fabricate them.
-        raise ValidationError(
-            f"asset status {status!r} cannot be imported; only in_service assets "
-            "import, and lifecycle changes go through their own commands",
-            code="asset_status_not_importable",
-        )
-    salvage = _optional_int_field(record, "salvage_cents")
-    warranty = _optional_int_field(record, "warranty_months")
-    return assets.create_asset(
-        store,
-        actor,
-        code=_text_field(record, "code"),
-        name=_text_field(record, "name"),
-        kind=_optional_text_field(record, "kind"),
-        manufacturer=_text_field(record, "manufacturer"),
-        model=_text_field(record, "model"),
-        serial_number=_text_field(record, "serial_number"),
-        acquired_on=_text_field(record, "acquired_on"),
-        purchase_cost_cents=_required_int_field(record, "purchase_cost_cents"),
-        salvage_cents=0 if salvage is None else salvage,
-        useful_life_months=_required_int_field(record, "useful_life_months"),
-        depreciation_method=_text_field(record, "depreciation_method", "straight_line")
-        or "straight_line",
-        warranty_months=12 if warranty is None else warranty,
-        equipment_code=_optional_text_field(record, "equipment_code"),
-        zone_code=_optional_text_field(record, "zone_code"),
-        notes=_text_field(record, "notes"),
-    )
-
-
-_IMPORTERS: dict[str, Callable[[Store, str, dict[str, object]], dict[str, object]]] = {
-    "members": _import_member,
-    "zones": _import_zone,
-    "equipment": _import_equipment,
-    "teams": _import_team,
-    "courses": _import_course,
-    "stations": _import_station,
-    "vehicles": _import_vehicle,
-    "volunteers": _import_volunteer,
+# Register import declarations. A gate stands wherever a status is
+# earned through a workflow -- asset quarantine/retirement/disposal,
+# a gun running or held in maintenance, a facility safety hold, a
+# dog operational or retired -- because import must not fabricate it.
+# The snow-source low-level default matches
+# vocab_snowmaking.DEFAULT_LOW_LEVEL_PCT.
+_IMPORTERS: dict[str, _Importer] = {
+    "members": _register_importer(
+        MEMBER_FIELDS,
+        "member record",
+        members.create_member,
+        "code name role status=active phone email joined_on? notes",
+    ),
+    "zones": _register_importer(
+        ZONE_FIELDS,
+        "zone record",
+        zones.create_zone,
+        "code name kind difficulty=unrated status=open elevation_m~ notes",
+    ),
+    "equipment": _register_importer(
+        EQUIPMENT_FIELDS,
+        "equipment record",
+        equipment.create_equipment,
+        "code name kind zone_code? serial last_checked_on?",
+    ),
+    "teams": _register_importer(
+        TEAM_FIELDS,
+        "team record",
+        teams.create_team,
+        "code name kind status=standby zone_code? notes",
+    ),
+    "courses": _register_importer(
+        COURSE_FIELDS,
+        "course record",
+        training.create_course,
+        "code title certification_kind duration_minutes! provider",
+    ),
+    "stations": _register_importer(
+        STATION_FIELDS,
+        "station record",
+        telemetry.create_station,
+        "code name zone_code? elevation_m~ status=active installed_on? notes",
+    ),
+    "vehicles": _register_importer(
+        VEHICLE_FIELDS,
+        "vehicle record",
+        fleet.create_vehicle,
+        "code name kind status=in_service odometer_km~0 engine_hours~0 acquired_on? notes",
+    ),
+    "volunteers": _register_importer(
+        VOLUNTEER_FIELDS,
+        "volunteer record",
+        volunteers.create_volunteer,
+        "code name email phone joined_on? orientation_on? waiver_on? emergency_contact notes",
+    ),
     "requirements": _import_requirement,
-    "assets": _import_asset,
+    "assets": _register_importer(
+        ASSET_FIELDS,
+        "asset record",
+        assets.create_asset,
+        "code name kind? manufacturer model serial_number acquired_on "
+        "purchase_cost_cents! salvage_cents~0 useful_life_months! "
+        "depreciation_method=straight_line warranty_months~12 "
+        "equipment_code? zone_code? notes",
+        gate=(
+            ("in_service",),
+            "in_service",
+            "asset_status_not_importable",
+            lambda s: (
+                f"asset status {s!r} cannot be imported; only in_service assets "
+                "import, and lifecycle changes go through their own commands"
+            ),
+        ),
+    ),
+    "snowguns": _register_importer(
+        SNOWGUN_FIELDS,
+        "snow gun record",
+        snow_guns.create_gun,
+        "code name zone_code kind rated_flow_lpm! installed_on? notes",
+        gate=(
+            ("ready",),
+            "ready",
+            "snowgun_status_not_importable",
+            lambda s: (
+                f"snow gun status {s!r} cannot be imported; only ready guns "
+                "import, and status changes go through their own commands"
+            ),
+        ),
+    ),
+    "snowsources": _register_importer(
+        SNOWSOURCE_FIELDS,
+        "snow source record",
+        snow_sources.create_source,
+        "code name capacity_litres! level_litres! refill_lpm~0 low_level_pct~20 notes",
+    ),
+    "facilities": _register_importer(
+        FACILITY_FIELDS,
+        "facility record",
+        facilities.create_facility,
+        "code name kind zone_code? capacity~0 opened_on? notes",
+        gate=(
+            ("open",),
+            "open",
+            "facility_status_not_importable",
+            lambda s: (
+                f"facility status {s!r} cannot be imported; only open "
+                "facilities import, and status changes go through their own commands"
+            ),
+        ),
+    ),
+    "contractors": _register_importer(
+        CONTRACTOR_FIELDS,
+        "contractor record",
+        facility_contractors.create_contractor,
+        "code name trade insurance_expires_on email phone status=active notes",
+    ),
+    "dogs": _register_importer(
+        DOG_FIELDS,
+        "dog record",
+        k9_dogs.create_dog,
+        "code name breed born_on sex handler_code status=training notes",
+        gate=(
+            ("training", "rest"),
+            "training",
+            "dog_status_not_importable",
+            lambda s: (
+                f"dog status {s!r} cannot be imported; only training or "
+                "resting dogs import, and certification goes through its own commands"
+            ),
+        ),
+    ),
     "segments": _import_segment,
     "features": _import_feature,
     "checkins": _import_checkin,

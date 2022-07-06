@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import forecast, records, timeutil, vocab
+from ridgeward import forecast, members, records, timeutil, vocab
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 
@@ -43,7 +43,9 @@ def _publish_checks(
             f"forecast region {bulletin['region_code']} is suspended and cannot publish",
             code="region_suspended",
         )
-    reviewer = forecast.active_member(conn, reviewer_code, "reviewer")
+    reviewer = members.active_member(
+        conn, reviewer_code, "reviewer", error_code="reviewer_not_active"
+    )
     if reviewer["id"] == bulletin["author_id"]:
         raise ConflictError(
             f"reviewer {reviewer['code']} authored bulletin {bulletin['code']}; "

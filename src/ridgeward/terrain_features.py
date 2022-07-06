@@ -13,11 +13,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
-from ridgeward import records, timeutil, validation, vocab_terrain, zones
+from ridgeward import members, records, timeutil, validation, vocab_terrain, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.terrain_common import (
-    active_member_id,
     apply_updates,
     as_of_date,
     event_datetime,
@@ -292,7 +291,7 @@ def record_inspection(
                 f"feature {feature['code']} is retired and cannot be inspected",
                 code="feature_retired",
             )
-        member_pk = active_member_id(store.conn, member_code, "inspector")
+        member_pk = members.active_member_id(store.conn, member_code, "inspector")
         if when.date() < timeutil.parse_stored_date(str(feature["built_on"])):
             raise ValidationError(
                 f"inspected_at {timeutil.format_datetime(when)} is before the feature "

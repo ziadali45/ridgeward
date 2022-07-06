@@ -88,7 +88,7 @@ def create_repair(
                 code="segment_closed",
             )
         assignee_pk = (
-            terrain_common.active_member_id(store.conn, assigned_member_code, "assignee")
+            members.active_member_id(store.conn, assigned_member_code, "assignee")
             if assigned_member_code
             else None
         )
@@ -230,7 +230,7 @@ def assign_repair(
                 f"repair {repair['code']} is {repair['status']} and cannot be assigned",
                 code="repair_not_open",
             )
-        assignee_pk = terrain_common.active_member_id(store.conn, assigned_member_code, "assignee")
+        assignee_pk = members.active_member_id(store.conn, assigned_member_code, "assignee")
         if repair["assigned_member_code"] == assigned_member_code.upper():
             raise ValidationError(
                 f"repair {repair['code']} is already assigned to {repair['assigned_member_code']}",
