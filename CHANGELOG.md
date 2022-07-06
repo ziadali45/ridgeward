@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-24
+
 ### Added
 
 - Snowmaking operations (schema 26): snow guns by zone with earned
