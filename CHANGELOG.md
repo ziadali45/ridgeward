@@ -5,6 +5,52 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2023-12-24
+
+### Added
+
+- Snowmaking operations (schema 26): snow guns by zone with earned
+  running status, water sources with audited draw/refill adjustments
+  and low-level surfacing, forecast weather windows with derived
+  suitability verdicts, production runs (planned against windows,
+  started, completed, cancelled, or recorded after the fact) with
+  overlap refusal, a -2.0 C wet-bulb floor, source water draw, and
+  exact integer flow/efficiency rates, gun service tasks whose open
+  critical work holds a gun in maintenance, and production, season,
+  utilization, and summary reports under `snowmaking` (27 leaves).
+- Base facilities and work orders (schema 27): facilities with zone,
+  capacity, and status holds; building systems whose service due dates
+  derive from passing service records (a failed critical system --
+  heating, water, electrical, fire alarm -- restricts its facility
+  until fixed); work orders with member/contractor assignment,
+  blocked reasons, completion cost/note gates, exact-cent and
+  basis-point variance, overdue and aging reports; inspections where
+  a failed fire inspection closes the facility until a passing
+  reinspection; contractors with validated contacts and insurance
+  expiry gating assignment; and summary, spend, and contractor
+  workload reports. Twenty-five `facility` leaves; problem reports
+  exit 1.
+- Avalanche rescue dog (K9) programme (schema 28): dog register with
+  one active handler per dog and terminal retirement, independently
+  assessed certifications gating operational status, weekly training
+  minutes against a target, deployments to open incidents with
+  substitute-handler reasons and overlap refusal, veterinary visits
+  with injury blocking until cleared, exact weight logs, and
+  readiness, summary, and handler-workload reports under `k9`.
+  Twenty-four leaves; problem reports exit 1.
+- Integration of the three new areas: export kinds `snowguns`,
+  `snowsources`, `snowruns`, `facilities`, `workorders`,
+  `contractors`, `dogs`, and `deployments`; register imports for
+  snow guns (ready only), snow sources, facilities (open only),
+  contractors, and dogs (training or rest only), with earned
+  statuses refused rather than fabricated; dashboard counts and
+  metrics gauges for running guns, low sources, overdue service and
+  work, restricted/closed facilities, expired contractor insurance,
+  operational dogs, and open deployments; and morning-briefing
+  attention items for low sources, overdue gun service, work
+  orders, and inspections, expired insurance, and overdue vet
+  visits.
+
 ## [0.6.0] - 2023-12-24
 
 ### Added

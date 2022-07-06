@@ -160,6 +160,27 @@ def latest_checkin(
     return _checkin_dict(row) if row is not None else None
 
 
+def latest_checkins(
+    conn: sqlite3.Connection, member_pks: list[int], *, on_or_before: date
+) -> dict[int, dict[str, object]]:
+    """Latest check-in per member in one query, keyed by member id."""
+    if not member_pks:
+        return {}
+    placeholders = ", ".join("?" for _ in member_pks)
+    rows = conn.execute(
+        _CHECKIN_SELECT
+        + f"WHERE c.member_id IN ({placeholders}) AND c.on_date <= ? "
+        + "ORDER BY c.member_id, c.on_date DESC",
+        (*member_pks, timeutil.format_date(on_or_before)),
+    ).fetchall()
+    latest: dict[int, dict[str, object]] = {}
+    for row in rows:
+        member_pk = int(row["member_id"])
+        if member_pk not in latest:
+            latest[member_pk] = _checkin_dict(row)
+    return latest
+
+
 def list_checkins(
     conn: sqlite3.Connection,
     *,

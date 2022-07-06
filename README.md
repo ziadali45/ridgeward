@@ -135,6 +135,23 @@ as success.
   `report briefing` composes the morning attention list across
   terrain, debrief, and wellness; the local error journal
   (`errors list|summary|prune`) records every typed refusal.
+- **Snowmaking.** Guns earn `running` only through a production run;
+  runs respect a -2.0 C wet-bulb floor, per-gun overlap refusal, and
+  source water draw that rolls back whole when the pond cannot cover
+  it. Weather windows carry derived suitability verdicts, open
+  critical service holds a gun in maintenance, and production,
+  season, and utilization reports use exact integer rates.
+- **Facilities and work orders.** Building systems derive service
+  due dates from passing service; a failed critical system restricts
+  its facility and a failed fire inspection closes it, each until a
+  passing record lifts the hold. Work orders track blocked reasons,
+  completion cost and note gates, and exact-cent variance against
+  estimate; contractor insurance expiry gates assignment.
+- **Avalanche rescue dogs.** Each dog has one active handler;
+  operational status is gated on a valid avalanche-search
+  certification assessed by someone other than the handler.
+  Deployments go only to open incidents, injuries block deployment
+  until a vet clears the dog, and readiness names every blocker.
 
 ## Output and exit codes
 

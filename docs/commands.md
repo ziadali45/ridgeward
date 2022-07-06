@@ -118,14 +118,52 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, and wellness (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, and K9 (exit 1 when not quiet) |
+
+## Facilities and work orders
+
+| Command | Purpose |
+|---|---|
+| `facility add CODE --name N --kind K [--zone Z] [--status S] [--capacity N] [--opened-on D]` | Register a lodge, patrol hut, workshop, garage, lift station, or storage building |
+| `facility list [--status S] [--kind K] [--zone Z] [--search T]` / `facility show CODE [--as-of D]` | Inspect facilities; show adds system/work/inspection counts |
+| `facility status CODE STATUS [--reason T]` | Set open/restricted/closed; safety holds refuse a manual reopen |
+| `facility update CODE [--name N] [--capacity N] [--zone Z \| --clear-zone] [--notes T]` | Update facility details |
+| `facility system-add CODE --facility F --kind K --installed-on D --service-interval-days N [--status S]` | Register a heating, water, electrical, fire-alarm, generator, or septic system |
+| `facility system-list [--facility F] [--kind K] [--status S] [--as-of D]` / `facility system-show CODE [--as-of D]` | Systems with derived last-service and next-due dates |
+| `facility service-record --system S --result passed\|failed (--member M \| --contractor C) [--on-date D] [--cost-cents N]` | Record a service; a critical failure restricts the facility, a pass advances the due date |
+| `facility service-overdue [--facility F] [--as-of D]` | Systems past due; exits 1 when any |
+| `facility work-add CODE --facility F --title T --category C --requested-by M --due-on D [--priority P] [--assigned-member M \| --contractor C] [--opened-on D] [--estimated-cost-cents N]` | Open a work order (expired-insurance contractors refused) |
+| `facility work-list [--facility F] [--status S] [--priority P] [--category C] [--contractor C] [--assigned-member M] [--as-of D]` / `facility work-show CODE [--as-of D]` | Work orders with age and cost variance |
+| `facility work-advance CODE --status S [--blocked-reason T] [--actual-cost-cents N --completion-note T] [--completed-on D]` | Move an order; blocked needs a reason, done needs actual cost and a note |
+| `facility work-overdue [--facility F] [--as-of D]` | Open orders past due; exits 1 when any |
+| `facility work-aging [--as-of D]` | Open-work aging buckets (0-7, 8-30, 31-90, 91+ days); exits 1 when any overdue |
+| `facility inspection-record CODE --facility F --inspector M --kind K --result pass\|fail --next-due-on D [--on-date D] [--findings-count N]` | Record an inspection; a failed fire inspection closes the facility until a fire pass |
+| `facility inspection-list [--facility F] [--kind K] [--result R] [--from D --to D] [--as-of D]` | List inspections |
+| `facility inspection-overdue [--facility F] [--as-of D]` | Latest inspection per facility+kind past next due; exits 1 when any |
+| `facility contractor-add CODE --name N --trade T --insurance-expires-on D [--email E] [--phone P] [--status S]` | Register a contractor (email or phone required, both validated) |
+| `facility contractor-list [--status S] [--trade T] [--search T] [--as-of D]` | Contractors with insurance days left |
+| `facility contractor-expiring [--as-of D] [--within-days N]` | Active insurance expired or expiring in window; exits 1 when any |
+| `facility summary [--as-of D] [--from D --to D]` | Per-facility open work by priority, overdue services/inspections, window spend; exits 1 on attention |
+| `facility spend [--from D --to D] [--as-of D]` | Window spend by category and facility plus estimate variance, exact USD cents |
+| `facility contractor-workload [--from D --to D] [--as-of D]` | Contractor open/blocked/overdue load and completed spend; exits 1 on overdue or uninsured open work |
+
+Critical systems are heating, water, electrical, and fire_alarm: a
+failed service on one restricts its facility (`critical_system_failure`)
+until a passing service clears the last critical failure; generator
+and septic failures do not restrict occupancy. A failed fire
+inspection closes the facility (`failed_fire_inspection`) until a
+later fire inspection passes, downgrading to restricted if a critical
+system is still out. Manual restrictions are never lifted by these
+recoveries. Money is exact USD cents; work-order variance is reported
+in cents and basis points. Contractor insurance covers through its
+expiry date and lapses the day after.
 
 ## Import, export, backup
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, or `errors` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, or `actions`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, or `deployments` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, or `dogs`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -624,3 +662,102 @@ assigned/confirmed/completed shift assignments plus exposure, merged
 so overlaps count once, measured in exact minutes against the
 member's rest rule. An active stand-down blocks shift assignment for
 shift dates inside its range (`member_stood_down`).
+
+## Snowmaking
+
+| Command | Purpose |
+|---|---|
+| `snowmaking gun-add CODE --zone Z --name N --kind K --rated-flow-lpm N [--installed-on D]` | Register a snow gun in a zone |
+| `snowmaking gun-list [--status S] [--kind K] [--zone Z] [--search T]` | Guns with season production totals |
+| `snowmaking gun-show CODE` | One gun with its runs and service tasks |
+| `snowmaking gun-status CODE STATUS` | Move to maintenance, ready, or retired; `running` is earned by a started run and retired is terminal |
+| `snowmaking gun-update CODE [--name N] [--rated-flow-lpm N] [--notes T]` | Correct gun facts; retired guns are frozen |
+| `snowmaking source-add CODE --name N --capacity-litres N --level-litres N [--refill-lpm N] [--low-level-pct N]` | Register a water source |
+| `snowmaking source-list [--low-only] [--search T]` | Sources with level percent and headroom; low-only exits 1 when any are low |
+| `snowmaking source-show CODE` | One source with its adjustment history |
+| `snowmaking source-adjust CODE --kind draw\|refill --litres N --reason T [--at T]` | Audited level change; never past empty or capacity |
+| `snowmaking window-add CODE --starts-at T --ends-at T --wet-bulb-c-x10 N --wind-kmh N` | Record a forecast weather window |
+| `snowmaking window-list [--verdict V] [--from-on D] [--to-on D]` | Windows with derived suitability verdicts |
+| `snowmaking window-report [--as-of D]` | Upcoming verdict counts and next suitable window; exits 1 when none is suitable |
+| `snowmaking service-add CODE --gun G --title T --due-on D [--priority P] [--assigned M] [--opened-on D]` | Raise a service task; critical drops a ready gun to `maintenance` |
+| `snowmaking service-list [--status S] [--priority P] [--gun G] [--assigned M] [--overdue-only] [--as-of D] [--search T]` | Tasks by priority then due date; overdue-only exits 1 when any are late |
+| `snowmaking service-advance CODE STATUS [--on D]` | Move a task; closing the last open critical returns the gun to `ready` |
+| `snowmaking service-overdue [--as-of D]` | Overdue service tasks; exits 1 when any |
+| `snowmaking production [--by zone\|gun\|day] [--from-on D] [--to-on D]` | Completed runs, minutes, water, energy, depth, and efficiency per group |
+| `snowmaking season [--from-on D] [--to-on D]` | Season totals, guns/sources/zones used, wet-bulb average, per-kind breakdown |
+| `snowmaking utilization --from-on D --to-on D` | Per-gun completed minutes as tenths of a percent of the period |
+| `snowmaking summary [--as-of D]` | Gun/run counts, low sources, overdue service; exits 1 when attention is needed |
+| `snowmaking run-plan CODE --gun G --source S --operator M --starts-at T --ends-at T [--window W] [--planned-water-litres N]` | Plan a run; overlaps per gun and unsuitable windows are refused |
+| `snowmaking run-start CODE [--at T]` | Start a planned run; the gun goes `running` |
+| `snowmaking run-complete CODE --ended-at T --wet-bulb-c-x10 N --water-litres N --energy-kwh-x10 N --snow-depth-cm N` | Complete a started run; draws water, stops the gun |
+| `snowmaking run-cancel CODE` | Cancel a planned or started run without drawing water |
+| `snowmaking run-record CODE --gun G --source S --operator M --started-at T --ended-at T --wet-bulb-c-x10 N --water-litres N --energy-kwh-x10 N --snow-depth-cm N` | Record a completed run after the fact |
+| `snowmaking run-list [--gun G] [--source S] [--operator M] [--window W] [--status S] [--from-on D] [--to-on D]` | Runs with derived flow and efficiency |
+| `snowmaking run-show CODE` | One production run |
+
+Gun kinds: `fan`, `lance`, `tower`; statuses `ready`, `running`,
+`maintenance`, `retired`. Wet-bulb temperature is exact tenths of a
+degree Celsius (`--wet-bulb-c-x10 -45` is -4.5 C) and energy is
+tenths of a kilowatt-hour. A window is `suitable` at -3.0 C or
+colder with wind at most 30 km/h, `marginal` while it still freezes
+(-2.0 C or colder, wind at most 50 km/h), otherwise `unsuitable`.
+A source is low at or below its `--low-level-pct` of capacity
+(default 20).
+
+Run statuses: `planned`, `started`, `completed`, `cancelled`. A run
+lasts at most 24 hours, no two planned/started/completed runs for
+one gun overlap, the operator must be an active member, and the wet
+bulb must be -2.0 C or colder (`--wet-bulb-c-x10` at most -20) or
+the run is refused. Completing or recording a run draws its water
+from the source (refused when the source holds less) and returns a
+running gun to `ready`. Derived rates are exact integers:
+`flow_lpm_x10` tenths of a litre per minute, `kwh_per_m3_x100`
+hundredths of a kWh per cubic metre of water, `rated_flow_pct_x10`
+tenths of a percent of the gun's rated flow (flow above 150 percent
+of rated is refused as a meter error).
+
+Service priorities: `low`, `normal`, `high`, `critical`; statuses
+`open`, `in_progress`, `done`, `cancelled`. An open critical task
+holds its gun in `maintenance` until it closes.
+## Avalanche rescue dogs (K9)
+
+| Command | Purpose |
+|---|---|
+| `k9 dog-add CODE --name N --breed B --born-on D --sex S --handler M [--status S] [--notes T]` | Register a dog to an active handler; operational at registration is refused (no certification yet) |
+| `k9 dog-list [--status S] [--handler M] [--search T] [--as-of D]` | Dogs with handler, record counts, latest weight, and derived age |
+| `k9 dog-show CODE [--as-of D]` | One dog with certifications, vet visits, weights, deployments, and training |
+| `k9 dog-status CODE STATUS [--on-date D]` | Move training/operational/rest/retired; operational requires a valid avalanche-search certification that day; retired is terminal |
+| `k9 dog-update CODE [--name N] [--breed B] [--handler M] [--notes T]` | Update a dog; handler changes are audited with from/to |
+| `k9 cert-add --dog D --kind K --issued-on D --expires-on D --assessor M [--notes T]` | Record a certification; assessor must be active and not the handler; same-kind windows may not overlap |
+| `k9 cert-list [--dog D] [--kind K] [--as-of D]` | Certifications with derived upcoming/valid/expired state and days to expiry |
+| `k9 cert-expiring [--as-of D] [--within-days N]` | Latest certification per dog+kind expired or expiring within the window (default 30); exits 1 when any |
+| `k9 training-add --dog D --handler M --on-date D --kind K --duration-minutes N --result R [--notes T]` | Log a training session (retired dogs refused) |
+| `k9 training-list [--dog D] [--handler M] [--kind K] [--from-on D] [--to-on D]` | Training sessions in a window |
+| `k9 training-weekly [--as-of D] [--week-start D] [--target-minutes N]` | ISO-week minutes per non-retired dog vs target (default 180), deficit named; exits 1 when any below |
+| `k9 deploy-add CODE --dog D --incident I --deployed-at T [--handler M] [--substitute-reason T] [--returned-at T --outcome O] [--area-searched-m2 N] [--notes T]` | Deploy an operational, certified, injury-free dog to an open incident; substitute handlers need a reason; overlaps refused |
+| `k9 deploy-close CODE --returned-at T --outcome O [--area-searched-m2 N]` | Record an open deployment's return; find/no_find require searched area |
+| `k9 deploy-list [--dog D] [--incident I] [--handler M] [--outcome O] [--open-only]` | Deployments with substitute flag, open state, and exact duration minutes |
+| `k9 deploy-show CODE` | One deployment with substitute flag, open state, and exact duration |
+| `k9 deploy-stats [--from-on D] [--to-on D]` | Outcome counts (zero-filled), exact deployment minutes and hours x100, total area searched |
+| `k9 vet-add --dog D --on-date D --kind K --vet-name N [--next-due-on D] [--cleared] [--notes T]` | Record a vet visit; `--cleared` on a checkup ends an injury block |
+| `k9 vet-list [--dog D] [--kind K]` | Vet visits with effective due date (explicit, or visit + 365 days) |
+| `k9 vet-overdue [--as-of D]` | Non-retired dogs past due or never seen, worst first; exits 1 when any |
+| `k9 weight-add --dog D --on-date D --kg-x10 N [--notes T]` | Log weight in exact tenths of a kilogram, with change from the previous log |
+| `k9 weight-list DOG` | Weight history oldest first, each with exact change from the previous log |
+| `k9 readiness [--at T] [--rest-hours N] [--target-minutes N] [--dog D]` | Per-dog readiness with named blockers; exits 1 when an operational dog is unready |
+| `k9 summary [--as-of D]` | Team counts, ready dogs, expiring certifications, overdue vet care, deployment and training totals; exits 1 while problems remain |
+| `k9 handler-workload [--as-of D] [--days N]` | Dogs carried, deployments, deployment minutes, and training per handler over a trailing window, busiest first |
+
+Dog statuses: `training`, `operational`, `rest`, `retired`
+(terminal). Certification kinds: `avalanche_search` (gates
+operational status and deployment), `tracking`, `obedience`,
+`first_aid_k9`. Training kinds: `search`, `obedience`, `agility`,
+`scent`; results `pass`, `fail`, `partial`. Deployment outcomes:
+`find`, `no_find`, `stood_down`; dogs deploy only to incidents in
+`reported`, `dispatched`, `on_scene`, or `transporting`. Vet kinds:
+`checkup`, `vaccination`, `injury`; an injury blocks deployment
+until a later visit is recorded `--cleared`. Readiness blockers:
+`not_operational`, `certification_invalid`, `injury_blocked`,
+`vet_never_seen`, `vet_overdue`, `training_below_target`,
+`currently_deployed`, `rest_insufficient` (default rest 12 hours
+after returning).

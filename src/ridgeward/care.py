@@ -45,11 +45,7 @@ def _checked_provider(
 ) -> int | None:
     if member_code is None:
         return None
-    member = members.get_member(store.conn, member_code)
-    if member["status"] != "active":
-        raise ConflictError(
-            f"member {member['code']} is {member['status']}, not active", code="member_not_active"
-        )
+    member = members.active_member(store.conn, member_code, "member")
     held = members.valid_certification_kinds(store.conn, records.record_id(member), when.date())
     if "first_aid" not in held:
         raise CertificationError(

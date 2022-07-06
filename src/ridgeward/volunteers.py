@@ -81,7 +81,6 @@ def create_volunteer(
     clean_waiver = _clean_date(waiver_on, "waiver_on")
     clean_contact = validation.optional_text(emergency_contact, "emergency_contact", max_length=160)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn,
@@ -90,9 +89,8 @@ def create_volunteer(
             label="volunteer",
             error_code="duplicate_volunteer_code",
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "volunteer",
             "INSERT INTO volunteers(code, name, email, phone, status, joined_on, "
             "orientation_on, waiver_on, emergency_contact, notes, created_at, updated_at) "
@@ -107,10 +105,8 @@ def create_volunteer(
                 clean_waiver,
                 clean_contact,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_volunteer(store.conn, clean_code)
 

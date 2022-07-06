@@ -79,15 +79,13 @@ def create_shift(
         )
     clean_min = validation.require_int(min_staff, "min_staff", minimum=1, maximum=50)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
             store.conn, "shifts", clean_code, label="shift", error_code="duplicate_shift_code"
         )
-        store.insert_audited(
+        store.insert_register(
             actor,
-            "create",
             "shift",
             "INSERT INTO shifts(code, zone_id, starts_at, ends_at, min_staff, status, "
             "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'planned', ?, ?, ?)",
@@ -98,10 +96,8 @@ def create_shift(
                 timeutil.format_datetime(ends),
                 clean_min,
                 clean_notes,
-                stamp,
-                stamp,
             ),
-            {"code": clean_code},
+            clean_code,
         )
     return get_shift(store.conn, clean_code)
 
@@ -182,12 +178,7 @@ def assign_member(
                 f"shift {shift['code']} is {shift['status']} and takes no assignments",
                 code="shift_not_assignable",
             )
-        member = members.get_member(store.conn, member_code)
-        if member["status"] != "active":
-            raise ConflictError(
-                f"member {member['code']} is {member['status']}, not active",
-                code="member_not_active",
-            )
+        member = members.active_member(store.conn, member_code, "member")
         shift_date = timeutil.parse_stored_datetime(str(shift["starts_at"])).date()
         held = members.valid_certification_kinds(store.conn, records.record_id(member), shift_date)
         missing = [

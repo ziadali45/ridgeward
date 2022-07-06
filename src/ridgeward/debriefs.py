@@ -71,16 +71,6 @@ def get_debrief(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return records.row_dict(row, _DEBRIEF_FIELDS)
 
 
-def _active_member(conn: sqlite3.Connection, code: str, label: str) -> dict[str, object]:
-    member = members.get_member(conn, code)
-    if member["status"] != "active":
-        raise ConflictError(
-            f"{label} {member['code']} is {member['status']}, not active",
-            code="member_not_active",
-        )
-    return member
-
-
 def create_debrief(
     store: Store,
     actor: str,
@@ -100,7 +90,7 @@ def create_debrief(
                 "or cancelled incidents can be debriefed",
                 code="incident_not_debriefable",
             )
-        facilitator = _active_member(store.conn, facilitator_code, "facilitator")
+        facilitator = members.active_member(store.conn, facilitator_code, "facilitator")
         if incident["lead_member_code"] == facilitator["code"]:
             raise ConflictError(
                 f"facilitator {facilitator['code']} led incident {incident['code']}; "
