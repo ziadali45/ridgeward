@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
-from ridgeward import facilities, members, records, timeutil, validation
+from ridgeward import facilities, facility_contractors, members, records, timeutil, validation
 from ridgeward import vocab_facilities as vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -162,8 +162,6 @@ def record_service(
     cost_cents: int = 0,
     notes: str = "",
 ) -> dict[str, object]:
-    from ridgeward import facility_contractors
-
     clean_result = validation.require_choice(result, "result", vocab.SERVICE_RESULTS)
     cost = validation.require_int(cost_cents, "cost_cents", minimum=0, maximum=vocab.MAX_COST_CENTS)
     serviced = facilities.require_not_future(facilities.parse_day(on_date, "on_date"), "on_date")
