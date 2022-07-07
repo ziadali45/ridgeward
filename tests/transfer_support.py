@@ -21,7 +21,7 @@ def write_records(tmp_path: Path, name: str, records: object) -> Path:
 
 def other_cli(cli: Cli, tmp_path: Path) -> Cli:
     other = Cli(tmp_path / "other.db", cli.capsys)
-    assert other.run("init")[0] == 0
+    other.init_and_bootstrap()
     return other
 
 

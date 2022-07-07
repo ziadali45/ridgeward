@@ -40,6 +40,7 @@ def test_audit_trail_records_mutations(cli: Cli) -> None:
         ("zone", "status", "dispatch"),
         ("member", "create", "dispatch"),
         ("zone", "create", "dispatch"),
+        ("actor_credential", "create", "dispatch"),
     ]
     zone_entries = cli.ok("audit", "list", "--entity", "zone")
     assert len(zone_entries) == 2
@@ -98,7 +99,7 @@ def test_leaf_command_count() -> None:
                 walk(sub_parser, f"{prefix} {name}".strip())
 
     walk(parser, "")
-    assert len(leaves) == 441
+    assert len(leaves) == 448
     assert "shift assign" in leaves
     assert "report coverage" in leaves
     assert "terrain readiness" in leaves
