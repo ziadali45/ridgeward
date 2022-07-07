@@ -19,9 +19,11 @@ from pathlib import Path
 
 from ridgeward import (
     __version__,
+    auth,
     backup,
     error_journal,
     parser_asset,
+    parser_auth,
     parser_command,
     parser_debrief,
     parser_facilities,
@@ -102,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_snowmaking.add_snowmaking_commands(sub)
     parser_facilities.add_facility_commands(sub)
     parser_k9.add_k9_commands(sub)
+    parser_auth.add_auth_commands(sub)
     return parser
 
 
@@ -114,12 +117,21 @@ def main(argv: list[str] | None = None) -> int:
     store: Store | None = None
     try:
         if args.restore:
+            auth.authorize_restore(
+                Path(args.source),
+                settings.actor,
+                auth.secret_from_environment(prompt=False),
+            )
             payload: object = backup.restore_database(
                 settings.db_path, Path(args.source), force=args.force
             )
             print(render(payload, json_output=settings.json_output))
             return 0
         store = Store(settings.db_path).open(create=bool(args.creates_db))
+        # Authenticate once and arm the store: after bootstrap every
+        # mutation needs an authenticated actor with a mutating role,
+        # enforced at the write-transaction boundary.
+        auth.prepare(store, settings.actor, auth.secret_from_environment(prompt=False))
         handler: Handler = args.handler
         payload, exit_code = handler(store, settings, args)
     except RidgewardError as exc:
