@@ -254,18 +254,21 @@ def _documented_commands(path: Path) -> list[list[str]]:
 
 
 def test_readme_quickstart_runs_end_to_end(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", "choose-a-long-secret")
     commands = _documented_commands(REPO_ROOT / "README.md")
     runnable = [argv for argv in commands if argv != ["--version"]]
-    assert len(runnable) == 9
+    assert len(runnable) == 10
     exit_codes: list[int] = []
     for argv in runnable:
         code = main(["--db", str(tmp_path / "readme.db"), "--actor", "dispatch", *argv])
         capsys.readouterr()
         exit_codes.append(code)
     # The coverage report is the one negative answer, by design.
-    assert exit_codes == [0, 0, 0, 0, 0, 0, 0, 1, 0]
+    assert exit_codes == [0, 0, 0, 0, 0, 0, 0, 0, 1, 0]
 
 
 def test_runbook_morning_commands_run_on_fresh_database(cli: Cli) -> None:
