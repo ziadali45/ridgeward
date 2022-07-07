@@ -82,3 +82,10 @@ class PartialImportError(RidgewardError):
 
     code = "partial_import"
     exit_code = 1
+
+
+class AuthorizationError(RidgewardError):
+    """Authentication or role authorization refused the command."""
+
+    code = "authorization_denied"
+    exit_code = 2

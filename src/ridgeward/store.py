@@ -16,10 +16,25 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Protocol
 
 from ridgeward import audit, timeutil
-from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
+from ridgeward.errors import (
+    AuthorizationError,
+    DatabaseNotInitializedError,
+    EnvironmentError_,
+)
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
+
+
+class PrincipalLike(Protocol):
+    """An authenticated actor: name plus role, set by the CLI."""
+
+    @property
+    def actor(self) -> str: ...
+
+    @property
+    def role(self) -> str: ...
 
 
 class Store:
@@ -27,6 +42,11 @@ class Store:
         self.db_path = db_path
         self._conn: sqlite3.Connection | None = None
         self._depth = 0
+        # Authorization state, armed by the CLI via auth.prepare.
+        # Unarmed stores (direct in-process domain use) are trusted.
+        self.auth_enforced = False
+        self.bootstrap_open = False
+        self.principal: PrincipalLike | None = None
 
     @property
     def conn(self) -> sqlite3.Connection:
@@ -143,6 +163,16 @@ class Store:
         One home for the audit call every write path makes, so domain
         modules state who/what instead of threading the connection.
         """
+        if (
+            self.auth_enforced
+            and not self.bootstrap_open
+            and self.principal is not None
+            and actor != self.principal.actor
+        ):
+            raise AuthorizationError(
+                f"audit actor {actor} does not match authenticated actor {self.principal.actor}",
+                code="authorization_denied",
+            )
         audit.record(self.conn, actor, action, entity, entity_id, detail)
 
     def insert_audited(
@@ -188,8 +218,28 @@ class Store:
             actor, "create", entity, sql, (*values, stamp, stamp), {"code": code}
         )
 
+    def _authorize_write(self) -> None:
+        """Fail closed: armed stores write only for mutating roles."""
+        if not self.auth_enforced or self.bootstrap_open:
+            return
+        principal = self.principal
+        if principal is None:
+            raise AuthorizationError(
+                "mutations require an authenticated actor: run "
+                "'ridgeward auth bootstrap' first, then pass --actor with "
+                "RIDGEWARD_ACTOR_SECRET set",
+                code="authentication_required",
+            )
+        if principal.role not in ("admin", "operator"):
+            raise AuthorizationError(
+                f"actor {principal.actor} has role {principal.role} and may not mutate",
+                code="authorization_denied",
+            )
+
     @contextmanager
     def write_transaction(self) -> Iterator[None]:
+        if self._depth == 0:
+            self._authorize_write()
         if self._depth > 0:
             self._depth += 1
             try:
