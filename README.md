@@ -49,11 +49,15 @@ docker compose run ridgeward dashboard
 
 ## Quick start
 
-Every mutation needs an actor for the audit trail. Set it once:
+Every mutation needs an authenticated actor. Bootstrap creates the
+first admin; the secret travels only through the environment, never
+as an argument. Set both once:
 
 ```bash
 export RIDGEWARD_ACTOR=dispatch
+export RIDGEWARD_ACTOR_SECRET='choose-a-long-secret'
 ridgeward init
+ridgeward auth bootstrap
 ridgeward member add M-01 --name "Ana Ruiz" --role lead --joined-on 2024-11-01
 ridgeward cert add --member M-01 --kind patrol --issued-on 2025-01-01 --expires-on 2027-01-01
 ridgeward cert add --member M-01 --kind first_aid --issued-on 2025-01-01 --expires-on 2027-01-01

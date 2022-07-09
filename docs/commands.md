@@ -7,8 +7,13 @@ ridgeward [--db PATH] [--actor NAME] [--json] <command> ...
 ridgeward --version
 ```
 
-Mutations require `--actor` or `RIDGEWARD_ACTOR`. Exit codes: 0 success,
-1 negative or partial answer, 2 unusable input or environment.
+Mutations require an authenticated actor: `--actor` or
+`RIDGEWARD_ACTOR`, plus the actor's secret in `RIDGEWARD_ACTOR_SECRET`
+(never an argument). `auth bootstrap` creates the first admin; until
+then mutations are refused. Roles: `viewer` may not mutate,
+`operator` may mutate, `admin` may also manage credentials. Exit
+codes: 0 success, 1 negative or partial answer, 2 unusable input or
+environment (including authentication and authorization refusals).
 
 ## Setup and overview
 
@@ -20,6 +25,21 @@ Mutations require `--actor` or `RIDGEWARD_ACTOR`. Exit codes: 0 success,
 | `errors list [--code C] [--command C] [--since T] [--limit N]` | Recent journalled error events |
 | `errors summary [--days N]` | Error counts by code and command (exit 1 when any) |
 | `errors prune --older-than-days N` | Delete old error events (audited) |
+
+## Actor credentials
+
+Secrets travel only through `RIDGEWARD_ACTOR_SECRET` (current) and
+`RIDGEWARD_ACTOR_SECRET_NEW` (new), or a TTY prompt — never argv.
+
+| Command | Purpose |
+|---|---|
+| `auth bootstrap` | Create the first admin credential; refused once any credential exists |
+| `auth add ACTOR --role admin\|operator\|viewer` | Admin adds a credential (secret from `RIDGEWARD_ACTOR_SECRET_NEW`) |
+| `auth list` | List credentials with roles and enabled state (never secrets) |
+| `auth disable ACTOR` | Admin disables a credential (the last enabled admin is protected) |
+| `auth enable ACTOR` | Admin enables a credential |
+| `auth rotate ACTOR` | Rotate a secret (own, or anyone's as admin; new secret from environment) |
+| `auth whoami` | Show the authenticated actor and role, or bootstrap state |
 
 ## Members and certifications
 
