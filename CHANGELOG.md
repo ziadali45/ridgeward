@@ -5,6 +5,20 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Actor authentication and role authorization (schema 29),
+  fail closed: `auth bootstrap` creates the first admin and is the
+  only mutation allowed before it; afterwards every mutation
+  requires an authenticated actor (`--actor` plus a secret from
+  `RIDGEWARD_ACTOR_SECRET`, never argv) with a mutating role.
+  `auth add|list|disable|enable|rotate|whoami` manage credentials
+  (admin-only except self-rotation; the last enabled admin cannot
+  be disabled). Secrets are salted PBKDF2-HMAC-SHA256 hashes,
+  never stored, rendered, logged, or audited. Reads stay open to
+  anyone who can open the database file; see SECURITY.md.
+
+
 ## [0.7.0] - 2023-12-24
 
 ### Added
