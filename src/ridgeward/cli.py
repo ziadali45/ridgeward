@@ -36,6 +36,7 @@ from ridgeward import (
     parser_schedule,
     parser_snowmaking,
     parser_terrain,
+    parser_ticketing,
     parser_wellness,
 )
 from ridgeward.config import LOG_LEVELS, resolve_settings
@@ -102,6 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_snowmaking.add_snowmaking_commands(sub)
     parser_facilities.add_facility_commands(sub)
     parser_k9.add_k9_commands(sub)
+    parser_ticketing.add_ticketing_commands(sub)
     return parser
 
 
