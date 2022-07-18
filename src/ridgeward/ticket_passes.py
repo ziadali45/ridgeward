@@ -102,6 +102,25 @@ def list_passes(
     return [_pass_dict(row) for row in rows]
 
 
+def audit_status(
+    store: Store,
+    actor: str,
+    holder_pass: dict[str, object],
+    to_status: str,
+    *,
+    on: str | None = None,
+) -> None:
+    """Audit one pass status move, however it was earned."""
+    detail: dict[str, object] = {
+        "code": holder_pass["code"],
+        "from": holder_pass["status"],
+        "to": to_status,
+    }
+    if on is not None:
+        detail["on"] = on
+    store.audit(actor, "status", "ticket_pass", records.record_id(holder_pass), detail)
+
+
 def set_pass_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> dict[str, object]:
@@ -133,17 +152,8 @@ def set_pass_status(
             "UPDATE ticket_passes SET status = ?, updated_at = ? WHERE id = ?",
             (clean_status, timeutil.now_stamp(), holder_pass["id"]),
         )
-        store.audit(
-            actor,
-            "status",
-            "ticket_pass",
-            records.record_id(holder_pass),
-            {
-                "code": holder_pass["code"],
-                "from": holder_pass["status"],
-                "to": clean_status,
-                "on": timeutil.format_date(effective),
-            },
+        audit_status(
+            store, actor, holder_pass, clean_status, on=timeutil.format_date(effective)
         )
     return get_pass(store.conn, code)
 

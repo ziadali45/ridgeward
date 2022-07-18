@@ -322,13 +322,7 @@ def refund_pass(
                 "on": timeutil.format_date(refund_day),
             },
         )
-        store.audit(
-            actor,
-            "status",
-            "ticket_pass",
-            records.record_id(holder_pass),
-            {"code": holder_pass["code"], "from": holder_pass["status"], "to": "refunded"},
-        )
+        ticket_passes.audit_status(store, actor, holder_pass, "refunded")
     refunded = get_sale(store.conn, code)
     final_pass = ticket_passes.get_pass(store.conn, code)
     refunded["used_days"] = final_pass["used_days"]

@@ -22,10 +22,10 @@ from ridgeward import (
     ticket_gates,
     ticket_passes,
     ticket_products,
+    ticketing_common,
     timeutil,
     validation,
 )
-from ridgeward import ticketing_common as tc
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.store import Store
 
@@ -45,7 +45,7 @@ _STATUS_REASONS = {"suspended": "suspended", "lost": "lost", "refunded": "refund
 
 def _scan_dict(row: sqlite3.Row) -> dict[str, object]:
     scan = records.row_dict(row, _SCAN_FIELDS)
-    scan["duplicate"] = bool(tc.num(scan, "duplicate"))
+    scan["duplicate"] = bool(ticketing_common.num(scan, "duplicate"))
     return scan
 
 
@@ -90,12 +90,12 @@ def _verdict(
     scope = holder_pass["zone_code"]
     if scope is not None and scope != gate["zone_code"]:
         return "wrong_zone", False
-    window = tc.num(gate, "duplicate_window_minutes")
+    window = ticketing_common.num(gate, "duplicate_window_minutes")
     if minutes_since_last is not None and window > 0 and minutes_since_last <= window:
         return "duplicate_scan", True
-    if holder_pass["product_kind"] == "points" and tc.num(
+    if holder_pass["product_kind"] == "points" and ticketing_common.num(
         holder_pass, "points_balance"
-    ) < tc.num(gate, "points_cost"):
+    ) < ticketing_common.num(gate, "points_cost"):
         return "points_exhausted", False
     return "ok", False
 
@@ -127,7 +127,7 @@ def record_scan(
         reason, duplicate = _verdict(store.conn, holder_pass, gate, scanned, minutes)
         accepted = reason == "ok"
         deducted = (
-            tc.num(gate, "points_cost")
+            ticketing_common.num(gate, "points_cost")
             if accepted and holder_pass["product_kind"] == "points"
             else 0
         )
