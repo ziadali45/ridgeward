@@ -5,6 +5,22 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Ticketing and passes (schema 29): pass products (day, multi-day,
+  season with a refund cutoff, and points) with exact-cent prices,
+  age bands checked at sale, and all-zone or single-zone scope;
+  per-product blackout dates; entry gates with a points cost and a
+  duplicate-scan window; sales by window, online, and partner
+  channels with capped discount percents and partner commission in
+  exact cents; pro-rata refunds by unused days or remaining points
+  with commission clawback; gate scans recorded accepted or
+  refused with stable reasons (expired, suspended, lost, refunded,
+  not yet valid, blackout, wrong zone, points exhausted, duplicate,
+  gate closed); and summary, revenue, gate, expiring, and
+  points-liability reports under `ticket`. Twenty-five leaves;
+  refused scans and problem reports exit 1.
+
 ## [0.7.0] - 2026-12-24
 
 ### Added
