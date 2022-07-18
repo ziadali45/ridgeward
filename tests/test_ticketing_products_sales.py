@@ -73,70 +73,18 @@ def test_product_shape_refusals(cli: Cli) -> None:
     ticket_error(
         cli, "duplicate_product_code", "product-add", "DAY-ADULT", *flags(**base, kind="day")
     )
-    ticket_error(
-        cli,
-        "missing_field",
-        "product-add",
-        "BAD-01",
-        *flags(**base, kind="multi_day"),
-        exit_code=2,
-    )
-    ticket_error(
-        cli,
-        "out_of_range",
-        "product-add",
-        "BAD-02",
-        *flags(**base, kind="day", validity_days="2"),
-        exit_code=2,
-    )
-    ticket_error(
-        cli,
-        "out_of_range",
-        "product-add",
-        "BAD-03",
-        *flags(**base, kind="multi_day", validity_days="31"),
-        exit_code=2,
-    )
-    ticket_error(
-        cli,
-        "points_not_allowed",
-        "product-add",
-        "BAD-04",
-        *flags(**base, kind="day", points="5"),
-        exit_code=2,
-    )
-    ticket_error(
-        cli,
-        "invalid_int",
-        "product-add",
-        "BAD-05",
-        *flags(**base, kind="points", validity_days="30"),
-        exit_code=2,
-    )
-    ticket_error(
-        cli,
-        "missing_field",
-        "product-add",
-        "BAD-06",
-        *flags(**base, kind="season", validity_days="90"),
-        exit_code=2,
-    )
-    ticket_error(
-        cli,
-        "cutoff_not_allowed",
-        "product-add",
-        "BAD-07",
-        *flags(**base, kind="day", refund_cutoff_on="2026-02-01"),
-        exit_code=2,
-    )
-    ticket_error(
-        cli,
-        "invalid_age_bounds",
-        "product-add",
-        "BAD-08",
-        *flags(**base, kind="day", min_age="30", max_age="20"),
-        exit_code=2,
-    )
+    cases = [
+        ("BAD-01", "missing_field", {"kind": "multi_day"}),
+        ("BAD-02", "out_of_range", {"kind": "day", "validity_days": "2"}),
+        ("BAD-03", "out_of_range", {"kind": "multi_day", "validity_days": "31"}),
+        ("BAD-04", "points_not_allowed", {"kind": "day", "points": "5"}),
+        ("BAD-05", "invalid_int", {"kind": "points", "validity_days": "30"}),
+        ("BAD-06", "missing_field", {"kind": "season", "validity_days": "90"}),
+        ("BAD-07", "cutoff_not_allowed", {"kind": "day", "refund_cutoff_on": "2026-02-01"}),
+        ("BAD-08", "invalid_age_bounds", {"kind": "day", "min_age": "30", "max_age": "20"}),
+    ]
+    for code, expected, extra in cases:
+        ticket_error(cli, expected, "product-add", code, *flags(**base, **extra), exit_code=2)
     ticket_error(
         cli,
         "out_of_range",
