@@ -781,3 +781,67 @@ until a later visit is recorded `--cleared`. Readiness blockers:
 `vet_never_seen`, `vet_overdue`, `training_below_target`,
 `currently_deployed`, `rest_insufficient` (default rest 12 hours
 after returning).
+
+## Ticketing and passes
+
+| Command | Purpose |
+|---|---|
+| `ticket product-add CODE --name N --kind K --price-cents N [--age-band B] [--validity-days N] [--points N] [--min-age N] [--max-age N] [--zone Z] [--refund-cutoff-on D] [--notes T]` | Register a pass product; zone scope is every zone unless `--zone` names one |
+| `ticket product-list [--status S] [--kind K] [--age-band B] [--zone Z] [--search T]` | Products with passes sold, active passes, blackout count, and paid/refund totals |
+| `ticket product-show CODE` | One product with its blackout dates |
+| `ticket product-update CODE [--name N] [--price-cents N] [--status S] [--notes T]` | Correct a product or retire/reactivate it; sold passes keep their terms |
+| `ticket blackout-add --product P --blackout-on D --reason R [--notes T]` | Black out one date for a product |
+| `ticket blackout-list [--product P] [--from-on D] [--to-on D]` | Blackout dates by product and range |
+| `ticket blackout-remove --product P --blackout-on D` | Lift one blackout date |
+| `ticket gate-add CODE --zone Z --name N [--points-cost N] [--duplicate-window-minutes N] [--status S] [--notes T]` | Register an entry gate in a zone |
+| `ticket gate-list [--status S] [--zone Z] [--search T]` | Gates with scan totals and points deducted |
+| `ticket gate-update CODE [--name N] [--points-cost N] [--duplicate-window-minutes N] [--status S] [--notes T]` | Correct a gate, reprice its points cost, or open/close it |
+| `ticket sell CODE --product P --holder N --birth-date D [--channel C] [--sold-on D] [--valid-from D] [--discount-pct N] [--commission-pct N] [--partner N] [--notes T]` | Sell a pass to a named holder; the age band is checked at sale |
+| `ticket pass-list [--status S] [--product P] [--kind K] [--age-band B] [--channel C] [--search T]` | Passes with validity, points balance, and scan totals |
+| `ticket pass-show CODE` | One pass with its sale and scan history |
+| `ticket pass-status CODE STATUS [--on D]` | Suspend, report lost, or reinstate a pass |
+| `ticket pass-expire [--as-of D]` | Expire active passes past validity; exits 1 when any expire |
+| `ticket sale-list [--channel C] [--product P] [--from-on D] [--to-on D] [--search T]` | Sales with exact-cent discount, commission, and refund amounts |
+| `ticket sale-show CODE` | The sale behind one pass |
+| `ticket refund CODE --on D --reason R` | Refund a pass pro-rata by unused days or remaining points |
+| `ticket scan --pass P --gate G [--at T] [--notes T]` | Scan a pass at a gate; a refusal is recorded and exits 1 |
+| `ticket scan-list [--pass P] [--gate G] [--result R] [--reason R] [--from-on D] [--to-on D]` | Gate scans by pass, gate, result, reason, and date |
+| `ticket summary [--as-of D]` | Day counts: active passes, sales and refunds in cents, scans, refusals, points liability; exits 1 on refusals or stale passes |
+| `ticket revenue [--by product\|channel\|day] [--from-on D] [--to-on D]` | Exact-cent revenue net of discount, commission, refunds, and clawback |
+| `ticket gate-report [--from-on D] [--to-on D]` | Scans per gate with refusal reasons; exits 1 on any refusal |
+| `ticket expiring [--as-of D] [--within-days N]` | Active passes ending within the window (default 7 days); exits 1 when any |
+| `ticket points-liability [--as-of D]` | Outstanding points and the cents owed honouring them, by product |
+
+Product kinds: `day` (exactly one validity day), `multi_day` (2-30
+days), `season` (30-366 days, requires `--refund-cutoff-on`), and
+`points` (`--points` spent inside a 1-366 day window). Validity
+counts the first day, so a five-day pass valid from 10 January runs
+through 14 January. Age bands: `child` 0-12, `youth` 13-17,
+`adult` 18-64, `senior` 65 and over, measured in whole years on
+the sale date; `--min-age`/`--max-age` override a product's
+bounds. Money is exact integer cents and percents are whole
+percents rounded half up. Channels: `window` (discount at most 10
+percent), `online` (20), `partner` (30, plus a required
+`--partner` name and `--commission-pct` of the amount paid, at most
+50). A retired product sells no new passes.
+
+Pass statuses: `active`, `suspended`, `lost`, `expired` (earned by
+`pass-expire`), `refunded` (earned by a refund). Refunds return the
+unused share of what was paid: the whole amount when the pass was
+never used, otherwise pro-rata by unused days (distinct days with
+an accepted scan) or remaining points, in exact cents, with the
+partner commission on the refunded share clawed back. No refund
+lands after the pass validity ends, and a season pass refunds
+nothing after its product refund cutoff.
+
+Gate statuses: `open`, `closed`. An accepted scan of a points pass
+deducts the gate `--points-cost` (default 1); a balance below the
+cost is refused `points_exhausted`. A repeat scan of the same pass
+at the same gate within `--duplicate-window-minutes` (default 5, 0
+disables) of the last accepted scan is refused `duplicate_scan`
+and flagged `duplicate`. Other refusal reasons, in check order:
+`gate_closed`, `suspended`, `lost`, `refunded`, `expired`,
+`not_yet_valid`, `blackout`, `wrong_zone`. Every scan, accepted or
+refused, is recorded and audited. Revenue grouped by day puts a
+refund on the day it was paid; grouped by product or channel it
+stays with its sale.
