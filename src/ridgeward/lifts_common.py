@@ -113,7 +113,9 @@ def lift_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
     return lift
 
 
-def get_lift(conn: sqlite3.Connection, code: str, *, as_of: date | None = None) -> dict[str, object]:
+def get_lift(
+    conn: sqlite3.Connection, code: str, *, as_of: date | None = None
+) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, LIFT_SELECT + "WHERE l.code = ?", code, "lift", "lift_not_found"
     )
