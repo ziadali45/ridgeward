@@ -93,6 +93,13 @@ METRIC_TABLES = (
     "k9_deployments",
     "k9_vet_visits",
     "k9_weight_logs",
+    "lifts",
+    "lift_checks",
+    "lift_check_items",
+    "lift_defects",
+    "lift_inspections",
+    "lift_operations",
+    "lift_holds",
 )
 
 
