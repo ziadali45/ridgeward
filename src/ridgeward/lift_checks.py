@@ -20,10 +20,11 @@ _CHECK_SELECT = (
     "FROM lift_checks c JOIN lifts l ON l.id = c.lift_id "
     "JOIN members m ON m.id = c.checker_id "
 )
-_CHECK_FIELDS = tuple(
+_CHECK_FIELDS_TEXT = (
     "id lift_code checker_code checked_at result critical_failures "
-    "failed_items notes".split()
+    "failed_items notes"
 )
+_CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 _ITEM_FIELDS = ("item", "critical", "result")
 
 
