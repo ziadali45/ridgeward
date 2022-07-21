@@ -62,7 +62,7 @@ def _fetch_operation(conn: sqlite3.Connection, operation_id: int) -> dict[str, o
 
 
 def _open_operation_row(conn: sqlite3.Connection, lift: dict[str, object]) -> sqlite3.Row:
-    row = conn.execute(
+    row: sqlite3.Row | None = conn.execute(
         _OPERATION_SELECT + "WHERE o.lift_id = ? AND o.status = 'open'", (lift["id"],)
     ).fetchone()
     if row is None:
