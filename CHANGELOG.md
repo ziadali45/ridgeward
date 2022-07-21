@@ -5,6 +5,21 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Lift operations (schema 29): lift register by zone and kind with
+  capacity, length, vertical, carriers, and a per-lift wind limit;
+  daily pre-operation checks over eight items whose critical failures
+  drop the lift to maintenance and block opening; defects whose
+  critical severity forces maintenance (stopping a running day) and
+  whose last resolution frees standby; monthly/annual inspections
+  with exact next-due dates, overdue blocking, and failed inspections
+  closing the lift until a pass; operating days opened only through
+  the check/inspection/defect/wind gates, with wind holds as exact
+  downtime minutes; and ops-summary, downtime with
+  availability_pct_x100, and wind-hold reports. Twenty-four new
+  `lift` leaves beside evacuation; problem reports exit 1.
+
 ## [0.7.0] - 2023-12-24
 
 ### Added
