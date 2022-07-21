@@ -135,11 +135,15 @@ def list_checks(
 def checks_missing(
     conn: sqlite3.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
-    """Non-retired lifts with no check at all on the as-of day."""
+    """Standby/operating lifts with no check at all on the as-of day.
+
+    Maintenance, closed, and retired lifts owe no daily check, so
+    they never appear here or in the summary count built on it.
+    """
     on_day = lifts_common.as_of_date(as_of)
     rows = conn.execute(
         lifts_common.LIFT_SELECT
-        + "WHERE l.status != 'retired' AND NOT EXISTS ("
+        + "WHERE l.status IN ('standby', 'operating') AND NOT EXISTS ("
         "SELECT 1 FROM lift_checks c WHERE c.lift_id = l.id "
         "AND date(c.checked_at) = ?) ORDER BY l.code",
         (on_day.isoformat(),),
