@@ -245,6 +245,44 @@ stderr clean for the JSON error contract.
 | `lift advance CODE completed\|cancelled [--note T]` | Complete only when every chair is accounted for |
 | `lift summary` | Event counts and totals |
 
+## Lift operations
+
+| Command | Purpose |
+|---|---|
+| `lift lift-add CODE --zone Z --name N --kind K --capacity-per-hour N --length-m N --vertical-m N --carriers N [--wind-limit-kmh N] [--installed-on D]` | Register a lift; lands in `standby` with its open blockers |
+| `lift lift-list [--status S] [--kind K] [--zone Z] [--search T] [--as-of D]` | Register with check, inspection, and defect state |
+| `lift lift-show CODE` | One lift with defects, checks, inspections, operating days |
+| `lift lift-status CODE STATUS` | Manual move; `operating` is earned by `open`, left by `close`; retired is terminal |
+| `lift lift-update CODE [--name N] [--capacity-per-hour N] [--carriers N] [--wind-limit-kmh N] [--notes T]` | Correct register facts; retired frozen, operating keeps its limits |
+| `lift check-record --lift L --checker M --results item:pass\|fail,... [--checked-at T]` | Daily pre-operation check over all eight items; a failed critical item drops the lift to `maintenance` |
+| `lift check-list [--lift L] [--result R] [--from-on D] [--to-on D]` | Check history, newest first |
+| `lift check-show ID` | One check with every item result |
+| `lift checks-missing [--as-of D]` | Standby/operating lifts unchecked that day; exits 1 when any |
+| `lift defect-add CODE --lift L --title T --reported-by M [--severity S] [--reported-at T]` | Report a defect; `critical` forces `maintenance` and stops a running day |
+| `lift defect-list [--lift L] [--status S] [--severity S] [--open-only] [--search T]` | Defects by severity; `--open-only` exits 1 when any are open |
+| `lift defect-show CODE` | One defect |
+| `lift defect-advance CODE STATUS [--at T] [--resolution T]` | Move a defect; resolving needs `--resolution` and frees `standby` after the last critical |
+| `lift inspection-record --lift L --inspector M --kind monthly\|annual --result pass\|fail [--inspected-on D] [--at T]` | Periodic inspection; fail closes the lift until a pass |
+| `lift inspection-list [--lift L] [--kind K] [--result R]` | Inspection history, newest first |
+| `lift inspections-due [--as-of D]` | Overdue, failed, or never-inspected lifts; exits 1 when any |
+| `lift open CODE --operator M [--at T] [--wind-kmh N]` | Open the operating day; passing check today, current inspection, no open critical defect, wind under the limit |
+| `lift close CODE [--at T] [--reason T]` | Close the day back to `standby`, ending any active hold |
+| `lift hold CODE --wind-kmh N --reason T [--at T]` | Start a wind hold on a running lift |
+| `lift resume CODE [--at T]` | End the active wind hold |
+| `lift log-list [--lift L] [--status S] [--from-on D] [--to-on D]` | Operating days with exact minutes and hold downtime |
+| `lift ops-summary [--as-of D]` | Counts by status/kind plus problems; exits 1 when attention is needed |
+| `lift downtime [--lift L] [--from-on D] [--to-on D]` | Per-lift downtime minutes and `availability_pct_x100`; exits 1 when any lift lost time |
+| `lift wind-holds [--lift L] [--from-on D] [--to-on D]` | Per-lift hold totals and max wind; exits 1 when any hold occurred |
+
+Lift kinds: `chairlift`, `gondola`, `tbar`, `magic_carpet`; statuses
+`operating`, `standby`, `maintenance`, `closed`, `retired`. Checklist
+items in walk order: `cable`, `brakes`, `grips`, `towers`,
+`loading_area` (critical), then `unloading_area`, `signage`,
+`communication`. Inspection next-due is exact days after the
+inspection (monthly 30, annual 365). Wind is whole km/h against each
+lift's own `--wind-limit-kmh`; downtime is exact hold minutes and
+availability is hundredths of a percent (`9063` is 90.63%).
+
 ## Search operations
 
 | Command | Purpose |
