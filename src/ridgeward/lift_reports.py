@@ -47,7 +47,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
         "(SELECT COUNT(*) FROM lift_defects WHERE status IN ('open', 'in_progress') "
         "AND severity = 'critical') AS open_critical_defects, "
         "(SELECT COUNT(*) FROM lift_holds WHERE ended_at IS NULL) AS on_hold_now, "
-        "(SELECT COUNT(*) FROM lifts l WHERE l.status IN ('standby', 'operating') "
+        "(SELECT COUNT(*) FROM lifts l WHERE l.status != 'retired' "
         "AND (SELECT c.result FROM lift_checks c WHERE c.lift_id = l.id "
         "ORDER BY c.checked_at DESC, c.id DESC LIMIT 1) = 'fail' "
         "AND date((SELECT c.checked_at FROM lift_checks c WHERE c.lift_id = l.id "
