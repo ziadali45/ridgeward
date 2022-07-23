@@ -53,26 +53,20 @@ def get_check(conn: sqlite3.Connection, check_id: int) -> dict[str, object]:
 
 
 def record_check(
-    store: Store,
-    actor: str,
-    *,
-    lift_code: str,
-    checker_code: str,
-    results: str,
-    checked_at: str | None = None,
-    notes: str = "",
+    store: Store, actor: str, *, lift_code: str, checker_code: str, results: str,
+    checked_at: str | None = None, notes: str = "",
 ) -> dict[str, object]:
     answers = lifts_common.parse_check_results(results)
     when = lifts_common.event_datetime(checked_at, "checked_at")
     critical_failures = sum(1 for _n, critical, r in answers if critical and r == "fail")
     failed_items = sum(1 for _n, _c, r in answers if r == "fail")
     result = "fail" if critical_failures else "pass"
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         lift = lifts_common.get_lift(store.conn, lift_code, as_of=when.date())
         lifts_common.require_not_retired(lift, "be checked")
         checker_pk = members.active_member_id(store.conn, checker_code, "checker")
-        check_id = store.insert_audited(
+        check_id = lifts_common.insert_event(
+            store,
             actor,
             "record",
             "lift_check",
@@ -87,8 +81,6 @@ def record_check(
                 critical_failures,
                 failed_items,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"lift": lift["code"], "result": result, "critical_failures": critical_failures},
         )
@@ -106,19 +98,14 @@ def record_check(
 
 
 def list_checks(
-    conn: sqlite3.Connection,
-    *,
-    lift_code: str | None = None,
-    result: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, lift_code: str | None = None,
+    result: str | None = None, from_on: str | None = None, to_on: str | None = None,
 ) -> list[dict[str, object]]:
-    from_day, to_day = lifts_common.date_range(from_on, to_on)
-    lift_pk = None
-    if lift_code:
-        lift_pk = records.record_id(lifts_common.get_lift(conn, lift_code))
+    start, end = lifts_common.period_params(from_on, to_on)
+    lift_pk = lifts_common.lift_pk(conn, lift_code)
     clean_result = validation.optional_choice(result, "result", ("pass", "fail"))
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _CHECK_SELECT
         + "WHERE (? IS NULL OR c.lift_id = ?) AND (? IS NULL OR c.result = ?) "
         "AND (? IS NULL OR date(c.checked_at) >= ?) "
@@ -126,10 +113,9 @@ def list_checks(
         "ORDER BY c.checked_at DESC, c.id DESC",
         (lift_pk,) * 2
         + (clean_result,) * 2
-        + (from_day.isoformat() if from_day else None,) * 2
-        + (to_day.isoformat() if to_day else None,) * 2,
-    ).fetchall()
-    return [records.row_dict(row, _CHECK_FIELDS) for row in rows]
+        + (start,) * 2 + (end,) * 2,
+        _CHECK_FIELDS,
+    )
 
 
 def checks_missing(

@@ -82,18 +82,11 @@ def _within_day(opened_at: str, at: datetime, field: str) -> None:
 
 
 def open_lift(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    operator_code: str,
-    at: str | None = None,
-    wind_kmh: int | None = None,
-    notes: str = "",
+    store: Store, actor: str, code: str, *, operator_code: str,
+    at: str | None = None, wind_kmh: int | None = None, notes: str = "",
 ) -> dict[str, object]:
     when = lifts_common.event_datetime(at, "at")
     wind = validation.optional_int(wind_kmh, "wind_kmh", minimum=0, maximum=vocab.MAX_WIND_KMH)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         lift = lifts_common.get_lift(store.conn, code, as_of=when.date())
         operator_pk = members.active_member_id(store.conn, operator_code, "operator")
@@ -110,7 +103,8 @@ def open_lift(
                 f"{lift['wind_limit_kmh']} km/h limit",
                 code="wind_over_limit",
             )
-        operation_id = store.insert_audited(
+        operation_id = lifts_common.insert_event(
+            store,
             actor,
             "open",
             "lift_operation",
@@ -121,8 +115,6 @@ def open_lift(
                 operator_pk,
                 timeutil.format_datetime(when),
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"lift": lift["code"], "operator": operator_code, "wind_kmh": wind},
         )
@@ -131,12 +123,8 @@ def open_lift(
 
 
 def close_lift(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    at: str | None = None,
-    reason: str = "scheduled",
+    store: Store, actor: str, code: str,
+    *, at: str | None = None, reason: str = "scheduled",
 ) -> dict[str, object]:
     when = lifts_common.event_datetime(at, "at")
     clean_reason = validation.require_text(reason, "reason", max_length=200)
@@ -152,18 +140,12 @@ def close_lift(
 
 
 def hold_lift(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    wind_kmh: int,
-    reason: str,
-    at: str | None = None,
+    store: Store, actor: str, code: str,
+    *, wind_kmh: int, reason: str, at: str | None = None,
 ) -> dict[str, object]:
     when = lifts_common.event_datetime(at, "at")
     wind = validation.require_int(wind_kmh, "wind_kmh", minimum=0, maximum=vocab.MAX_WIND_KMH)
     clean_reason = validation.require_text(reason, "reason", max_length=200)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         lift = lifts_common.get_lift(store.conn, code, as_of=when.date())
         row = _open_operation_row(store.conn, lift)
@@ -176,14 +158,14 @@ def hold_lift(
             raise ConflictError(
                 f"lift {lift['code']} is already on wind hold", code="lift_already_held"
             )
-        hold_id = store.insert_audited(
+        hold_id = lifts_common.insert_event(
+            store,
             actor,
             "hold",
             "lift_hold",
             "INSERT INTO lift_holds(operation_id, lift_id, started_at, wind_kmh, "
             "reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (row["id"], lift["id"], timeutil.format_datetime(when), wind, clean_reason,
-             stamp, stamp),
+            (row["id"], lift["id"], timeutil.format_datetime(when), wind, clean_reason),
             {"lift": lift["code"], "wind_kmh": wind, "reason": clean_reason},
         )
         limit = int(str(lift["wind_limit_kmh"]))
@@ -251,15 +233,11 @@ def _fetch_hold(conn: sqlite3.Connection, hold_id: int) -> dict[str, object]:
 
 
 def list_operations(
-    conn: sqlite3.Connection,
-    *,
-    lift_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, lift_code: str | None = None,
+    status: str | None = None, from_on: str | None = None, to_on: str | None = None,
 ) -> list[dict[str, object]]:
-    from_day, to_day = lifts_common.date_range(from_on, to_on)
-    lift_pk = records.record_id(lifts_common.get_lift(conn, lift_code)) if lift_code else None
+    start, end = lifts_common.period_params(from_on, to_on)
+    lift_pk = lifts_common.lift_pk(conn, lift_code)
     clean_status = validation.optional_choice(status, "status", vocab.OPERATION_STATUSES)
     rows = conn.execute(
         _OPERATION_SELECT
@@ -269,7 +247,6 @@ def list_operations(
         "ORDER BY o.opened_at DESC, o.id DESC",
         (lift_pk,) * 2
         + (clean_status,) * 2
-        + (from_day.isoformat() if from_day else None,) * 2
-        + (to_day.isoformat() if to_day else None,) * 2,
+        + (start,) * 2 + (end,) * 2,
     ).fetchall()
     return [_operation_dict(row) for row in rows]

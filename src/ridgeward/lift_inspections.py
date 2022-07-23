@@ -31,16 +31,9 @@ _INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
 
 
 def record_inspection(
-    store: Store,
-    actor: str,
-    *,
-    lift_code: str,
-    inspector_code: str,
-    kind: str,
-    result: str,
-    inspected_on: str | None = None,
-    at: str | None = None,
-    notes: str = "",
+    store: Store, actor: str, *, lift_code: str, inspector_code: str,
+    kind: str, result: str, inspected_on: str | None = None,
+    at: str | None = None, notes: str = "",
 ) -> dict[str, object]:
     clean_kind = validation.require_choice(kind, "kind", vocab.INSPECTION_KINDS)
     clean_result = validation.require_choice(result, "result", vocab.INSPECTION_RESULTS)
@@ -53,12 +46,12 @@ def record_inspection(
     if stop_at is not None and not inspected_on:
         on_day = stop_at.date()
     next_due = on_day + timedelta(days=vocab.INSPECTION_INTERVAL_DAYS[clean_kind])
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         lift = lifts_common.get_lift(store.conn, lift_code, as_of=on_day)
         lifts_common.require_not_retired(lift, "be inspected")
         inspector_pk = members.active_member_id(store.conn, inspector_code, "inspector")
-        inspection_id = store.insert_audited(
+        inspection_id = lifts_common.insert_event(
+            store,
             actor,
             "record",
             "lift_inspection",
@@ -73,8 +66,6 @@ def record_inspection(
                 clean_result,
                 next_due.isoformat(),
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"lift": lift["code"], "kind": clean_kind, "result": clean_result},
         )
@@ -99,23 +90,21 @@ def record_inspection(
 
 
 def list_inspections(
-    conn: sqlite3.Connection,
-    *,
-    lift_code: str | None = None,
-    kind: str | None = None,
-    result: str | None = None,
+    conn: sqlite3.Connection, *, lift_code: str | None = None,
+    kind: str | None = None, result: str | None = None,
 ) -> list[dict[str, object]]:
-    lift_pk = records.record_id(lifts_common.get_lift(conn, lift_code)) if lift_code else None
+    lift_pk = lifts_common.lift_pk(conn, lift_code)
     clean_kind = validation.optional_choice(kind, "kind", vocab.INSPECTION_KINDS)
     clean_result = validation.optional_choice(result, "result", vocab.INSPECTION_RESULTS)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _INSPECTION_SELECT
         + "WHERE (? IS NULL OR i.lift_id = ?) AND (? IS NULL OR i.kind = ?) "
         "AND (? IS NULL OR i.result = ?) "
         "ORDER BY i.inspected_on DESC, i.id DESC",
         (lift_pk,) * 2 + (clean_kind,) * 2 + (clean_result,) * 2,
-    ).fetchall()
-    return [records.row_dict(row, _INSPECTION_FIELDS) for row in rows]
+        _INSPECTION_FIELDS,
+    )
 
 
 def inspections_due(

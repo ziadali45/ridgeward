@@ -78,28 +78,14 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     }
 
 
-def _period(
-    from_on: str | None, to_on: str | None
-) -> tuple[str | None, str | None]:
-    from_day, to_day = lifts_common.date_range(from_on, to_on)
-    return (
-        from_day.isoformat() if from_day else None,
-        to_day.isoformat() if to_day else None,
-    )
-
 
 def downtime(
-    conn: sqlite3.Connection,
-    *,
-    lift_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, lift_code: str | None = None,
+    from_on: str | None = None, to_on: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift operating, hold, and running minutes over a period."""
-    start, end = _period(from_on, to_on)
-    lift_pk = None
-    if lift_code:
-        lift_pk = int(str(lifts_common.get_lift(conn, lift_code)["id"]))
+    start, end = lifts_common.period_params(from_on, to_on)
+    lift_pk = lifts_common.lift_pk(conn, lift_code)
     operation_minutes = _MINUTES.format(start="o.opened_at", end="o.closed_at")
     hold_minutes = _MINUTES.format(start="h.started_at", end="h.ended_at")
     rows = conn.execute(
@@ -164,17 +150,12 @@ def downtime(
 
 
 def wind_holds(
-    conn: sqlite3.Connection,
-    *,
-    lift_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None,
+    to_on: str | None = None, lift_code: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift wind-hold totals over a period; only lifts held."""
-    start, end = _period(from_on, to_on)
-    lift_pk = None
-    if lift_code:
-        lift_pk = int(str(lifts_common.get_lift(conn, lift_code)["id"]))
+    start, end = lifts_common.period_params(from_on, to_on)
+    lift_pk = lifts_common.lift_pk(conn, lift_code)
     hold_minutes = _MINUTES.format(start="h.started_at", end="h.ended_at")
     rows = conn.execute(
         "SELECT l.code AS lift_code, l.wind_limit_kmh, COUNT(*) AS holds, "
