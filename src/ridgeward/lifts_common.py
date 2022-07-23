@@ -246,3 +246,41 @@ def safety_stop(
     if lift["status"] == "operating":
         close_open_operation(store, actor, lift, at=at, reason=reason)
     set_status(store, actor, lift, to_status, reason=reason)
+
+
+def lift_pk(conn: sqlite3.Connection, lift_code: str | None) -> int | None:
+    """A lift filter code as its id, or None for no filter."""
+    if not lift_code:
+        return None
+    return records.record_id(get_lift(conn, lift_code))
+
+
+def period_params(
+    from_on: str | None, to_on: str | None
+) -> tuple[str | None, str | None]:
+    """An optional report period as ISO day strings for SQL bounds."""
+    from_day, to_day = date_range(from_on, to_on)
+    return (
+        from_day.isoformat() if from_day else None,
+        to_day.isoformat() if to_day else None,
+    )
+
+
+def insert_event(
+    store: Store,
+    actor: str,
+    action: str,
+    entity: str,
+    sql: str,
+    values: tuple[object, ...],
+    detail: dict[str, object],
+) -> int:
+    """Insert one event row with the shared created/updated tail.
+
+    Check, inspection, operation, and hold inserts all end in equal
+    created/updated stamps audited with a detail dict; the literal SQL
+    (ending ``created_at, updated_at)``) and values stay at the call
+    site, only the stamp tail lives here.
+    """
+    stamp = timeutil.now_stamp()
+    return store.insert_audited(actor, action, entity, sql, (*values, stamp, stamp), detail)

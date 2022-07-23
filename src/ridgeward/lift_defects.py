@@ -31,24 +31,15 @@ _SEVERITY_ORDER = "CASE d.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 " \
     "WHEN 'normal' THEN 2 ELSE 3 END"
 
 
-def get_defect(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _DEFECT_SELECT + "WHERE d.code = ?", code, "lift defect", "defect_not_found"
-    )
-    return records.row_dict(row, _DEFECT_FIELDS)
+get_defect = records.code_getter(
+    _DEFECT_SELECT + "WHERE d.code = ?", _DEFECT_FIELDS, "lift defect", "defect_not_found"
+)
 
 
 def create_defect(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    lift_code: str,
-    title: str,
-    reported_by_code: str,
-    severity: str = "normal",
-    reported_at: str | None = None,
-    notes: str = "",
+    store: Store, actor: str, *, code: str, lift_code: str, title: str,
+    reported_by_code: str, severity: str = "normal",
+    reported_at: str | None = None, notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "defect code")
     clean_title = validation.require_text(title, "title", max_length=200)
@@ -86,19 +77,16 @@ def create_defect(
 
 
 def list_defects(
-    conn: sqlite3.Connection,
-    *,
-    lift_code: str | None = None,
-    status: str | None = None,
-    severity: str | None = None,
-    open_only: bool = False,
-    search: str | None = None,
+    conn: sqlite3.Connection, *, lift_code: str | None = None,
+    status: str | None = None, severity: str | None = None,
+    open_only: bool = False, search: str | None = None,
 ) -> list[dict[str, object]]:
-    lift_pk = records.record_id(lifts_common.get_lift(conn, lift_code)) if lift_code else None
+    lift_pk = lifts_common.lift_pk(conn, lift_code)
     clean_status = validation.optional_choice(status, "status", vocab.DEFECT_STATUSES)
     clean_severity = validation.optional_choice(severity, "severity", vocab.DEFECT_SEVERITIES)
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _DEFECT_SELECT
         + "WHERE (? IS NULL OR d.lift_id = ?) AND (? IS NULL OR d.status = ?) "
         "AND (? IS NULL OR d.severity = ?) "
@@ -110,18 +98,13 @@ def list_defects(
         + (clean_severity,) * 2
         + (int(open_only),)
         + (pattern,) * 3,
-    ).fetchall()
-    return [records.row_dict(row, _DEFECT_FIELDS) for row in rows]
+        _DEFECT_FIELDS,
+    )
 
 
 def advance_defect(
-    store: Store,
-    actor: str,
-    code: str,
-    status: str,
-    *,
-    at: str | None = None,
-    resolution: str | None = None,
+    store: Store, actor: str, code: str, status: str,
+    *, at: str | None = None, resolution: str | None = None,
 ) -> dict[str, object]:
     clean_status = validation.require_choice(status, "status", vocab.DEFECT_STATUSES)
     when = lifts_common.event_datetime(at, "at")

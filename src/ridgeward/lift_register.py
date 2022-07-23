@@ -35,20 +35,10 @@ def _bounded(field: str, value: int | None) -> int:
 
 
 def create_lift(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str,
-    kind: str,
-    capacity_per_hour: int,
-    length_m: int,
-    vertical_m: int,
-    carriers: int,
+    store: Store, actor: str, *, code: str, name: str, zone_code: str, kind: str,
+    capacity_per_hour: int, length_m: int, vertical_m: int, carriers: int,
     wind_limit_kmh: int = vocab.DEFAULT_WIND_LIMIT_KMH,
-    installed_on: str | None = None,
-    notes: str = "",
+    installed_on: str | None = None, notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "lift code")
     clean_name = validation.require_text(name, "name", max_length=160)
@@ -99,13 +89,8 @@ def create_lift(
 
 
 def list_lifts(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-    as_of: str | None = None,
+    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None,
+    zone_code: str | None = None, search: str | None = None, as_of: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.LIFT_STATUSES)
     clean_kind = validation.optional_choice(kind, "kind", vocab.LIFT_KINDS)
@@ -150,15 +135,9 @@ def set_lift_status(store: Store, actor: str, code: str, status: str) -> dict[st
 
 
 def update_lift(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str | None = None,
-    capacity_per_hour: int | None = None,
-    carriers: int | None = None,
-    wind_limit_kmh: int | None = None,
-    notes: str | None = None,
+    store: Store, actor: str, code: str, *, name: str | None = None,
+    capacity_per_hour: int | None = None, carriers: int | None = None,
+    wind_limit_kmh: int | None = None, notes: str | None = None,
 ) -> dict[str, object]:
     """Correct register facts; retired is frozen, operating keeps its limits."""
     updates: dict[str, object] = {}
