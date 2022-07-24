@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import handlers_mountain, vocab
+from ridgeward import handlers_mountain, parser_lifts, vocab
 
 
 def add_avalanche_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -86,7 +86,7 @@ def add_avalanche_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
 
 
 def add_lift_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    lift = sub.add_parser("lift", help="lift evacuation plans and events")
+    lift = sub.add_parser("lift", help="lift evacuation, register, checks, operations")
     lift_sub = lift.add_subparsers(dest="lift_command", required=True)
 
     plan_add = lift_sub.add_parser("plan-add", help="add an evacuation plan for a lift")
@@ -136,6 +136,8 @@ def add_lift_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) 
 
     summary = lift_sub.add_parser("summary", help="evacuation summary")
     summary.set_defaults(handler=handlers_mountain.cmd_evac_summary)
+
+    parser_lifts.add_lift_ops_leaves(lift_sub)
 
 
 def add_search_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

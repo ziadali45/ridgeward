@@ -99,6 +99,13 @@ METRIC_TABLES = (
     "ticket_passes",
     "ticket_sales",
     "ticket_scans",
+    "lifts",
+    "lift_checks",
+    "lift_check_items",
+    "lift_defects",
+    "lift_inspections",
+    "lift_operations",
+    "lift_holds",
 )
 
 
