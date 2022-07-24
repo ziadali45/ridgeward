@@ -88,6 +88,8 @@ CODE_TABLES = frozenset(
         "ticket_products",
         "ticket_gates",
         "ticket_passes",
+        "lifts",
+        "lift_defects",
     }
 )
 
