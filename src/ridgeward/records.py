@@ -85,6 +85,11 @@ CODE_TABLES = frozenset(
         "facility_inspections",
         "k9_dogs",
         "k9_deployments",
+        "school_instructors",
+        "lesson_products",
+        "lesson_bookings",
+        "rental_items",
+        "rentals",
     }
 )
 
