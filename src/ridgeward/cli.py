@@ -34,6 +34,7 @@ from ridgeward import (
     parser_people,
     parser_response,
     parser_schedule,
+    parser_school,
     parser_snowmaking,
     parser_terrain,
     parser_wellness,
@@ -102,6 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_snowmaking.add_snowmaking_commands(sub)
     parser_facilities.add_facility_commands(sub)
     parser_k9.add_k9_commands(sub)
+    parser_school.add_school_commands(sub)
     return parser
 
 
