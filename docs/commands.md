@@ -761,3 +761,61 @@ until a later visit is recorded `--cleared`. Readiness blockers:
 `vet_never_seen`, `vet_overdue`, `training_below_target`,
 `currently_deployed`, `rest_insufficient` (default rest 12 hours
 after returning).
+
+## Ski school and rentals
+
+| Command | Purpose |
+|---|---|
+| `school instructor-add CODE --member M --cert-level L --languages en,de --disciplines ski,snowboard [--notes T]` | Register an active member as an instructor (one per member) |
+| `school instructor-list [--status S] [--cert-level L] [--discipline D] [--language L] [--search T]` | Instructors with booking, student, and minute totals |
+| `school instructor-show CODE` | One instructor with their bookings |
+| `school instructor-status CODE STATUS` | Move active/on_leave/inactive/retired; live bookings block inactive and retired |
+| `school product-add CODE --name N --kind K --discipline D --duration-minutes N --max-students N --price-cents N [--cancel-fee-pct N] [--notes T]` | Define a lesson product priced per student in exact cents |
+| `school product-list [--status S] [--kind K] [--discipline D] [--search T]` | Products with booking and revenue totals |
+| `school product-status CODE STATUS` | Retire a product with no live bookings (terminal) |
+| `school booking-add CODE --product P --instructor I --starts-at T --students-count N [--notes T]` | Book seats; instructor overlap and session capacity are refused |
+| `school booking-list [--status S] [--product P] [--instructor I] [--from-on D] [--to-on D] [--search T]` | Bookings with session seats and exact totals |
+| `school booking-show CODE` | One booking with its students and rentals |
+| `school booking-advance CODE STATUS` | Confirm, complete, or no-show a booking |
+| `school booking-cancel CODE [--at T]` | Cancel; free at least 48 hours before the start, otherwise the fee percent is kept |
+| `school student-add --booking B --name N --age N --ability-level L [--guardian-name N --guardian-phone P]` | Register a named student; minors need a guardian |
+| `school item-add CODE --kind K --size S --daily-rate-cents N [--notes T]` | Register a rental fleet item |
+| `school item-list [--status S] [--kind K] [--size S] [--search T]` | Fleet with rental, revenue, and damage totals |
+| `school item-status CODE STATUS` | Move available/maintenance/retired; `rented` is earned by a rental |
+| `school rental-out CODE --item I [--customer-name N] [--booking B] [--out-at T] [--due-at T] [--notes T]` | Send an item out, walk-in or booking-linked (due defaults to 24 hours) |
+| `school rental-in CODE [--in-at T]` | Take an item back; charge is the daily rate per started 24 hours plus damage |
+| `school rental-list [--status S] [--item I] [--booking B] [--overdue-only] [--as-of T] [--search T]` | Rentals with exact charges; overdue-only exits 1 when any |
+| `school rental-show CODE` | One rental with its damage reports |
+| `school rental-damage --rental R --description T --charge-cents N [--reported-at T]` | Report damage with an exact charge, out or returned |
+| `school summary [--on D] [--as-of T]` | One day of bookings, instructor minutes, and fleet state; exits 1 on overdue rentals |
+| `school revenue [--by product\|day] [--from-on D] [--to-on D]` | Lesson revenue in exact cents plus returned-rental totals |
+| `school workload [--from-on D] [--to-on D]` | Per-instructor sessions, minutes, students, and gross |
+| `school overdue [--as-of T]` | Rentals out past due with accrued charge; exits 1 when any |
+
+Certification levels: `level1`, `level2`, `level3` (race coaching
+needs level2 or above). Disciplines: `ski`, `snowboard`, `telemark`.
+Languages are comma-separated codes from `en`, `de`, `fr`, `es`,
+`it`, `ar`, `ja`, `zh`. Product kinds: `group`, `private` (exactly
+one student), `kids` (students under 18), `race`. A booking total is
+the per-student price times its student count, snapshotted at sale
+with the cancellation fee percent. Live bookings sharing product,
+instructor, and start time are one group session and share the
+product capacity; any other overlap on the instructor is refused
+(`instructor_overlap`, `lesson_capacity_exceeded`). Booking
+statuses: `booked`, `confirmed`, `completed`, `cancelled`,
+`no_show`. Cancellation at least 48 hours before the start refunds
+in full; inside the window the fee percent is kept, rounded half-up
+to whole cents, and the rest refunded. Ability levels: `first_time`,
+`beginner`, `intermediate`, `advanced`, `expert`; a student under
+18 needs `--guardian-name` and `--guardian-phone`
+(`guardian_required`), and the roster may not outgrow the seats
+sold (`student_roster_full`).
+
+Rental item kinds: `skis`, `boots`, `poles`, `helmet`, `snowboard`;
+statuses `available`, `rented`, `maintenance`, `retired`. A rental
+snapshots the item's daily rate and charges it per started 24-hour
+period (exactly 24 hours is one period, 25 hours is two), plus any
+damage charges. Revenue counts a booking's total while it stands
+and only the kept fee once cancelled, so gross, fees, and refunds
+reconcile to the cent; instructor minutes count a group session
+once however many bookings share it.
