@@ -106,6 +106,13 @@ METRIC_TABLES = (
     "lift_inspections",
     "lift_operations",
     "lift_holds",
+    "school_instructors",
+    "lesson_products",
+    "lesson_bookings",
+    "lesson_students",
+    "rental_items",
+    "rentals",
+    "rental_damage",
 )
 
 
