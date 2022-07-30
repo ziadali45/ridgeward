@@ -304,3 +304,27 @@ def held(resolved: Cli) -> Cli:
 
     seed_held_debrief(resolved)
     return resolved
+
+
+@pytest.fixture()
+def school(cli: Cli) -> None:
+    """The ski school base hill (school_support)."""
+    from school_support import seed_school_base
+
+    seed_school_base(cli)
+
+
+@pytest.fixture()
+def booked(cli: Cli, school: None) -> None:
+    """The school base plus booking BKG-01 (4 students, GRP-01)."""
+    from school_support import seed_booking
+
+    seed_booking(cli)
+
+
+@pytest.fixture()
+def rented(cli: Cli, school: None) -> None:
+    """The school base plus walk-in rental RNT-01 out on SKI-01."""
+    from school_support import seed_rental
+
+    seed_rental(cli)

@@ -90,6 +90,11 @@ CODE_TABLES = frozenset(
         "ticket_passes",
         "lifts",
         "lift_defects",
+        "school_instructors",
+        "lesson_products",
+        "lesson_bookings",
+        "rental_items",
+        "rentals",
     }
 )
 

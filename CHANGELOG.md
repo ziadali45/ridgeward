@@ -43,6 +43,18 @@ Keep a Changelog, and versions follow semantic versioning.
   downtime minutes; and ops-summary, downtime with
   availability_pct_x100, and wind-hold reports. Twenty-four new
   `lift` leaves beside evacuation; problem reports exit 1.
+- Ski school and rentals (schema 32): member-linked instructors
+  with certification level, languages, and disciplines (only active
+  members, race coaching at level2+); lesson products (group,
+  private, kids, race) with exact per-student cent pricing; bookings
+  with instructor-overlap and group-session capacity refusal, named
+  students with guardian rules for minors, and a 48-hour free
+  cancellation policy with exact fee/refund cents; a rental fleet
+  (skis, boots, poles, helmet, snowboard) with booking-linked or
+  walk-in rentals charged per started 24-hour period, damage
+  reports, and overdue surfacing; and summary, revenue by
+  product/day, instructor workload, and overdue reports under
+  `school` (25 leaves). Problem reports exit 1.
 
 ## [0.7.0] - 2026-12-24
 
