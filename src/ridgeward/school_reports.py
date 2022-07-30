@@ -148,12 +148,12 @@ def _revenue_row(row: sqlite3.Row, key_fields: tuple[str, ...]) -> dict[str, obj
 def revenue(
     conn: sqlite3.Connection,
     *,
-    by: str = "product",
+    group_by: str = "product",
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> dict[str, object]:
     """Lesson revenue by product or by lesson day, exact cents."""
-    clean_by = validation.require_choice(by, "by", vocab_school.REVENUE_GROUPINGS)
+    clean_by = validation.require_choice(group_by, "by", vocab_school.REVENUE_GROUPINGS)
     start, end = _range_bounds(from_on, to_on)
     bounds = "WHERE (? IS NULL OR b.starts_at >= ?) AND (? IS NULL OR b.starts_at < ?) "
     params = (start,) * 2 + (end,) * 2

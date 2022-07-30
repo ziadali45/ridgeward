@@ -113,7 +113,7 @@ cmd_summary = hc.read(
     fields=("on as_of",),
     negative=hc.key_negative("attention"),
 )
-cmd_revenue = hc.read(school_reports.revenue, fields=("by from_on to_on",))
+cmd_revenue = hc.read(school_reports.revenue, fields=(("group_by", "by"), "from_on to_on"))
 cmd_workload = hc.read(school_reports.workload, fields=("from_on to_on",))
 cmd_overdue = hc.read(school_reports.overdue, fields=("as_of",), negative=hc.rows_negative)
 

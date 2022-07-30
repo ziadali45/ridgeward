@@ -42,6 +42,13 @@ def get_incident(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return _incident_dict(row)
 
 
+def incident_id(conn: sqlite3.Connection, code: str | None) -> int | None:
+    """The incident id for an optional code, refusing unknown codes."""
+    if not code:
+        return None
+    return records.record_id(get_incident(conn, code))
+
+
 def report_incident(
     store: Store,
     actor: str,

@@ -72,8 +72,10 @@ def request_mutual_aid(
         records.ensure_code_available(
             store.conn, "mutual_aid_requests", clean_code, "mutual aid", "duplicate_mutual_aid_code"
         )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "request",
+            "mutual_aid",
             "INSERT INTO mutual_aid_requests(code, incident_id, agency, kind, "
             "requested_count, status, requested_at, needed_by, notes, created_at, "
             "updated_at) VALUES (?, ?, ?, ?, ?, 'requested', ?, ?, ?, ?, ?)",
@@ -89,6 +91,7 @@ def request_mutual_aid(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code, "incident": incident["code"], "agency": clean_agency},
         )
         incidents.record_event(
             store.conn,
@@ -96,13 +99,6 @@ def request_mutual_aid(
             actor,
             "mutual_aid_requested",
             f"{clean_kind} x{clean_count} from {clean_agency} ({clean_code})",
-        )
-        store.audit(
-            actor,
-            "request",
-            "mutual_aid",
-            new_id,
-            {"code": clean_code, "incident": incident["code"], "agency": clean_agency},
         )
     return get_mutual_aid(store.conn, clean_code)
 
@@ -143,9 +139,7 @@ def advance_mutual_aid(
 def list_mutual_aid(
     conn: sqlite3.Connection, *, incident_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
-    incident_pk = (
-        int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
-    )
+    incident_pk = incidents.incident_id(conn, incident_code)
     clean_status = validation.optional_choice(status, "status", vocab.MUTUAL_AID_STATUSES)
     rows = conn.execute(
         _MUTUAL_SELECT + "WHERE (? IS NULL OR m.incident_id = ?) AND (? IS NULL OR m.status = ?) "

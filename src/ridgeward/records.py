@@ -164,6 +164,37 @@ def list_rows(
     return [row_dict(row, fields) for row in rows]
 
 
+def filtered_rows(
+    conn: sqlite3.Connection,
+    select_sql: str,
+    fields: tuple[str, ...],
+    equals: tuple[tuple[str, object], ...],
+    *,
+    search_pattern: str | None = None,
+    search_columns: tuple[str, ...] = ("p.code", "p.name"),
+    order_by: str = "p.code",
+    mapper: Callable[[sqlite3.Row], dict[str, object]] | None = None,
+) -> list[dict[str, object]]:
+    """List rows with optional equality filters and a name search.
+
+    Register lists all share the ``(? IS NULL OR column = ?)`` filter
+    shape; columns are literal identifiers from the call site, values
+    stay bound parameters.
+    """
+    clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
+    values: list[object] = []
+    for _, value in equals:
+        values.extend((value, value))
+    if search_columns:
+        likes = " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in search_columns)
+        clauses.append(f"(? IS NULL OR {likes})")
+        values.extend([search_pattern] * (1 + len(search_columns)))
+    sql = select_sql + "WHERE " + " AND ".join(clauses) + f" ORDER BY {order_by}"
+    if mapper is None:
+        return list_rows(conn, sql, tuple(values), fields)
+    return [mapper(row) for row in conn.execute(sql, tuple(values)).fetchall()]
+
+
 def code_getter(
     select_sql: str, fields: tuple[str, ...], label: str, error_code: str
 ) -> Callable[[sqlite3.Connection, str], dict[str, object]]:
