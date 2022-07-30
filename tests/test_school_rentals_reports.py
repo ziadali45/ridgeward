@@ -83,7 +83,7 @@ def test_booking_linked_rental_defaults_customer(cli: Cli, booked: None) -> None
 
 
 def test_walk_in_needs_customer_name(cli: Cli, school: None) -> None:
-    rental_refused(cli, "missing_field", exit_code=2)
+    rental_refused(cli, "missing_field", exit_code=2, customer_name=None)
 
 
 def test_rental_against_cancelled_booking_refused(cli: Cli, booked: None) -> None:
