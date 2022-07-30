@@ -129,15 +129,17 @@ def list_products(
     clean_discipline = validation.optional_choice(
         discipline, "discipline", vocab_school.DISCIPLINES
     )
-    pattern = validation.search_pattern(search)
-    rows = conn.execute(
-        _SELECT + "WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.kind = ?) "
-        "AND (? IS NULL OR p.discipline = ?) "
-        "AND (? IS NULL OR p.code LIKE ? ESCAPE '\\' OR p.name LIKE ? ESCAPE '\\') "
-        "ORDER BY p.code",
-        (clean_status,) * 2 + (clean_kind,) * 2 + (clean_discipline,) * 2 + (pattern,) * 3,
-    ).fetchall()
-    return [records.row_dict(row, _FIELDS) for row in rows]
+    return records.filtered_rows(
+        conn,
+        _SELECT,
+        _FIELDS,
+        (
+            ("p.status", clean_status),
+            ("p.kind", clean_kind),
+            ("p.discipline", clean_discipline),
+        ),
+        search_pattern=validation.search_pattern(search),
+    )
 
 
 def set_product_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:

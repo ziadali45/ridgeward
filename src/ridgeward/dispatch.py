@@ -92,8 +92,10 @@ def assign_team(
             raise ConflictError(
                 f"team {team['code']} already holds open dispatch {busy['code']}", code="team_busy"
             )
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "assign",
+            "dispatch",
             "INSERT INTO dispatch_assignments(code, incident_id, team_id, status, "
             "assigned_at, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, 'assigned', ?, ?, ?, ?)",
@@ -106,6 +108,7 @@ def assign_team(
                 stamp,
                 stamp,
             ),
+            {"code": clean_code, "incident": incident["code"], "team": team["code"]},
         )
         incidents.record_event(
             store.conn,
@@ -113,13 +116,6 @@ def assign_team(
             actor,
             "team_dispatched",
             f"team {team['code']} dispatched ({clean_code})",
-        )
-        store.audit(
-            actor,
-            "assign",
-            "dispatch",
-            new_id,
-            {"code": clean_code, "incident": incident["code"], "team": team["code"]},
         )
     return get_dispatch(store.conn, clean_code)
 
@@ -188,9 +184,7 @@ def list_dispatches(
     team_code: str | None = None,
     status: str | None = None,
 ) -> list[dict[str, object]]:
-    incident_pk = (
-        int(str(incidents.get_incident(conn, incident_code)["id"])) if incident_code else None
-    )
+    incident_pk = incidents.incident_id(conn, incident_code)
     team_pk = int(str(teams.get_team(conn, team_code)["id"])) if team_code else None
     clean_status = validation.optional_choice(status, "status", vocab.DISPATCH_STATUSES)
     rows = conn.execute(

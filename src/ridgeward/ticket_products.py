@@ -137,9 +137,7 @@ def create_product(
     price = validation.require_int(
         price_cents, "price_cents", minimum=0, maximum=vocab.MAX_PRICE_CENTS
     )
-    cutoff = (
-        timeutil.parse_date(refund_cutoff_on, "refund_cutoff_on") if refund_cutoff_on else None
-    )
+    cutoff = timeutil.parse_date(refund_cutoff_on, "refund_cutoff_on") if refund_cutoff_on else None
     validity, clean_points = _kind_shape(clean_kind, validity_days, points, cutoff)
     low_age, high_age = _age_bounds(clean_band, min_age, max_age)
     stamp = timeutil.now_stamp()
@@ -189,20 +187,19 @@ def list_products(
     clean_kind = validation.optional_choice(kind, "kind", vocab.PRODUCT_KINDS)
     clean_band = validation.optional_choice(age_band, "age_band", vocab.AGE_BANDS)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    pattern = validation.search_pattern(search)
-    rows = conn.execute(
-        _PRODUCT_SELECT
-        + "WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.kind = ?) "
-        "AND (? IS NULL OR p.age_band = ?) AND (? IS NULL OR p.zone_id = ?) "
-        "AND (? IS NULL OR p.code LIKE ? ESCAPE '\\' OR p.name LIKE ? ESCAPE '\\') "
-        "ORDER BY p.code",
-        (clean_status,) * 2
-        + (clean_kind,) * 2
-        + (clean_band,) * 2
-        + (zone_pk,) * 2
-        + (pattern,) * 3,
-    ).fetchall()
-    return [_product_dict(row) for row in rows]
+    return records.filtered_rows(
+        conn,
+        _PRODUCT_SELECT,
+        _PRODUCT_FIELDS,
+        (
+            ("p.status", clean_status),
+            ("p.kind", clean_kind),
+            ("p.age_band", clean_band),
+            ("p.zone_id", zone_pk),
+        ),
+        search_pattern=validation.search_pattern(search),
+        mapper=_product_dict,
+    )
 
 
 def update_product(
@@ -313,8 +310,7 @@ def list_blackouts(
     start, end = snowmaking_common.date_range(from_on, to_on)
     product_pk = records.record_id(get_product(conn, product_code)) if product_code else None
     rows = conn.execute(
-        _BLACKOUT_SELECT
-        + "WHERE (? IS NULL OR b.product_id = ?) "
+        _BLACKOUT_SELECT + "WHERE (? IS NULL OR b.product_id = ?) "
         "AND (? IS NULL OR b.blackout_on >= ?) AND (? IS NULL OR b.blackout_on <= ?) "
         "ORDER BY b.blackout_on, p.code",
         (
