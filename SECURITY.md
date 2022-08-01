@@ -27,7 +27,7 @@ Mutations require an authenticated actor, fail closed:
   secret comes only from `RIDGEWARD_ACTOR_SECRET` or an interactive
   prompt — never an argument, so it stays out of argv, shell
   history, and logs. New secrets use `RIDGEWARD_ACTOR_SECRET_NEW`.
-- Secrets are stored as salted PBKDF2-HMAC-SHA256 hashes (50,000
+- Secrets are stored as salted PBKDF2-HMAC-SHA256 hashes (600,000
   iterations, per-credential salt and iteration count). The secret
   itself is never stored, rendered, logged, or audited.
 - Roles: `viewer` may not mutate, `operator` may run domain

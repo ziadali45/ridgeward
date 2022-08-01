@@ -40,7 +40,7 @@ MUTATING_ROLES = ("admin", "operator")
 SECRET_ENV_VAR = "RIDGEWARD_ACTOR_SECRET"
 NEW_SECRET_ENV_VAR = "RIDGEWARD_ACTOR_SECRET_NEW"
 MIN_SECRET_LENGTH = 12
-PBKDF2_ITERATIONS = 50_000
+PBKDF2_ITERATIONS = 600_000
 _SALT_BYTES = 16
 
 # Verified (actor, secret digest, credential updated_at) triples for

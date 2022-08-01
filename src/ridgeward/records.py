@@ -8,6 +8,7 @@ and their rules; only the repeated mechanics live here.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Callable, Mapping
 
@@ -19,6 +20,10 @@ from ridgeward.errors import (
     StateTransitionError,
     ValidationError,
 )
+
+# Column identifiers interpolated into filtered_rows SQL must be plain
+# (optionally table-qualified) names from literal call sites.
+_IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -181,6 +186,9 @@ def filtered_rows(
     shape; columns are literal identifiers from the call site, values
     stay bound parameters.
     """
+    for column in [name for name, _ in equals] + list(search_columns) + [order_by]:
+        if not _IDENTIFIER.fullmatch(column):
+            raise ValidationError(f"invalid column identifier {column!r}", code="invalid_field")
     clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
     values: list[object] = []
     for _, value in equals:
