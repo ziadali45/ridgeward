@@ -167,6 +167,10 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     band considerable (level 3) or worse, and stale means no live
     bulletin. Schedule counts read the most recently created draft
     plan, so an old discarded draft never masks the plan being built.
+    Instructors count only while both the instructor and their member
+    record are active (the teachable rule), bookings today exclude
+    cancelled lessons, and passes count only inside their validity
+    window, so a stale active pass never inflates the morning count.
     """
     today = timeutil.format_date(timeutil.today_utc())
     moment = timeutil.now_stamp()
@@ -286,7 +290,23 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "  AND insurance_expires_on < :today) AS contractors_insurance_expired, "
         "(SELECT COUNT(*) FROM k9_dogs WHERE status = 'operational') AS dogs_operational, "
         "(SELECT COUNT(*) FROM k9_deployments WHERE returned_at IS NULL) "
-        "  AS k9_deployments_open",
+        "  AS k9_deployments_open, "
+        "(SELECT COUNT(*) FROM lifts WHERE status = 'operating') AS lifts_operating, "
+        "(SELECT COUNT(*) FROM lifts WHERE status = 'maintenance') "
+        "  AS lifts_maintenance, "
+        "(SELECT COUNT(*) FROM lifts WHERE status = 'closed') AS lifts_closed, "
+        "(SELECT COUNT(*) FROM lift_defects WHERE severity = 'critical' "
+        "  AND status IN ('open', 'in_progress')) AS lift_defects_critical_open, "
+        "(SELECT COUNT(*) FROM school_instructors i JOIN members m ON m.id = i.member_id "
+        "  WHERE i.status = 'active' AND m.status = 'active') AS instructors_active, "
+        "(SELECT COUNT(*) FROM lesson_bookings WHERE date(starts_at) = :today "
+        "  AND status != 'cancelled') AS bookings_today, "
+        "(SELECT COUNT(*) FROM rentals WHERE status = 'out' AND due_at < :moment) "
+        "  AS rentals_overdue, "
+        "(SELECT COUNT(*) FROM ticket_passes WHERE status = 'active' "
+        "  AND valid_from <= :today AND valid_until >= :today) AS passes_active, "
+        "(SELECT COUNT(*) FROM ticket_scans WHERE result = 'refused' "
+        "  AND date(scanned_at) = :today) AS scans_refused_today",
         {"today": today, "moment": moment},
     ).fetchone()
     return dict(row)
