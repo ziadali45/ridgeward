@@ -22,12 +22,18 @@ from ridgeward import (
     facility_contractors,
     fleet,
     k9_dogs,
+    lift_register,
     members,
     scheduling,
+    school_instructors,
+    school_products,
+    school_rentals,
     snow_guns,
     snow_sources,
     teams,
     telemetry,
+    ticket_gates,
+    ticket_products,
     training,
     validation,
     vocab,
@@ -42,12 +48,18 @@ from ridgeward.exports import (
     DOG_FIELDS,
     EQUIPMENT_FIELDS,
     FACILITY_FIELDS,
+    GATE_FIELDS,
+    INSTRUCTOR_FIELDS,
+    LESSON_PRODUCT_FIELDS,
+    LIFT_FIELDS,
     MEMBER_FIELDS,
+    RENTAL_ITEM_FIELDS,
     REQUIREMENT_FIELDS,
     SNOWGUN_FIELDS,
     SNOWSOURCE_FIELDS,
     STATION_FIELDS,
     TEAM_FIELDS,
+    TICKET_PRODUCT_FIELDS,
     VEHICLE_FIELDS,
     VOLUNTEER_FIELDS,
     ZONE_FIELDS,
@@ -89,6 +101,12 @@ IMPORT_KINDS = (
     "facilities",
     "contractors",
     "dogs",
+    "lifts",
+    "instructors",
+    "lessonproducts",
+    "rentalitems",
+    "ticketproducts",
+    "gates",
 )
 
 
@@ -156,6 +174,25 @@ def _register_importer(
     return importer
 
 
+def _earned_gate(label: str, allowed: tuple[str, ...], code: str, allowed_text: str) -> _Gate:
+    """Refuse every status outside ``allowed`` as fabrication.
+
+    The first allowed status is the default when a hand-written
+    record omits status altogether, matching the create function
+    landing the register in exactly that state.
+    """
+    return (
+        allowed,
+        allowed[0],
+        code,
+        lambda status: (
+            f"{label} status {status!r} cannot be imported; only "
+            f"{allowed_text} import, and status changes go through "
+            "their own commands"
+        ),
+    )
+
+
 def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
     validation.reject_unknown_fields(record, REQUIREMENT_FIELDS, "requirement record")
     status = validation.require_choice(
@@ -187,9 +224,15 @@ def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
 # Register import declarations. A gate stands wherever a status is
 # earned through a workflow -- asset quarantine/retirement/disposal,
 # a gun running or held in maintenance, a facility safety hold, a
-# dog operational or retired -- because import must not fabricate it.
-# The snow-source low-level default matches
-# vocab_snowmaking.DEFAULT_LOW_LEVEL_PCT.
+# dog operational or retired, a lift operating, held in maintenance,
+# closed, or retired, an instructor or product stood down or
+# retired, a rental item out on a rental -- because import must not
+# fabricate it. An instructor additionally lands only on an existing
+# active member, which the create function itself enforces; a gate
+# has no earned state and imports open or closed as recorded.
+# Spec defaults match the create functions' own: snow-source low
+# level 20, lift wind limit 60, lesson cancel fee 50, gate points
+# cost 1 and duplicate window 5.
 _IMPORTERS: dict[str, _Importer] = {
     "members": _register_importer(
         MEMBER_FIELDS,
@@ -248,14 +291,8 @@ _IMPORTERS: dict[str, _Importer] = {
         "purchase_cost_cents! salvage_cents~0 useful_life_months! "
         "depreciation_method=straight_line warranty_months~12 "
         "equipment_code? zone_code? notes",
-        gate=(
-            ("in_service",),
-            "in_service",
-            "asset_status_not_importable",
-            lambda s: (
-                f"asset status {s!r} cannot be imported; only in_service assets "
-                "import, and lifecycle changes go through their own commands"
-            ),
+        gate=_earned_gate(
+            "asset", ("in_service",), "asset_status_not_importable", "in_service assets"
         ),
     ),
     "snowguns": _register_importer(
@@ -263,15 +300,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "snow gun record",
         snow_guns.create_gun,
         "code name zone_code kind rated_flow_lpm! installed_on? notes",
-        gate=(
-            ("ready",),
-            "ready",
-            "snowgun_status_not_importable",
-            lambda s: (
-                f"snow gun status {s!r} cannot be imported; only ready guns "
-                "import, and status changes go through their own commands"
-            ),
-        ),
+        gate=_earned_gate("snow gun", ("ready",), "snowgun_status_not_importable", "ready guns"),
     ),
     "snowsources": _register_importer(
         SNOWSOURCE_FIELDS,
@@ -284,14 +313,8 @@ _IMPORTERS: dict[str, _Importer] = {
         "facility record",
         facilities.create_facility,
         "code name kind zone_code? capacity~0 opened_on? notes",
-        gate=(
-            ("open",),
-            "open",
-            "facility_status_not_importable",
-            lambda s: (
-                f"facility status {s!r} cannot be imported; only open "
-                "facilities import, and status changes go through their own commands"
-            ),
+        gate=_earned_gate(
+            "facility", ("open",), "facility_status_not_importable", "open facilities"
         ),
     ),
     "contractors": _register_importer(
@@ -305,15 +328,73 @@ _IMPORTERS: dict[str, _Importer] = {
         "dog record",
         k9_dogs.create_dog,
         "code name breed born_on sex handler_code status=training notes",
-        gate=(
-            ("training", "rest"),
-            "training",
-            "dog_status_not_importable",
-            lambda s: (
-                f"dog status {s!r} cannot be imported; only training or "
-                "resting dogs import, and certification goes through its own commands"
-            ),
+        gate=_earned_gate(
+            "dog", ("training", "rest"), "dog_status_not_importable", "training or resting dogs"
         ),
+    ),
+    "lifts": _register_importer(
+        LIFT_FIELDS,
+        "lift record",
+        lift_register.create_lift,
+        "code zone_code name kind capacity_per_hour! length_m! vertical_m! "
+        "carriers! wind_limit_kmh~60 installed_on? notes",
+        gate=_earned_gate("lift", ("standby",), "lift_status_not_importable", "standby lifts"),
+    ),
+    "instructors": _register_importer(
+        INSTRUCTOR_FIELDS,
+        "instructor record",
+        school_instructors.create_instructor,
+        "code member_code cert_level languages disciplines notes",
+        gate=_earned_gate(
+            "instructor",
+            ("active",),
+            "instructor_status_not_importable",
+            "active instructors",
+        ),
+    ),
+    "lessonproducts": _register_importer(
+        LESSON_PRODUCT_FIELDS,
+        "lesson product record",
+        school_products.create_product,
+        "code name kind discipline duration_minutes! max_students! "
+        "price_cents! cancel_fee_pct~50 notes",
+        gate=_earned_gate(
+            "lesson product",
+            ("active",),
+            "lesson_product_status_not_importable",
+            "active lesson products",
+        ),
+    ),
+    "rentalitems": _register_importer(
+        RENTAL_ITEM_FIELDS,
+        "rental item record",
+        school_rentals.create_item,
+        "code kind size daily_rate_cents! notes",
+        gate=_earned_gate(
+            "rental item",
+            ("available",),
+            "rental_item_status_not_importable",
+            "available rental items",
+        ),
+    ),
+    "ticketproducts": _register_importer(
+        TICKET_PRODUCT_FIELDS,
+        "ticket product record",
+        ticket_products.create_product,
+        "code name kind validity_days~ points~ price_cents! age_band=adult "
+        "min_age~ max_age~ zone_code? refund_cutoff_on? notes",
+        gate=_earned_gate(
+            "ticket product",
+            ("active",),
+            "ticket_product_status_not_importable",
+            "active ticket products",
+        ),
+    ),
+    "gates": _register_importer(
+        GATE_FIELDS,
+        "gate record",
+        ticket_gates.create_gate,
+        "code zone_code name points_cost~1 duplicate_window_minutes~5 status=open notes",
     ),
     "segments": _import_segment,
     "features": _import_feature,
