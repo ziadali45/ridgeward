@@ -57,6 +57,9 @@ def test_metrics_counts_and_gauges(cli: Cli) -> None:
         "facilities_closed": 0,
         "work_orders_open": 0,
         "dogs_operational": 0,
+        "lifts_operating": 0,
+        "rentals_overdue": 0,
+        "passes_active": 0,
     }
 
 
