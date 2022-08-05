@@ -101,12 +101,14 @@ IMPORT_KINDS = (
     "facilities",
     "contractors",
     "dogs",
-    "lifts",
+    # Alphabetical, unlike the export order: import choices read as
+    # a lookup list, export choices group by area.
+    "gates",
     "instructors",
     "lessonproducts",
+    "lifts",
     "rentalitems",
     "ticketproducts",
-    "gates",
 )
 
 

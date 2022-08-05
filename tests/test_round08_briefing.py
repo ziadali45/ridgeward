@@ -15,16 +15,10 @@ from ticketing_support import scan_pass, seed_gate, sell_pass
 from ticketing_support import seed_product as seed_ticket_product
 
 _NEW_COUNTS = (
-    "lifts_operating",
-    "lifts_maintenance",
-    "lifts_closed",
-    "lift_defects_critical_open",
-    "instructors_active",
-    "bookings_today",
-    "rentals_overdue",
-    "passes_active",
-    "scans_refused_today",
-)
+    "lifts_operating lifts_maintenance lifts_closed lift_defects_critical_open "
+    "instructors_active bookings_today rentals_overdue passes_active "
+    "scans_refused_today"
+).split()
 
 
 def _seed(cli: Cli) -> None:
