@@ -5,7 +5,9 @@ work. The briefing is the composition a duty lead reads first: the
 terrain sweep, overdue debrief actions, fatigue flags, active
 stand-downs, low snowmaking sources and overdue gun service,
 overdue facility work and inspections, expired contractor
-insurance, overdue vet visits, readiness counts, and the trailing
+insurance, overdue vet visits, lifts held in maintenance or closed
+with their inspection state and open critical defects, overdue
+rentals, refused gate scans, readiness counts, and the trailing
 error-journal total,
 flattened into one ordered attention list with the dashboard counts
 attached for context. An empty attention list is the only quiet
@@ -25,12 +27,17 @@ from ridgeward import (
     facility_inspections,
     fatigue,
     k9_health,
+    lift_defects,
+    lift_inspections,
+    lift_register,
     readiness,
     reports,
+    school_reports,
     snow_service,
     snow_sources,
     standdowns,
     terrain_reports,
+    ticket_reports,
     timeutil,
     wellness,
     work_orders,
@@ -58,6 +65,15 @@ _HEADER_KEYS = (
     "work_orders_overdue",
     "dogs_operational",
     "k9_deployments_open",
+    "lifts_operating",
+    "lifts_maintenance",
+    "lifts_closed",
+    "lift_defects_critical_open",
+    "instructors_active",
+    "bookings_today",
+    "rentals_overdue",
+    "passes_active",
+    "scans_refused_today",
 )
 
 
@@ -85,8 +101,53 @@ def _vet_detail(dog: _Row) -> str:
     return f"vet visit overdue since {dog['due_on']}"
 
 
+def _inspection_detail(entry: _Row) -> str:
+    if entry["inspection_state"] == "overdue":
+        return (
+            f"lift inspection overdue by {entry['inspection_overdue_days']}d "
+            f"(due {entry['inspection_next_due_on']})"
+        )
+    if entry["inspection_state"] == "failed":
+        return f"latest lift inspection failed on {entry['last_inspection_on']}"
+    return "no lift inspection on record"
+
+
+def _rental_as_of(stamp: str) -> str:
+    """Moment overdue rentals are judged at for one briefing date.
+
+    Today means now, so a rental due later today is not yet overdue;
+    any other date is judged at its end, matching the date-granular
+    sources beside it.
+    """
+    now = timeutil.now_stamp()
+    return now if stamp == now[:10] else f"{stamp}T23:59:59"
+
+
+def _refused_gates(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
+    gates = ticket_reports.gate_report(conn, from_on=stamp, to_on=stamp)["gates"]
+    if not isinstance(gates, list):
+        return []
+    return [gate for gate in gates if isinstance(gate, dict) and int(str(gate["refused"])) > 0]
+
+
+def _refused_detail(gate: _Row) -> str:
+    reasons = gate["refusal_reasons"]
+    named = (
+        ", ".join(f"{reason}: {count}" for reason, count in sorted(reasons.items()))
+        if isinstance(reasons, dict)
+        else "refused"
+    )
+    noun = "scan" if gate["refused"] == 1 else "scans"
+    return f"{gate['refused']} refused {noun} today in zone {gate['zone_code']} ({named})"
+
+
 def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
     expired = facility_contractors.expired_insurance(conn, as_of=stamp)
+    lifts_down = [
+        lift
+        for lift in lift_register.list_lifts(conn, as_of=stamp)
+        if lift["status"] in ("maintenance", "closed")
+    ]
     return [
         (
             "terrain",
@@ -157,6 +218,37 @@ def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
             lambda c: f"contractor insurance expired {c['insurance_expires_on']}",
         ),
         ("k9", k9_health.overdue_vet(conn, as_of=stamp), "dog_code", _vet_detail),
+        (
+            "lifts",
+            lifts_down,
+            "code",
+            lambda lift: f"{lift['name']} is {lift['status']} in zone {lift['zone_code']}",
+        ),
+        (
+            "lifts",
+            lift_inspections.inspections_due(conn, as_of=stamp),
+            "lift_code",
+            _inspection_detail,
+        ),
+        (
+            "lifts",
+            lift_defects.list_defects(conn, severity="critical", open_only=True),
+            "code",
+            lambda defect: (
+                f"critical defect on {defect['lift_code']} {defect['status']} "
+                f"since {defect['reported_at']}: {defect['title']}"
+            ),
+        ),
+        (
+            "school",
+            school_reports.overdue(conn, as_of=_rental_as_of(stamp)),
+            "code",
+            lambda rental: (
+                f"rental of {rental['item_code']} to {rental['customer_name']} "
+                f"overdue since {rental['due_at']}"
+            ),
+        ),
+        ("ticketing", _refused_gates(conn, stamp), "gate_code", _refused_detail),
     ]
 
 

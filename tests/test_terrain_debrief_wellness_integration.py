@@ -473,6 +473,15 @@ def test_briefing_header_shape_and_explicit_date(cli: Cli) -> None:
         "work_orders_overdue",
         "dogs_operational",
         "k9_deployments_open",
+        "lifts_operating",
+        "lifts_maintenance",
+        "lifts_closed",
+        "lift_defects_critical_open",
+        "instructors_active",
+        "bookings_today",
+        "rentals_overdue",
+        "passes_active",
+        "scans_refused_today",
     }
     assert header["active_members"] == 2
     assert header["open_incidents"] == 0
