@@ -137,7 +137,8 @@ as success.
   compliance over trailing windows, green/amber/red readiness with
   reasons, and lead-ordered stand-downs that block shift assignment.
   `report briefing` composes the morning attention list across
-  terrain, debrief, and wellness; the local error journal
+  terrain, debrief, wellness, snowmaking, facilities, K9, lifts,
+  the ski school, and ticketing; the local error journal
   (`errors list|summary|prune`) records every typed refusal.
 - **Snowmaking.** Guns earn `running` only through a production run;
   runs respect a -2.0 C wet-bulb floor, per-gun overlap refusal, and
@@ -156,6 +157,23 @@ as success.
   certification assessed by someone other than the handler.
   Deployments go only to open incidents, injuries block deployment
   until a vet clears the dog, and readiness names every blocker.
+- **Lift operations.** A lift earns `operating` only through the
+  daily open: a passing pre-operation check that day, a current
+  passing inspection, no open critical defect, and wind under its
+  limit. Critical defects and failed critical check items force
+  maintenance, a failed inspection closes the lift, and wind holds
+  are exact downtime minutes against availability.
+- **Ski school and rentals.** Instructors are active patrol members
+  with a certification level, languages, and disciplines; bookings
+  refuse instructor overlap and group-session overcapacity, price
+  per student in exact cents, and keep a cancellation fee inside
+  48 hours. Rental items are `rented` only while a rental is out,
+  charged per started 24-hour period plus damage.
+- **Ticketing and passes.** Products fix kind, validity or points,
+  exact-cent price, age band, and zone scope, with per-product
+  blackout dates. Sales cap channel discounts and partner
+  commission, refunds are pro-rata with commission clawback, and
+  every gate scan is recorded accepted or refused with its reason.
 
 ## Output and exit codes
 

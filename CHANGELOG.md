@@ -55,6 +55,19 @@ Keep a Changelog, and versions follow semantic versioning.
   reports, and overdue surfacing; and summary, revenue by
   product/day, instructor workload, and overdue reports under
   `school` (25 leaves). Problem reports exit 1.
+- Integration of the three new areas: export kinds `lifts`,
+  `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`,
+  and `gates`; register imports for the same kinds with earned
+  statuses refused rather than fabricated (standby lifts, active
+  instructors on existing active members, active lesson and ticket
+  products, and available rental items only; gates import open or
+  closed as recorded); dashboard counts for operating, maintenance,
+  and closed lifts, open critical lift defects, active instructors,
+  bookings today, overdue rentals, active passes, and refused scans
+  today, with metrics gauges for operating lifts, overdue rentals,
+  and active passes; and morning-briefing attention items for lifts
+  in maintenance or closed, inspections not current, open critical
+  defects, overdue rentals, and refused gate scans.
 
 ## [0.7.0] - 2026-12-24
 
