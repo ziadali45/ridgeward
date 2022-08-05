@@ -138,7 +138,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, and K9 (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, and ticketing (exit 1 when not quiet) |
 
 ## Facilities and work orders
 
@@ -182,8 +182,8 @@ expiry date and lapses the day after.
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, or `deployments` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, or `dogs`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, or `gates` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, or `gates`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -196,7 +196,13 @@ so weekday and date-range requirements both round-trip, including
 suspended status. Asset exports carry the register inputs plus
 lifecycle status; only `in_service` assets import back, because
 quarantine, retirement, and disposal are audited transitions that
-import refuses to fabricate.
+import refuses to fabricate. The same rule covers the round-08
+registers: only a `standby` lift, an `active` instructor (whose
+member must exist and be active), an `active` lesson or ticket
+product, and an `available` rental item import back, because
+operating, maintenance, closed, rented, stood-down, and retired
+states are earned through their own commands. A gate has no earned
+state and imports `open` or `closed` exactly as recorded.
 
 ## Health, metrics, logging
 
