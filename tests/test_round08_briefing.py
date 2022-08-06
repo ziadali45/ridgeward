@@ -14,11 +14,12 @@ from school_support import seed_product as seed_lesson_product
 from ticketing_support import scan_pass, seed_gate, sell_pass
 from ticketing_support import seed_product as seed_ticket_product
 
-_NEW_COUNTS = (
+_NEW_COUNTS_TEXT = (
     "lifts_operating lifts_maintenance lifts_closed lift_defects_critical_open "
     "instructors_active bookings_today rentals_overdue passes_active "
     "scans_refused_today"
-).split()
+)
+_NEW_COUNTS: tuple[str, ...] = tuple(_NEW_COUNTS_TEXT.split())
 
 
 def _seed(cli: Cli) -> None:
