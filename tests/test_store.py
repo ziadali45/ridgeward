@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from ridgeward import audit, members
+from conftest import TEST_SECRET
+from ridgeward import audit, auth, members
 from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
 from ridgeward.store import Store, split_statements
@@ -17,6 +18,7 @@ from ridgeward.store import Store, split_statements
 @pytest.fixture()
 def store(tmp_path: Path) -> Iterator[Store]:
     opened = Store(tmp_path / "ridgeward.db").open(create=True)
+    auth.bootstrap(opened, "dispatch", TEST_SECRET)
     yield opened
     opened.close()
 
@@ -78,7 +80,8 @@ def test_nested_write_transaction_joins_outer(store: Store) -> None:
         raise RuntimeError("outer failure must roll back the inner write")
     count = store.conn.execute("SELECT COUNT(*) AS n FROM members").fetchone()["n"]
     assert count == 0
-    assert audit.list_audit(store.conn) == []
+    entities = [row["entity"] for row in audit.list_audit(store.conn)]
+    assert entities == ["actor_credential"]
 
 
 def test_unopened_store_refused(tmp_path: Path) -> None:

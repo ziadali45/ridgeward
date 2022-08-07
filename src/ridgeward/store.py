@@ -42,10 +42,14 @@ class Store:
         self.db_path = db_path
         self._conn: sqlite3.Connection | None = None
         self._depth = 0
-        # Authorization state, armed by the CLI via auth.prepare.
-        # Unarmed stores (direct in-process domain use) are trusted.
-        self.auth_enforced = False
+        # Authorization is enforced by default, fail closed: a store
+        # writes only for an authenticated principal with a mutating
+        # role, or during bootstrap of the first admin. The CLI arms
+        # the principal via auth.prepare; in-process callers must
+        # bootstrap/authenticate the same way.
+        self.auth_enforced = True
         self.bootstrap_open = False
+        self._migrating = False
         self.principal: PrincipalLike | None = None
 
     @property
@@ -131,6 +135,15 @@ class Store:
             ).fetchall()
         }
         current = self.schema_version() if "meta" in tables else 0
+        # Migrations are schema mechanics, not domain mutations: they
+        # run before any principal can exist.
+        self._migrating = True
+        try:
+            self._apply_migrations(current)
+        finally:
+            self._migrating = False
+
+    def _apply_migrations(self, current: int) -> None:
         for version, sql in MIGRATIONS:
             if version <= current:
                 continue
@@ -220,7 +233,7 @@ class Store:
 
     def _authorize_write(self) -> None:
         """Fail closed: armed stores write only for mutating roles."""
-        if not self.auth_enforced or self.bootstrap_open:
+        if not self.auth_enforced or self.bootstrap_open or self._migrating:
             return
         principal = self.principal
         if principal is None:

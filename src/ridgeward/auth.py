@@ -13,11 +13,11 @@ mutations, ``admin`` may also manage credentials. Reads stay open
 to anyone who can open the database file; file permissions remain
 the boundary for reads, and SECURITY.md says so plainly.
 
-Enforcement lives at the store boundary: the CLI authenticates once
-and arms the store, and ``Store.write_transaction`` refuses to open
-a write for an unauthenticated or read-only principal. Direct
-in-process domain calls that never arm the store are trusted code,
-the same boundary as importing the package.
+Enforcement lives at the store boundary and is on by default:
+``Store.write_transaction`` refuses to open a write for an
+unauthenticated or read-only principal, whether the caller is the
+CLI or in-process domain code. The only write allowed without a
+principal is bootstrap of the first admin.
 """
 
 from __future__ import annotations

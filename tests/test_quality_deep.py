@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, seed_zone
-from ridgeward import __version__, members, patients, safety, transfer, zones
+from conftest import TEST_SECRET, Cli, seed_zone
+from ridgeward import __version__, auth, members, patients, safety, transfer, zones
 from ridgeward.cli import build_parser, main
 from ridgeward.errors import NotFoundError, RidgewardError, ValidationError
 from ridgeward.render import render, render_record, render_table
@@ -34,6 +34,7 @@ REPO_ROOT = Path(__file__).parent.parent
 @pytest.fixture()
 def store(tmp_path: Path) -> Store:
     opened = Store(tmp_path / "deep.db").open(create=True)
+    auth.bootstrap(opened, "dispatch", TEST_SECRET)
     yield opened
     opened.close()
 
