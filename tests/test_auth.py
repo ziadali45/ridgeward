@@ -14,6 +14,9 @@ from pathlib import Path
 import pytest
 
 from conftest import TEST_SECRET, Cli
+from ridgeward import auth, zones
+from ridgeward.errors import RidgewardError
+from ridgeward.store import Store
 
 
 @pytest.fixture()
@@ -169,3 +172,23 @@ def test_restore_requires_backup_admin(
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
     assert restored["schema_version"] == 32
+
+
+def test_in_process_store_writes_fail_closed(tmp_path: Path) -> None:
+    store = Store(tmp_path / "direct.db").open(create=True)
+    try:
+        # No principal, no bootstrap: domain writes are refused even
+        # for in-process callers.
+        with pytest.raises(RidgewardError) as refused:
+            zones.create_zone(store, "dispatch", code="T-01", name="North", kind="trail")
+        assert refused.value.code == "authentication_required"
+        # Bootstrap arms the admin principal; writes then succeed.
+        auth.bootstrap(store, "dispatch", TEST_SECRET)
+        created = zones.create_zone(store, "dispatch", code="T-01", name="North", kind="trail")
+        assert created["code"] == "T-01"
+        # A mismatched audit actor is refused too.
+        with pytest.raises(RidgewardError) as mismatched:
+            zones.create_zone(store, "mallory", code="T-02", name="South", kind="trail")
+        assert mismatched.value.code == "authorization_denied"
+    finally:
+        store.close()

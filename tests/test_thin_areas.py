@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, flags, seed_zone
-from ridgeward import exports, incidents, patients, safety, transfer, zones
+from conftest import TEST_SECRET, Cli, flags, seed_zone
+from ridgeward import auth, exports, incidents, patients, safety, transfer, zones
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
 
@@ -19,6 +19,7 @@ from ridgeward.store import Store
 @pytest.fixture()
 def store(tmp_path: Path) -> Store:
     opened = Store(tmp_path / "thin.db").open(create=True)
+    auth.bootstrap(opened, "dispatch", TEST_SECRET)
     yield opened
     opened.close()
 
