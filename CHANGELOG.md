@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
 ### Added
 
 - Actor authentication and role authorization (schema 29),
