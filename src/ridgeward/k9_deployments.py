@@ -253,9 +253,7 @@ def list_deployments(
 ) -> list[dict[str, object]]:
     clean_outcome = validation.optional_choice(outcome, "outcome", vocab_k9.DEPLOYMENT_OUTCOMES)
     dog_pk = records.record_id(k9_common.get_dog(conn, dog_code)) if dog_code else None
-    incident_pk = (
-        records.record_id(incidents.get_incident(conn, incident_code)) if incident_code else None
-    )
+    incident_pk = incidents.incident_id(conn, incident_code)
     handler_pk = members.member_id(conn, handler_code) if handler_code else None
     rows = conn.execute(
         _DEPLOY_SELECT + "WHERE (? IS NULL OR p.dog_id = ?) AND (? IS NULL OR p.incident_id = ?) "

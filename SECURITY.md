@@ -16,14 +16,31 @@ The database and every backup are created with `0600` permissions
 store POSIX modes this tightening is best-effort; keep the database on a
 filesystem and account you control.
 
-## Actor attribution, not authentication
+## Authentication and authorization
 
-Every mutation requires an actor (`--actor` or `RIDGEWARD_ACTOR`) and is
-written to the audit trail with that actor. This is attribution for
-after-the-fact review, not authentication: anyone who can run the tool
-against the database can claim any actor name. Protect the database
-file with operating-system accounts and permissions; do not expose it
-on a shared drive to people who should not change patrol records.
+Mutations require an authenticated actor, fail closed:
+
+- `ridgeward auth bootstrap` creates the first admin credential.
+  Before bootstrap, every mutation except bootstrap itself is
+  refused; after it, bootstrap is closed permanently.
+- The actor name comes from `--actor` or `RIDGEWARD_ACTOR`; the
+  secret comes only from `RIDGEWARD_ACTOR_SECRET` or an interactive
+  prompt — never an argument, so it stays out of argv, shell
+  history, and logs. New secrets use `RIDGEWARD_ACTOR_SECRET_NEW`.
+- Secrets are stored as salted PBKDF2-HMAC-SHA256 hashes (600,000
+  iterations, per-credential salt and iteration count). The secret
+  itself is never stored, rendered, logged, or audited.
+- Roles: `viewer` may not mutate, `operator` may run domain
+  mutations, `admin` may also add, disable, enable, and rotate
+  credentials. The last enabled admin cannot be disabled.
+  Enforcement sits at the write-transaction boundary, and the audit
+  actor must match the authenticated actor.
+- Reads stay open to anyone who can open the database file. File
+  permissions remain the boundary for reads: protect the database
+  file with operating-system accounts and permissions, and do not
+  expose it on a shared drive to people who should not see patrol
+  records. Anyone who can write the file directly can bypass the
+  CLI entirely — authentication governs the tool, not the disk.
 
 ## Input handling
 
@@ -37,7 +54,8 @@ on a shared drive to people who should not change patrol records.
 
 ## Secrets
 
-Ridgeward has no credentials of its own and reads no secret files.
+Actor secrets are read only from the environment variables above;
+Ridgeward reads no secret files.
 Structured logs carry event names and small operational fields only —
 never patient details, contact details, or database contents — but log
 files still reveal operational tempo, so handle them accordingly. Do

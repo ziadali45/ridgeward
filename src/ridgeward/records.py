@@ -8,6 +8,7 @@ and their rules; only the repeated mechanics live here.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Callable, Mapping
 
@@ -19,6 +20,10 @@ from ridgeward.errors import (
     StateTransitionError,
     ValidationError,
 )
+
+# Column identifiers interpolated into filtered_rows SQL must be plain
+# (optionally table-qualified) names from literal call sites.
+_IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -85,6 +90,16 @@ CODE_TABLES = frozenset(
         "facility_inspections",
         "k9_dogs",
         "k9_deployments",
+        "ticket_products",
+        "ticket_gates",
+        "ticket_passes",
+        "lifts",
+        "lift_defects",
+        "school_instructors",
+        "lesson_products",
+        "lesson_bookings",
+        "rental_items",
+        "rentals",
     }
 )
 
@@ -152,6 +167,40 @@ def list_rows(
     """
     rows = conn.execute(sql, values).fetchall()
     return [row_dict(row, fields) for row in rows]
+
+
+def filtered_rows(
+    conn: sqlite3.Connection,
+    select_sql: str,
+    fields: tuple[str, ...],
+    equals: tuple[tuple[str, object], ...],
+    *,
+    search_pattern: str | None = None,
+    search_columns: tuple[str, ...] = ("p.code", "p.name"),
+    order_by: str = "p.code",
+    mapper: Callable[[sqlite3.Row], dict[str, object]] | None = None,
+) -> list[dict[str, object]]:
+    """List rows with optional equality filters and a name search.
+
+    Register lists all share the ``(? IS NULL OR column = ?)`` filter
+    shape; columns are literal identifiers from the call site, values
+    stay bound parameters.
+    """
+    for column in [name for name, _ in equals] + list(search_columns) + [order_by]:
+        if not _IDENTIFIER.fullmatch(column):
+            raise ValidationError(f"invalid column identifier {column!r}", code="invalid_field")
+    clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
+    values: list[object] = []
+    for _, value in equals:
+        values.extend((value, value))
+    if search_columns:
+        likes = " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in search_columns)
+        clauses.append(f"(? IS NULL OR {likes})")
+        values.extend([search_pattern] * (1 + len(search_columns)))
+    sql = select_sql + "WHERE " + " AND ".join(clauses) + f" ORDER BY {order_by}"
+    if mapper is None:
+        return list_rows(conn, sql, tuple(values), fields)
+    return [mapper(row) for row in conn.execute(sql, tuple(values)).fetchall()]
 
 
 def code_getter(

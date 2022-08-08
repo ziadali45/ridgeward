@@ -7,8 +7,13 @@ ridgeward [--db PATH] [--actor NAME] [--json] <command> ...
 ridgeward --version
 ```
 
-Mutations require `--actor` or `RIDGEWARD_ACTOR`. Exit codes: 0 success,
-1 negative or partial answer, 2 unusable input or environment.
+Mutations require an authenticated actor: `--actor` or
+`RIDGEWARD_ACTOR`, plus the actor's secret in `RIDGEWARD_ACTOR_SECRET`
+(never an argument). `auth bootstrap` creates the first admin; until
+then mutations are refused. Roles: `viewer` may not mutate,
+`operator` may mutate, `admin` may also manage credentials. Exit
+codes: 0 success, 1 negative or partial answer, 2 unusable input or
+environment (including authentication and authorization refusals).
 
 ## Setup and overview
 
@@ -20,6 +25,21 @@ Mutations require `--actor` or `RIDGEWARD_ACTOR`. Exit codes: 0 success,
 | `errors list [--code C] [--command C] [--since T] [--limit N]` | Recent journalled error events |
 | `errors summary [--days N]` | Error counts by code and command (exit 1 when any) |
 | `errors prune --older-than-days N` | Delete old error events (audited) |
+
+## Actor credentials
+
+Secrets travel only through `RIDGEWARD_ACTOR_SECRET` (current) and
+`RIDGEWARD_ACTOR_SECRET_NEW` (new), or a TTY prompt — never argv.
+
+| Command | Purpose |
+|---|---|
+| `auth bootstrap` | Create the first admin credential; refused once any credential exists |
+| `auth add ACTOR --role admin\|operator\|viewer` | Admin adds a credential (secret from `RIDGEWARD_ACTOR_SECRET_NEW`) |
+| `auth list` | List credentials with roles and enabled state (never secrets) |
+| `auth disable ACTOR` | Admin disables a credential (the last enabled admin is protected) |
+| `auth enable ACTOR` | Admin enables a credential |
+| `auth rotate ACTOR` | Rotate a secret (own, or anyone's as admin; new secret from environment) |
+| `auth whoami` | Show the authenticated actor and role, or bootstrap state |
 
 ## Members and certifications
 
@@ -118,7 +138,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, and K9 (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, and ticketing (exit 1 when not quiet) |
 
 ## Facilities and work orders
 
@@ -162,8 +182,8 @@ expiry date and lapses the day after.
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, or `deployments` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, or `dogs`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, or `gates` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, or `gates`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -176,7 +196,13 @@ so weekday and date-range requirements both round-trip, including
 suspended status. Asset exports carry the register inputs plus
 lifecycle status; only `in_service` assets import back, because
 quarantine, retirement, and disposal are audited transitions that
-import refuses to fabricate.
+import refuses to fabricate. The same rule covers the round-08
+registers: only a `standby` lift, an `active` instructor (whose
+member must exist and be active), an `active` lesson or ticket
+product, and an `available` rental item import back, because
+operating, maintenance, closed, rented, stood-down, and retired
+states are earned through their own commands. A gate has no earned
+state and imports `open` or `closed` exactly as recorded.
 
 ## Health, metrics, logging
 
@@ -244,6 +270,44 @@ stderr clean for the JSON error contract.
 | `lift batch EVENT --chair N --evacuees N` | Account for one chair, exactly once |
 | `lift advance CODE completed\|cancelled [--note T]` | Complete only when every chair is accounted for |
 | `lift summary` | Event counts and totals |
+
+## Lift operations
+
+| Command | Purpose |
+|---|---|
+| `lift lift-add CODE --zone Z --name N --kind K --capacity-per-hour N --length-m N --vertical-m N --carriers N [--wind-limit-kmh N] [--installed-on D]` | Register a lift; lands in `standby` with its open blockers |
+| `lift lift-list [--status S] [--kind K] [--zone Z] [--search T] [--as-of D]` | Register with check, inspection, and defect state |
+| `lift lift-show CODE` | One lift with defects, checks, inspections, operating days |
+| `lift lift-status CODE STATUS` | Manual move; `operating` is earned by `open`, left by `close`; retired is terminal |
+| `lift lift-update CODE [--name N] [--capacity-per-hour N] [--carriers N] [--wind-limit-kmh N] [--notes T]` | Correct register facts; retired frozen, operating keeps its limits |
+| `lift check-record --lift L --checker M --results item:pass\|fail,... [--checked-at T]` | Daily pre-operation check over all eight items; a failed critical item drops the lift to `maintenance` |
+| `lift check-list [--lift L] [--result R] [--from-on D] [--to-on D]` | Check history, newest first |
+| `lift check-show ID` | One check with every item result |
+| `lift checks-missing [--as-of D]` | Standby/operating lifts unchecked that day; exits 1 when any |
+| `lift defect-add CODE --lift L --title T --reported-by M [--severity S] [--reported-at T]` | Report a defect; `critical` forces `maintenance` and stops a running day |
+| `lift defect-list [--lift L] [--status S] [--severity S] [--open-only] [--search T]` | Defects by severity; `--open-only` exits 1 when any are open |
+| `lift defect-show CODE` | One defect |
+| `lift defect-advance CODE STATUS [--at T] [--resolution T]` | Move a defect; resolving needs `--resolution` and frees `standby` after the last critical |
+| `lift inspection-record --lift L --inspector M --kind monthly\|annual --result pass\|fail [--inspected-on D] [--at T]` | Periodic inspection; fail closes the lift until a pass |
+| `lift inspection-list [--lift L] [--kind K] [--result R]` | Inspection history, newest first |
+| `lift inspections-due [--as-of D]` | Overdue, failed, or never-inspected lifts; exits 1 when any |
+| `lift open CODE --operator M [--at T] [--wind-kmh N]` | Open the operating day; passing check today, current inspection, no open critical defect, wind under the limit |
+| `lift close CODE [--at T] [--reason T]` | Close the day back to `standby`, ending any active hold |
+| `lift hold CODE --wind-kmh N --reason T [--at T]` | Start a wind hold on a running lift |
+| `lift resume CODE [--at T]` | End the active wind hold |
+| `lift log-list [--lift L] [--status S] [--from-on D] [--to-on D]` | Operating days with exact minutes and hold downtime |
+| `lift ops-summary [--as-of D]` | Counts by status/kind plus problems; exits 1 when attention is needed |
+| `lift downtime [--lift L] [--from-on D] [--to-on D]` | Per-lift downtime minutes and `availability_pct_x100`; exits 1 when any lift lost time |
+| `lift wind-holds [--lift L] [--from-on D] [--to-on D]` | Per-lift hold totals and max wind; exits 1 when any hold occurred |
+
+Lift kinds: `chairlift`, `gondola`, `tbar`, `magic_carpet`; statuses
+`operating`, `standby`, `maintenance`, `closed`, `retired`. Checklist
+items in walk order: `cable`, `brakes`, `grips`, `towers`,
+`loading_area` (critical), then `unloading_area`, `signage`,
+`communication`. Inspection next-due is exact days after the
+inspection (monthly 30, annual 365). Wind is whole km/h against each
+lift's own `--wind-limit-kmh`; downtime is exact hold minutes and
+availability is hundredths of a percent (`9063` is 90.63%).
 
 ## Search operations
 
@@ -761,3 +825,124 @@ until a later visit is recorded `--cleared`. Readiness blockers:
 `vet_never_seen`, `vet_overdue`, `training_below_target`,
 `currently_deployed`, `rest_insufficient` (default rest 12 hours
 after returning).
+
+## Ticketing and passes
+
+| Command | Purpose |
+|---|---|
+| `ticket product-add CODE --name N --kind K --price-cents N [--age-band B] [--validity-days N] [--points N] [--min-age N] [--max-age N] [--zone Z] [--refund-cutoff-on D] [--notes T]` | Register a pass product; zone scope is every zone unless `--zone` names one |
+| `ticket product-list [--status S] [--kind K] [--age-band B] [--zone Z] [--search T]` | Products with passes sold, active passes, blackout count, and paid/refund totals |
+| `ticket product-show CODE` | One product with its blackout dates |
+| `ticket product-update CODE [--name N] [--price-cents N] [--status S] [--notes T]` | Correct a product or retire/reactivate it; sold passes keep their terms |
+| `ticket blackout-add --product P --blackout-on D --reason R [--notes T]` | Black out one date for a product |
+| `ticket blackout-list [--product P] [--from-on D] [--to-on D]` | Blackout dates by product and range |
+| `ticket blackout-remove --product P --blackout-on D` | Lift one blackout date |
+| `ticket gate-add CODE --zone Z --name N [--points-cost N] [--duplicate-window-minutes N] [--status S] [--notes T]` | Register an entry gate in a zone |
+| `ticket gate-list [--status S] [--zone Z] [--search T]` | Gates with scan totals and points deducted |
+| `ticket gate-update CODE [--name N] [--points-cost N] [--duplicate-window-minutes N] [--status S] [--notes T]` | Correct a gate, reprice its points cost, or open/close it |
+| `ticket sell CODE --product P --holder N --birth-date D [--channel C] [--sold-on D] [--valid-from D] [--discount-pct N] [--commission-pct N] [--partner N] [--notes T]` | Sell a pass to a named holder; the age band is checked at sale |
+| `ticket pass-list [--status S] [--product P] [--kind K] [--age-band B] [--channel C] [--search T]` | Passes with validity, points balance, and scan totals |
+| `ticket pass-show CODE` | One pass with its sale and scan history |
+| `ticket pass-status CODE STATUS [--on D]` | Suspend, report lost, or reinstate a pass |
+| `ticket pass-expire [--as-of D]` | Expire active passes past validity; exits 1 when any expire |
+| `ticket sale-list [--channel C] [--product P] [--from-on D] [--to-on D] [--search T]` | Sales with exact-cent discount, commission, and refund amounts |
+| `ticket sale-show CODE` | The sale behind one pass |
+| `ticket refund CODE --on D --reason R` | Refund a pass pro-rata by unused days or remaining points |
+| `ticket scan --pass P --gate G [--at T] [--notes T]` | Scan a pass at a gate; a refusal is recorded and exits 1 |
+| `ticket scan-list [--pass P] [--gate G] [--result R] [--reason R] [--from-on D] [--to-on D]` | Gate scans by pass, gate, result, reason, and date |
+| `ticket summary [--as-of D]` | Day counts: active passes, sales and refunds in cents, scans, refusals, points liability; exits 1 on refusals or stale passes |
+| `ticket revenue [--by product\|channel\|day] [--from-on D] [--to-on D]` | Exact-cent revenue net of discount, commission, refunds, and clawback |
+| `ticket gate-report [--from-on D] [--to-on D]` | Scans per gate with refusal reasons; exits 1 on any refusal |
+| `ticket expiring [--as-of D] [--within-days N]` | Active passes ending within the window (default 7 days); exits 1 when any |
+| `ticket points-liability [--as-of D]` | Outstanding points and the cents owed honouring them, by product |
+
+Product kinds: `day` (exactly one validity day), `multi_day` (2-30
+days), `season` (30-366 days, requires `--refund-cutoff-on`), and
+`points` (`--points` spent inside a 1-366 day window). Validity
+counts the first day, so a five-day pass valid from 10 January runs
+through 14 January. Age bands: `child` 0-12, `youth` 13-17,
+`adult` 18-64, `senior` 65 and over, measured in whole years on
+the sale date; `--min-age`/`--max-age` override a product's
+bounds. Money is exact integer cents and percents are whole
+percents rounded half up. Channels: `window` (discount at most 10
+percent), `online` (20), `partner` (30, plus a required
+`--partner` name and `--commission-pct` of the amount paid, at most
+50). A retired product sells no new passes.
+
+Pass statuses: `active`, `suspended`, `lost`, `expired` (earned by
+`pass-expire`), `refunded` (earned by a refund). Refunds return the
+unused share of what was paid: the whole amount when the pass was
+never used, otherwise pro-rata by unused days (distinct days with
+an accepted scan) or remaining points, in exact cents, with the
+partner commission on the refunded share clawed back. No refund
+lands after the pass validity ends, and a season pass refunds
+nothing after its product refund cutoff.
+
+Gate statuses: `open`, `closed`. An accepted scan of a points pass
+deducts the gate `--points-cost` (default 1); a balance below the
+cost is refused `points_exhausted`. A repeat scan of the same pass
+at the same gate within `--duplicate-window-minutes` (default 5, 0
+disables) of the last accepted scan is refused `duplicate_scan`
+and flagged `duplicate`. Other refusal reasons, in check order:
+`gate_closed`, `suspended`, `lost`, `refunded`, `expired`,
+`not_yet_valid`, `blackout`, `wrong_zone`. Every scan, accepted or
+refused, is recorded and audited. Revenue grouped by day puts a
+refund on the day it was paid; grouped by product or channel it
+stays with its sale.
+## Ski school and rentals
+
+| Command | Purpose |
+|---|---|
+| `school instructor-add CODE --member M --cert-level L --languages en,de --disciplines ski,snowboard [--notes T]` | Register an active member as an instructor (one per member) |
+| `school instructor-list [--status S] [--cert-level L] [--discipline D] [--language L] [--search T]` | Instructors with booking, student, and minute totals |
+| `school instructor-show CODE` | One instructor with their bookings |
+| `school instructor-status CODE STATUS` | Move active/on_leave/inactive/retired; live bookings block inactive and retired |
+| `school product-add CODE --name N --kind K --discipline D --duration-minutes N --max-students N --price-cents N [--cancel-fee-pct N] [--notes T]` | Define a lesson product priced per student in exact cents |
+| `school product-list [--status S] [--kind K] [--discipline D] [--search T]` | Products with booking and revenue totals |
+| `school product-status CODE STATUS` | Retire a product with no live bookings (terminal) |
+| `school booking-add CODE --product P --instructor I --starts-at T --students-count N [--notes T]` | Book seats; instructor overlap and session capacity are refused |
+| `school booking-list [--status S] [--product P] [--instructor I] [--from-on D] [--to-on D] [--search T]` | Bookings with session seats and exact totals |
+| `school booking-show CODE` | One booking with its students and rentals |
+| `school booking-advance CODE STATUS` | Confirm, complete, or no-show a booking |
+| `school booking-cancel CODE [--at T]` | Cancel; free at least 48 hours before the start, otherwise the fee percent is kept |
+| `school student-add --booking B --name N --age N --ability-level L [--guardian-name N --guardian-phone P]` | Register a named student; minors need a guardian |
+| `school item-add CODE --kind K --size S --daily-rate-cents N [--notes T]` | Register a rental fleet item |
+| `school item-list [--status S] [--kind K] [--size S] [--search T]` | Fleet with rental, revenue, and damage totals |
+| `school item-status CODE STATUS` | Move available/maintenance/retired; `rented` is earned by a rental |
+| `school rental-out CODE --item I [--customer-name N] [--booking B] [--out-at T] [--due-at T] [--notes T]` | Send an item out, walk-in or booking-linked (due defaults to 24 hours) |
+| `school rental-in CODE [--in-at T]` | Take an item back; charge is the daily rate per started 24 hours plus damage |
+| `school rental-list [--status S] [--item I] [--booking B] [--overdue-only] [--as-of T] [--search T]` | Rentals with exact charges; overdue-only exits 1 when any |
+| `school rental-show CODE` | One rental with its damage reports |
+| `school rental-damage --rental R --description T --charge-cents N [--reported-at T]` | Report damage with an exact charge, out or returned |
+| `school summary [--on D] [--as-of T]` | One day of bookings, instructor minutes, and fleet state; exits 1 on overdue rentals |
+| `school revenue [--by product\|day] [--from-on D] [--to-on D]` | Lesson revenue in exact cents plus returned-rental totals |
+| `school workload [--from-on D] [--to-on D]` | Per-instructor sessions, minutes, students, and gross |
+| `school overdue [--as-of T]` | Rentals out past due with accrued charge; exits 1 when any |
+
+Certification levels: `level1`, `level2`, `level3` (race coaching
+needs level2 or above). Disciplines: `ski`, `snowboard`, `telemark`.
+Languages are comma-separated codes from `en`, `de`, `fr`, `es`,
+`it`, `ar`, `ja`, `zh`. Product kinds: `group`, `private` (exactly
+one student), `kids` (students under 18), `race`. A booking total is
+the per-student price times its student count, snapshotted at sale
+with the cancellation fee percent. Live bookings sharing product,
+instructor, and start time are one group session and share the
+product capacity; any other overlap on the instructor is refused
+(`instructor_overlap`, `lesson_capacity_exceeded`). Booking
+statuses: `booked`, `confirmed`, `completed`, `cancelled`,
+`no_show`. Cancellation at least 48 hours before the start refunds
+in full; inside the window the fee percent is kept, rounded half-up
+to whole cents, and the rest refunded. Ability levels: `first_time`,
+`beginner`, `intermediate`, `advanced`, `expert`; a student under
+18 needs `--guardian-name` and `--guardian-phone`
+(`guardian_required`), and the roster may not outgrow the seats
+sold (`student_roster_full`).
+
+Rental item kinds: `skis`, `boots`, `poles`, `helmet`, `snowboard`;
+statuses `available`, `rented`, `maintenance`, `retired`. A rental
+snapshots the item's daily rate and charges it per started 24-hour
+period (exactly 24 hours is one period, 25 hours is two), plus any
+damage charges. Revenue counts a booking's total while it stands
+and only the kept fee once cancelled, so gross, fees, and refunds
+reconcile to the cent; instructor minutes count a group session
+once however many bookings share it.

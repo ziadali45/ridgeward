@@ -65,11 +65,7 @@ def create_operation(
         )
         if "patrol" not in held:
             raise CertificationError(f"search lead {lead['code']} lacks valid patrol certification")
-        incident_pk = (
-            records.record_id(incidents.get_incident(store.conn, incident_code))
-            if incident_code
-            else None
-        )
+        incident_pk = incidents.incident_id(store.conn, incident_code)
         records.ensure_code_available(
             store.conn,
             "search_operations",
