@@ -142,9 +142,7 @@ def list_debriefs(
     as_of: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab_debrief.DEBRIEF_STATUSES)
-    incident_pk = (
-        records.record_id(incidents.get_incident(conn, incident_code)) if incident_code else None
-    )
+    incident_pk = incidents.incident_id(conn, incident_code)
     facilitator_pk = members.member_id(conn, facilitator_code) if facilitator_code else None
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     rows = conn.execute(

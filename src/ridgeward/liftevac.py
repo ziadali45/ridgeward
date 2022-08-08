@@ -90,11 +90,7 @@ def start_event(
                 f"evacuation lead {lead['code']} lacks valid lift_evacuation "
                 f"certification on {started.date().isoformat()}"
             )
-        incident_pk = (
-            records.record_id(incidents.get_incident(store.conn, incident_code))
-            if incident_code
-            else None
-        )
+        incident_pk = incidents.incident_id(store.conn, incident_code)
         records.ensure_code_available(
             store.conn,
             "evacuation_events",

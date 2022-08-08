@@ -5,6 +5,72 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
+### Added
+
+- Actor authentication and role authorization (schema 29),
+  fail closed: `auth bootstrap` creates the first admin and is the
+  only mutation allowed before it; afterwards every mutation
+  requires an authenticated actor (`--actor` plus a secret from
+  `RIDGEWARD_ACTOR_SECRET`, never argv) with a mutating role.
+  `auth add|list|disable|enable|rotate|whoami` manage credentials
+  (admin-only except self-rotation; the last enabled admin cannot
+  be disabled). Secrets are salted PBKDF2-HMAC-SHA256 hashes,
+  never stored, rendered, logged, or audited. Reads stay open to
+  anyone who can open the database file; see SECURITY.md.
+
+- Ticketing and passes (schema 30): pass products (day, multi-day,
+  season with a refund cutoff, and points) with exact-cent prices,
+  age bands checked at sale, and all-zone or single-zone scope;
+  per-product blackout dates; entry gates with a points cost and a
+  duplicate-scan window; sales by window, online, and partner
+  channels with capped discount percents and partner commission in
+  exact cents; pro-rata refunds by unused days or remaining points
+  with commission clawback; gate scans recorded accepted or
+  refused with stable reasons (expired, suspended, lost, refunded,
+  not yet valid, blackout, wrong zone, points exhausted, duplicate,
+  gate closed); and summary, revenue, gate, expiring, and
+  points-liability reports under `ticket`. Twenty-five leaves;
+  refused scans and problem reports exit 1.
+- Lift operations (schema 31): lift register by zone and kind with
+  capacity, length, vertical, carriers, and a per-lift wind limit;
+  daily pre-operation checks over eight items whose critical failures
+  drop the lift to maintenance and block opening; defects whose
+  critical severity forces maintenance (stopping a running day) and
+  whose last resolution frees standby; monthly/annual inspections
+  with exact next-due dates, overdue blocking, and failed inspections
+  closing the lift until a pass; operating days opened only through
+  the check/inspection/defect/wind gates, with wind holds as exact
+  downtime minutes; and ops-summary, downtime with
+  availability_pct_x100, and wind-hold reports. Twenty-four new
+  `lift` leaves beside evacuation; problem reports exit 1.
+- Ski school and rentals (schema 32): member-linked instructors
+  with certification level, languages, and disciplines (only active
+  members, race coaching at level2+); lesson products (group,
+  private, kids, race) with exact per-student cent pricing; bookings
+  with instructor-overlap and group-session capacity refusal, named
+  students with guardian rules for minors, and a 48-hour free
+  cancellation policy with exact fee/refund cents; a rental fleet
+  (skis, boots, poles, helmet, snowboard) with booking-linked or
+  walk-in rentals charged per started 24-hour period, damage
+  reports, and overdue surfacing; and summary, revenue by
+  product/day, instructor workload, and overdue reports under
+  `school` (25 leaves). Problem reports exit 1.
+- Integration of the three new areas: export kinds `lifts`,
+  `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`,
+  and `gates`; register imports for the same kinds with earned
+  statuses refused rather than fabricated (standby lifts, active
+  instructors on existing active members, active lesson and ticket
+  products, and available rental items only; gates import open or
+  closed as recorded); dashboard counts for operating, maintenance,
+  and closed lifts, open critical lift defects, active instructors,
+  bookings today, overdue rentals, active passes, and refused scans
+  today, with metrics gauges for operating lifts, overdue rentals,
+  and active passes; and morning-briefing attention items for lifts
+  in maintenance or closed, inspections not current, open critical
+  defects, overdue rentals, and refused gate scans.
+
 ## [0.7.0] - 2026-12-24
 
 ### Added

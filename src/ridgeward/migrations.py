@@ -9,6 +9,7 @@ transaction as its version bump.
 from __future__ import annotations
 
 from ridgeward.migrations_asset import ASSET_MIGRATIONS
+from ridgeward.migrations_auth import AUTH_MIGRATIONS
 from ridgeward.migrations_command import COMMAND_MIGRATIONS
 from ridgeward.migrations_core import CORE_MIGRATIONS
 from ridgeward.migrations_debrief import DEBRIEF_MIGRATIONS
@@ -17,10 +18,13 @@ from ridgeward.migrations_field import FIELD_MIGRATIONS
 from ridgeward.migrations_forecast import FORECAST_MIGRATIONS
 from ridgeward.migrations_journal import JOURNAL_MIGRATIONS
 from ridgeward.migrations_k9 import K9_MIGRATIONS
+from ridgeward.migrations_lifts import LIFTS_MIGRATIONS
 from ridgeward.migrations_ops import OPS_MIGRATIONS
 from ridgeward.migrations_schedule import SCHEDULE_MIGRATIONS
+from ridgeward.migrations_school import SCHOOL_MIGRATIONS
 from ridgeward.migrations_snowmaking import SNOWMAKING_MIGRATIONS
 from ridgeward.migrations_terrain import TERRAIN_MIGRATIONS
+from ridgeward.migrations_ticketing import TICKETING_MIGRATIONS
 from ridgeward.migrations_wellness import WELLNESS_MIGRATIONS
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
@@ -38,6 +42,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + SNOWMAKING_MIGRATIONS
     + FACILITIES_MIGRATIONS
     + K9_MIGRATIONS
+    + AUTH_MIGRATIONS
+    + TICKETING_MIGRATIONS
+    + LIFTS_MIGRATIONS
+    + SCHOOL_MIGRATIONS
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

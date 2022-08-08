@@ -26,6 +26,13 @@ class Cli:
         """The capture fixture, for building a second runner on one test."""
         return self._capsys
 
+    def init_and_bootstrap(self) -> None:
+        """Init a fresh database and bootstrap the dispatch admin."""
+        code, _, err = self.run("init")
+        assert code == 0, err
+        code, _, err = self.run("auth", "bootstrap")
+        assert code == 0, err
+
     def run(self, *args: str, actor: str | None = ACTOR) -> tuple[int, str, str]:
         argv = ["--db", str(self.db_path)]
         if actor is not None:
@@ -52,11 +59,20 @@ class Cli:
         return str(json.loads(err)["error"])
 
 
+# The dispatch admin every CLI test authenticates as. The secret
+# travels only through the environment, exactly as in production.
+TEST_SECRET = "test-dispatch-secret-0123456789"
+
+
 @pytest.fixture()
-def cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Cli:
+def cli(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> Cli:
+    monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     runner = Cli(tmp_path / "ridgeward.db", capsys)
-    code, _, err = runner.run("init")
-    assert code == 0, err
+    runner.init_and_bootstrap()
     return runner
 
 
@@ -288,3 +304,27 @@ def held(resolved: Cli) -> Cli:
 
     seed_held_debrief(resolved)
     return resolved
+
+
+@pytest.fixture()
+def school(cli: Cli) -> None:
+    """The ski school base hill (school_support)."""
+    from school_support import seed_school_base
+
+    seed_school_base(cli)
+
+
+@pytest.fixture()
+def booked(cli: Cli, school: None) -> None:
+    """The school base plus booking BKG-01 (4 students, GRP-01)."""
+    from school_support import seed_booking
+
+    seed_booking(cli)
+
+
+@pytest.fixture()
+def rented(cli: Cli, school: None) -> None:
+    """The school base plus walk-in rental RNT-01 out on SKI-01."""
+    from school_support import seed_rental
+
+    seed_rental(cli)

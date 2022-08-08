@@ -93,6 +93,26 @@ METRIC_TABLES = (
     "k9_deployments",
     "k9_vet_visits",
     "k9_weight_logs",
+    "ticket_products",
+    "ticket_blackouts",
+    "ticket_gates",
+    "ticket_passes",
+    "ticket_sales",
+    "ticket_scans",
+    "lifts",
+    "lift_checks",
+    "lift_check_items",
+    "lift_defects",
+    "lift_inspections",
+    "lift_operations",
+    "lift_holds",
+    "school_instructors",
+    "lesson_products",
+    "lesson_bookings",
+    "lesson_students",
+    "rental_items",
+    "rentals",
+    "rental_damage",
 )
 
 
@@ -197,7 +217,16 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM facilities WHERE status = 'closed') AS facilities_closed, "
         "(SELECT COUNT(*) FROM work_orders "
         "  WHERE status IN ('open', 'in_progress', 'blocked')) AS work_orders_open, "
-        "(SELECT COUNT(*) FROM k9_dogs WHERE status = 'operational') AS dogs_operational"
+        "(SELECT COUNT(*) FROM k9_dogs WHERE status = 'operational') AS dogs_operational, "
+        "(SELECT COUNT(*) FROM lifts WHERE status = 'operating') AS lifts_operating, "
+        "(SELECT COUNT(*) FROM rentals WHERE status = 'out' AND due_at < :moment) "
+        "  AS rentals_overdue, "
+        "(SELECT COUNT(*) FROM ticket_passes WHERE status = 'active' "
+        "  AND valid_from <= :today AND valid_until >= :today) AS passes_active",
+        {
+            "moment": timeutil.now_stamp(),
+            "today": timeutil.format_date(timeutil.today_utc()),
+        },
     ).fetchone()
     return {
         "version": __version__,
@@ -219,6 +248,9 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "facilities_closed",
                 "work_orders_open",
                 "dogs_operational",
+                "lifts_operating",
+                "rentals_overdue",
+                "passes_active",
             )
         },
     }

@@ -29,12 +29,16 @@ from ridgeward import (
     forecast,
     k9_deployments,
     k9_dogs,
+    lift_register,
     materials,
     members,
     patients,
     permits,
     safety,
     scheduling,
+    school_instructors,
+    school_products,
+    school_rentals,
     snow_guns,
     snow_runs,
     snow_sources,
@@ -44,6 +48,8 @@ from ridgeward import (
     terrain_boundary,
     terrain_features,
     terrain_repairs,
+    ticket_gates,
+    ticket_products,
     training,
     volunteers,
     weather_alerts,
@@ -90,6 +96,12 @@ EXPORT_KINDS = (
     "contractors",
     "dogs",
     "deployments",
+    "lifts",
+    "instructors",
+    "lessonproducts",
+    "rentalitems",
+    "ticketproducts",
+    "gates",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -272,6 +284,42 @@ _DEPLOYMENT_FIELDS_TEXT = (
 )
 DEPLOYMENT_FIELDS: tuple[str, ...] = tuple(_DEPLOYMENT_FIELDS_TEXT.split())
 
+# Lift, school, and ticketing register exports carry the register
+# inputs plus status. Operating, maintenance, and closed lifts are
+# earned through checks, inspections, defects, and the operating
+# day; a rented item through a rental; retired lesson and ticket
+# products and non-active instructors through their status commands.
+# Import refuses to fabricate any of those: only a standby lift, an
+# active instructor or product, and an available item import back.
+# A gate has no earned state, so it imports open or closed as
+# recorded.
+_LIFT_FIELDS_TEXT = (
+    "code zone_code name kind status capacity_per_hour length_m vertical_m "
+    "carriers wind_limit_kmh installed_on notes"
+)
+LIFT_FIELDS: tuple[str, ...] = tuple(_LIFT_FIELDS_TEXT.split())
+
+_INSTRUCTOR_FIELDS_TEXT = "code member_code cert_level languages disciplines status notes"
+INSTRUCTOR_FIELDS: tuple[str, ...] = tuple(_INSTRUCTOR_FIELDS_TEXT.split())
+
+_LESSON_PRODUCT_FIELDS_TEXT = (
+    "code name kind discipline duration_minutes max_students price_cents "
+    "cancel_fee_pct status notes"
+)
+LESSON_PRODUCT_FIELDS: tuple[str, ...] = tuple(_LESSON_PRODUCT_FIELDS_TEXT.split())
+
+_RENTAL_ITEM_FIELDS_TEXT = "code kind size status daily_rate_cents notes"
+RENTAL_ITEM_FIELDS: tuple[str, ...] = tuple(_RENTAL_ITEM_FIELDS_TEXT.split())
+
+_TICKET_PRODUCT_FIELDS_TEXT = (
+    "code name kind validity_days points price_cents age_band min_age max_age "
+    "zone_code refund_cutoff_on status notes"
+)
+TICKET_PRODUCT_FIELDS: tuple[str, ...] = tuple(_TICKET_PRODUCT_FIELDS_TEXT.split())
+
+_GATE_FIELDS_TEXT = "code zone_code name points_cost duplicate_window_minutes status notes"
+GATE_FIELDS: tuple[str, ...] = tuple(_GATE_FIELDS_TEXT.split())
+
 
 # Kinds that export as one list call projected onto a field tuple.
 # Kinds with reshaping logic keep explicit branches below.
@@ -300,6 +348,12 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "contractors": (facility_contractors.list_contractors, CONTRACTOR_FIELDS),
     "dogs": (k9_dogs.list_dogs, DOG_FIELDS),
     "deployments": (k9_deployments.list_deployments, DEPLOYMENT_FIELDS),
+    "lifts": (lift_register.list_lifts, LIFT_FIELDS),
+    "instructors": (school_instructors.list_instructors, INSTRUCTOR_FIELDS),
+    "lessonproducts": (school_products.list_products, LESSON_PRODUCT_FIELDS),
+    "rentalitems": (school_rentals.list_items, RENTAL_ITEM_FIELDS),
+    "ticketproducts": (ticket_products.list_products, TICKET_PRODUCT_FIELDS),
+    "gates": (ticket_gates.list_gates, GATE_FIELDS),
 }
 
 
