@@ -113,6 +113,11 @@ METRIC_TABLES = (
     "rental_items",
     "rentals",
     "rental_damage",
+    "events",
+    "event_officials",
+    "event_entries",
+    "event_results",
+    "event_protests",
 )
 
 
