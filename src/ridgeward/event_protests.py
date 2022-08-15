@@ -144,7 +144,7 @@ def decide_protest(
     decision_notes: str | None = None,
 ) -> dict[str, object]:
     """Uphold with an amendment, or reject; the decision is final."""
-    clean_decision = validation.require_choice(decision, "decision", ("upheld", "rejected"))
+    clean_decision = validation.require_choice(decision, "decision", vocab.PROTEST_DECISIONS)
     clean_outcome = validation.optional_choice(outcome, "outcome", vocab.RESULT_OUTCOMES)
     when = timeutil.parse_datetime(at, "at") if at else timeutil.now_utc()
     notes = validation.optional_text(decision_notes, "decision_notes", max_length=500)

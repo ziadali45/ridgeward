@@ -73,6 +73,7 @@ RESULT_OUTCOMES = ("finished", "dnf", "dq", "dns")
 MAX_FINISH_TIME_MS = 86_400_000
 
 PROTEST_STATUSES = ("filed", "upheld", "rejected")
+PROTEST_DECISIONS = ("upheld", "rejected")
 REVENUE_GROUPINGS = ("event", "kind", "day")
 
 
