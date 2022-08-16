@@ -946,3 +946,48 @@ damage charges. Revenue counts a booking's total while it stands
 and only the kept fee once cancelled, so gross, fees, and refunds
 reconcile to the cent; instructor minutes count a group session
 once however many bookings share it.
+
+## Events and competitions
+
+| Command | Purpose |
+|---|---|
+| `event add CODE --name N --kind K --zone Z --starts-at T --ends-at T --entry-fee-cents N --capacity N [--course-name N --course-length-m N --course-vertical-m N] [--protest-window-minutes N] [--notes T]` | Draft an event (race, freestyle, enduro, festival, clinic) |
+| `event list [--status S] [--kind K] [--zone Z] [--search T]` | Events with entry, result, protest, and money counts |
+| `event show CODE` | One event with its officials |
+| `event update CODE [--name N] [--entry-fee-cents N] [--capacity N] [--notes T]` | Correct an event; the fee locks once it leaves draft |
+| `event status CODE open\|running\|completed\|cancelled [--reason T]` | Move an event; `full` is earned by capacity, never set by hand |
+| `event course-set CODE --course-name N --course-length-m N [--course-vertical-m N]` | Set the course while drafting; it locks once entries open |
+| `event official-assign --event E --member M --role R [--notes T]` | Assign a member official (course setter and safety lead must differ) |
+| `event official-list [--event E] [--role R]` | Event officials by event and role |
+| `event official-remove --event E --member M --role R` | Remove an official; the last required one locks once open |
+| `event entry-add CODE --event E --entrant N --birth-date D --sex S [--bib N] [--fee-paid-cents N] [--entered-on D] [--no-waitlist] [--notes T]` | Enter a racer; exact fee, category from age and sex, waitlist when full |
+| `event entry-list [--event E] [--status S] [--category C] [--search T]` | Entries with waitlist positions |
+| `event entry-show CODE` | One entry with its result and protests |
+| `event entry-withdraw CODE [--on D] [--reason T]` | Withdraw before the start; full refund and waitlist promotion |
+| `event check-in CODE [--bib N] [--at T]` | Check an entered racer in, issuing or confirming their bib |
+| `event result-record --entry E --outcome O [--finish-time-ms N] [--at T] [--notes T]` | Record a finish in exact milliseconds, or DNF, DQ, or DNS |
+| `event result-list --event E [--category C] [--outcome O]` | Ranked results with ties and exact gaps to the winner |
+| `event podium --event E` | Top three ranks of every category; ties widen the podium |
+| `event protest-file CODE --entry E --filed-by N --grounds T [--at T] [--notes T]` | Protest one result inside the protest window |
+| `event protest-decide CODE --decision upheld\|rejected [--outcome O] [--finish-time-ms N] [--at T] [--decision-notes T]` | Uphold with an audited amendment, or reject; final either way |
+| `event protest-list [--event E] [--status S]` | Protests by event and status |
+| `event summary [--as-of D]` | Event counts for a day; exits 1 on open protests or unresulted racers |
+| `event entries-report [--event E]` | Entries by event and category; exits 1 on a live waitlist |
+| `event results-report [--event E]` | Outcomes per event; exits 1 on unresulted racers or open protests |
+| `event revenue [--by event\|kind\|day] [--from-on D] [--to-on D]` | Exact-cent entry revenue, refunds staying with their entry |
+
+An event opens only with a course set and a course setter and a
+safety lead assigned to different members. Categories come from age
+on the start date and sex (`u12`, `u16`, `u18`, `senior`, `masters`,
+each `_female` or `_male`); minimum ages by kind are race and
+freestyle 8, enduro 14, clinic 4, festival none. Entries pay the fee
+exactly in cents; a full event waitlists new entries unless
+`--no-waitlist` refuses them, and a withdrawal refunds in full and
+promotes the waitlist head in the same transaction. Starting an
+event refunds the waitlist. Finish times are exact integer
+milliseconds, tied finishers share a rank (1, 2, 2, 4), and
+completing requires every confirmed entry resulted (DNS counts) with
+no open protest. Protests file within `--protest-window-minutes`
+(default 30) of the scheduled end; an upheld protest amends the
+result with the old and new values audited. Cancelling refunds every
+live entry exactly what it paid less what it was already refunded.
