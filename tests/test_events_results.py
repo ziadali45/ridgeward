@@ -6,11 +6,15 @@ from conftest import Cli, answer
 from event_support import (
     check_in,
     enter,
+    enter_seniors,
     event_error,
     event_ok,
+    file_protest,
     open_event,
+    protest_error,
     raced_field,
     record,
+    result_error,
     seed_event_base,
     start_event,
 )
@@ -37,17 +41,7 @@ def test_ranking_ties_gaps_and_non_finishers(cli: Cli) -> None:
         ("ENT-03", 1),
         ("ENT-04", None),
     ]
-    event_error(
-        cli,
-        "duplicate_result",
-        "result-record",
-        "--entry",
-        "ENT-01",
-        "--outcome",
-        "finished",
-        "--finish-time-ms",
-        "59000",
-    )
+    result_error(cli, "duplicate_result", "ENT-01", "finished", "59000")
     completed = event_ok(cli, "status", "RACE-01", "completed")
     assert completed["status"] == "completed"
     assert completed["resulted_entries"] == 4
@@ -56,53 +50,13 @@ def test_ranking_ties_gaps_and_non_finishers(cli: Cli) -> None:
 def test_result_shape_and_entry_state_refusals(cli: Cli) -> None:
     seed_event_base(cli)
     open_event(cli, capacity="4")
-    enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female")
-    enter(cli, "ENT-02", "Ben Senior", "1988-05-01", "male")
+    enter_seniors(cli, 2)
     check_in(cli, "ENT-01", "11")
-    event_error(
-        cli,
-        "event_not_running",
-        "result-record",
-        "--entry",
-        "ENT-01",
-        "--outcome",
-        "finished",
-        "--finish-time-ms",
-        "60000",
-    )
+    result_error(cli, "event_not_running", "ENT-01", "finished", "60000")
     start_event(cli)
-    event_error(
-        cli,
-        "finish_time_not_allowed",
-        "result-record",
-        "--entry",
-        "ENT-01",
-        "--outcome",
-        "dnf",
-        "--finish-time-ms",
-        "60000",
-        exit_code=2,
-    )
-    event_error(
-        cli,
-        "entry_not_checked_in",
-        "result-record",
-        "--entry",
-        "ENT-02",
-        "--outcome",
-        "finished",
-        "--finish-time-ms",
-        "60000",
-    )
-    event_error(
-        cli,
-        "entry_not_dns",
-        "result-record",
-        "--entry",
-        "ENT-01",
-        "--outcome",
-        "dns",
-    )
+    result_error(cli, "finish_time_not_allowed", "ENT-01", "dnf", "60000", exit_code=2)
+    result_error(cli, "entry_not_checked_in", "ENT-02", "finished", "60000")
+    result_error(cli, "entry_not_dns", "ENT-01", "dns")
     dnf = record(cli, "ENT-01", "dnf")
     assert (dnf["outcome"], dnf["finish_time_ms"], dnf["amendments"]) == ("dnf", None, 0)
     event_error(cli, "entries_unresulted", "status", "RACE-01", "completed")
@@ -147,46 +101,26 @@ def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
     record(cli, "ENT-02", "dq")
     record(cli, "ENT-03", "finished", "62000")
     record(cli, "ENT-04", "dns")
-    event_error(
+    protest_error(
         cli,
         "protest_window_closed",
-        "protest-file",
         "PR-01",
-        "--entry",
         "ENT-02",
-        "--filed-by",
         "Ben Senior",
-        "--grounds",
         "Gate judge error",
-        "--at",
         "2026-02-14T12:31:00",
     )
-    filed = event_ok(
-        cli,
-        "protest-file",
-        "PR-01",
-        "--entry",
-        "ENT-02",
-        "--filed-by",
-        "Ben Senior",
-        "--grounds",
-        "Gate judge error",
-        "--at",
-        "2026-02-14T12:30:00",
+    filed = file_protest(
+        cli, "PR-01", "ENT-02", "Ben Senior", "Gate judge error", "2026-02-14T12:30:00"
     )
     assert filed["status"] == "filed"
-    event_error(
+    protest_error(
         cli,
         "duplicate_open_protest",
-        "protest-file",
         "PR-02",
-        "--entry",
         "ENT-02",
-        "--filed-by",
         "Ben Senior",
-        "--grounds",
         "Again",
-        "--at",
         "2026-02-14T12:30:00",
     )
     event_error(cli, "open_protests", "status", "RACE-01", "completed")
@@ -232,19 +166,7 @@ def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
         "--decision",
         "rejected",
     )
-    event_ok(
-        cli,
-        "protest-file",
-        "PR-02",
-        "--entry",
-        "ENT-01",
-        "--filed-by",
-        "Ana Senior",
-        "--grounds",
-        "Timing drift",
-        "--at",
-        "2026-02-14T12:20:00",
-    )
+    file_protest(cli, "PR-02", "ENT-01", "Ana Senior", "Timing drift", "2026-02-14T12:20:00")
     rejected = event_ok(
         cli,
         "protest-decide",

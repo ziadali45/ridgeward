@@ -6,7 +6,10 @@ from conftest import Cli
 from event_support import (
     add_event,
     check_in,
+    checkin_error,
     enter,
+    enter_seniors,
+    entry_error,
     event_error,
     event_ok,
     open_event,
@@ -43,157 +46,48 @@ def test_categories_from_age_on_start_date_and_sex(cli: Cli) -> None:
 def test_entry_refusals(cli: Cli) -> None:
     seed_event_base(cli)
     add_event(cli, "DRAFT-01")
-    event_error(
-        cli,
-        "event_not_open",
-        "entry-add",
-        "ENT-01",
-        "--event",
-        "DRAFT-01",
-        "--entrant",
-        "Ana",
-        "--birth-date",
-        "1990-05-01",
-        "--sex",
-        "female",
-        "--entered-on",
-        "2026-02-01",
-    )
+    entry_error(cli, "event_not_open", "ENT-01", "Ana", "1990-05-01", "female", event="DRAFT-01")
     open_event(cli, kind="enduro")
-    event_error(
-        cli,
-        "age_outside_kind",
-        "entry-add",
-        "ENT-01",
-        "--event",
-        "RACE-01",
-        "--entrant",
-        "Young",
-        "--birth-date",
-        "2016-06-01",
-        "--sex",
-        "male",
-        "--entered-on",
-        "2026-02-01",
-        exit_code=2,
-    )
-    event_error(
+    entry_error(cli, "age_outside_kind", "ENT-01", "Young", "2016-06-01", "male", exit_code=2)
+    entry_error(
         cli,
         "fee_mismatch",
-        "entry-add",
         "ENT-01",
-        "--event",
-        "RACE-01",
-        "--entrant",
         "Ana",
-        "--birth-date",
         "1990-05-01",
-        "--sex",
         "female",
-        "--entered-on",
-        "2026-02-01",
-        "--fee-paid-cents",
-        "2499",
         exit_code=2,
+        fee_paid_cents="2499",
     )
-    event_error(
+    entry_error(
         cli,
         "entered_after_start",
-        "entry-add",
         "ENT-01",
-        "--event",
-        "RACE-01",
-        "--entrant",
         "Ana",
-        "--birth-date",
         "1990-05-01",
-        "--sex",
         "female",
-        "--entered-on",
-        "2026-02-15",
         exit_code=2,
+        entered_on="2026-02-15",
     )
     enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female", bib="7")
-    event_error(
-        cli,
-        "duplicate_entrant",
-        "entry-add",
-        "ENT-02",
-        "--event",
-        "RACE-01",
-        "--entrant",
-        "Ana Senior",
-        "--birth-date",
-        "1990-05-01",
-        "--sex",
-        "female",
-        "--entered-on",
-        "2026-02-01",
-    )
-    event_error(
-        cli,
-        "duplicate_bib",
-        "entry-add",
-        "ENT-02",
-        "--event",
-        "RACE-01",
-        "--entrant",
-        "Ben Senior",
-        "--birth-date",
-        "1988-05-01",
-        "--sex",
-        "male",
-        "--entered-on",
-        "2026-02-01",
-        "--bib",
-        "7",
-    )
-    event_error(
-        cli,
-        "duplicate_entry_code",
-        "entry-add",
-        "ENT-01",
-        "--event",
-        "RACE-01",
-        "--entrant",
-        "Ben Senior",
-        "--birth-date",
-        "1988-05-01",
-        "--sex",
-        "male",
-        "--entered-on",
-        "2026-02-01",
-    )
+    entry_error(cli, "duplicate_entrant", "ENT-02", "Ana Senior", "1990-05-01", "female")
+    entry_error(cli, "duplicate_bib", "ENT-02", "Ben Senior", "1988-05-01", "male", bib="7")
+    entry_error(cli, "duplicate_entry_code", "ENT-01", "Ben Senior", "1988-05-01", "male")
 
 
 def test_capacity_waitlist_promotion_and_refund(cli: Cli) -> None:
     seed_event_base(cli)
     open_event(cli, capacity="2")
-    enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female")
-    enter(cli, "ENT-02", "Ben Senior", "1988-05-01", "male")
+    enter_seniors(cli, 2)
     assert event_ok(cli, "show", "RACE-01")["status"] == "full"
     third = enter(cli, "ENT-03", "Cid Senior", "1992-05-01", "female")
     fourth = enter(cli, "ENT-04", "Dee Senior", "1991-05-01", "female")
     assert (third["status"], third["waitlist_position"]) == ("waitlisted", 1)
     assert (fourth["status"], fourth["waitlist_position"]) == ("waitlisted", 2)
-    event_error(
-        cli,
-        "capacity_full",
-        "entry-add",
-        "ENT-05",
-        "--event",
-        "RACE-01",
-        "--entrant",
-        "Eli Senior",
-        "--birth-date",
-        "1990-01-01",
-        "--sex",
-        "male",
-        "--entered-on",
-        "2026-02-01",
-        "--no-waitlist",
+    entry_error(
+        cli, "capacity_full", "ENT-05", "Eli Senior", "1990-01-01", "male", no_waitlist="yes"
     )
-    event_error(cli, "entry_waitlisted", "check-in", "ENT-03", "--bib", "21")
+    checkin_error(cli, "entry_waitlisted", "ENT-03", "21")
     withdrawn = event_ok(
         cli, "entry-withdraw", "ENT-01", "--on", "2026-02-10", "--reason", "Injury"
     )
@@ -222,21 +116,15 @@ def test_check_in_issues_and_confirms_bib(cli: Cli) -> None:
     open_event(cli)
     enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female", bib="11")
     enter(cli, "ENT-02", "Ben Senior", "1988-05-01", "male")
-    event_error(
-        cli, "bib_mismatch", "check-in", "ENT-01", "--bib", "12", "--at", "2026-02-14T08:15:00"
-    )
+    checkin_error(cli, "bib_mismatch", "ENT-01", "12")
     confirmed = event_ok(cli, "check-in", "ENT-01", "--at", "2026-02-14T08:15:00")
     assert (confirmed["status"], confirmed["bib_number"]) == ("checked_in", 11)
     assert confirmed["checked_in_at"] == "2026-02-14T08:15:00"
-    event_error(
-        cli, "bib_required", "check-in", "ENT-02", "--at", "2026-02-14T08:15:00", exit_code=2
-    )
-    event_error(
-        cli, "duplicate_bib", "check-in", "ENT-02", "--bib", "11", "--at", "2026-02-14T08:15:00"
-    )
+    checkin_error(cli, "bib_required", "ENT-02", exit_code=2)
+    checkin_error(cli, "duplicate_bib", "ENT-02", "11")
     issued = check_in(cli, "ENT-02", "12")
     assert (issued["status"], issued["bib_number"]) == ("checked_in", 12)
-    event_error(cli, "entry_not_entered", "check-in", "ENT-02", "--bib", "12")
+    checkin_error(cli, "entry_not_entered", "ENT-02", "12")
     shown = event_ok(cli, "entry-show", "ENT-01")
     assert shown["result"] is None
     assert shown["protests"] == []

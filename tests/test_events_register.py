@@ -6,9 +6,13 @@ from conftest import Cli, answer
 from event_support import (
     add_event,
     assign_required,
+    bad_add,
     enter,
+    enter_seniors,
     event_error,
     event_ok,
+    official,
+    official_error,
     open_event,
     seed_event_base,
 )
@@ -56,112 +60,19 @@ def test_draft_event_exact_shape_and_filters(cli: Cli) -> None:
 def test_event_shape_refusals(cli: Cli) -> None:
     seed_event_base(cli)
     add_event(cli)
-    event_error(
-        cli,
-        "duplicate_event_code",
-        "add",
-        "RACE-01",
-        "--name",
-        "Again",
-        "--kind",
-        "race",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-02-14T09:00:00",
-        "--ends-at",
-        "2026-02-14T12:00:00",
-        "--entry-fee-cents",
-        "100",
-        "--capacity",
-        "2",
-    )
-    event_error(
+    bad_add(cli, "duplicate_event_code", "RACE-01", name="Again")
+    bad_add(
         cli,
         "event_ends_before_start",
-        "add",
         "BAD-01",
-        "--name",
-        "Backwards",
-        "--kind",
-        "race",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-02-14T12:00:00",
-        "--ends-at",
-        "2026-02-14T09:00:00",
-        "--entry-fee-cents",
-        "100",
-        "--capacity",
-        "2",
-        exit_code=2,
+        2,
+        starts_at="2026-02-14T12:00:00",
+        ends_at="2026-02-14T09:00:00",
     )
-    event_error(
-        cli,
-        "event_too_long",
-        "add",
-        "BAD-02",
-        "--name",
-        "Endless",
-        "--kind",
-        "festival",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-02-14T09:00:00",
-        "--ends-at",
-        "2026-02-22T09:00:00",
-        "--entry-fee-cents",
-        "100",
-        "--capacity",
-        "2",
-        exit_code=2,
-    )
-    event_error(
-        cli,
-        "course_incomplete",
-        "add",
-        "BAD-03",
-        "--name",
-        "Half course",
-        "--kind",
-        "race",
-        "--zone",
-        "T-01",
-        "--starts-at",
-        "2026-02-14T09:00:00",
-        "--ends-at",
-        "2026-02-14T12:00:00",
-        "--entry-fee-cents",
-        "100",
-        "--capacity",
-        "2",
-        "--course-name",
-        "Nameless length",
-        exit_code=2,
-    )
+    bad_add(cli, "event_too_long", "BAD-02", 2, kind="festival", ends_at="2026-02-22T09:00:00")
+    bad_add(cli, "course_incomplete", "BAD-03", 2, course_name="Nameless length")
+    bad_add(cli, "zone_not_found", "BAD-04", zone="ZZ-01")
     event_error(cli, "event_not_found", "show", "NOPE-01")
-    event_error(
-        cli,
-        "zone_not_found",
-        "add",
-        "BAD-04",
-        "--name",
-        "Nowhere",
-        "--kind",
-        "race",
-        "--zone",
-        "ZZ-01",
-        "--starts-at",
-        "2026-02-14T09:00:00",
-        "--ends-at",
-        "2026-02-14T12:00:00",
-        "--entry-fee-cents",
-        "100",
-        "--capacity",
-        "2",
-    )
 
 
 def test_opening_requires_course_and_distinct_officials(cli: Cli) -> None:
@@ -199,98 +110,21 @@ def test_official_assignment_rules(cli: Cli) -> None:
     seed_event_base(cli)
     add_event(cli)
     event_error(cli, "officials_missing", "status", "RACE-01", "open")
-    setter = event_ok(
-        cli,
-        "official-assign",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-01",
-        "--role",
-        "course_setter",
-    )
+    setter = official(cli, "official-assign", "M-01", "course_setter")
     assert (setter["member_code"], setter["role"]) == ("M-01", "course_setter")
-    event_error(
-        cli,
-        "duplicate_official",
-        "official-assign",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-01",
-        "--role",
-        "course_setter",
-    )
-    event_error(
-        cli,
-        "official_role_conflict",
-        "official-assign",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-01",
-        "--role",
-        "safety_lead",
-    )
-    event_ok(
-        cli,
-        "official-assign",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-02",
-        "--role",
-        "safety_lead",
-    )
-    event_ok(
-        cli,
-        "official-assign",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-03",
-        "--role",
-        "timer",
-    )
+    official_error(cli, "duplicate_official", "official-assign", "M-01", "course_setter")
+    official_error(cli, "official_role_conflict", "official-assign", "M-01", "safety_lead")
+    official(cli, "official-assign", "M-02", "safety_lead")
+    official(cli, "official-assign", "M-03", "timer")
     roles = [
         (row["member_code"], row["role"])
         for row in event_ok(cli, "official-list", "--event", "RACE-01")
     ]
     assert roles == [("M-01", "course_setter"), ("M-02", "safety_lead"), ("M-03", "timer")]
-    removed = event_ok(
-        cli,
-        "official-remove",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-03",
-        "--role",
-        "timer",
-    )
-    assert removed["removed"] is True
-    event_error(
-        cli,
-        "official_not_found",
-        "official-remove",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-03",
-        "--role",
-        "timer",
-    )
+    assert official(cli, "official-remove", "M-03", "timer")["removed"] is True
+    official_error(cli, "official_not_found", "official-remove", "M-03", "timer")
     event_ok(cli, "status", "RACE-01", "open")
-    event_error(
-        cli,
-        "required_official_locked",
-        "official-remove",
-        "--event",
-        "RACE-01",
-        "--member",
-        "M-02",
-        "--role",
-        "safety_lead",
-    )
+    official_error(cli, "required_official_locked", "official-remove", "M-02", "safety_lead")
 
 
 def test_update_locks_and_capacity_floor(cli: Cli) -> None:
@@ -301,8 +135,7 @@ def test_update_locks_and_capacity_floor(cli: Cli) -> None:
     assign_required(cli)
     event_ok(cli, "status", "RACE-01", "open")
     event_error(cli, "fee_locked", "update", "RACE-01", "--entry-fee-cents", "100")
-    enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female")
-    enter(cli, "ENT-02", "Ben Senior", "1988-05-01", "male")
+    enter_seniors(cli, 2)
     full = event_ok(cli, "show", "RACE-01")
     assert full["status"] == "full"
     event_error(cli, "capacity_below_entries", "update", "RACE-01", "--capacity", "1")
@@ -322,8 +155,7 @@ def test_illegal_transitions_and_empty_start(cli: Cli) -> None:
 def test_cancel_refunds_every_live_entry_exactly(cli: Cli) -> None:
     seed_event_base(cli)
     open_event(cli, capacity="2")
-    enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female")
-    enter(cli, "ENT-02", "Ben Senior", "1988-05-01", "male")
+    enter_seniors(cli, 2)
     waitlisted = enter(cli, "ENT-03", "Cid Senior", "1992-05-01", "female")
     assert waitlisted["status"] == "waitlisted"
     withdrawn = event_ok(cli, "entry-withdraw", "ENT-02", "--on", "2026-02-10")
