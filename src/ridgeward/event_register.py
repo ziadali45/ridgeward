@@ -63,6 +63,20 @@ def _event_dict(row: sqlite3.Row) -> dict[str, object]:
     return event
 
 
+def notes_and_stamps(notes: str) -> tuple[str, str, str]:
+    """The notes/created/updated tail every event insert ends with."""
+    stamp = timeutil.now_stamp()
+    return validation.optional_text(notes, "notes"), stamp, stamp
+
+
+def require_status(
+    event: dict[str, object], allowed: tuple[str, ...], code: str, detail: str
+) -> None:
+    """Refuse an action the event's current status does not allow."""
+    if event["status"] not in allowed:
+        raise ConflictError(f"event {event['code']} is {event['status']}; {detail}", code=code)
+
+
 def get_event(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _EVENT_SELECT + "WHERE e.code = ?", code, "event", "event_not_found"
@@ -97,8 +111,8 @@ def create_event(
     actor: str,
     code: str,
     *,
-    name: str,
     kind: str,
+    name: str,
     zone_code: str,
     starts_at: str,
     ends_at: str,
@@ -161,9 +175,7 @@ def create_event(
                 length,
                 vertical,
                 window,
-                validation.optional_text(notes, "notes"),
-                timeutil.now_stamp(),
-                timeutil.now_stamp(),
+                *notes_and_stamps(notes),
             ),
             {"code": clean_code, "kind": clean_kind, "capacity": seats},
         )
@@ -173,8 +185,8 @@ def create_event(
 def list_events(
     conn: sqlite3.Connection,
     *,
-    status: str | None = None,
     kind: str | None = None,
+    status: str | None = None,
     zone_code: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
@@ -190,6 +202,18 @@ def list_events(
         search_columns=("e.code", "e.name"),
         order_by="e.starts_at",
         mapper=_event_dict,
+    )
+
+
+def _audit_status(
+    store: Store, actor: str, event: dict[str, object], to: str, **extra: object
+) -> None:
+    store.audit(
+        actor,
+        "status",
+        "event",
+        records.record_id(event),
+        {"code": event["code"], "from": event["status"], "to": to, **extra},
     )
 
 
@@ -211,13 +235,7 @@ def sync_capacity_status(store: Store, actor: str, event: dict[str, object]) -> 
             "UPDATE events SET status = ?, updated_at = ? WHERE id = ?",
             (earned, timeutil.now_stamp(), event["id"]),
         )
-        store.audit(
-            actor,
-            "status",
-            "event",
-            records.record_id(event),
-            {"code": event["code"], "from": status, "to": earned, "earned": "capacity"},
-        )
+        _audit_status(store, actor, event, earned, earned="capacity")
     return earned
 
 
@@ -415,13 +433,7 @@ def set_event_status(
             "UPDATE events SET status = ?, updated_at = ? WHERE id = ?",
             (clean_status, timeutil.now_stamp(), event["id"]),
         )
-        store.audit(
-            actor,
-            "status",
-            "event",
-            records.record_id(event),
-            {"code": event["code"], "from": event["status"], "to": clean_status},
-        )
+        _audit_status(store, actor, event, clean_status)
     moved = get_event(store.conn, code)
     moved["previous_status"] = event["status"]
     moved["refunded_count"] = refunded_count

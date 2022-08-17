@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import event_register, members, records, timeutil, validation
+from ridgeward import event_register, members, records, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, DuplicateError, NotFoundError
 from ridgeward.store import Store
@@ -22,6 +22,16 @@ _OFFICIAL_SELECT = (
 )
 _OFFICIAL_FIELDS_TEXT = "id event_code member_code member_name role notes"
 _OFFICIAL_FIELDS: tuple[str, ...] = tuple(_OFFICIAL_FIELDS_TEXT.split())
+
+
+def _mutable_event(store: Store, event_code: str, role: str) -> tuple[str, dict[str, object]]:
+    """The validated role and an event whose officials may still change."""
+    clean_role = validation.require_choice(role, "role", vocab.OFFICIAL_ROLES)
+    event = event_register.get_event(store.conn, event_code)
+    event_register.require_status(
+        event, ("draft", "open", "full"), "officials_locked", "officials cannot change"
+    )
+    return clean_role, event
 
 
 def list_officials(
@@ -56,14 +66,8 @@ def assign_official(
     role: str,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_role = validation.require_choice(role, "role", vocab.OFFICIAL_ROLES)
     with store.write_transaction():
-        event = event_register.get_event(store.conn, event_code)
-        if event["status"] not in ("draft", "open", "full"):
-            raise ConflictError(
-                f"officials cannot change while event {event['code']} is {event['status']}",
-                code="officials_locked",
-            )
+        clean_role, event = _mutable_event(store, event_code, role)
         member = members.active_member(store.conn, member_code, "official")
         event_pk = records.record_id(event)
         member_pk = records.record_id(member)
@@ -90,9 +94,7 @@ def assign_official(
                 event_pk,
                 member_pk,
                 clean_role,
-                validation.optional_text(notes, "notes"),
-                timeutil.now_stamp(),
-                timeutil.now_stamp(),
+                *event_register.notes_and_stamps(notes),
             ),
             {"event": event["code"], "member": member["code"], "role": clean_role},
         )
@@ -103,14 +105,8 @@ def assign_official(
 def remove_official(
     store: Store, actor: str, *, event_code: str, member_code: str, role: str
 ) -> dict[str, object]:
-    clean_role = validation.require_choice(role, "role", vocab.OFFICIAL_ROLES)
     with store.write_transaction():
-        event = event_register.get_event(store.conn, event_code)
-        if event["status"] not in ("draft", "open", "full"):
-            raise ConflictError(
-                f"officials cannot change while event {event['code']} is {event['status']}",
-                code="officials_locked",
-            )
+        clean_role, event = _mutable_event(store, event_code, role)
         member = members.get_member(store.conn, member_code)
         row = _official_row(
             store.conn, records.record_id(event), records.record_id(member), clean_role

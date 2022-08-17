@@ -66,11 +66,9 @@ def record_result(
     with store.write_transaction():
         entry = event_entries.get_entry(store.conn, entry_code)
         event = event_register.get_event(store.conn, str(entry["event_code"]))
-        if event["status"] != "running":
-            raise ConflictError(
-                f"event {event['code']} is {event['status']}; results need it running",
-                code="event_not_running",
-            )
+        event_register.require_status(
+            event, ("running",), "event_not_running", "results need it running"
+        )
         if when < timeutil.parse_stored_datetime(str(event["starts_at"])):
             raise ValidationError(
                 f"result at {timeutil.format_datetime(when)} is before the "
@@ -107,9 +105,7 @@ def record_result(
                 clean_outcome,
                 finish_ms,
                 timeutil.format_datetime(when),
-                validation.optional_text(notes, "notes"),
-                timeutil.now_stamp(),
-                timeutil.now_stamp(),
+                *event_register.notes_and_stamps(notes),
             ),
             {
                 "entry": entry["code"],
