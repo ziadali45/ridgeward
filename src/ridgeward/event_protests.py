@@ -107,9 +107,7 @@ def file_protest(
                 filer,
                 timeutil.format_datetime(when),
                 clean_grounds,
-                validation.optional_text(notes, "notes"),
-                timeutil.now_stamp(),
-                timeutil.now_stamp(),
+                *event_register.notes_and_stamps(notes),
             ),
             {"code": clean_code, "entry": entry["code"], "event": event["code"]},
         )

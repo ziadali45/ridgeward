@@ -93,11 +93,9 @@ def add_entry(
     entered = timeutil.parse_date(entered_on, "entered_on") if entered_on else timeutil.today_utc()
     with store.write_transaction():
         event = event_register.get_event(store.conn, event_code)
-        if event["status"] not in ("open", "full"):
-            raise ConflictError(
-                f"event {event['code']} is {event['status']}; entries need an open event",
-                code="event_not_open",
-            )
+        event_register.require_status(
+            event, ("open", "full"), "event_not_open", "entries need an open event"
+        )
         start_day = timeutil.parse_stored_datetime(str(event["starts_at"])).date()
         if entered > start_day:
             raise ValidationError(
@@ -168,9 +166,7 @@ def add_entry(
                 due,
                 paid,
                 timeutil.format_date(entered),
-                validation.optional_text(notes, "notes"),
-                timeutil.now_stamp(),
-                timeutil.now_stamp(),
+                *event_register.notes_and_stamps(notes),
             ),
             {"code": clean_code, "event": event["code"], "status": status, "paid_cents": paid},
         )
@@ -254,11 +250,9 @@ def withdraw_entry(
                 code="entry_not_withdrawable",
             )
         event = event_register.get_event(store.conn, str(entry["event_code"]))
-        if event["status"] not in ("open", "full"):
-            raise ConflictError(
-                f"event {event['code']} is {event['status']}; withdrawal is closed",
-                code="event_not_open",
-            )
+        event_register.require_status(
+            event, ("open", "full"), "event_not_open", "withdrawal is closed"
+        )
         if withdrawn < timeutil.parse_stored_date(str(entry["entered_on"])):
             raise ValidationError(
                 f"withdrawal date {timeutil.format_date(withdrawn)} is before "
@@ -314,11 +308,9 @@ def check_in(
                 code="entry_not_entered",
             )
         event = event_register.get_event(store.conn, str(entry["event_code"]))
-        if event["status"] not in ("open", "full"):
-            raise ConflictError(
-                f"event {event['code']} is {event['status']}; check-in is closed",
-                code="event_not_open",
-            )
+        event_register.require_status(
+            event, ("open", "full"), "event_not_open", "check-in is closed"
+        )
         if when > timeutil.parse_stored_datetime(str(event["ends_at"])):
             raise ValidationError(
                 f"check-in at {timeutil.format_datetime(when)} is after the "
