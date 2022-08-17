@@ -134,15 +134,14 @@ def entry_error(
     **extra: str,
 ) -> None:
     """One refused entry with otherwise-valid defaults."""
-    values: dict[str, str | bool | None] = {
-        "event": extra.pop("event", "RACE-01"),
-        "entrant": name,
-        "birth_date": birth,
-        "sex": sex,
-        "entered_on": ENTERED_ON,
-        **extra,
-    }
-    event_error(cli, expected, "entry-add", code, *flags(**values), exit_code=exit_code)
+    event_error(
+        cli,
+        expected,
+        "entry-add",
+        code,
+        *_entry_values(name, birth, sex, extra),
+        exit_code=exit_code,
+    )
 
 
 SENIORS = (
