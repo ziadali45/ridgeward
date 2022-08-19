@@ -13,6 +13,7 @@ from ridgeward.migrations_auth import AUTH_MIGRATIONS
 from ridgeward.migrations_command import COMMAND_MIGRATIONS
 from ridgeward.migrations_core import CORE_MIGRATIONS
 from ridgeward.migrations_debrief import DEBRIEF_MIGRATIONS
+from ridgeward.migrations_events import EVENTS_MIGRATIONS
 from ridgeward.migrations_facilities import FACILITIES_MIGRATIONS
 from ridgeward.migrations_field import FIELD_MIGRATIONS
 from ridgeward.migrations_forecast import FORECAST_MIGRATIONS
@@ -46,6 +47,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + TICKETING_MIGRATIONS
     + LIFTS_MIGRATIONS
     + SCHOOL_MIGRATIONS
+    + EVENTS_MIGRATIONS
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
