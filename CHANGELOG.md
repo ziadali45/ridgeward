@@ -57,6 +57,19 @@ Keep a Changelog, and versions follow semantic versioning.
   reports, and overdue surfacing; and summary, revenue by
   product/day, instructor workload, and overdue reports under
   `school` (25 leaves). Problem reports exit 1.
+- Events and competitions (schema 33): an event register (race,
+  freestyle, enduro, festival, clinic) with zone, start and end,
+  exact-cent entry fee, and capacity, opening only with a course set
+  and a course setter and safety lead assigned to different members;
+  entries categorised by age on the start date and sex, paying the
+  fee exactly, waitlisted at capacity with promotion and full refund
+  on withdrawal, and bibs issued at check-in; results in exact
+  integer milliseconds with DNF/DQ/DNS, tied ranks, exact gaps, and
+  category podiums; protests inside a timed window whose upheld
+  decision amends a result with old and new values audited; and
+  summary, entries, results, and revenue reports under `event`
+  (24 leaves). `full` and `completed` are earned, cancelling refunds
+  every live entry exactly, and problem reports exit 1.
 - Integration of the three new areas: export kinds `lifts`,
   `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`,
   and `gates`; register imports for the same kinds with earned
