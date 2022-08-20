@@ -113,6 +113,10 @@ METRIC_TABLES = (
     "rental_items",
     "rentals",
     "rental_damage",
+    "guest_lost_items",
+    "guest_feedback",
+    "guest_access_requests",
+    "guest_groups",
 )
 
 
