@@ -108,7 +108,7 @@ def record_feedback(
             ),
             clean_code,
         )
-    return _get(store.conn, clean_code)
+    return get_feedback(store.conn, clean_code)
 
 
 def list_feedback(

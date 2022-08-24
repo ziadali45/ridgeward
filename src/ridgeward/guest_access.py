@@ -181,7 +181,9 @@ def list_requests(
 ) -> list[dict[str, object]]:
     start, end = snowmaking_common.date_range(from_on, to_on)
     guide_id = members.member_id(conn, guide_code) if guide_code else None
-    item_id = records.record_id(school_rentals.get_item(conn, equipment_code)) if equipment_code else None
+    item_id = (
+        records.record_id(school_rentals.get_item(conn, equipment_code)) if equipment_code else None
+    )
     rows = records.filtered_rows(
         conn,
         _SELECT,
@@ -203,16 +205,12 @@ def list_requests(
         rows = [r for r in rows if str(r["starts_at"])[:10] <= timeutil.format_date(end)]
     if unassigned_only:
         rows = [
-            r
-            for r in rows
-            if r["guide_code"] is None and r["status"] in vocab.ACCESS_LIVE_STATUSES
+            r for r in rows if r["guide_code"] is None and r["status"] in vocab.ACCESS_LIVE_STATUSES
         ]
     return rows
 
 
-def assign_guide(
-    store: Store, actor: str, code: str, *, guide_code: str
-) -> dict[str, object]:
+def assign_guide(store: Store, actor: str, code: str, *, guide_code: str) -> dict[str, object]:
     """Assign or replace the guide; the guide must be free that window."""
     with store.write_transaction():
         request = get_request(store.conn, code)

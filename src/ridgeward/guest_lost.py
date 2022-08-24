@@ -24,8 +24,7 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
 _SELECT = (
-    "SELECT i.*, z.code AS zone_code FROM guest_lost_items i "
-    "JOIN zones z ON z.id = i.zone_id "
+    "SELECT i.*, z.code AS zone_code FROM guest_lost_items i JOIN zones z ON z.id = i.zone_id "
 )
 _FIELDS_TEXT = (
     "id code kind description distinguishing_detail zone_code found_at finder_name "
@@ -48,9 +47,7 @@ def _item_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
     return item
 
 
-def get_item(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
-) -> dict[str, object]:
+def get_item(conn: sqlite3.Connection, code: str, *, as_of: str | None = None) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE i.code = ?", code, "lost item", "lost_item_not_found"
     )
@@ -59,8 +56,7 @@ def get_item(
 
 def _is_valuable(kind: str, estimated_value_cents: int | None) -> bool:
     return kind in vocab.VALUABLE_KINDS or (
-        estimated_value_cents is not None
-        and estimated_value_cents >= vocab.VALUABLE_VALUE_CENTS
+        estimated_value_cents is not None and estimated_value_cents >= vocab.VALUABLE_VALUE_CENTS
     )
 
 
