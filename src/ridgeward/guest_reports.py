@@ -36,8 +36,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     )
     retention_eligible = _count(
         conn,
-        "SELECT COUNT(*) FROM guest_lost_items "
-        "WHERE status = 'stored' AND retention_until <= ?",
+        "SELECT COUNT(*) FROM guest_lost_items WHERE status = 'stored' AND retention_until <= ?",
         (today,),
     )
     unassigned_access = _count(
@@ -95,9 +94,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     }
 
 
-def sla_report(
-    conn: sqlite3.Connection, *, as_of: str | None = None
-) -> list[dict[str, object]]:
+def sla_report(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
     """Unclosed feedback past a deadline, with exact overdue spans."""
     moment = gc.as_of_datetime(as_of)
     stamp = timeutil.format_datetime(moment)
@@ -189,9 +186,7 @@ def satisfaction_report(
 ) -> dict[str, object]:
     """Closed-report satisfaction: distribution and exact averages."""
     start, end = snowmaking_common.date_range(from_on, to_on)
-    clean_category = validation.optional_choice(
-        category, "category", vocab.FEEDBACK_CATEGORIES
-    )
+    clean_category = validation.optional_choice(category, "category", vocab.FEEDBACK_CATEGORIES)
     rows = conn.execute(
         "SELECT category, satisfaction_score FROM guest_feedback "
         "WHERE status = 'closed' AND (? IS NULL OR substr(closed_at, 1, 10) >= ?) "

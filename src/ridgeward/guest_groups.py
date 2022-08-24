@@ -72,9 +72,7 @@ def _headcount(value: int) -> int:
 
 
 def _chaperones(value: int) -> int:
-    return validation.require_int(
-        value, "chaperone_count", minimum=0, maximum=vocab.MAX_CHAPERONES
-    )
+    return validation.require_int(value, "chaperone_count", minimum=0, maximum=vocab.MAX_CHAPERONES)
 
 
 def _bundle(value: int, field: str) -> int:
@@ -105,7 +103,10 @@ def create_group(
     lunch = _bundle(lunch_per_person_cents, "lunch_per_person_cents")
     equipment = _bundle(equipment_per_person_cents, "equipment_per_person_cents")
     hours = validation.require_int(
-        duration_hours, "duration_hours", minimum=vocab.MIN_GROUP_HOURS, maximum=vocab.MAX_GROUP_HOURS
+        duration_hours,
+        "duration_hours",
+        minimum=vocab.MIN_GROUP_HOURS,
+        maximum=vocab.MAX_GROUP_HOURS,
     )
     pricing = _pricing(clean_kind, guests, lunch, equipment)
     with store.write_transaction():
