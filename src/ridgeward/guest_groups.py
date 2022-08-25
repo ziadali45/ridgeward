@@ -82,8 +82,8 @@ def _bundle(value: int, field: str) -> int:
 def create_group(
     store: Store,
     actor: str,
-    *,
     code: str,
+    *,
     kind: str,
     name: str,
     contact_name: str,

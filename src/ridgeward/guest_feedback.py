@@ -61,8 +61,8 @@ def get_feedback(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 def record_feedback(
     store: Store,
     actor: str,
-    *,
     code: str,
+    *,
     channel: str,
     category: str,
     guest_name: str,
