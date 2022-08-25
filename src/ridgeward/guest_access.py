@@ -98,8 +98,8 @@ def _equipment_id(conn: sqlite3.Connection, kind: str, equipment_code: str | Non
 def create_request(
     store: Store,
     actor: str,
-    *,
     code: str,
+    *,
     guest_name: str,
     kind: str,
     starts_at: str,

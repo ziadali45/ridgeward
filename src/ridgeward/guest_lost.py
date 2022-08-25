@@ -63,8 +63,8 @@ def _is_valuable(kind: str, estimated_value_cents: int | None) -> bool:
 def register_item(
     store: Store,
     actor: str,
-    *,
     code: str,
+    *,
     kind: str,
     description: str,
     distinguishing_detail: str,
