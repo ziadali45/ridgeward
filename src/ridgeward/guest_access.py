@@ -205,7 +205,11 @@ def list_requests(
         rows = [r for r in rows if str(r["starts_at"])[:10] <= timeutil.format_date(end)]
     if unassigned_only:
         rows = [
-            r for r in rows if r["guide_code"] is None and r["status"] in vocab.ACCESS_LIVE_STATUSES
+            r
+            for r in rows
+            if r["guide_code"] is None
+            and r["kind"] in vocab.GUIDE_REQUIRED_KINDS
+            and r["status"] in vocab.ACCESS_LIVE_STATUSES
         ]
     return rows
 
