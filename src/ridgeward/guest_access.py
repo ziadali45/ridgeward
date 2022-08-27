@@ -262,7 +262,7 @@ def advance_request(
 ) -> dict[str, object]:
     """Confirm, complete, cancel, or no-show a request, in earned order."""
     clean_status = validation.require_choice(status, "status", vocab.ACCESS_ADVANCE_STATUSES)
-    moment = gc.past_datetime(at, "at") if at else None
+    moment = timeutil.parse_datetime(at, "at") if at else None
     with store.write_transaction():
         request = get_request(store.conn, code)
         records.require_transition(
