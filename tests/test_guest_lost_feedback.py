@@ -86,7 +86,9 @@ def test_lost_claim_proof_match_and_valuable_return(cli: Cli) -> None:
         cli,
         "lost-claim",
         "LF-01",
-        *flags(claimant="Ana Rey", proof="  lock screen   shows a RED gondola ", at="2026-01-03T09:00"),
+        *flags(
+            claimant="Ana Rey", proof="  lock screen   shows a RED gondola ", at="2026-01-03T09:00"
+        ),
     )
     assert claimed["status"] == "claimed"
     assert claimed["claimant_name"] == "Ana Rey"
@@ -98,7 +100,9 @@ def test_lost_claim_proof_match_and_valuable_return(cli: Cli) -> None:
         "LF-01",
         *flags(claimant="Ben Osei", proof="Lock screen shows a red gondola"),
     )
-    guest_error(cli, "item_claimed", "lost-dispose", "LF-01", *flags(method="donated", on="2026-05-01"))
+    guest_error(
+        cli, "item_claimed", "lost-dispose", "LF-01", *flags(method="donated", on="2026-05-01")
+    )
     guest_error(
         cli,
         "supervisor_note_required",
@@ -129,11 +133,13 @@ def test_lost_dispose_only_after_retention(cli: Cli) -> None:
         storage="Lost property bin 3",
     )
     guest_error(
-        cli, "retention_not_elapsed", "lost-dispose", "LF-02", *flags(method="donated", on="2026-01-30")
+        cli,
+        "retention_not_elapsed",
+        "lost-dispose",
+        "LF-02",
+        *flags(method="donated", on="2026-01-30"),
     )
-    disposed = guest_ok(
-        cli, "lost-dispose", "LF-02", *flags(method="donated", on="2026-01-31")
-    )
+    disposed = guest_ok(cli, "lost-dispose", "LF-02", *flags(method="donated", on="2026-01-31"))
     assert disposed["status"] == "disposed"
     assert disposed["disposed_on"] == "2026-01-31"
     assert disposed["disposal_method"] == "donated"
@@ -150,15 +156,25 @@ def test_lost_dispose_only_after_retention(cli: Cli) -> None:
         cli,
         "lost-dispose",
         "LF-09",
-        *flags(method="transferred", on="2026-04-01", supervisor_note="Supervisor Dana counted cash"),
+        *flags(
+            method="transferred", on="2026-04-01", supervisor_note="Supervisor Dana counted cash"
+        ),
     )
     assert wallet["status"] == "disposed"
-    guest_error(cli, "duplicate_lost_item_code", "lost-add", "LF-09", *flags(
-        kind="keys", description="Keys", detail="Blue fob", zone="LODGE-01", storage="Safe"
-    ))
-    guest_error(cli, "zone_not_found", "lost-add", "LF-10", *flags(
-        kind="keys", description="Keys", detail="Blue fob", zone="NOPE-01", storage="Safe"
-    ))
+    guest_error(
+        cli,
+        "duplicate_lost_item_code",
+        "lost-add",
+        "LF-09",
+        *flags(kind="keys", description="Keys", detail="Blue fob", zone="LODGE-01", storage="Safe"),
+    )
+    guest_error(
+        cli,
+        "zone_not_found",
+        "lost-add",
+        "LF-10",
+        *flags(kind="keys", description="Keys", detail="Blue fob", zone="NOPE-01", storage="Safe"),
+    )
     guest_error(cli, "lost_item_not_found", "lost-show", "LF-99")
 
 
@@ -196,9 +212,7 @@ def test_feedback_respond_escalate_and_earned_close(cli: Cli) -> None:
     assert responded["status"] == "responded"
     assert responded["response_delay_minutes"] == 90
     assert responded["response_within_sla"] is True
-    guest_error(
-        cli, "already_responded", "feedback-respond", "FB-01", *flags(response="Again")
-    )
+    guest_error(cli, "already_responded", "feedback-respond", "FB-01", *flags(response="Again"))
     guest_error(
         cli,
         "satisfaction_score_required",
@@ -271,13 +285,9 @@ def test_feedback_overdue_only_exit_codes(cli: Cli) -> None:
     seed_guest_base(cli)
     seed_feedback(cli)
     seed_feedback(cli, "FB-02", severity="low")
-    quiet = guest_answer(
-        cli, 0, "feedback-list", "--overdue-only", "--as-of", "2026-01-10T10:00"
-    )
+    quiet = guest_answer(cli, 0, "feedback-list", "--overdue-only", "--as-of", "2026-01-10T10:00")
     assert quiet == []
-    overdue = guest_answer(
-        cli, 1, "feedback-list", "--overdue-only", "--as-of", "2026-01-10T12:00"
-    )
+    overdue = guest_answer(cli, 1, "feedback-list", "--overdue-only", "--as-of", "2026-01-10T12:00")
     assert [row["code"] for row in overdue] == ["FB-01"]
     guest_ok(
         cli,
@@ -285,15 +295,15 @@ def test_feedback_overdue_only_exit_codes(cli: Cli) -> None:
         "FB-01",
         *flags(response="Called", at="2026-01-10T12:30"),
     )
-    still = guest_answer(
-        cli, 1, "feedback-list", "--overdue-only", "--as-of", "2026-01-12T09:00"
-    )
+    still = guest_answer(cli, 1, "feedback-list", "--overdue-only", "--as-of", "2026-01-12T09:00")
     assert [row["code"] for row in still] == ["FB-01"]
     listed = guest_ok(cli, "feedback-list", "--severity", "low", "--search", "Ana")
     assert [row["code"] for row in listed] == ["FB-02"]
     guest_error(cli, "feedback_not_found", "feedback-show", "FB-99")
     guest_error(
-        cli, "duplicate_feedback_code", "feedback-add", "FB-01", *flags(
-            channel="phone", category="staff", guest="Ana Rey", summary="Again"
-        )
+        cli,
+        "duplicate_feedback_code",
+        "feedback-add",
+        "FB-01",
+        *flags(channel="phone", category="staff", guest="Ana Rey", summary="Again"),
     )
