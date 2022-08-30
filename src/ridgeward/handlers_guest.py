@@ -27,10 +27,10 @@ cmd_lost_add = hc.write(
     ),
 )
 cmd_lost_list = hc.read(
-    guest_lost.list_items,
+    guest_lost.list_lost_items,
     fields=("status kind", hc.ZONE, "valuable_only as_of search"),
 )
-cmd_lost_show = hc.read(guest_lost.get_item, positional=("code",), fields=("as_of",))
+cmd_lost_show = hc.read(guest_lost.get_lost_item, positional=("code",), fields=("as_of",))
 cmd_lost_claim = hc.write(
     guest_lost.claim_item,
     positional=("code",),
@@ -99,7 +99,7 @@ cmd_access_assign = hc.write(
     guest_access.assign_guide, positional=("code",), fields=(("guide_code", "guide"),)
 )
 cmd_access_advance = hc.write(
-    guest_access.advance_request, positional=("code", "status"), fields=("at",)
+    guest_access.advance_request, positional=("code",), fields=("status at",)
 )
 
 cmd_group_add = hc.write(

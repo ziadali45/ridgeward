@@ -14,6 +14,7 @@ from 25 guests, 10 from 50) rounded half up to the cent.
 from __future__ import annotations
 
 import sqlite3
+from functools import partial
 
 from ridgeward import guest_common as gc
 from ridgeward import records, snowmaking_common, ticketing_common, timeutil, validation
@@ -28,6 +29,8 @@ _FIELDS_TEXT = (
     "subtotal_cents discount_pct discount_cents total_cents status notes"
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
+
+_transition = partial(gc.transition, table="guest_groups", entity="guest_group")
 
 
 def _group_dict(row: sqlite3.Row) -> dict[str, object]:
@@ -67,16 +70,9 @@ def _pricing(
     }
 
 
-def _headcount(value: int) -> int:
-    return validation.require_int(value, "headcount", minimum=1, maximum=vocab.MAX_HEADCOUNT)
-
-
-def _chaperones(value: int) -> int:
-    return validation.require_int(value, "chaperone_count", minimum=0, maximum=vocab.MAX_CHAPERONES)
-
-
-def _bundle(value: int, field: str) -> int:
-    return validation.require_int(value, field, minimum=0, maximum=vocab.MAX_BUNDLE_CENTS)
+def _bounded(value: int, field: str, maximum: int, minimum: int = 0) -> int:
+    """One exact whole count or bundle price inside its bounds."""
+    return validation.require_int(value, field, minimum=minimum, maximum=maximum)
 
 
 def create_group(
@@ -98,10 +94,12 @@ def create_group(
     clean_code = validation.require_code(code, "group code")
     clean_kind = validation.require_choice(kind, "kind", vocab.GROUP_KINDS)
     visit = timeutil.parse_date(visit_on, "visit_on")
-    guests = _headcount(headcount)
-    chaperones = _chaperones(chaperone_count)
-    lunch = _bundle(lunch_per_person_cents, "lunch_per_person_cents")
-    equipment = _bundle(equipment_per_person_cents, "equipment_per_person_cents")
+    guests = _bounded(headcount, "headcount", vocab.MAX_HEADCOUNT, 1)
+    chaperones = _bounded(chaperone_count, "chaperone_count", vocab.MAX_CHAPERONES)
+    lunch = _bounded(lunch_per_person_cents, "lunch_per_person_cents", vocab.MAX_BUNDLE_CENTS)
+    equipment = _bounded(
+        equipment_per_person_cents, "equipment_per_person_cents", vocab.MAX_BUNDLE_CENTS
+    )
     hours = validation.require_int(
         duration_hours,
         "duration_hours",
@@ -197,14 +195,20 @@ def update_group(
                 "only booked groups do",
                 code="group_locked",
             )
-        guests = _headcount(headcount) if headcount is not None else gc.num(group, "headcount")
+        guests = (
+            _bounded(headcount, "headcount", vocab.MAX_HEADCOUNT, 1)
+            if headcount is not None
+            else gc.num(group, "headcount")
+        )
         lunch = (
-            _bundle(lunch_per_person_cents, "lunch_per_person_cents")
+            _bounded(lunch_per_person_cents, "lunch_per_person_cents", vocab.MAX_BUNDLE_CENTS)
             if lunch_per_person_cents is not None
             else gc.num(group, "lunch_per_person_cents")
         )
         equipment = (
-            _bundle(equipment_per_person_cents, "equipment_per_person_cents")
+            _bounded(
+                equipment_per_person_cents, "equipment_per_person_cents", vocab.MAX_BUNDLE_CENTS
+            )
             if equipment_per_person_cents is not None
             else gc.num(group, "equipment_per_person_cents")
         )
@@ -215,7 +219,9 @@ def update_group(
             **_pricing(str(group["kind"]), guests, lunch, equipment),
         }
         if chaperone_count is not None:
-            updates["chaperone_count"] = _chaperones(chaperone_count)
+            updates["chaperone_count"] = _bounded(
+                chaperone_count, "chaperone_count", vocab.MAX_CHAPERONES
+            )
         if visit_on is not None:
             updates["visit_on"] = timeutil.format_date(timeutil.parse_date(visit_on, "visit_on"))
         if contact_name is not None:
@@ -227,15 +233,13 @@ def update_group(
         changed = {key: value for key, value in updates.items() if group[key] != value}
         if not changed:
             raise ValidationError("nothing to update", code="no_changes")
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_groups",
-            entity="guest_group",
-            record=group,
-            action="update",
-            updates=changed,
-            detail={"code": group["code"], "fields": sorted(changed)},
+            group,
+            "update",
+            changed,
+            {"code": group["code"], "fields": sorted(changed)},
         )
     return get_group(store.conn, code)
 
@@ -274,14 +278,12 @@ def advance_group(
                     f"cannot complete on {timeutil.format_date(completed_on)}",
                     code="completion_before_visit",
                 )
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_groups",
-            entity="guest_group",
-            record=group,
-            action="advance",
-            updates={"status": clean_status},
-            detail={"code": group["code"], "from": group["status"], "to": clean_status},
+            group,
+            "advance",
+            {"status": clean_status},
+            {"code": group["code"], "from": group["status"], "to": clean_status},
         )
     return get_group(store.conn, code)

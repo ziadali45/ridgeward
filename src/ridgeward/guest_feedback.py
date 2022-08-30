@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime, timedelta
+from functools import partial
 
 from ridgeward import guest_common as gc
 from ridgeward import records, timeutil, validation
@@ -29,6 +30,8 @@ _FIELDS_TEXT = (
     "escalation_level escalated_at escalation_reason closed_at satisfaction_score notes"
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
+
+_transition = partial(gc.transition, table="guest_feedback", entity="guest_feedback")
 
 
 def _feedback_dict(row: sqlite3.Row) -> dict[str, object]:
@@ -186,19 +189,17 @@ def respond_feedback(
         gc.require_not_before(
             responded, gc.stored_datetime(feedback["received_at"]), "at", "received_at"
         )
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_feedback",
-            entity="guest_feedback",
-            record=feedback,
-            action="respond",
-            updates={
+            feedback,
+            "respond",
+            {
                 "status": "responded",
                 "responded_at": timeutil.format_datetime(responded),
                 "response_text": clean_response,
             },
-            detail={"code": feedback["code"], "severity": feedback["severity"]},
+            {"code": feedback["code"], "severity": feedback["severity"]},
         )
     return get_feedback(store.conn, code)
 
@@ -227,20 +228,18 @@ def escalate_feedback(
         gc.require_not_before(
             escalated, gc.stored_datetime(feedback["received_at"]), "at", "received_at"
         )
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_feedback",
-            entity="guest_feedback",
-            record=feedback,
-            action="escalate",
-            updates={
+            feedback,
+            "escalate",
+            {
                 "status": "escalated",
                 "escalation_level": level + 1,
                 "escalated_at": timeutil.format_datetime(escalated),
                 "escalation_reason": clean_reason,
             },
-            detail={"code": feedback["code"], "escalation_level": level + 1},
+            {"code": feedback["code"], "escalation_level": level + 1},
         )
     return get_feedback(store.conn, code)
 
@@ -281,18 +280,16 @@ def close_feedback(
                 f"closing complaint {feedback['code']} requires --satisfaction-score",
                 code="satisfaction_score_required",
             )
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_feedback",
-            entity="guest_feedback",
-            record=feedback,
-            action="close",
-            updates={
+            feedback,
+            "close",
+            {
                 "status": "closed",
                 "closed_at": timeutil.format_datetime(closed),
                 "satisfaction_score": score,
             },
-            detail={"code": feedback["code"], "satisfaction_score": score},
+            {"code": feedback["code"], "satisfaction_score": score},
         )
     return get_feedback(store.conn, code)

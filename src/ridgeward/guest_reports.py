@@ -28,70 +28,62 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     moment = gc.as_of_datetime(as_of)
     stamp = timeutil.format_datetime(moment)
     today = timeutil.format_date(moment.date())
-    overdue_feedback = _count(
-        conn,
-        "SELECT COUNT(*) FROM guest_feedback WHERE status != 'closed' "
-        "AND ((responded_at IS NULL AND response_due_at < ?) OR resolution_due_at < ?)",
-        (stamp, stamp),
-    )
-    retention_eligible = _count(
-        conn,
-        "SELECT COUNT(*) FROM guest_lost_items WHERE status = 'stored' AND retention_until <= ?",
-        (today,),
-    )
-    unassigned_access = _count(
-        conn,
-        "SELECT COUNT(*) FROM guest_access_requests "
-        "WHERE guide_member_id IS NULL AND status IN ('requested', 'assigned', 'confirmed') "
-        "AND kind IN ('adaptive_lesson', 'guided_tour') AND ends_at >= ?",
-        (stamp,),
-    )
-    return {
-        "as_of": stamp,
-        "lost_stored": _count(
-            conn, "SELECT COUNT(*) FROM guest_lost_items WHERE status = 'stored'"
-        ),
-        "lost_claimed": _count(
-            conn, "SELECT COUNT(*) FROM guest_lost_items WHERE status = 'claimed'"
-        ),
-        "lost_valuable_stored": _count(
-            conn,
+    live = "status IN ('requested', 'assigned', 'confirmed')"
+    upcoming = "status IN ('booked', 'confirmed') AND visit_on >= ?"
+    counts: tuple[tuple[str, str, tuple[object, ...]], ...] = (
+        ("lost_stored", "SELECT COUNT(*) FROM guest_lost_items WHERE status = 'stored'", ()),
+        ("lost_claimed", "SELECT COUNT(*) FROM guest_lost_items WHERE status = 'claimed'", ()),
+        (
+            "lost_valuable_stored",
             "SELECT COUNT(*) FROM guest_lost_items WHERE status = 'stored' AND valuable = 1",
+            (),
         ),
-        "retention_eligible": retention_eligible,
-        "feedback_open": _count(
-            conn, "SELECT COUNT(*) FROM guest_feedback WHERE status != 'closed'"
+        (
+            "retention_eligible",
+            "SELECT COUNT(*) FROM guest_lost_items "
+            "WHERE status = 'stored' AND retention_until <= ?",
+            (today,),
         ),
-        "feedback_escalated": _count(
-            conn, "SELECT COUNT(*) FROM guest_feedback WHERE status = 'escalated'"
+        ("feedback_open", "SELECT COUNT(*) FROM guest_feedback WHERE status != 'closed'", ()),
+        (
+            "feedback_escalated",
+            "SELECT COUNT(*) FROM guest_feedback WHERE status = 'escalated'",
+            (),
         ),
-        "feedback_overdue": overdue_feedback,
-        "access_live": _count(
-            conn,
+        (
+            "feedback_overdue",
+            "SELECT COUNT(*) FROM guest_feedback WHERE status != 'closed' "
+            "AND ((responded_at IS NULL AND response_due_at < ?) OR resolution_due_at < ?)",
+            (stamp, stamp),
+        ),
+        ("access_live", f"SELECT COUNT(*) FROM guest_access_requests WHERE {live}", ()),
+        (
+            "access_unassigned",
             "SELECT COUNT(*) FROM guest_access_requests "
-            "WHERE status IN ('requested', 'assigned', 'confirmed')",
+            f"WHERE guide_member_id IS NULL AND {live} "
+            "AND kind IN ('adaptive_lesson', 'guided_tour') AND ends_at >= ?",
+            (stamp,),
         ),
-        "access_unassigned": unassigned_access,
-        "groups_upcoming": _count(
-            conn,
-            "SELECT COUNT(*) FROM guest_groups "
-            "WHERE status IN ('booked', 'confirmed') AND visit_on >= ?",
+        ("groups_upcoming", f"SELECT COUNT(*) FROM guest_groups WHERE {upcoming}", (today,)),
+        (
+            "groups_upcoming_guests",
+            f"SELECT COALESCE(SUM(headcount), 0) FROM guest_groups WHERE {upcoming}",
             (today,),
         ),
-        "groups_upcoming_guests": _count(
-            conn,
-            "SELECT COALESCE(SUM(headcount), 0) FROM guest_groups "
-            "WHERE status IN ('booked', 'confirmed') AND visit_on >= ?",
+        (
+            "groups_upcoming_total_cents",
+            f"SELECT COALESCE(SUM(total_cents), 0) FROM guest_groups WHERE {upcoming}",
             (today,),
         ),
-        "groups_upcoming_total_cents": _count(
-            conn,
-            "SELECT COALESCE(SUM(total_cents), 0) FROM guest_groups "
-            "WHERE status IN ('booked', 'confirmed') AND visit_on >= ?",
-            (today,),
-        ),
-        "attention": overdue_feedback + retention_eligible + unassigned_access,
-    }
+    )
+    result: dict[str, object] = {"as_of": stamp}
+    result.update({key: _count(conn, sql, values) for key, sql, values in counts})
+    result["attention"] = (
+        int(str(result["feedback_overdue"]))
+        + int(str(result["retention_eligible"]))
+        + int(str(result["access_unassigned"]))
+    )
+    return result
 
 
 def sla_report(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:

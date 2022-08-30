@@ -66,13 +66,13 @@ def require_not_before(moment: datetime, floor: datetime, field: str, floor_labe
 def transition(
     store: Store,
     actor: str,
-    *,
-    table: str,
-    entity: str,
     record: dict[str, object],
     action: str,
     updates: dict[str, object],
     detail: dict[str, object],
+    *,
+    table: str,
+    entity: str,
 ) -> None:
     """Apply one validated guest mutation with its audit entry.
 
