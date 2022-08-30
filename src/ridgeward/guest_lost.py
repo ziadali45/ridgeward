@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import date, timedelta
+from functools import partial
 
 from ridgeward import guest_common as gc
 from ridgeward import records, terrain_common, timeutil, validation, zones
@@ -34,6 +35,8 @@ _FIELDS_TEXT = (
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
+_transition = partial(gc.transition, table="guest_lost_items", entity="guest_lost_item")
+
 
 def _item_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
     item = records.row_dict(row, _FIELDS)
@@ -47,7 +50,9 @@ def _item_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
     return item
 
 
-def get_item(conn: sqlite3.Connection, code: str, *, as_of: str | None = None) -> dict[str, object]:
+def get_lost_item(
+    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE i.code = ?", code, "lost item", "lost_item_not_found"
     )
@@ -127,10 +132,10 @@ def register_item(
             ),
             clean_code,
         )
-    return get_item(store.conn, clean_code)
+    return get_lost_item(store.conn, clean_code)
 
 
-def list_items(
+def list_lost_items(
     conn: sqlite3.Connection,
     *,
     status: str | None = None,
@@ -195,7 +200,7 @@ def claim_item(
     clean_proof = validation.require_text(proof, "proof", max_length=300)
     claimed = gc.past_datetime(at, "at")
     with store.write_transaction():
-        item = get_item(store.conn, code)
+        item = get_lost_item(store.conn, code)
         _require_status(item, ("stored",), "claimed")
         gc.require_not_before(claimed, gc.stored_datetime(item["found_at"]), "at", "found_at")
         if gc.normalize_proof(clean_proof) != gc.normalize_proof(
@@ -205,22 +210,20 @@ def claim_item(
                 f"proof does not match the distinguishing detail of lost item {item['code']}",
                 code="proof_mismatch",
             )
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_lost_items",
-            entity="guest_lost_item",
-            record=item,
-            action="claim",
-            updates={
+            item,
+            "claim",
+            {
                 "status": "claimed",
                 "claimant_name": clean_claimant,
                 "claim_proof": clean_proof,
                 "claimed_at": timeutil.format_datetime(claimed),
             },
-            detail={"code": item["code"], "claimant_name": clean_claimant},
+            {"code": item["code"], "claimant_name": clean_claimant},
         )
-    return get_item(store.conn, code)
+    return get_lost_item(store.conn, code)
 
 
 def return_item(
@@ -234,25 +237,23 @@ def return_item(
     """Hand a claimed item back; unclaimed items stay in storage."""
     returned = gc.past_datetime(at, "at")
     with store.write_transaction():
-        item = get_item(store.conn, code)
+        item = get_lost_item(store.conn, code)
         _require_status(item, ("claimed",), "returned")
         gc.require_not_before(returned, gc.stored_datetime(item["claimed_at"]), "at", "claimed_at")
         note = _supervisor_note(item, supervisor_note, "return")
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_lost_items",
-            entity="guest_lost_item",
-            record=item,
-            action="return",
-            updates={
+            item,
+            "return",
+            {
                 "status": "returned",
                 "returned_at": timeutil.format_datetime(returned),
                 "supervisor_note": note or item["supervisor_note"],
             },
-            detail={"code": item["code"], "claimant_name": item["claimant_name"]},
+            {"code": item["code"], "claimant_name": item["claimant_name"]},
         )
-    return get_item(store.conn, code)
+    return get_lost_item(store.conn, code)
 
 
 def dispose_item(
@@ -268,7 +269,7 @@ def dispose_item(
     clean_method = validation.require_choice(method, "method", vocab.DISPOSAL_METHODS)
     disposed_on = terrain_common.past_date(on, "on")
     with store.write_transaction():
-        item = get_item(store.conn, code)
+        item = get_lost_item(store.conn, code)
         if item["status"] == "claimed":
             raise ConflictError(
                 f"lost item {item['code']} is claimed by {item['claimant_name']} "
@@ -285,19 +286,17 @@ def dispose_item(
                 code="retention_not_elapsed",
             )
         note = _supervisor_note(item, supervisor_note, "disposal")
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_lost_items",
-            entity="guest_lost_item",
-            record=item,
-            action="dispose",
-            updates={
+            item,
+            "dispose",
+            {
                 "status": "disposed",
                 "disposed_on": timeutil.format_date(disposed_on),
                 "disposal_method": clean_method,
                 "supervisor_note": note or item["supervisor_note"],
             },
-            detail={"code": item["code"], "method": clean_method},
+            {"code": item["code"], "method": clean_method},
         )
-    return get_item(store.conn, code)
+    return get_lost_item(store.conn, code)

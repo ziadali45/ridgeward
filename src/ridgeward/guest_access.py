@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
+from functools import partial
 
 from ridgeward import guest_common as gc
 from ridgeward import members, records, school_rentals, snowmaking_common, timeutil, validation
@@ -35,6 +36,8 @@ _FIELDS_TEXT = (
     "equipment_kind guide_code guide_name companions needs status notes"
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
+
+_transition = partial(gc.transition, table="guest_access_requests", entity="guest_access_request")
 get_request = records.code_getter(
     _SELECT + "WHERE a.code = ?", _FIELDS, "accessibility request", "access_request_not_found"
 )
@@ -236,18 +239,16 @@ def assign_guide(store: Store, actor: str, code: str, *, guide_code: str) -> dic
             label=f"guide {guide['code']}",
             error_code="guide_overlap",
         )
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_access_requests",
-            entity="guest_access_request",
-            record=request,
-            action="assign",
-            updates={
+            request,
+            "assign",
+            {
                 "guide_member_id": guide_id,
                 "status": "assigned" if request["status"] == "requested" else request["status"],
             },
-            detail={"code": request["code"], "guide_code": guide["code"]},
+            {"code": request["code"], "guide_code": guide["code"]},
         )
     return get_request(store.conn, code)
 
@@ -256,8 +257,8 @@ def advance_request(
     store: Store,
     actor: str,
     code: str,
-    status: str,
     *,
+    status: str,
     at: str | None = None,
 ) -> dict[str, object]:
     """Confirm, complete, cancel, or no-show a request, in earned order."""
@@ -292,14 +293,12 @@ def advance_request(
             gc.require_not_before(
                 moment, gc.stored_datetime(request["starts_at"]), "at", "starts_at"
             )
-        gc.transition(
+        _transition(
             store,
             actor,
-            table="guest_access_requests",
-            entity="guest_access_request",
-            record=request,
-            action="advance",
-            updates={"status": clean_status},
-            detail={"code": request["code"], "from": request["status"], "to": clean_status},
+            request,
+            "advance",
+            {"status": clean_status},
+            {"code": request["code"], "from": request["status"], "to": clean_status},
         )
     return get_request(store.conn, code)
