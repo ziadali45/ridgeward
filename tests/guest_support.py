@@ -8,6 +8,8 @@ whenever the suite runs.
 
 from __future__ import annotations
 
+import pytest
+
 from conftest import Cli, answer, flags, seed_member, seed_zone
 
 FOUND_AT = "2026-01-01T10:00"
@@ -15,6 +17,13 @@ RECEIVED_AT = "2026-01-10T09:00"
 ACCESS_START = "2027-01-10T09:00"
 ACCESS_END = "2027-01-10T11:00"
 VISIT_ON = "2027-01-15"
+
+
+@pytest.fixture()
+def guest_cli(cli: Cli) -> Cli:
+    """A CLI runner on the seeded guest-services resort."""
+    seed_guest_base(cli)
+    return cli
 
 
 def seed_guest_base(cli: Cli) -> None:
@@ -88,3 +97,28 @@ def seed_group(cli: Cli, code: str = "GRP-01", **overrides: str | None) -> objec
         "equipment_per_person_cents": "800",
     }
     return cli.ok("guest", "group-add", code, *flags(**{**defaults, **overrides}))
+
+
+def seed_glove(cli: Cli, code: str = "LF-02", **overrides: str | None) -> object:
+    """The single red glove in bin 3, found with the phone."""
+    defaults: dict[str, str | None] = {
+        "kind": "glove",
+        "description": "Single red glove",
+        "detail": "Torn thumb seam",
+        "storage": "Lost property bin 3",
+    }
+    return seed_lost(cli, code, **{**defaults, **overrides})
+
+
+def seed_sit_ski(cli: Cli, code: str, **overrides: str | None) -> object:
+    """A sit-ski request holding the seeded fleet item."""
+    defaults: dict[str, str | None] = {"kind": "sit_ski", "equipment": "SITSKI-01"}
+    return seed_access(cli, code, **{**defaults, **overrides})
+
+
+def respond(cli: Cli, code: str, at: str, text: str = "We called the guest") -> object:
+    return guest_ok(cli, "feedback-respond", code, *flags(response=text, at=at))
+
+
+def close_scored(cli: Cli, code: str, at: str, score: str) -> object:
+    return guest_ok(cli, "feedback-close", code, *flags(at=at, satisfaction_score=score))
