@@ -8,8 +8,6 @@ whenever the suite runs.
 
 from __future__ import annotations
 
-import pytest
-
 from conftest import Cli, answer, flags, seed_member, seed_zone
 
 FOUND_AT = "2026-01-01T10:00"
@@ -17,13 +15,6 @@ RECEIVED_AT = "2026-01-10T09:00"
 ACCESS_START = "2027-01-10T09:00"
 ACCESS_END = "2027-01-10T11:00"
 VISIT_ON = "2027-01-15"
-
-
-@pytest.fixture()
-def guest_cli(cli: Cli) -> Cli:
-    """A CLI runner on the seeded guest-services resort."""
-    seed_guest_base(cli)
-    return cli
 
 
 def seed_guest_base(cli: Cli) -> None:
