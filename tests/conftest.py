@@ -328,3 +328,12 @@ def rented(cli: Cli, school: None) -> None:
     from school_support import seed_rental
 
     seed_rental(cli)
+
+
+@pytest.fixture()
+def guest_cli(cli: Cli) -> Cli:
+    """The guest-services resort: lodge zone, guide, sit-ski item."""
+    from guest_support import seed_guest_base
+
+    seed_guest_base(cli)
+    return cli

@@ -103,6 +103,10 @@ CODE_TABLES = frozenset(
         "events",
         "event_entries",
         "event_protests",
+        "guest_lost_items",
+        "guest_feedback",
+        "guest_access_requests",
+        "guest_groups",
     }
 )
 

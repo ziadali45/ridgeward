@@ -118,6 +118,10 @@ METRIC_TABLES = (
     "event_entries",
     "event_results",
     "event_protests",
+    "guest_lost_items",
+    "guest_feedback",
+    "guest_access_requests",
+    "guest_groups",
 )
 
 

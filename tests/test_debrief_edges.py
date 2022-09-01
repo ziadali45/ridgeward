@@ -112,7 +112,7 @@ def test_metrics_count_debrief_tables(held: Cli) -> None:
     assert counts["debrief_actions"] == 1
     assert counts["debrief_action_reviews"] == 1
     health = held.ok("health")
-    assert health["schema_version"] == 32
+    assert health["schema_version"] == 34
     assert health["status"] == "ok"
 
 

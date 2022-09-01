@@ -70,6 +70,23 @@ Keep a Changelog, and versions follow semantic versioning.
   summary, entries, results, and revenue reports under `event`
   (24 leaves). `full` and `completed` are earned, cancelling refunds
   every live entry exactly, and problem reports exit 1.
+- Guest services (schema 34): a lost-and-found register (kind,
+  zone, found time, storage location, distinguishing detail) where
+  claims must match the recorded detail, returns are earned by a
+  proof-matched claim, disposal is earned by whole-day retention
+  elapsing unclaimed, and valuable items need a supervisor note to
+  leave storage; guest feedback and complaints by channel,
+  category, and severity with exact response/resolution SLA hours,
+  first-response recording, three-level escalation, and earned
+  close (complaints need a response and a 1-5 satisfaction score);
+  accessibility requests (adaptive lesson, sit-ski, adaptive
+  equipment, guided tour) linking rental inventory by code and a
+  guide member, with overlapping guide/inventory bookings refused;
+  group visits (school, corporate, community, club) with exact
+  chaperone ratios gating confirmation and exact-cent lunch and
+  equipment bundles with group discounts; and summary, SLA,
+  retention, and satisfaction reports under `guest` (26 leaves).
+  Problem reports exit 1.
 - Integration of the three new areas: export kinds `lifts`,
   `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`,
   and `gates`; register imports for the same kinds with earned
