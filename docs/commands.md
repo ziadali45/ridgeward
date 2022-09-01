@@ -991,3 +991,83 @@ no open protest. Protests file within `--protest-window-minutes`
 (default 30) of the scheduled end; an upheld protest amends the
 result with the old and new values audited. Cancelling refunds every
 live entry exactly what it paid less what it was already refunded.
+## Guest services
+
+| Command | Purpose |
+|---|---|
+| `guest lost-add CODE --kind K --description T --detail T --zone Z --storage T [--found-at T] [--finder N] [--estimated-value-cents N] [--retention-days N] [--notes T]` | Register found property with its distinguishing detail and storage location |
+| `guest lost-list [--status S] [--kind K] [--zone Z] [--valuable-only] [--as-of D] [--search T]` | Lost property with days stored, days past retention, and disposal eligibility |
+| `guest lost-show CODE [--as-of D]` | One lost item with its claim, return, or disposal outcome |
+| `guest lost-claim CODE --claimant N --proof T [--at T]` | Claim an item; the proof must match its distinguishing detail |
+| `guest lost-return CODE [--at T] [--supervisor-note T]` | Hand a claimed item back; valuable items need a supervisor note |
+| `guest lost-dispose CODE --method M [--on D] [--supervisor-note T]` | Dispose of an unclaimed item once retention has elapsed |
+| `guest feedback-add CODE [--kind K] --channel C --category C [--severity S] --guest N [--contact T] --summary T [--received-at T] [--notes T]` | Record praise, feedback, or a complaint; exact SLA deadlines are set from severity |
+| `guest feedback-list [--status S] [--kind K] [--category C] [--severity S] [--channel C] [--overdue-only] [--as-of T] [--search T]` | Guest feedback with response delay and SLA verdicts; overdue-only exits 1 while any breach stands |
+| `guest feedback-show CODE` | One feedback report with its response, escalation, and close outcome |
+| `guest feedback-respond CODE --response T [--at T]` | Record the first response against its SLA deadline |
+| `guest feedback-escalate CODE --reason T [--at T]` | Escalate a report one level, at most three, with a reason |
+| `guest feedback-close CODE [--at T] [--satisfaction-score N]` | Close a report; complaints need a recorded response and a 1-5 satisfaction score |
+| `guest access-add CODE --guest N --kind K --starts-at T --ends-at T [--equipment I] [--companions N] [--needs T] [--notes T]` | Book an accessibility request; sit-ski and equipment link rental inventory by code |
+| `guest access-list [--status S] [--kind K] [--guide M] [--equipment I] [--from-on D] [--to-on D] [--unassigned-only] [--search T]` | Accessibility requests; unassigned-only exits 1 while a lesson or tour waits for a guide |
+| `guest access-show CODE` | One accessibility request with its guide and linked inventory |
+| `guest access-assign CODE --guide M` | Assign a guide member; overlapping guide bookings are refused |
+| `guest access-advance CODE STATUS [--at T]` | Confirm, complete, cancel, or no-show an accessibility request |
+| `guest group-add CODE --kind K --name N --contact N --visit-on D --headcount N [--chaperone-count N] [--lunch-per-person-cents N] [--equipment-per-person-cents N] [--duration-hours N] [--notes T]` | Book a group visit with exact headcount, chaperones, and per-guest bundles |
+| `guest group-list [--status S] [--kind K] [--from-on D] [--to-on D] [--search T]` | Group visits with chaperone shortfall and exact-cent totals |
+| `guest group-show CODE` | One group visit with its ratio and pricing |
+| `guest group-update CODE [--headcount N] [--chaperone-count N] [--lunch-per-person-cents N] [--equipment-per-person-cents N] [--visit-on D] [--contact N] [--notes T]` | Settle a booked group's numbers; totals reprice exactly |
+| `guest group-advance CODE STATUS [--on D]` | Confirm (chaperone ratio met), complete, or cancel a group visit |
+| `guest summary [--as-of T]` | Guest-services counts; exits 1 while overdue feedback, retention-eligible property, or unassigned requests stand |
+| `guest sla-report [--as-of T]` | Feedback past a response or resolution deadline with exact overdue minutes and hours; exits 1 when any |
+| `guest retention-report [--as-of D]` | Stored property at or past retention with exact days past; exits 1 when any |
+| `guest satisfaction-report [--from-on D] [--to-on D] [--category C]` | Closed-report satisfaction distribution and exact average hundredths |
+
+Lost item kinds: `phone`, `wallet`, `keys`, `card`, `document`,
+`glove`, `goggles`, `helmet`, `ski`, `snowboard`, `pole`, `bag`,
+`clothing`, `other`. An item is valuable when its kind is `phone`,
+`wallet`, `keys`, `card`, or `document`, or its estimated value
+reaches 10,000 cents; valuable items leave storage only under a
+`--supervisor-note`. Retention is whole days from the found date
+(90 for valuable kinds, 60 for helmet/ski/snowboard/bag, 30
+otherwise, `--retention-days` overrides): an item found 1 January
+with 30 retention days may first be disposed of on 31 January,
+and never while a claim stands (`item_claimed`,
+`retention_not_elapsed`). A claim's `--proof` must match the
+`--detail` recorded at intake, case and whitespace aside
+(`proof_mismatch`); `returned` is earned by that claim, and
+disposal methods are `donated`, `recycled`, `destroyed`, and
+`transferred`.
+
+Feedback kinds: `praise`, `feedback`, `complaint`; channels
+`in_person`, `phone`, `email`, `online`, `survey`, `social`;
+categories `lifts`, `grooming`, `staff`, `facilities`, `food`,
+`safety`, `ticketing`, `lessons`, `other`. Severity fixes exact
+response/resolution SLA hours from receipt: `critical` 2/24,
+`high` 8/72, `normal` 24/168, `low` 72/336. The first response is
+recorded once (`already_responded`) with its whole-minute delay;
+escalation raises the level to at most three. A complaint closes
+only after a response stands (`response_required`) and with a
+whole `--satisfaction-score` from 1 to 5; praise and feedback may
+close without either.
+
+Accessibility kinds: `adaptive_lesson`, `sit_ski`,
+`adaptive_equipment`, `guided_tour`, booked for 15 to 720 whole
+minutes. Sit-ski and equipment requests require `--equipment`
+naming a rental fleet item, held for the window; lessons and
+tours confirm only with a guide member assigned
+(`guide_required`). Live requests hold guide and inventory alike:
+an overlapping booking of either is refused (`guide_overlap`,
+`equipment_overlap`), while back-to-back windows sharing an
+endpoint stand. Statuses: `requested`, `assigned`, `confirmed`,
+`completed` (earned from confirmed), `cancelled`, `no_show`.
+
+Group kinds: `school`, `corporate`, `community`, `club`, with
+chaperone ratios of 10, 25, 15, and 20 guests per chaperone; the
+requirement rounds up, so 21 school guests need three chaperones,
+and confirmation is refused until the ratio stands met
+(`chaperone_ratio_not_met`). Lunch and equipment bundles price
+per guest in exact cents, chaperones uncharged, with a group
+discount of 5 percent from 25 guests and 10 percent from 50,
+rounded half up to the cent. Only booked groups update; a group
+completes no earlier than its visit date. Satisfaction averages
+are exact hundredths (`average_score_x100`), never floats.

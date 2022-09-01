@@ -171,7 +171,7 @@ def test_restore_requires_backup_admin(
     assert json.loads(err)["error"] == "authentication_required"
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 32
+    assert restored["schema_version"] == 34
 
 
 def test_in_process_store_writes_fail_closed(tmp_path: Path) -> None:
