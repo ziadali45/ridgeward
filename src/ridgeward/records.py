@@ -100,6 +100,12 @@ CODE_TABLES = frozenset(
         "lesson_bookings",
         "rental_items",
         "rentals",
+        "dining_venues",
+        "dining_menus",
+        "dining_items",
+        "dining_reservations",
+        "dining_tabs",
+        "dining_ingredients",
     }
 )
 
