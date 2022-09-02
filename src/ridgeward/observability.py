@@ -113,6 +113,17 @@ METRIC_TABLES = (
     "rental_items",
     "rentals",
     "rental_damage",
+    "dining_venues",
+    "dining_menus",
+    "dining_items",
+    "dining_reservations",
+    "dining_tabs",
+    "dining_tab_lines",
+    "dining_tab_adjustments",
+    "dining_tab_payments",
+    "dining_ingredients",
+    "dining_stock_movements",
+    "dining_roster_shifts",
 )
 
 

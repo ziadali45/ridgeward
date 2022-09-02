@@ -253,5 +253,5 @@ def test_ticketing_audit_metrics_and_health(cli: Cli) -> None:
     assert counts["ticket_sales"] == 2
     assert counts["ticket_scans"] == 1
     health = cli.ok("health")
-    assert health["schema_version"] == 32
+    assert health["schema_version"] == 33
     assert health["status"] == "ok"
