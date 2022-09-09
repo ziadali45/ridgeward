@@ -107,6 +107,12 @@ CODE_TABLES = frozenset(
         "guest_feedback",
         "guest_access_requests",
         "guest_groups",
+        "dining_venues",
+        "dining_menus",
+        "dining_items",
+        "dining_reservations",
+        "dining_tabs",
+        "dining_ingredients",
     }
 )
 

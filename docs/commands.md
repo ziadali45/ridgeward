@@ -1071,3 +1071,82 @@ discount of 5 percent from 25 guests and 10 percent from 50,
 rounded half up to the cent. Only booked groups update; a group
 completes no earlier than its visit date. Satisfaction averages
 are exact hundredths (`average_score_x100`), never floats.
+## On-mountain dining
+
+| Command | Purpose |
+|---|---|
+| `dining venue-add CODE --name N --kind K --zone Z --seats N [--status S] [--notes T]` | Register a venue; `open` is refused until an item is available |
+| `dining venue-list [--status S] [--kind K] [--zone Z] [--search T]` | Venues with menu, item, tab, and low-stock counts |
+| `dining venue-show CODE` | One venue with menus, items, roster, and low stock |
+| `dining venue-update CODE [--name N] [--kind K] [--seats N] [--status S] [--notes T]` | Correct a venue, resize seats, or open/close it |
+| `dining menu-add CODE --venue V --name N --service S [--starts-minute N] [--ends-minute N] [--notes T]` | Add a service menu; window defaults per service |
+| `dining menu-list [--venue V] [--service S] [--search T]` | Menus with item counts and exact-cent price range |
+| `dining item-add CODE --menu M --name N --category C --price-cents N [--allergens a,b] [--dietary a,b] [--prep-minutes N] [--unavailable] [--notes T]` | Add a menu item with allergen and dietary sets |
+| `dining item-list [--venue V] [--menu M] [--category C] [--dietary D] [--exclude-allergen A] [--available-only] [--search T]` | Items by venue, menu, category, dietary flag, allergen-free |
+| `dining item-update CODE [--name N] [--category C] [--price-cents N] [--prep-minutes N] [--allergens a,b] [--dietary a,b] [--available\|--unavailable] [--notes T]` | Reprice an item, restate its sets, or 86 / un-86 it |
+| `dining reservation-add CODE --venue V --guest N --party-size N --starts-at T [--duration-minutes N] [--contact T] [--notes T]` | Book a party; overlapping parties share the venue seats |
+| `dining reservation-list [--venue V] [--status S] [--from-on D] [--to-on D] [--search T]` | Reservations with overlapping party size and guest no-shows |
+| `dining reservation-status CODE STATUS [--reason T]` | Seat, complete, cancel (reason required), or no-show a party |
+| `dining tab-open CODE --venue V --guest N --covers N [--table T] [--reservation R] [--tax-bps N] [--opened-at T] [--notes T]` | Open a tab at an open venue, walk-in or by reservation |
+| `dining tab-list [--venue V] [--status S] [--from-on D] [--to-on D] [--search T]` | Tabs with exact subtotal, comp, tax, total, paid, balance |
+| `dining tab-show CODE` | One tab with its lines, adjustments, and payments |
+| `dining tab-item-add --tab T --item I [--quantity N]` | Order an available item at menu price; lines snapshot price |
+| `dining tab-adjust CODE --kind comp\|tip\|void [--amount-cents N] [--reason T] [--at T]` | Comp (before tax), tip (after tax), or void a tab |
+| `dining tab-split CODE --ways N` | Split the total into exact-cent shares, remainder cents first |
+| `dining tab-pay CODE --amount-cents N [--method M] [--reference T] [--paid-at T]` | Pay toward a tab; `paid` is earned when payments cover it |
+| `dining ingredient-add CODE --venue V --name N --unit U [--stock-units N] [--par-units N] [--cost-cents-per-unit N] [--notes T]` | Register an ingredient with stock, par level, unit cost |
+| `dining ingredient-list [--venue V] [--unit U] [--low-only] [--search T]` | Ingredients with low-stock shortfalls; `--low-only` exits 1 when any |
+| `dining stock-adjust --ingredient I --delta-units N [--kind K] [--reason T] [--at T]` | Receive, use, recount, or transfer stock by signed units |
+| `dining waste-add --ingredient I --units N [--kind K] [--reason T] [--at T]` | Log waste, spoilage, breakage, or expiry (reason required) |
+| `dining roster-add --venue V --member M --role R --starts-at T --ends-at T [--notes T]` | Roster an active member at a venue; overlaps refused |
+| `dining roster-list [--venue V] [--member M] [--role R] [--from-on D] [--to-on D]` | Venue roster shifts with exact minutes |
+| `dining summary [--as-of D]` | Day counts, covers, revenue, waste, low stock; exits 1 on problems |
+| `dining revenue [--by venue\|day] [--from-on D] [--to-on D]` | Paid-tab revenue and covers, waste cents alongside |
+| `dining waste-report [--venue V] [--from-on D] [--to-on D]` | Waste by venue and kind in units and cents; exits 1 on any |
+
+Venue kinds: `restaurant`, `cafe`, `bar`, `food_truck`. Venue
+statuses: `open`, `closed`, `seasonal`. Opening is earned: a venue
+opens only with at least one available menu item, and 86-ing the
+last available item of an open venue is refused
+(`venue_no_available_items`, `venue_last_available_item`). Seasonal
+venues take reservations and roster shifts but open no tabs; closed
+venues take neither reservations nor tabs. Seats cannot shrink
+below a party already promised a table or a tab already seated
+(`seats_below_bookings`). Menu services: `breakfast`, `lunch`,
+`dinner`, `bar`, `all_day`, with windows in exact minutes after
+midnight (dinner defaults to 1020-1320). Item categories:
+`starter`, `main`, `side`, `dessert`, `drink`. Allergens: `gluten`,
+`dairy`, `egg`, `soy`, `peanut`, `tree_nut`, `shellfish`, `fish`,
+`sesame`, `mustard`, `celery`, `sulfites`. Dietary flags:
+`vegetarian`, `vegan`, `gluten_free`, `dairy_free`, `halal`,
+`kosher`. Sets are comma-separated, stored in vocabulary order;
+unknown or repeated values are refused.
+
+Reservation statuses: `booked`, `seated`, `completed`, `cancelled`,
+`no_show`. Overlapping booked/seated parties at one venue share its
+seats (`reservation_capacity_exceeded`); windows that merely touch
+do not overlap. Cancelling requires `--reason`; no-shows are
+terminal and counted against the guest name on later bookings.
+Opening a tab against a booked reservation seats it. Tab statuses:
+`open`, `paid`, `voided`. Money is exact integer cents and tax is
+exact basis points (default 875, rounded half up per tab): subtotal
+from lines, comps subtracted before tax, tip added after tax.
+`paid` is earned only when payments cover the total; overpayment
+is recorded as `change_cents`. A fully comped tab with lines
+settles at zero. Comps and voids require `--reason` and are audited
+with the actor; a void is refused once any payment has landed
+(`tab_has_payments`). Splitting divides the total into exact-cent
+shares whose remainder cents land one each on the first shares.
+Payment methods: `cash`, `card`, `room_charge`, `voucher`.
+
+Ingredient units: `gram`, `millilitre`, `piece`, `portion`,
+`bottle`, counted in exact integer units with a par level; below
+par is low stock with an exact shortfall. Stock movements:
+`receive`, `use`, `count_correction`, `transfer_in`,
+`transfer_out`, plus the waste family `waste`, `spoilage`,
+`breakage`, `expired`, each recording the signed delta, stock
+after, and exact-cent cost; stock never goes below zero
+(`insufficient_stock`). Roster roles: `server`, `cook`,
+`bartender`, `host`, `manager`, `barista`; only active members,
+and one member cannot hold overlapping shifts at any venue
+(`roster_overlap`).

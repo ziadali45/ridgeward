@@ -337,3 +337,12 @@ def guest_cli(cli: Cli) -> Cli:
 
     seed_guest_base(cli)
     return cli
+
+
+@pytest.fixture()
+def dining(cli: Cli) -> Cli:
+    """The Summit House dining base (dining_support)."""
+    from dining_support import seed_dining_base
+
+    seed_dining_base(cli)
+    return cli
