@@ -14,12 +14,29 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward import vocab_dining as vocab
+from ridgeward.dining_common import (
+    apply_updates,
+    clean_name,
+    clean_notes,
+    clean_set,
+    create_coded,
+    mapped_getter,
+    num,
+    stored_list,
+)
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
+from ridgeward.vocab_dining import (
+    ALLERGENS,
+    DIETARY_FLAGS,
+    ITEM_CATEGORIES,
+    MAX_ITEM_PRICE_CENTS,
+    MAX_MINUTE_OF_DAY,
+    MAX_PREP_MINUTES,
+    MENU_SERVICES,
+)
 
 _MENU_SELECT = (
     "SELECT m.*, v.code AS venue_code, "
@@ -59,28 +76,28 @@ _SERVICE_WINDOWS: dict[str, tuple[int, int]] = {
 }
 
 
-def get_menu(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _MENU_SELECT + "WHERE m.code = ?", code, "dining menu", "menu_not_found"
-    )
+def _menu_dict(row: sqlite3.Row) -> dict[str, object]:
     menu = records.row_dict(row, _MENU_FIELDS)
-    menu["window_minutes"] = dc.num(menu, "ends_minute") - dc.num(menu, "starts_minute")
+    menu["window_minutes"] = num(menu, "ends_minute") - num(menu, "starts_minute")
     return menu
+
+
+get_menu = mapped_getter(
+    _MENU_SELECT + "WHERE m.code = ?", "dining menu", "menu_not_found", _menu_dict
+)
 
 
 def _item_dict(row: sqlite3.Row) -> dict[str, object]:
     item = records.row_dict(row, _ITEM_FIELDS)
-    item["allergens"] = dc.stored_list(row["allergens"])
-    item["dietary"] = dc.stored_list(row["dietary"])
+    item["allergens"] = stored_list(row["allergens"])
+    item["dietary"] = stored_list(row["dietary"])
     item["available"] = bool(row["available"])
     return item
 
 
-def get_item(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _ITEM_SELECT + "WHERE i.code = ?", code, "menu item", "item_not_found"
-    )
-    return _item_dict(row)
+get_item = mapped_getter(
+    _ITEM_SELECT + "WHERE i.code = ?", "menu item", "item_not_found", _item_dict
+)
 
 
 def create_menu(
@@ -96,20 +113,20 @@ def create_menu(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "menu code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_service = validation.require_choice(service, "service", vocab.MENU_SERVICES)
+    display_name = clean_name(name)
+    clean_service = validation.require_choice(service, "service", MENU_SERVICES)
     default_start, default_end = _SERVICE_WINDOWS[clean_service]
     start = validation.require_int(
         default_start if starts_minute is None else starts_minute,
         "starts_minute",
         minimum=0,
-        maximum=vocab.MAX_MINUTE_OF_DAY,
+        maximum=MAX_MINUTE_OF_DAY,
     )
     end = validation.require_int(
         default_end if ends_minute is None else ends_minute,
         "ends_minute",
         minimum=0,
-        maximum=vocab.MAX_MINUTE_OF_DAY,
+        maximum=MAX_MINUTE_OF_DAY,
     )
     if end <= start:
         raise ValidationError(
@@ -117,24 +134,27 @@ def create_menu(
         )
     with store.write_transaction():
         venue = get_venue(store.conn, venue_code)
-        records.ensure_code_available(
-            store.conn, "dining_menus", clean_code, "dining menu", "duplicate_menu_code"
-        )
-        store.insert_register(
+        create_coded(
+            store,
             actor,
-            "dining_menu",
-            "INSERT INTO dining_menus(code, venue_id, name, service, starts_minute, "
-            "ends_minute, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
+            table="dining_menus",
+            entity="dining_menu",
+            label="dining menu",
+            duplicate_code="duplicate_menu_code",
+            code=clean_code,
+            sql=(
+                "INSERT INTO dining_menus(code, venue_id, name, service, starts_minute, "
+                "ends_minute, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            ),
+            values=(
                 clean_code,
                 records.record_id(venue),
-                clean_name,
+                display_name,
                 clean_service,
                 start,
                 end,
-                validation.optional_text(notes, "notes"),
+                clean_notes(notes),
             ),
-            clean_code,
         )
     return get_menu(store.conn, clean_code)
 
@@ -146,9 +166,9 @@ def list_menus(
     service: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_service = validation.optional_choice(service, "service", vocab.MENU_SERVICES)
+    clean_service = validation.optional_choice(service, "service", MENU_SERVICES)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None
-    rows = records.filtered_rows(
+    return records.filtered_rows(
         conn,
         _MENU_SELECT,
         _MENU_FIELDS,
@@ -156,18 +176,16 @@ def list_menus(
         search_pattern=validation.search_pattern(search),
         search_columns=("m.code", "m.name"),
         order_by="m.code",
+        mapper=_menu_dict,
     )
-    for menu in rows:
-        menu["window_minutes"] = dc.num(menu, "ends_minute") - dc.num(menu, "starts_minute")
-    return rows
 
 
 def create_item(
     store: Store,
     actor: str,
     *,
-    code: str,
     menu_code: str,
+    code: str,
     name: str,
     category: str,
     price_cents: int,
@@ -178,40 +196,41 @@ def create_item(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "item code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_category = validation.require_choice(category, "category", vocab.ITEM_CATEGORIES)
+    display_name = clean_name(name)
+    clean_category = validation.require_choice(category, "category", ITEM_CATEGORIES)
     price = validation.require_int(
-        price_cents, "price_cents", minimum=0, maximum=vocab.MAX_ITEM_PRICE_CENTS
+        price_cents, "price_cents", minimum=0, maximum=MAX_ITEM_PRICE_CENTS
     )
-    prep = validation.require_int(
-        prep_minutes, "prep_minutes", minimum=0, maximum=vocab.MAX_PREP_MINUTES
-    )
-    stored_allergens = dc.clean_set(allergens, "allergens", vocab.ALLERGENS)
-    stored_dietary = dc.clean_set(dietary, "dietary", vocab.DIETARY_FLAGS)
+    prep = validation.require_int(prep_minutes, "prep_minutes", minimum=0, maximum=MAX_PREP_MINUTES)
+    stored_allergens = clean_set(allergens, "allergens", ALLERGENS)
+    stored_dietary = clean_set(dietary, "dietary", DIETARY_FLAGS)
     with store.write_transaction():
         menu = get_menu(store.conn, menu_code)
-        records.ensure_code_available(
-            store.conn, "dining_items", clean_code, "menu item", "duplicate_item_code"
-        )
-        store.insert_register(
+        create_coded(
+            store,
             actor,
-            "dining_item",
-            "INSERT INTO dining_items(code, menu_id, name, category, price_cents, "
-            "allergens, dietary, available, prep_minutes, notes, created_at, "
-            "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
+            table="dining_items",
+            entity="dining_item",
+            label="menu item",
+            duplicate_code="duplicate_item_code",
+            code=clean_code,
+            sql=(
+                "INSERT INTO dining_items(code, menu_id, name, category, price_cents, "
+                "allergens, dietary, available, prep_minutes, notes, created_at, "
+                "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            ),
+            values=(
                 clean_code,
                 records.record_id(menu),
-                clean_name,
+                display_name,
                 clean_category,
                 price,
                 stored_allergens,
                 stored_dietary,
                 0 if unavailable else 1,
                 prep,
-                validation.optional_text(notes, "notes"),
+                clean_notes(notes),
             ),
-            clean_code,
         )
     return get_item(store.conn, clean_code)
 
@@ -227,11 +246,9 @@ def list_items(
     available_only: bool = False,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_category = validation.optional_choice(category, "category", vocab.ITEM_CATEGORIES)
-    clean_dietary = validation.optional_choice(dietary, "dietary", vocab.DIETARY_FLAGS)
-    clean_excluded = validation.optional_choice(
-        exclude_allergen, "exclude_allergen", vocab.ALLERGENS
-    )
+    clean_category = validation.optional_choice(category, "category", ITEM_CATEGORIES)
+    clean_dietary = validation.optional_choice(dietary, "dietary", DIETARY_FLAGS)
+    clean_excluded = validation.optional_choice(exclude_allergen, "exclude_allergen", ALLERGENS)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None
     menu_pk = records.record_id(get_menu(conn, menu_code)) if menu_code else None
     pattern = validation.search_pattern(search)
@@ -294,30 +311,30 @@ def update_item(
         )
     updates: dict[str, object] = {}
     if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
+        updates["name"] = clean_name(name)
     if category is not None:
-        updates["category"] = validation.require_choice(category, "category", vocab.ITEM_CATEGORIES)
+        updates["category"] = validation.require_choice(category, "category", ITEM_CATEGORIES)
     if price_cents is not None:
         updates["price_cents"] = validation.require_int(
-            price_cents, "price_cents", minimum=0, maximum=vocab.MAX_ITEM_PRICE_CENTS
+            price_cents, "price_cents", minimum=0, maximum=MAX_ITEM_PRICE_CENTS
         )
     if prep_minutes is not None:
         updates["prep_minutes"] = validation.require_int(
-            prep_minutes, "prep_minutes", minimum=0, maximum=vocab.MAX_PREP_MINUTES
+            prep_minutes, "prep_minutes", minimum=0, maximum=MAX_PREP_MINUTES
         )
     if allergens:
-        updates["allergens"] = dc.clean_set(allergens, "allergens", vocab.ALLERGENS)
+        updates["allergens"] = clean_set(allergens, "allergens", ALLERGENS)
     if dietary:
-        updates["dietary"] = dc.clean_set(dietary, "dietary", vocab.DIETARY_FLAGS)
+        updates["dietary"] = clean_set(dietary, "dietary", DIETARY_FLAGS)
     if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+        updates["notes"] = clean_notes(notes)
     with store.write_transaction():
         item = get_item(store.conn, code)
         if available or unavailable:
             desired = 1 if available else 0
             if desired == 0 and item["available"]:
                 venue = get_venue(store.conn, str(item["venue_code"]))
-                if venue["status"] == "open" and dc.num(venue, "available_items") <= 1:
+                if venue["status"] == "open" and num(venue, "available_items") <= 1:
                     raise ConflictError(
                         f"item {item['code']} is the last available item at open "
                         f"venue {venue['code']}",
@@ -335,7 +352,7 @@ def update_item(
         comparable["allergens"] = str(row["allergens"])
         comparable["dietary"] = str(row["dietary"])
         comparable["available"] = int(row["available"])
-        dc.apply_updates(
+        apply_updates(
             store,
             actor,
             table="dining_items",

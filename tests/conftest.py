@@ -328,3 +328,12 @@ def rented(cli: Cli, school: None) -> None:
     from school_support import seed_rental
 
     seed_rental(cli)
+
+
+@pytest.fixture()
+def dining(cli: Cli) -> Cli:
+    """The Summit House dining base (dining_support)."""
+    from dining_support import seed_dining_base
+
+    seed_dining_base(cli)
+    return cli

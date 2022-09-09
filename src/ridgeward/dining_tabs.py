@@ -21,14 +21,29 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward import vocab_dining as vocab
 from ridgeward.dining_bookings import get_reservation
+from ridgeward.dining_common import (
+    clean_notes,
+    create_coded,
+    list_params,
+    mapped_getter,
+    moment,
+    num,
+    ratio_round,
+    tab_money,
+)
 from ridgeward.dining_menus import get_item
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
+from ridgeward.vocab_dining import (
+    DEFAULT_TAX_BPS,
+    MAX_COVERS,
+    MAX_LINE_QUANTITY,
+    MAX_TAX_BPS,
+    TAB_STATUSES,
+)
 
 _TAB_SELECT = (
     "SELECT t.*, v.code AS venue_code, r.code AS reservation_code, "
@@ -61,26 +76,23 @@ _PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
 
 def _tab_dict(row: sqlite3.Row) -> dict[str, object]:
     tab = records.row_dict(row, _TAB_FIELDS)
-    subtotal = dc.num(tab, "subtotal_cents")
-    comp = dc.num(tab, "comp_cents")
-    taxable = subtotal - comp
-    tax = dc.tax_cents(taxable, dc.num(tab, "tax_bps"))
-    total = taxable + tax + dc.num(tab, "tip_cents")
-    paid = dc.num(tab, "paid_cents")
-    tab["taxable_cents"] = taxable
-    tab["tax_cents"] = tax
-    tab["total_cents"] = total
-    tab["balance_cents"] = max(0, total - paid)
-    tab["change_cents"] = max(0, paid - total) if tab["status"] == "paid" else 0
-    tab["per_cover_cents"] = dc.ratio_round(total, dc.num(tab, "covers"))
+    money = tab_money(
+        num(tab, "subtotal_cents"),
+        num(tab, "comp_cents"),
+        num(tab, "tax_bps"),
+        num(tab, "tip_cents"),
+        num(tab, "paid_cents"),
+    )
+    if tab["status"] != "paid":
+        # Change is only due once the tab has settled; an open tab
+        # with money down shows a balance, never change.
+        money["change_cents"] = 0
+    tab.update(money)
+    tab["per_cover_cents"] = ratio_round(money["total_cents"], num(tab, "covers"))
     return tab
 
 
-def get_tab(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _TAB_SELECT + "WHERE t.code = ?", code, "dining tab", "tab_not_found"
-    )
-    return _tab_dict(row)
+get_tab = mapped_getter(_TAB_SELECT + "WHERE t.code = ?", "dining tab", "tab_not_found", _tab_dict)
 
 
 def require_open_tab(tab: dict[str, object], action: str) -> None:
@@ -101,9 +113,9 @@ def settle_if_covered(
     tab with lines does settle, with every cent paid shown as
     change if the guest had already put money down.
     """
-    if tab["status"] != "open" or dc.num(tab, "line_count") == 0:
+    if tab["status"] != "open" or num(tab, "line_count") == 0:
         return tab
-    if dc.num(tab, "paid_cents") < dc.num(tab, "total_cents"):
+    if num(tab, "paid_cents") < num(tab, "total_cents"):
         return tab
     store.conn.execute(
         "UPDATE dining_tabs SET status = 'paid', closed_at = ?, updated_at = ? WHERE id = ?",
@@ -118,7 +130,7 @@ def settle_if_covered(
             "code": tab["code"],
             "total_cents": tab["total_cents"],
             "paid_cents": tab["paid_cents"],
-            "change_cents": dc.num(tab, "paid_cents") - dc.num(tab, "total_cents"),
+            "change_cents": num(tab, "paid_cents") - num(tab, "total_cents"),
         },
     )
     return get_tab(store.conn, str(tab["code"]))
@@ -130,19 +142,19 @@ def open_tab(
     *,
     code: str,
     venue_code: str,
-    guest_name: str,
     covers: int,
+    guest_name: str,
     table_label: str = "",
     reservation_code: str | None = None,
-    tax_bps: int = vocab.DEFAULT_TAX_BPS,
+    tax_bps: int = DEFAULT_TAX_BPS,
     opened_at: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "tab code")
     clean_guest = validation.require_text(guest_name, "guest_name", max_length=160)
-    clean_covers = validation.require_int(covers, "covers", minimum=1, maximum=vocab.MAX_COVERS)
-    clean_tax = validation.require_int(tax_bps, "tax_bps", minimum=0, maximum=vocab.MAX_TAX_BPS)
-    opened = dc.moment(opened_at, "opened_at")
+    clean_covers = validation.require_int(covers, "covers", minimum=1, maximum=MAX_COVERS)
+    clean_tax = validation.require_int(tax_bps, "tax_bps", minimum=0, maximum=MAX_TAX_BPS)
+    opened = moment(opened_at, "opened_at")
     with store.write_transaction():
         venue = get_venue(store.conn, venue_code)
         if venue["status"] != "open":
@@ -150,7 +162,7 @@ def open_tab(
                 f"venue {venue['code']} is {venue['status']} and opens no tabs",
                 code="venue_not_open",
             )
-        if clean_covers > dc.num(venue, "seats"):
+        if clean_covers > num(venue, "seats"):
             raise ConflictError(
                 f"covers {clean_covers} exceed venue {venue['code']} seats {venue['seats']}",
                 code="covers_exceed_seats",
@@ -182,17 +194,21 @@ def open_tab(
                     reservation_pk,
                     {"code": reservation["code"], "from": "booked", "to": "seated"},
                 )
-        records.ensure_code_available(
-            store.conn, "dining_tabs", clean_code, "dining tab", "duplicate_tab_code"
-        )
-        store.insert_register(
+        create_coded(
+            store,
             actor,
-            "dining_tab",
-            "INSERT INTO dining_tabs(code, venue_id, reservation_id, guest_name, "
-            "table_label, covers, status, tax_bps, tip_cents, opened_at, "
-            "void_reason, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, 'open', ?, 0, ?, '', ?, ?, ?)",
-            (
+            table="dining_tabs",
+            entity="dining_tab",
+            label="dining tab",
+            duplicate_code="duplicate_tab_code",
+            code=clean_code,
+            sql=(
+                "INSERT INTO dining_tabs(code, venue_id, reservation_id, guest_name, "
+                "table_label, covers, status, tax_bps, tip_cents, opened_at, "
+                "void_reason, notes, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'open', ?, 0, ?, '', ?, ?, ?)"
+            ),
+            values=(
                 clean_code,
                 records.record_id(venue),
                 reservation_pk,
@@ -201,9 +217,8 @@ def open_tab(
                 clean_covers,
                 clean_tax,
                 timeutil.format_datetime(opened),
-                validation.optional_text(notes, "notes"),
+                clean_notes(notes),
             ),
-            clean_code,
         )
     return get_tab(store.conn, clean_code)
 
@@ -211,15 +226,14 @@ def open_tab(
 def list_tabs(
     conn: sqlite3.Connection,
     *,
-    venue_code: str | None = None,
     status: str | None = None,
+    venue_code: str | None = None,
     from_on: str | None = None,
     to_on: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.TAB_STATUSES)
+    clean_status = validation.optional_choice(status, "status", TAB_STATUSES)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None
-    start_day, end_day = dc.date_range(from_on, to_on)
     pattern = validation.search_pattern(search)
     rows = conn.execute(
         _TAB_SELECT + "WHERE (? IS NULL OR t.venue_id = ?) AND (? IS NULL OR t.status = ?) "
@@ -228,49 +242,30 @@ def list_tabs(
         "AND (? IS NULL OR t.code LIKE ? ESCAPE '\\' "
         "OR t.guest_name LIKE ? ESCAPE '\\' OR t.table_label LIKE ? ESCAPE '\\') "
         "ORDER BY t.opened_at, t.code",
-        (
-            venue_pk,
-            venue_pk,
-            clean_status,
-            clean_status,
-            timeutil.format_date(start_day) if start_day else None,
-            timeutil.format_date(start_day) if start_day else None,
-            timeutil.format_date(end_day) if end_day else None,
-            timeutil.format_date(end_day) if end_day else None,
-            pattern,
-            pattern,
-            pattern,
-            pattern,
-        ),
+        list_params((venue_pk, clean_status), from_on, to_on, pattern, pattern_slots=3),
     ).fetchall()
     return [_tab_dict(row) for row in rows]
 
 
-def tab_lines(conn: sqlite3.Connection, tab_pk: int) -> list[dict[str, object]]:
+# Child rows of a tab, by literal table and field list. The table
+# names are identifiers and cannot be bound parameters, so they
+# come only from this closed mapping, never from caller input.
+_TAB_CHILDREN: dict[str, tuple[str, tuple[str, ...]]] = {
+    "lines": ("dining_tab_lines", _LINE_FIELDS),
+    "adjustments": ("dining_tab_adjustments", _ADJUSTMENT_FIELDS),
+    "payments": ("dining_tab_payments", _PAYMENT_FIELDS),
+}
+
+
+def tab_children(conn: sqlite3.Connection, tab_pk: int, kind: str) -> list[dict[str, object]]:
+    """One tab's lines, adjustments, or payments, oldest first."""
+    table, fields = _TAB_CHILDREN[kind]
     rows = conn.execute(
-        "SELECT l.*, t.code AS tab_code FROM dining_tab_lines l "
-        "JOIN dining_tabs t ON t.id = l.tab_id WHERE l.tab_id = ? ORDER BY l.id",
+        f"SELECT c.*, t.code AS tab_code FROM {table} c "
+        "JOIN dining_tabs t ON t.id = c.tab_id WHERE c.tab_id = ? ORDER BY c.id",
         (tab_pk,),
     ).fetchall()
-    return [records.row_dict(row, _LINE_FIELDS) for row in rows]
-
-
-def tab_adjustments(conn: sqlite3.Connection, tab_pk: int) -> list[dict[str, object]]:
-    rows = conn.execute(
-        "SELECT a.*, t.code AS tab_code FROM dining_tab_adjustments a "
-        "JOIN dining_tabs t ON t.id = a.tab_id WHERE a.tab_id = ? ORDER BY a.id",
-        (tab_pk,),
-    ).fetchall()
-    return [records.row_dict(row, _ADJUSTMENT_FIELDS) for row in rows]
-
-
-def tab_payments(conn: sqlite3.Connection, tab_pk: int) -> list[dict[str, object]]:
-    rows = conn.execute(
-        "SELECT p.*, t.code AS tab_code FROM dining_tab_payments p "
-        "JOIN dining_tabs t ON t.id = p.tab_id WHERE p.tab_id = ? ORDER BY p.id",
-        (tab_pk,),
-    ).fetchall()
-    return [records.row_dict(row, _PAYMENT_FIELDS) for row in rows]
+    return [records.row_dict(row, fields) for row in rows]
 
 
 def add_tab_item(
@@ -288,7 +283,7 @@ def add_tab_item(
     at the new price, so the bill shows both prices honestly.
     """
     clean_quantity = validation.require_int(
-        quantity, "quantity", minimum=1, maximum=vocab.MAX_LINE_QUANTITY
+        quantity, "quantity", minimum=1, maximum=MAX_LINE_QUANTITY
     )
     with store.write_transaction():
         tab = get_tab(store.conn, tab_code)
@@ -305,7 +300,7 @@ def add_tab_item(
                 f"item {item['code']} is 86'd at {item['venue_code']}",
                 code="item_unavailable",
             )
-        unit_price = dc.num(item, "price_cents")
+        unit_price = num(item, "price_cents")
         existing = store.conn.execute(
             "SELECT id, quantity FROM dining_tab_lines "
             "WHERE tab_id = ? AND item_id = ? AND unit_price_cents = ?",
@@ -313,9 +308,9 @@ def add_tab_item(
         ).fetchone()
         if existing is not None:
             new_quantity = int(existing["quantity"]) + clean_quantity
-            if new_quantity > vocab.MAX_LINE_QUANTITY:
+            if new_quantity > MAX_LINE_QUANTITY:
                 raise ValidationError(
-                    f"line quantity {new_quantity} exceeds {vocab.MAX_LINE_QUANTITY}",
+                    f"line quantity {new_quantity} exceeds {MAX_LINE_QUANTITY}",
                     code="out_of_range",
                 )
             store.conn.execute(
