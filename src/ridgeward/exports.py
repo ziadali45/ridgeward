@@ -114,38 +114,16 @@ TEAM_FIELDS = ("code", "name", "kind", "status", "zone_code", "notes")
 
 COURSE_FIELDS = ("code", "title", "certification_kind", "duration_minutes", "provider")
 
-STATION_FIELDS = (
-    "code",
-    "name",
-    "zone_code",
-    "elevation_m",
-    "status",
-    "installed_on",
-    "notes",
-)
+_STATION_FIELDS_TEXT = "code name zone_code elevation_m status installed_on notes"
+STATION_FIELDS: tuple[str, ...] = tuple(_STATION_FIELDS_TEXT.split())
 
-VEHICLE_FIELDS = (
-    "code",
-    "name",
-    "kind",
-    "status",
-    "odometer_km",
-    "engine_hours",
-    "acquired_on",
-    "notes",
-)
+_VEHICLE_FIELDS_TEXT = "code name kind status odometer_km engine_hours acquired_on notes"
+VEHICLE_FIELDS: tuple[str, ...] = tuple(_VEHICLE_FIELDS_TEXT.split())
 
-VOLUNTEER_FIELDS = (
-    "code",
-    "name",
-    "email",
-    "phone",
-    "joined_on",
-    "orientation_on",
-    "waiver_on",
-    "emergency_contact",
-    "notes",
+_VOLUNTEER_FIELDS_TEXT = (
+    "code name email phone joined_on orientation_on waiver_on emergency_contact notes"
 )
+VOLUNTEER_FIELDS: tuple[str, ...] = tuple(_VOLUNTEER_FIELDS_TEXT.split())
 
 
 # Bulletin exports are the public record as published: author and
