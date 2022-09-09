@@ -2,26 +2,16 @@
 
 from __future__ import annotations
 
-import pytest
-
 from conftest import Cli, flags
 from dining_support import (
     DAY,
     dining_error,
     dining_ok,
-    seed_dining_base,
     seed_item,
-    seed_menu,
     seed_reservation,
     seed_tab,
     seed_venue,
 )
-
-
-@pytest.fixture()
-def dining(cli: Cli) -> Cli:
-    seed_dining_base(cli)
-    return cli
 
 
 def _order(cli: Cli, tab: str, item: str, quantity: str = "1") -> object:
@@ -31,14 +21,12 @@ def _order(cli: Cli, tab: str, item: str, quantity: str = "1") -> object:
 def test_tab_opens_only_at_open_venue_within_seats(dining: Cli) -> None:
     seed_venue(dining, "BASECAFE", kind="cafe", seats="12", status="seasonal")
     dining_error(
-        dining,
         "venue_not_open",
         "tab-open",
         "TAB-CAFE",
         *flags(venue="BASECAFE", guest="Ana Rey", covers="2"),
     )
     dining_error(
-        dining,
         "covers_exceed_seats",
         "tab-open",
         "TAB-HUGE",
@@ -62,7 +50,6 @@ def test_tab_against_reservation_seats_the_party(dining: Cli) -> None:
     seed_venue(dining, "BASECAFE", kind="cafe", seats="12", status="seasonal")
     seed_reservation(dining, "RES-CAFE", venue="BASECAFE", party_size="2")
     dining_error(
-        dining,
         "reservation_wrong_venue",
         "tab-open",
         "TAB-WRONG",
@@ -70,7 +57,6 @@ def test_tab_against_reservation_seats_the_party(dining: Cli) -> None:
     )
     dining_ok(dining, "reservation-status", "RES-CAFE", "cancelled", "--reason", "Changed plans")
     dining_error(
-        dining,
         "reservation_wrong_venue",
         "tab-open",
         "TAB-WRONG2",
@@ -101,7 +87,17 @@ def test_ordering_merges_lines_and_snapshots_prices(dining: Cli) -> None:
     dining_ok(dining, "item-update", "CAKE", "--unavailable")
     dining_error(dining, "item_unavailable", "tab-item-add", *flags(tab="TAB-01", item="CAKE"))
     seed_venue(dining, "BASECAFE", kind="cafe", seats="12", status="seasonal")
-    seed_menu(dining, "CAFE-MENU", venue="BASECAFE", service="all_day")
+    dining_ok(
+        dining,
+        "menu-add",
+        "CAFE-MENU",
+        "--venue",
+        "BASECAFE",
+        "--name",
+        "Cafe Menu",
+        "--service",
+        "all_day",
+    )
     seed_item(dining, "ESPRESSO", menu="CAFE-MENU", category="drink", price_cents="450")
     dining_error(dining, "item_wrong_venue", "tab-item-add", *flags(tab="TAB-01", item="ESPRESSO"))
 
@@ -113,7 +109,6 @@ def test_exact_money_comp_tax_tip_split_and_change(dining: Cli) -> None:
     # Subtotal 2400 + 4200 = 6600; comp 600 leaves taxable 6000;
     # tax at 875 bps is exactly 525; tip 900; total 7425.
     comped = dining_ok(
-        dining,
         "tab-adjust",
         "TAB-01",
         *flags(kind="comp", amount_cents="600", reason="Cold soup", at=f"{DAY}T20:00"),
@@ -132,7 +127,6 @@ def test_exact_money_comp_tax_tip_split_and_change(dining: Cli) -> None:
     assert split["shares_cents"] == [1857, 1856, 1856, 1856]
     assert split["shares_total_cents"] == 7425
     partial = dining_ok(
-        dining,
         "tab-pay",
         "TAB-01",
         *flags(amount_cents="7000", method="card", paid_at=f"{DAY}T20:10"),
@@ -142,7 +136,6 @@ def test_exact_money_comp_tax_tip_split_and_change(dining: Cli) -> None:
     assert partial["balance_cents"] == 425
     assert partial["change_cents"] == 0
     settled = dining_ok(
-        dining,
         "tab-pay",
         "TAB-01",
         *flags(amount_cents="500", method="cash", paid_at=f"{DAY}T20:12"),
@@ -175,7 +168,6 @@ def test_comp_and_void_rules(dining: Cli) -> None:
     seed_tab(dining)
     _order(dining, "TAB-01", "SALAD")
     dining_error(
-        dining,
         "reason_required",
         "tab-adjust",
         "TAB-01",
@@ -183,14 +175,12 @@ def test_comp_and_void_rules(dining: Cli) -> None:
         exit_code=2,
     )
     dining_error(
-        dining,
         "comp_exceeds_subtotal",
         "tab-adjust",
         "TAB-01",
         *flags(kind="comp", amount_cents="1501", reason="Too generous"),
     )
     dining_error(
-        dining,
         "tip_below_zero",
         "tab-adjust",
         "TAB-01",
@@ -198,7 +188,6 @@ def test_comp_and_void_rules(dining: Cli) -> None:
     )
     # A full comp settles the tab: payments (none) cover a zero total.
     comped = dining_ok(
-        dining,
         "tab-adjust",
         "TAB-01",
         *flags(kind="comp", amount_cents="1500", reason="Kitchen fire drill", at=f"{DAY}T20:00"),
@@ -209,7 +198,6 @@ def test_comp_and_void_rules(dining: Cli) -> None:
     _order(dining, "TAB-02", "CAKE")
     dining_ok(dining, "tab-pay", "TAB-02", "--amount-cents", "100")
     dining_error(
-        dining,
         "tab_has_payments",
         "tab-adjust",
         "TAB-02",
@@ -218,7 +206,6 @@ def test_comp_and_void_rules(dining: Cli) -> None:
     seed_tab(dining, "TAB-03", guest="Cid Fox", covers="2")
     _order(dining, "TAB-03", "CAKE")
     dining_error(
-        dining,
         "void_amount_not_allowed",
         "tab-adjust",
         "TAB-03",
@@ -226,7 +213,6 @@ def test_comp_and_void_rules(dining: Cli) -> None:
         exit_code=2,
     )
     voided = dining_ok(
-        dining,
         "tab-adjust",
         "TAB-03",
         *flags(kind="void", reason="Wrong table", at=f"{DAY}T20:20"),

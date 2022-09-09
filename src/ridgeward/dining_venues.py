@@ -16,11 +16,11 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward import vocab_dining as vocab
+from ridgeward.dining_common import apply_updates, clean_name, clean_notes, create_coded
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
+from ridgeward.vocab_dining import MAX_SEATS, VENUE_KINDS, VENUE_STATUSES
 
 _VENUE_SELECT = (
     "SELECT v.*, z.code AS zone_code, "
@@ -57,11 +57,9 @@ _VENUE_FIELDS = (
 )
 
 
-def get_venue(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _VENUE_SELECT + "WHERE v.code = ?", code, "dining venue", "venue_not_found"
-    )
-    return records.row_dict(row, _VENUE_FIELDS)
+get_venue = records.code_getter(
+    _VENUE_SELECT + "WHERE v.code = ?", _VENUE_FIELDS, "dining venue", "venue_not_found"
+)
 
 
 def available_item_count(conn: sqlite3.Connection, venue_pk: int) -> int:
@@ -89,18 +87,18 @@ def create_venue(
     actor: str,
     *,
     code: str,
-    name: str,
-    kind: str,
-    zone_code: str,
     seats: int,
+    kind: str,
+    name: str,
+    zone_code: str,
     status: str = "closed",
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "venue code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_kind = validation.require_choice(kind, "kind", vocab.VENUE_KINDS)
-    clean_seats = validation.require_int(seats, "seats", minimum=1, maximum=vocab.MAX_SEATS)
-    clean_status = validation.require_choice(status, "status", vocab.VENUE_STATUSES)
+    display_name = clean_name(name)
+    clean_kind = validation.require_choice(kind, "kind", VENUE_KINDS)
+    clean_seats = validation.require_int(seats, "seats", minimum=1, maximum=MAX_SEATS)
+    clean_status = validation.require_choice(status, "status", VENUE_STATUSES)
     if clean_status == "open":
         # A brand-new venue has no menu yet, so the earned-open rule
         # refuses here exactly as it would on a later update.
@@ -110,24 +108,27 @@ def create_venue(
         )
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
-        records.ensure_code_available(
-            store.conn, "dining_venues", clean_code, "dining venue", "duplicate_venue_code"
-        )
-        store.insert_register(
+        create_coded(
+            store,
             actor,
-            "dining_venue",
-            "INSERT INTO dining_venues(code, name, kind, zone_id, seats, status, "
-            "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
+            table="dining_venues",
+            entity="dining_venue",
+            label="dining venue",
+            duplicate_code="duplicate_venue_code",
+            code=clean_code,
+            sql=(
+                "INSERT INTO dining_venues(code, name, kind, zone_id, seats, status, "
+                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            ),
+            values=(
                 clean_code,
-                clean_name,
+                display_name,
                 clean_kind,
                 zone_pk,
                 clean_seats,
                 clean_status,
-                validation.optional_text(notes, "notes"),
+                clean_notes(notes),
             ),
-            clean_code,
         )
     return get_venue(store.conn, clean_code)
 
@@ -137,11 +138,11 @@ def list_venues(
     *,
     status: str | None = None,
     kind: str | None = None,
-    zone_code: str | None = None,
     search: str | None = None,
+    zone_code: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.VENUE_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.VENUE_KINDS)
+    clean_status = validation.optional_choice(status, "status", VENUE_STATUSES)
+    clean_kind = validation.optional_choice(kind, "kind", VENUE_KINDS)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     return records.filtered_rows(
         conn,
@@ -186,17 +187,15 @@ def update_venue(
     """
     updates: dict[str, object] = {}
     if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
+        updates["name"] = clean_name(name)
     if kind is not None:
-        updates["kind"] = validation.require_choice(kind, "kind", vocab.VENUE_KINDS)
+        updates["kind"] = validation.require_choice(kind, "kind", VENUE_KINDS)
     if seats is not None:
-        updates["seats"] = validation.require_int(
-            seats, "seats", minimum=1, maximum=vocab.MAX_SEATS
-        )
+        updates["seats"] = validation.require_int(seats, "seats", minimum=1, maximum=MAX_SEATS)
     if status is not None:
-        updates["status"] = validation.require_choice(status, "status", vocab.VENUE_STATUSES)
+        updates["status"] = validation.require_choice(status, "status", VENUE_STATUSES)
     if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+        updates["notes"] = clean_notes(notes)
     with store.write_transaction():
         venue = get_venue(store.conn, code)
         if updates.get("status") == "open" and venue["status"] != "open":
@@ -209,7 +208,7 @@ def update_venue(
                     f"venue {venue['code']} seats {new_seats} below {floor} already promised",
                     code="seats_below_bookings",
                 )
-        dc.apply_updates(
+        apply_updates(
             store,
             actor,
             table="dining_venues",

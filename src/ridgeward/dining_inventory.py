@@ -16,12 +16,26 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward import vocab_dining as vocab
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+    create_coded,
+    mapped_getter,
+    moment,
+    num,
+    require_reason,
+)
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
+from ridgeward.vocab_dining import (
+    ADJUSTMENT_MOVEMENT_KINDS,
+    INGREDIENT_UNITS,
+    MAX_STOCK_UNITS,
+    MAX_UNIT_COST_CENTS,
+    WASTE_KINDS,
+)
 
 _INGREDIENT_SELECT = (
     "SELECT g.*, v.code AS venue_code, "
@@ -55,9 +69,9 @@ _MOVEMENT_SELECT = (
 
 def _ingredient_dict(row: sqlite3.Row) -> dict[str, object]:
     ingredient = records.row_dict(row, _INGREDIENT_FIELDS)
-    stock = dc.num(ingredient, "stock_units")
-    par = dc.num(ingredient, "par_units")
-    unit_cost = dc.num(ingredient, "cost_cents_per_unit")
+    stock = num(ingredient, "stock_units")
+    par = num(ingredient, "par_units")
+    unit_cost = num(ingredient, "cost_cents_per_unit")
     ingredient["low_stock"] = stock < par
     ingredient["shortfall_units"] = max(0, par - stock)
     ingredient["stock_value_cents"] = stock * unit_cost
@@ -66,15 +80,12 @@ def _ingredient_dict(row: sqlite3.Row) -> dict[str, object]:
     return ingredient
 
 
-def get_ingredient(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn,
-        _INGREDIENT_SELECT + "WHERE g.code = ?",
-        code,
-        "dining ingredient",
-        "ingredient_not_found",
-    )
-    return _ingredient_dict(row)
+get_ingredient = mapped_getter(
+    _INGREDIENT_SELECT + "WHERE g.code = ?",
+    "dining ingredient",
+    "ingredient_not_found",
+    _ingredient_dict,
+)
 
 
 def create_ingredient(
@@ -83,52 +94,49 @@ def create_ingredient(
     *,
     code: str,
     venue_code: str,
-    name: str,
     unit: str,
+    name: str,
     stock_units: int = 0,
     par_units: int = 0,
     cost_cents_per_unit: int = 0,
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "ingredient code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_unit = validation.require_choice(unit, "unit", vocab.INGREDIENT_UNITS)
-    stock = validation.require_int(
-        stock_units, "stock_units", minimum=0, maximum=vocab.MAX_STOCK_UNITS
-    )
-    par = validation.require_int(par_units, "par_units", minimum=0, maximum=vocab.MAX_STOCK_UNITS)
+    display_name = clean_name(name)
+    clean_unit = validation.require_choice(unit, "unit", INGREDIENT_UNITS)
+    stock = validation.require_int(stock_units, "stock_units", minimum=0, maximum=MAX_STOCK_UNITS)
+    par = validation.require_int(par_units, "par_units", minimum=0, maximum=MAX_STOCK_UNITS)
     unit_cost = validation.require_int(
         cost_cents_per_unit,
         "cost_cents_per_unit",
         minimum=0,
-        maximum=vocab.MAX_UNIT_COST_CENTS,
+        maximum=MAX_UNIT_COST_CENTS,
     )
     with store.write_transaction():
-        venue = get_venue(store.conn, venue_code)
-        records.ensure_code_available(
-            store.conn,
-            "dining_ingredients",
-            clean_code,
-            "dining ingredient",
-            "duplicate_ingredient_code",
-        )
-        store.insert_register(
+        host_venue = get_venue(store.conn, venue_code)
+        create_coded(
+            store,
             actor,
-            "dining_ingredient",
-            "INSERT INTO dining_ingredients(code, venue_id, name, unit, stock_units, "
-            "par_units, cost_cents_per_unit, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
+            table="dining_ingredients",
+            entity="dining_ingredient",
+            label="dining ingredient",
+            duplicate_code="duplicate_ingredient_code",
+            code=clean_code,
+            sql=(
+                "INSERT INTO dining_ingredients(code, venue_id, name, unit, stock_units, "
+                "par_units, cost_cents_per_unit, notes, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            ),
+            values=(
                 clean_code,
-                records.record_id(venue),
-                clean_name,
+                records.record_id(host_venue),
+                display_name,
                 clean_unit,
                 stock,
                 par,
                 unit_cost,
-                validation.optional_text(notes, "notes"),
+                clean_notes(notes),
             ),
-            clean_code,
         )
     return get_ingredient(store.conn, clean_code)
 
@@ -141,7 +149,7 @@ def list_ingredients(
     low_only: bool = False,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_unit = validation.optional_choice(unit, "unit", vocab.INGREDIENT_UNITS)
+    clean_unit = validation.optional_choice(unit, "unit", INGREDIENT_UNITS)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None
     pattern = validation.search_pattern(search)
     rows = conn.execute(
@@ -179,19 +187,19 @@ def _move_stock(
     all, and a movement that would take stock below zero is
     refused before either is written.
     """
-    stock_after = dc.num(ingredient, "stock_units") + delta_units
+    stock_after = num(ingredient, "stock_units") + delta_units
     if stock_after < 0:
         raise ConflictError(
             f"ingredient {ingredient['code']} has {ingredient['stock_units']} "
             f"{ingredient['unit']} in stock, movement needs {-delta_units}",
             code="insufficient_stock",
         )
-    if stock_after > vocab.MAX_STOCK_UNITS:
+    if stock_after > MAX_STOCK_UNITS:
         raise ConflictError(
-            f"ingredient {ingredient['code']} stock would exceed {vocab.MAX_STOCK_UNITS} units",
+            f"ingredient {ingredient['code']} stock would exceed {MAX_STOCK_UNITS} units",
             code="stock_over_capacity",
         )
-    cost_cents = abs(delta_units) * dc.num(ingredient, "cost_cents_per_unit")
+    cost_cents = abs(delta_units) * num(ingredient, "cost_cents_per_unit")
     store.conn.execute(
         "UPDATE dining_ingredients SET stock_units = ?, updated_at = ? WHERE id = ?",
         (stock_after, timeutil.now_stamp(), ingredient["id"]),
@@ -231,6 +239,36 @@ def _move_stock(
     return movement
 
 
+def _apply_movement(
+    store: Store,
+    actor: str,
+    ingredient_code: str,
+    *,
+    kind: str,
+    delta_units: int,
+    reason: str,
+    at: str | None,
+) -> dict[str, object]:
+    """One movement against a named ingredient, in one transaction.
+
+    Adjustments and waste differ only in how their kind, sign, and
+    reason are validated; the fetch-move-record tail is the same,
+    so it lives here once.
+    """
+    occurred = moment(at, "at")
+    with store.write_transaction():
+        ingredient = get_ingredient(store.conn, ingredient_code)
+        return _move_stock(
+            store,
+            actor,
+            ingredient,
+            kind=kind,
+            delta_units=delta_units,
+            reason=reason,
+            occurred_text=timeutil.format_datetime(occurred),
+        )
+
+
 def adjust_stock(
     store: Store,
     actor: str,
@@ -247,12 +285,12 @@ def adjust_stock(
     removes, a count correction may go either way but never by
     zero -- so the movement log reads as what actually happened.
     """
-    clean_kind = validation.require_choice(kind, "kind", vocab.ADJUSTMENT_MOVEMENT_KINDS)
+    clean_kind = validation.require_choice(kind, "kind", ADJUSTMENT_MOVEMENT_KINDS)
     delta = validation.require_int(
         delta_units,
         "delta_units",
-        minimum=-vocab.MAX_STOCK_UNITS,
-        maximum=vocab.MAX_STOCK_UNITS,
+        minimum=-MAX_STOCK_UNITS,
+        maximum=MAX_STOCK_UNITS,
     )
     if delta == 0:
         raise ConflictError("a stock adjustment of zero units moves nothing", code="no_changes")
@@ -267,18 +305,15 @@ def adjust_stock(
             code="movement_sign_mismatch",
         )
     clean_reason = validation.optional_text(reason, "reason", max_length=300)
-    occurred = dc.moment(at, "at")
-    with store.write_transaction():
-        ingredient = get_ingredient(store.conn, ingredient_code)
-        return _move_stock(
-            store,
-            actor,
-            ingredient,
-            kind=clean_kind,
-            delta_units=delta,
-            reason=clean_reason,
-            occurred_text=timeutil.format_datetime(occurred),
-        )
+    return _apply_movement(
+        store,
+        actor,
+        ingredient_code,
+        kind=clean_kind,
+        delta_units=delta,
+        reason=clean_reason,
+        at=at,
+    )
 
 
 def record_waste(
@@ -297,18 +332,15 @@ def record_waste(
     times the ingredient's unit cost, so the waste report argues
     from figures, not impressions.
     """
-    clean_kind = validation.require_choice(kind, "kind", vocab.WASTE_KINDS)
-    clean_units = validation.require_int(units, "units", minimum=1, maximum=vocab.MAX_STOCK_UNITS)
-    clean_reason = dc.require_reason(reason, f"record {clean_kind}")
-    occurred = dc.moment(at, "at")
-    with store.write_transaction():
-        ingredient = get_ingredient(store.conn, ingredient_code)
-        return _move_stock(
-            store,
-            actor,
-            ingredient,
-            kind=clean_kind,
-            delta_units=-clean_units,
-            reason=clean_reason,
-            occurred_text=timeutil.format_datetime(occurred),
-        )
+    clean_kind = validation.require_choice(kind, "kind", WASTE_KINDS)
+    clean_units = validation.require_int(units, "units", minimum=1, maximum=MAX_STOCK_UNITS)
+    clean_reason = require_reason(reason, f"record {clean_kind}")
+    return _apply_movement(
+        store,
+        actor,
+        ingredient_code,
+        kind=clean_kind,
+        delta_units=-clean_units,
+        reason=clean_reason,
+        at=at,
+    )

@@ -25,14 +25,11 @@ from ridgeward.config import Settings
 from ridgeward.store import Store
 
 cmd_venue_add = hc.write(
-    dining_venues.create_venue,
-    fields=("code name kind", hc.ZONE, "seats status", hc.NOTES),
+    dining_venues.create_venue, fields=("code name kind", hc.ZONE, "seats status", hc.NOTES)
 )
 cmd_venue_list = hc.read(dining_venues.list_venues, fields=("status kind", hc.ZONE, "search"))
 cmd_venue_update = hc.write(
-    dining_venues.update_venue,
-    positional=("code",),
-    fields=("name kind seats status notes",),
+    dining_venues.update_venue, positional=("code",), fields=("name kind seats status notes",)
 )
 cmd_menu_add = hc.write(
     dining_menus.create_menu,
@@ -84,9 +81,7 @@ cmd_reservation_list = hc.read(
     fields=(("venue_code", "venue"), "status from_on to_on search"),
 )
 cmd_reservation_status = hc.write(
-    dining_bookings.set_reservation_status,
-    positional=("code", "status"),
-    fields=("reason",),
+    dining_bookings.set_reservation_status, positional=("code", "status"), fields=("reason",)
 )
 cmd_tab_open = hc.write(
     dining_tabs.open_tab,
@@ -102,17 +97,13 @@ cmd_tab_open = hc.write(
     ),
 )
 cmd_tab_list = hc.read(
-    dining_tabs.list_tabs,
-    fields=(("venue_code", "venue"), "status from_on to_on search"),
+    dining_tabs.list_tabs, fields=(("venue_code", "venue"), "status from_on to_on search")
 )
 cmd_tab_item_add = hc.write(
-    dining_tabs.add_tab_item,
-    fields=(("tab_code", "tab"), ("item_code", "item"), "quantity"),
+    dining_tabs.add_tab_item, fields=(("tab_code", "tab"), ("item_code", "item"), "quantity")
 )
 cmd_tab_adjust = hc.write(
-    dining_tab_money.adjust_tab,
-    positional=("code",),
-    fields=("kind amount_cents reason at",),
+    dining_tab_money.adjust_tab, positional=("code",), fields=("kind amount_cents reason at",)
 )
 cmd_tab_split = hc.read(dining_tab_money.split_tab, positional=("code",), fields=("ways",))
 cmd_tab_pay = hc.write(
@@ -184,7 +175,7 @@ def cmd_venue_show(store: Store, settings: Settings, args: argparse.Namespace) -
 def cmd_tab_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     tab = dining_tabs.get_tab(store.conn, args.code)
     tab_pk = int(str(tab["id"]))
-    tab["lines"] = dining_tabs.tab_lines(store.conn, tab_pk)
-    tab["adjustments"] = dining_tabs.tab_adjustments(store.conn, tab_pk)
-    tab["payments"] = dining_tabs.tab_payments(store.conn, tab_pk)
+    tab["lines"] = dining_tabs.tab_children(store.conn, tab_pk, "lines")
+    tab["adjustments"] = dining_tabs.tab_children(store.conn, tab_pk, "adjustments")
+    tab["payments"] = dining_tabs.tab_children(store.conn, tab_pk, "payments")
     return tab, 0

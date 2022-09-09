@@ -122,3 +122,15 @@ def dining_ok(cli: Cli, leaf: str, *args: str) -> object:
 
 def dining_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
     return answer(cli, expected, "dining", leaf, *args)
+
+
+def seed_roster_shift(cli: Cli, **overrides: str | None) -> object:
+    """M-01 serving the Summit dinner shift, 17:00-22:30."""
+    defaults = {
+        "venue": "SUMMIT",
+        "member": "M-01",
+        "role": "server",
+        "starts_at": f"{DAY}T17:00",
+        "ends_at": f"{DAY}T22:30",
+    }
+    return cli.ok("dining", "roster-add", *flags(**{**defaults, **overrides}))
