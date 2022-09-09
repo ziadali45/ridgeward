@@ -5,6 +5,55 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Events and competitions (schema 33): an event register (race,
+  freestyle, enduro, festival, clinic) with zone, start and end,
+  exact-cent entry fee, and capacity, opening only with a course set
+  and a course setter and safety lead assigned to different members;
+  entries categorised by age on the start date and sex, paying the
+  fee exactly, waitlisted at capacity with promotion and full refund
+  on withdrawal, and bibs issued at check-in; results in exact
+  integer milliseconds with DNF/DQ/DNS, tied ranks, exact gaps, and
+  category podiums; protests inside a timed window whose upheld
+  decision amends a result with old and new values audited; and
+  summary, entries, results, and revenue reports under `event`
+  (24 leaves). `full` and `completed` are earned, cancelling refunds
+  every live entry exactly, and problem reports exit 1.
+- Guest services (schema 34): a lost-and-found register (kind,
+  zone, found time, storage location, distinguishing detail) where
+  claims must match the recorded detail, returns are earned by a
+  proof-matched claim, disposal is earned by whole-day retention
+  elapsing unclaimed, and valuable items need a supervisor note to
+  leave storage; guest feedback and complaints by channel,
+  category, and severity with exact response/resolution SLA hours,
+  first-response recording, three-level escalation, and earned
+  close (complaints need a response and a 1-5 satisfaction score);
+  accessibility requests (adaptive lesson, sit-ski, adaptive
+  equipment, guided tour) linking rental inventory by code and a
+  guide member, with overlapping guide/inventory bookings refused;
+  group visits (school, corporate, community, club) with exact
+  chaperone ratios gating confirmation and exact-cent lunch and
+  equipment bundles with group discounts; and summary, SLA,
+  retention, and satisfaction reports under `guest` (26 leaves).
+  Problem reports exit 1.
+- On-mountain dining (schema 35): venues by kind and zone whose
+  `open` status is earned by at least one available menu item
+  (86-ing the last one is refused), service menus with exact
+  minute windows, and items with exact-cent prices, allergen and
+  dietary sets, and 86'd availability; reservations whose
+  overlapping parties share the venue seats, with cancellation
+  reasons and no-show history following the guest name; tabs with
+  price-snapshotted lines, comps before tax and tips after it,
+  tax in basis points rounded half up per tab, exact-cent bill
+  splitting with remainder cents first, and `paid` earned only
+  when payments cover the total with overpayment recorded as
+  change; ingredient inventory in exact units with par levels,
+  signed stock movements, and a waste/spoilage log priced to the
+  cent; member-linked venue roster shifts with overlap refusal;
+  and summary, revenue-by-venue/day with covers, and waste
+  reports under `dining` (28 leaves). Problem reports exit 1.
+
 ## [0.8.0] - 2026-12-24
 
 ### Added
@@ -57,36 +106,6 @@ Keep a Changelog, and versions follow semantic versioning.
   reports, and overdue surfacing; and summary, revenue by
   product/day, instructor workload, and overdue reports under
   `school` (25 leaves). Problem reports exit 1.
-- Events and competitions (schema 33): an event register (race,
-  freestyle, enduro, festival, clinic) with zone, start and end,
-  exact-cent entry fee, and capacity, opening only with a course set
-  and a course setter and safety lead assigned to different members;
-  entries categorised by age on the start date and sex, paying the
-  fee exactly, waitlisted at capacity with promotion and full refund
-  on withdrawal, and bibs issued at check-in; results in exact
-  integer milliseconds with DNF/DQ/DNS, tied ranks, exact gaps, and
-  category podiums; protests inside a timed window whose upheld
-  decision amends a result with old and new values audited; and
-  summary, entries, results, and revenue reports under `event`
-  (24 leaves). `full` and `completed` are earned, cancelling refunds
-  every live entry exactly, and problem reports exit 1.
-- Guest services (schema 34): a lost-and-found register (kind,
-  zone, found time, storage location, distinguishing detail) where
-  claims must match the recorded detail, returns are earned by a
-  proof-matched claim, disposal is earned by whole-day retention
-  elapsing unclaimed, and valuable items need a supervisor note to
-  leave storage; guest feedback and complaints by channel,
-  category, and severity with exact response/resolution SLA hours,
-  first-response recording, three-level escalation, and earned
-  close (complaints need a response and a 1-5 satisfaction score);
-  accessibility requests (adaptive lesson, sit-ski, adaptive
-  equipment, guided tour) linking rental inventory by code and a
-  guide member, with overlapping guide/inventory bookings refused;
-  group visits (school, corporate, community, club) with exact
-  chaperone ratios gating confirmation and exact-cent lunch and
-  equipment bundles with group discounts; and summary, SLA,
-  retention, and satisfaction reports under `guest` (26 leaves).
-  Problem reports exit 1.
 - Integration of the three new areas: export kinds `lifts`,
   `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`,
   and `gates`; register imports for the same kinds with earned

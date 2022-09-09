@@ -1,0 +1,202 @@
+"""Shared mechanics for the dining modules.
+
+Exact-cent tax in basis points, exact-cent bill splitting, and the
+allergen/dietary set handling every menu item shares. The
+round-half-up integer division and the date-range rule are reused
+from the snowmaking commons rather than copied: they are the same
+rules under a second name, and a second implementation would be a
+second chance to drift by a cent.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Callable
+from datetime import datetime
+
+from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
+from ridgeward import ticketing_common as _ticketing
+from ridgeward.errors import ValidationError
+from ridgeward.store import Store
+
+num = _ticketing.num
+ratio_round = snowmaking_common.ratio_round
+date_range = snowmaking_common.date_range
+apply_updates = terrain_common.apply_updates
+as_of_date = terrain_common.as_of_date
+
+
+def tax_cents(taxable_cents: int, tax_bps: int) -> int:
+    """Tax on an exact-cent amount at basis points, rounded half up.
+
+    875 bps on 3,333 cents is 291.6375 cents of tax, charged as 292:
+    the guest and the house each see the same whole-cent figure, and
+    the tab total is taxable plus this tax plus tip, to the cent.
+    """
+    if taxable_cents <= 0 or tax_bps <= 0:
+        return 0
+    return ratio_round(taxable_cents * tax_bps, 10_000)
+
+
+def split_shares(total_cents: int, ways: int) -> list[int]:
+    """Split a total into exact-cent shares, remainder cents first.
+
+    10,001 cents three ways is 3,334 + 3,334 + 3,333: the two
+    remainder cents land one each on the first shares instead of
+    vanishing into a rounded per-person figure, so the shares always
+    sum back to the tab total exactly.
+    """
+    base, remainder = divmod(total_cents, ways)
+    return [base + 1 if index < remainder else base for index in range(ways)]
+
+
+def clean_set(values: tuple[str, ...], field: str, choices: tuple[str, ...]) -> str:
+    """A validated allergen/dietary set, stored comma-joined.
+
+    Stored in vocabulary order so two items carrying the same set
+    store the same string; unknown values and repeats are refused
+    rather than silently cleaned up, because an allergen list that
+    quietly drops a typo is a safety problem, not a convenience.
+    """
+    seen: set[str] = set()
+    for raw in values:
+        value = raw.strip().lower()
+        if value not in choices:
+            raise ValidationError(
+                f"{field} must be chosen from {', '.join(choices)}, got {raw!r}",
+                code="invalid_choice",
+            )
+        if value in seen:
+            raise ValidationError(f"{field} must not repeat {value}", code="duplicate_choice")
+        seen.add(value)
+    return ",".join(choice for choice in choices if choice in seen)
+
+
+def stored_list(stored: object) -> list[str]:
+    """A stored comma-joined set as the list guests and cooks read."""
+    text = str(stored or "")
+    return text.split(",") if text else []
+
+
+def moment(value: str | None, field: str) -> datetime:
+    """An optional dining timestamp defaulting to now (UTC)."""
+    return timeutil.parse_datetime(value, field) if value else timeutil.now_utc()
+
+
+def require_reason(reason: str | None, action: str) -> str:
+    """Comps, voids, cancellations, and waste always say why."""
+    text = validation.optional_text(reason, "reason", max_length=300)
+    if not text:
+        raise ValidationError(f"a reason is required to {action}", code="reason_required")
+    return text
+
+
+def tab_money(
+    subtotal_cents: int, comp_cents: int, tax_bps: int, tip_cents: int, paid_cents: int
+) -> dict[str, int]:
+    """The exact-cent money block every tab view and report shares.
+
+    Taxable is subtotal less comps, tax rounds half up at the tab's
+    basis-point rate, and the total adds tip after tax. Balance and
+    change are the two sides of paid-versus-total, never both
+    non-zero, so a settled tab's change and an open tab's balance
+    read off the same figures the guest was quoted.
+    """
+    taxable = subtotal_cents - comp_cents
+    tax = tax_cents(taxable, tax_bps)
+    total = taxable + tax + tip_cents
+    return {
+        "taxable_cents": taxable,
+        "tax_cents": tax,
+        "total_cents": total,
+        "balance_cents": max(0, total - paid_cents),
+        "change_cents": max(0, paid_cents - total),
+    }
+
+
+def list_params(
+    keys: tuple[object, ...],
+    from_on: str | None,
+    to_on: str | None,
+    pattern: str | None = None,
+    pattern_slots: int = 0,
+) -> tuple[object, ...]:
+    """Bound parameters for a dining list query's optional filters.
+
+    The list queries share one filter shape -- equality keys, an
+    inclusive date window, and a search pattern repeated per column
+    -- each spelled ``(? IS NULL OR column = ?)`` in the SQL, so
+    every value travels twice: once for the null test, once for the
+    comparison. Building that tuple here keeps the shape in one
+    place instead of re-derived at every list endpoint.
+    """
+    start_day, end_day = date_range(from_on, to_on)
+    start = timeutil.format_date(start_day) if start_day else None
+    end = timeutil.format_date(end_day) if end_day else None
+    params: list[object] = []
+    for key in keys:
+        params.extend((key, key))
+    params.extend((start, start, end, end))
+    params.extend([pattern] * (1 + pattern_slots) if pattern_slots else [])
+    return tuple(params)
+
+
+def create_coded(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    label: str,
+    duplicate_code: str,
+    code: str,
+    sql: str,
+    values: tuple[object, ...],
+) -> None:
+    """Register one coded dining row, refusing a taken code.
+
+    Every dining register -- venue, menu, item, reservation, tab,
+    ingredient -- is created the same way inside the caller's write
+    transaction: check the human code is free, insert with equal
+    created/updated stamps, audit the creation. The literal SQL and
+    values stay at the call site; only the shared tail lives here.
+    """
+    records.ensure_code_available(store.conn, table, code, label, duplicate_code)
+    store.insert_register(actor, entity, sql, values, code)
+
+
+def mapped_getter(
+    select_sql: str,
+    label: str,
+    error_code: str,
+    mapper: Callable[[sqlite3.Row], dict[str, object]],
+) -> Callable[[sqlite3.Connection, str], dict[str, object]]:
+    """A get-by-code function whose rows need derived fields.
+
+    Menus gain their window length, items their allergen lists,
+    tabs their money block, and ingredients their low-stock
+    shortfall; the fetch-or-refuse shape is the same one
+    ``records.code_getter`` builds, with the mapper turning the
+    fetched row into the record callers read.
+    """
+
+    def get(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+        row = records.fetch_by_code(conn, select_sql, code, label, error_code)
+        return mapper(row)
+
+    return get
+
+
+def clean_name(name: str) -> str:
+    """A venue, menu, item, or ingredient display name, validated.
+
+    Every dining register names its rows the same way -- required,
+    trimmed, at most 160 characters -- so the rule lives here once
+    instead of restated at each create and update.
+    """
+    return validation.require_text(name, "name", max_length=160)
+
+
+def clean_notes(notes: str) -> str:
+    """Optional register notes, trimmed and length-checked once."""
+    return validation.optional_text(notes, "notes")

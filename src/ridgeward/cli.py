@@ -26,6 +26,7 @@ from ridgeward import (
     parser_auth,
     parser_command,
     parser_debrief,
+    parser_dining,
     parser_events,
     parser_facilities,
     parser_field,
@@ -113,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_school.add_school_commands(sub)
     parser_events.add_event_commands(sub)
     parser_guest.add_guest_commands(sub)
+    parser_dining.add_dining_commands(sub)
     return parser
 
 
