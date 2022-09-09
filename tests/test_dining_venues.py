@@ -45,12 +45,14 @@ def test_venue_open_is_earned_by_an_available_item(cli: Cli) -> None:
 
 def test_venue_registration_and_listing(dining: Cli) -> None:
     dining_error(
+        dining,
         "duplicate_venue_code",
         "venue-add",
         "SUMMIT",
         *flags(name="Copy", kind="cafe", zone="BASE-01", seats="10"),
     )
     dining_error(
+        dining,
         "zone_not_found",
         "venue-add",
         "NOWHERE",
@@ -80,6 +82,7 @@ def test_menu_windows_and_item_sets(dining: Cli) -> None:
     lunch = seed_menu(dining, "SUMMIT-LUNCH", service="lunch")
     assert (lunch["starts_minute"], lunch["ends_minute"]) == (660, 930)
     dining_error(
+        dining,
         "invalid_menu_window",
         "menu-add",
         "BAD-WINDOW",
@@ -97,6 +100,7 @@ def test_menu_windows_and_item_sets(dining: Cli) -> None:
     dairy_free = dining_ok(dining, "item-list", "--exclude-allergen", "dairy")
     assert [row["code"] for row in dairy_free] == ["SALAD"]
     dining_error(
+        dining,
         "invalid_choice",
         "item-add",
         "MYSTERY",
@@ -110,6 +114,7 @@ def test_menu_windows_and_item_sets(dining: Cli) -> None:
         exit_code=2,
     )
     dining_error(
+        dining,
         "duplicate_choice",
         "item-add",
         "TWICE",
@@ -132,6 +137,7 @@ def test_item_reprice_and_availability_filters(dining: Cli) -> None:
     soup = next(row for row in available if row["code"] == "SOUP")
     assert soup["price_cents"] == 1350
     dining_error(
+        dining,
         "conflicting_flags",
         "item-update",
         "SOUP",
@@ -147,6 +153,7 @@ def test_reservation_capacity_is_shared_across_overlaps(dining: Cli) -> None:
     seed_reservation(dining, "RES-FIT", guest="Ben Ito", party_size="15")
     # 25 + 15 fills all 40 seats across 19:00-20:30.
     dining_error(
+        dining,
         "reservation_capacity_exceeded",
         "reservation-add",
         "RES-OVER",
@@ -159,6 +166,7 @@ def test_reservation_capacity_is_shared_across_overlaps(dining: Cli) -> None:
     assert adjacent["ends_at"] == f"{DAY}T22:00:00"
     assert adjacent["overlapping_party_size"] == 40
     dining_error(
+        dining,
         "party_exceeds_seats",
         "reservation-add",
         "RES-HUGE",
@@ -167,6 +175,7 @@ def test_reservation_capacity_is_shared_across_overlaps(dining: Cli) -> None:
     # Cancelling frees the seats for the same window.
     dining_ok(dining, "reservation-status", "RES-FIT", "cancelled", "--reason", "Flight delayed")
     freed = seed_reservation(
+        dining,
         "RES-NEW",
         guest="Cid Fox",
         party_size="15",
@@ -203,6 +212,7 @@ def test_closed_venue_refuses_reservations_seasonal_books(dining: Cli) -> None:
     assert booked["venue_code"] == "BASECAFE"
     seed_venue(dining, "SHUTBAR", kind="bar", seats="20", status="closed")
     dining_error(
+        dining,
         "venue_closed",
         "reservation-add",
         "RES-SHUT",
@@ -223,6 +233,7 @@ def test_roster_shifts_link_members_without_overlap(dining: Cli) -> None:
     assert shift["member_code"] == "M-01"
     seed_venue(dining, "BASECAFE", kind="cafe", seats="12", status="seasonal")
     dining_error(
+        dining,
         "roster_overlap",
         "roster-add",
         *flags(
@@ -235,6 +246,7 @@ def test_roster_shifts_link_members_without_overlap(dining: Cli) -> None:
     )
     # Back-to-back at another venue is fine.
     dining_ok(
+        dining,
         "roster-add",
         *flags(
             venue="BASECAFE",
@@ -250,6 +262,7 @@ def test_roster_shifts_link_members_without_overlap(dining: Cli) -> None:
     seed_member(dining, "M-02", certs=())
     dining.ok("member", "update", "M-02", "--status", "leave")
     dining_error(
+        dining,
         "member_not_active",
         "roster-add",
         *flags(
@@ -261,6 +274,7 @@ def test_roster_shifts_link_members_without_overlap(dining: Cli) -> None:
         ),
     )
     dining_error(
+        dining,
         "member_not_found",
         "roster-add",
         *flags(
