@@ -55,6 +55,22 @@ Keep a Changelog, and versions follow semantic versioning.
   reports, and overdue surfacing; and summary, revenue by
   product/day, instructor workload, and overdue reports under
   `school` (25 leaves). Problem reports exit 1.
+- On-mountain dining (schema 33): venues by kind and zone whose
+  `open` status is earned by at least one available menu item
+  (86-ing the last one is refused), service menus with exact
+  minute windows, and items with exact-cent prices, allergen and
+  dietary sets, and 86'd availability; reservations whose
+  overlapping parties share the venue seats, with cancellation
+  reasons and no-show history following the guest name; tabs with
+  price-snapshotted lines, comps before tax and tips after it,
+  tax in basis points rounded half up per tab, exact-cent bill
+  splitting with remainder cents first, and `paid` earned only
+  when payments cover the total with overpayment recorded as
+  change; ingredient inventory in exact units with par levels,
+  signed stock movements, and a waste/spoilage log priced to the
+  cent; member-linked venue roster shifts with overlap refusal;
+  and summary, revenue-by-venue/day with covers, and waste
+  reports under `dining` (28 leaves). Problem reports exit 1.
 - Integration of the three new areas: export kinds `lifts`,
   `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`,
   and `gates`; register imports for the same kinds with earned
@@ -102,6 +118,22 @@ Keep a Changelog, and versions follow semantic versioning.
   with injury blocking until cleared, exact weight logs, and
   readiness, summary, and handler-workload reports under `k9`.
   Twenty-four leaves; problem reports exit 1.
+- On-mountain dining (schema 33): venues by kind and zone whose
+  `open` status is earned by at least one available menu item
+  (86-ing the last one is refused), service menus with exact
+  minute windows, and items with exact-cent prices, allergen and
+  dietary sets, and 86'd availability; reservations whose
+  overlapping parties share the venue seats, with cancellation
+  reasons and no-show history following the guest name; tabs with
+  price-snapshotted lines, comps before tax and tips after it,
+  tax in basis points rounded half up per tab, exact-cent bill
+  splitting with remainder cents first, and `paid` earned only
+  when payments cover the total with overpayment recorded as
+  change; ingredient inventory in exact units with par levels,
+  signed stock movements, and a waste/spoilage log priced to the
+  cent; member-linked venue roster shifts with overlap refusal;
+  and summary, revenue-by-venue/day with covers, and waste
+  reports under `dining` (28 leaves). Problem reports exit 1.
 - Integration of the three new areas: export kinds `snowguns`,
   `snowsources`, `snowruns`, `facilities`, `workorders`,
   `contractors`, `dogs`, and `deployments`; register imports for
