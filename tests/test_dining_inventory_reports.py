@@ -22,6 +22,7 @@ def test_ingredient_par_levels_and_low_stock(dining: Cli) -> None:
     assert flour["stock_value_cents"] == 10000
     assert flour["par_value_cents"] == 4000
     milk = seed_ingredient(
+        dining,
         "MILK",
         name="Milk",
         unit="millilitre",
@@ -35,6 +36,7 @@ def test_ingredient_par_levels_and_low_stock(dining: Cli) -> None:
     low = dining_answer(dining, 1, "ingredient-list", "--low-only")
     assert [row["code"] for row in low] == ["MILK"]
     dining_error(
+        dining,
         "duplicate_ingredient_code",
         "ingredient-add",
         "FLOUR",
@@ -45,12 +47,14 @@ def test_ingredient_par_levels_and_low_stock(dining: Cli) -> None:
 def test_stock_movements_signs_and_floor(dining: Cli) -> None:
     seed_ingredient(dining)
     received = dining_ok(
+        dining,
         "stock-adjust",
         *flags(ingredient="FLOUR", delta_units="1000", kind="receive", at=f"{DAY}T08:00"),
     )
     assert received["stock_after"] == 6000
     assert received["cost_cents"] == 2000
     used = dining_ok(
+        dining,
         "stock-adjust",
         *flags(ingredient="FLOUR", delta_units="-4500", kind="use", at=f"{DAY}T12:00"),
     )
@@ -58,26 +62,31 @@ def test_stock_movements_signs_and_floor(dining: Cli) -> None:
     assert used["low_stock"] is True
     assert used["shortfall_units"] == 500
     dining_error(
+        dining,
         "insufficient_stock",
         "stock-adjust",
         *flags(ingredient="FLOUR", delta_units="-1501", kind="use"),
     )
     dining_error(
+        dining,
         "movement_sign_mismatch",
         "stock-adjust",
         *flags(ingredient="FLOUR", delta_units="-10", kind="receive"),
     )
     dining_error(
+        dining,
         "movement_sign_mismatch",
         "stock-adjust",
         *flags(ingredient="FLOUR", delta_units="10", kind="use"),
     )
     dining_error(
+        dining,
         "no_changes",
         "stock-adjust",
         *flags(ingredient="FLOUR", delta_units="0", kind="count_correction"),
     )
     counted = dining_ok(
+        dining,
         "stock-adjust",
         *flags(
             ingredient="FLOUR",
@@ -96,12 +105,14 @@ def test_stock_movements_signs_and_floor(dining: Cli) -> None:
 def test_waste_log_costs_and_reasons(dining: Cli) -> None:
     seed_ingredient(dining)
     dining_error(
+        dining,
         "reason_required",
         "waste-add",
         *flags(ingredient="FLOUR", units="100", kind="spoilage"),
         exit_code=2,
     )
     spoiled = dining_ok(
+        dining,
         "waste-add",
         *flags(
             ingredient="FLOUR",
@@ -115,6 +126,7 @@ def test_waste_log_costs_and_reasons(dining: Cli) -> None:
     assert spoiled["stock_after"] == 4750
     assert spoiled["cost_cents"] == 500
     dining_ok(
+        dining,
         "waste-add",
         *flags(
             ingredient="FLOUR",
@@ -125,6 +137,7 @@ def test_waste_log_costs_and_reasons(dining: Cli) -> None:
         ),
     )
     dining_error(
+        dining,
         "insufficient_stock",
         "waste-add",
         *flags(ingredient="FLOUR", units="99999", kind="expired", reason="Old stock"),
@@ -168,6 +181,7 @@ def test_summary_counts_the_day_exactly(dining: Cli) -> None:
     dining_ok(dining, "reservation-status", "RES-02", "no_show")
     _paid_tab(dining, "TAB-01", "4", (("SOUP", "2"), ("STEAK", "1")))
     seed_ingredient(
+        dining,
         "MILK",
         name="Milk",
         unit="millilitre",
@@ -203,6 +217,7 @@ def test_summary_counts_the_day_exactly(dining: Cli) -> None:
     # Attention is low stock plus no-shows: the summary exits 1.
     assert summary["attention"] == 2
     dining_ok(
+        dining,
         "stock-adjust",
         *flags(ingredient="MILK", delta_units="1900", kind="receive", at=f"{DAY}T23:30"),
     )
@@ -216,6 +231,7 @@ def test_revenue_by_venue_and_day_with_covers_and_waste(dining: Cli) -> None:
     _paid_tab(dining, "TAB-02", "2", (("SALAD", "2"), ("CAKE", "2")))
     seed_ingredient(dining)
     dining_ok(
+        dining,
         "waste-add",
         *flags(
             ingredient="FLOUR",
