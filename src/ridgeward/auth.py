@@ -43,10 +43,10 @@ MIN_SECRET_LENGTH = 12
 PBKDF2_ITERATIONS = 600_000
 _SALT_BYTES = 16
 
-# Verified (actor, secret digest, credential updated_at) triples for
+# Verified (database, actor, secret digest, credential updated_at) for
 # this process, so a long-lived embedding does not re-run PBKDF2 on
 # every command. The secret itself is never kept, only its digest.
-_VERIFIED: set[tuple[str, bytes, str]] = set()
+_VERIFIED: set[tuple[str, str, bytes, str]] = set()
 
 
 @dataclass(frozen=True)
@@ -238,11 +238,15 @@ def rotate_secret(store: Store, actor: str, new_secret: str | None) -> dict[str,
 
 def authenticate(store: Store, actor: str | None, secret: str | None) -> Principal | None:
     """Verify actor + secret against the store's credential table."""
-    return authenticate_conn(store.conn, actor, secret)
+    return authenticate_conn(store.conn, actor, secret, db_identity=str(store.db_path))
 
 
 def authenticate_conn(
-    conn: sqlite3.Connection, actor: str | None, secret: str | None
+    conn: sqlite3.Connection,
+    actor: str | None,
+    secret: str | None,
+    *,
+    db_identity: str = "",
 ) -> Principal | None:
     """Verify actor + secret against a credential table.
 
@@ -270,7 +274,7 @@ def authenticate_conn(
         # for an unauthenticated principal.
         return None
     digest = hashlib.sha256(secret.encode("utf-8")).digest()
-    cache_key = (clean_actor, digest, str(row["updated_at"]))
+    cache_key = (db_identity, clean_actor, digest, str(row["updated_at"]))
     if cache_key not in _VERIFIED:
         candidate = _hash_secret(secret, bytes(row["salt"]), int(row["iterations"]))
         if not hmac.compare_digest(candidate, bytes(row["secret_hash"])):
@@ -322,7 +326,7 @@ def authorize_restore(source: Path, actor: str | None, secret: str | None) -> No
         ).fetchone()
         if table is None or credential_count(conn) == 0:
             return
-        principal = authenticate_conn(conn, actor, secret)
+        principal = authenticate_conn(conn, actor, secret, db_identity=str(source))
     except sqlite3.Error:
         return  # restore_database reports the corrupt backup
     finally:
