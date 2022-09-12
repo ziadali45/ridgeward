@@ -17,10 +17,15 @@ from collections.abc import Callable
 
 from ridgeward import (
     assets,
+    dining_menus,
+    dining_venues,
     equipment,
+    event_register,
     facilities,
     facility_contractors,
     fleet,
+    guest_groups,
+    guest_lost,
     k9_dogs,
     lift_register,
     members,
@@ -47,12 +52,16 @@ from ridgeward.exports import (
     COURSE_FIELDS,
     DOG_FIELDS,
     EQUIPMENT_FIELDS,
+    EVENT_FIELDS,
     FACILITY_FIELDS,
     GATE_FIELDS,
+    GROUP_FIELDS,
     INSTRUCTOR_FIELDS,
     LESSON_PRODUCT_FIELDS,
     LIFT_FIELDS,
+    LOST_ITEM_FIELDS,
     MEMBER_FIELDS,
+    MENU_ITEM_FIELDS,
     RENTAL_ITEM_FIELDS,
     REQUIREMENT_FIELDS,
     SNOWGUN_FIELDS,
@@ -61,14 +70,17 @@ from ridgeward.exports import (
     TEAM_FIELDS,
     TICKET_PRODUCT_FIELDS,
     VEHICLE_FIELDS,
+    VENUE_FIELDS,
     VOLUNTEER_FIELDS,
     ZONE_FIELDS,
 )
 from ridgeward.store import Store
 from ridgeward.transfer_fields import (
+    _bool_field,
     _optional_int_field,
     _optional_text_field,
     _required_int_field,
+    _set_field,
     _text_field,
     _weekdays_field,
 )
@@ -109,6 +121,11 @@ IMPORT_KINDS = (
     "lifts",
     "rentalitems",
     "ticketproducts",
+    "events",
+    "groups",
+    "lostitems",
+    "menuitems",
+    "venues",
 )
 
 
@@ -125,7 +142,9 @@ def _build_kwargs(spec: str, record: _Record) -> dict[str, object]:
     One token per field: ``name`` text, ``name?`` optional text,
     ``name!`` required integer, ``name~`` optional integer,
     ``name~12`` integer defaulting to 12,
-    ``name=active`` text defaulting to ``active``. The specification
+    ``name=active`` text defaulting to ``active``, ``name*`` a
+    comma-list set, ``name#true`` a boolean defaulting to true. The
+    specification
     is the import contract for the kind, read against the export
     field tuple beside it in ``exports``.
     """
@@ -141,6 +160,11 @@ def _build_kwargs(spec: str, record: _Record) -> dict[str, object]:
             if value is None and default:
                 value = int(default)
             kwargs[field] = value
+        elif token.endswith("*"):
+            kwargs[token[:-1]] = _set_field(record, token[:-1])
+        elif "#" in token:
+            field, _, default = token.partition("#")
+            kwargs[field] = _bool_field(record, field, default == "true")
         elif "=" in token:
             field, _, default = token.partition("=")
             kwargs[field] = _text_field(record, field, default) or default
@@ -195,6 +219,43 @@ def _earned_gate(label: str, allowed: tuple[str, ...], code: str, allowed_text: 
     )
 
 
+def _create_menu_item(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    menu_code: str,
+    name: str,
+    category: str,
+    price_cents: int,
+    allergens: tuple[str, ...] = (),
+    dietary: tuple[str, ...] = (),
+    available: bool = True,
+    prep_minutes: int = 0,
+    notes: str = "",
+) -> _Record:
+    """Menu items import with availability exactly as recorded.
+
+    The register create spells the same fact from the other side
+    (``unavailable``), so the importer adapter flips it once here
+    rather than making the export field lie about its name.
+    """
+    return dining_menus.create_item(
+        store,
+        actor,
+        menu_code=menu_code,
+        code=code,
+        name=name,
+        category=category,
+        price_cents=price_cents,
+        allergens=allergens,
+        dietary=dietary,
+        prep_minutes=prep_minutes,
+        unavailable=not available,
+        notes=notes,
+    )
+
+
 def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
     validation.reject_unknown_fields(record, REQUIREMENT_FIELDS, "requirement record")
     status = validation.require_choice(
@@ -234,7 +295,10 @@ def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
 # has no earned state and imports open or closed as recorded.
 # Spec defaults match the create functions' own: snow-source low
 # level 20, lift wind limit 60, lesson cancel fee 50, gate points
-# cost 1 and duplicate window 5.
+# cost 1 and duplicate window 5. Round 09 adds the same rule for an
+# event past draft, a venue open without an available item, a lost
+# item past stored, and a group past booked; a menu item has no
+# earned state and imports available or 86'd as recorded.
 _IMPORTERS: dict[str, _Importer] = {
     "members": _register_importer(
         MEMBER_FIELDS,
@@ -397,6 +461,51 @@ _IMPORTERS: dict[str, _Importer] = {
         "gate record",
         ticket_gates.create_gate,
         "code zone_code name points_cost~1 duplicate_window_minutes~5 status=open notes",
+    ),
+    "events": _register_importer(
+        EVENT_FIELDS,
+        "event record",
+        event_register.create_event,
+        "code name kind zone_code starts_at ends_at entry_fee_cents! capacity! "
+        "course_name? course_length_m~ course_vertical_m~ protest_window_minutes~30 notes",
+        gate=_earned_gate("event", ("draft",), "event_status_not_importable", "draft events"),
+    ),
+    "venues": _register_importer(
+        VENUE_FIELDS,
+        "venue record",
+        dining_venues.create_venue,
+        "code name kind zone_code seats! status=closed notes",
+        gate=_earned_gate(
+            "venue",
+            ("closed", "seasonal"),
+            "venue_status_not_importable",
+            "closed or seasonal venues",
+        ),
+    ),
+    "menuitems": _register_importer(
+        MENU_ITEM_FIELDS,
+        "menu item record",
+        _create_menu_item,
+        "code menu_code name category price_cents! allergens* dietary* "
+        "available#true prep_minutes~0 notes",
+    ),
+    "lostitems": _register_importer(
+        LOST_ITEM_FIELDS,
+        "lost item record",
+        guest_lost.register_item,
+        "code kind description distinguishing_detail zone_code found_at? finder_name "
+        "storage_location estimated_value_cents~ retention_days~ notes",
+        gate=_earned_gate(
+            "lost item", ("stored",), "lost_item_status_not_importable", "stored lost items"
+        ),
+    ),
+    "groups": _register_importer(
+        GROUP_FIELDS,
+        "group record",
+        guest_groups.create_group,
+        "code kind name contact_name visit_on duration_hours~4 headcount! "
+        "chaperone_count~0 lunch_per_person_cents~0 equipment_per_person_cents~0 notes",
+        gate=_earned_gate("group", ("booked",), "group_status_not_importable", "booked groups"),
     ),
     "segments": _import_segment,
     "features": _import_feature,

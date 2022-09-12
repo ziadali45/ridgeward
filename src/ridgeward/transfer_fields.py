@@ -68,10 +68,24 @@ def _weekdays_field(record: dict[str, object]) -> str | None:
     )
 
 
-def _bool_field(record: dict[str, object], field: str) -> bool:
-    value = record.get(field, False)
+def _bool_field(record: dict[str, object], field: str, default: bool = False) -> bool:
+    value = record.get(field, default)
     if isinstance(value, bool):
         return value
     if isinstance(value, str) and value.strip().lower() in ("true", "false", "1", "0", ""):
         return value.strip().lower() in ("true", "1")
     raise ValidationError(f"{field} must be a boolean, got {value!r}", code="invalid_type")
+
+
+def _set_field(record: dict[str, object], field: str) -> tuple[str, ...]:
+    """A vocabulary set as the export comma list, or a JSON list."""
+    value = record.get(field)
+    if value is None or value == "":
+        return ()
+    if isinstance(value, str):
+        return tuple(part.strip() for part in value.split(",") if part.strip())
+    if isinstance(value, list) and all(isinstance(part, str) for part in value):
+        return tuple(value)
+    raise ValidationError(
+        f"{field} must be text or a list of codes, got {value!r}", code="invalid_type"
+    )
