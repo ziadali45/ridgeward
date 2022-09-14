@@ -242,7 +242,11 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM rentals WHERE status = 'out' AND due_at < :moment) "
         "  AS rentals_overdue, "
         "(SELECT COUNT(*) FROM ticket_passes WHERE status = 'active' "
-        "  AND valid_from <= :today AND valid_until >= :today) AS passes_active",
+        "  AND valid_from <= :today AND valid_until >= :today) AS passes_active, "
+        "(SELECT COUNT(*) FROM events WHERE status = 'running') AS events_running, "
+        "(SELECT COUNT(*) FROM dining_venues WHERE status = 'open') AS venues_open, "
+        "(SELECT COUNT(*) FROM guest_feedback WHERE kind = 'complaint' "
+        "  AND status != 'closed') AS complaints_open",
         {
             "moment": timeutil.now_stamp(),
             "today": timeutil.format_date(timeutil.today_utc()),
@@ -271,6 +275,9 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "lifts_operating",
                 "rentals_overdue",
                 "passes_active",
+                "events_running",
+                "venues_open",
+                "complaints_open",
             )
         },
     }
