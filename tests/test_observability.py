@@ -60,6 +60,9 @@ def test_metrics_counts_and_gauges(cli: Cli) -> None:
         "lifts_operating": 0,
         "rentals_overdue": 0,
         "passes_active": 0,
+        "events_running": 0,
+        "venues_open": 0,
+        "complaints_open": 0,
     }
 
 
