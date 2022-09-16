@@ -10,7 +10,7 @@ passing pre-operation check.
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flag_values, flags, seed_member, seed_zone
 
 ITEMS = (
     "cable",
@@ -42,17 +42,17 @@ def _seed(
 
 
 def seed_lift(cli: Cli, code: str = "LIFT-01", **overrides: str | None) -> object:
-    defaults = {
-        "zone": "T-01",
-        "name": f"Lift {code}",
-        "kind": "chairlift",
-        "capacity_per_hour": "2400",
-        "length_m": "1800",
-        "vertical_m": "450",
-        "carriers": "90",
-        "wind_limit_kmh": "55",
-        "installed_on": "2015-06-01",
-    }
+    defaults = flag_values(
+        zone="T-01",
+        name=f"Lift {code}",
+        kind="chairlift",
+        capacity_per_hour="2400",
+        length_m="1800",
+        vertical_m="450",
+        carriers="90",
+        wind_limit_kmh="55",
+        installed_on="2015-06-01",
+    )
     return _seed(cli, "lift-add", code, defaults, overrides)
 
 
@@ -73,14 +73,14 @@ def inspect(
     on: str = "2026-01-01",
     at: str | None = None,
 ) -> object:
-    values: dict[str, str | bool | None] = {
-        "lift": lift,
-        "inspector": "M-01",
-        "kind": kind,
-        "result": result,
-        "inspected_on": on,
-        "at": at,
-    }
+    values = flag_values(
+        lift=lift,
+        inspector="M-01",
+        kind=kind,
+        result=result,
+        inspected_on=on,
+        at=at,
+    )
     return cli.ok("lift", "inspection-record", *flags(**values))
 
 
@@ -92,12 +92,12 @@ def check(
     failed: tuple[str, ...] = (),
     checker: str = "M-01",
 ) -> object:
-    values: dict[str, str | bool | None] = {
-        "lift": lift,
-        "checker": checker,
-        "results": results(*failed),
-        "checked_at": at,
-    }
+    values = flag_values(
+        lift=lift,
+        checker=checker,
+        results=results(*failed),
+        checked_at=at,
+    )
     return cli.ok("lift", "check-record", *flags(**values))
 
 
@@ -110,13 +110,13 @@ def defect(
     at: str = "2026-01-10T09:00",
     title: str = "Worn sheave liner",
 ) -> object:
-    values: dict[str, str | bool | None] = {
-        "lift": lift,
-        "title": title,
-        "reported_by": "M-02",
-        "severity": severity,
-        "reported_at": at,
-    }
+    values = flag_values(
+        lift=lift,
+        title=title,
+        reported_by="M-02",
+        severity=severity,
+        reported_at=at,
+    )
     return cli.ok("lift", "defect-add", code, *flags(**values))
 
 
@@ -130,11 +130,11 @@ def open_day(
 ) -> object:
     """Check then open one operating day; inspection must already pass."""
     check(cli, lift=lift, at=f"{day}T07:30")
-    values: dict[str, str | bool | None] = {
-        "operator": "M-01",
-        "at": f"{day}T{at}",
-        "wind_kmh": wind,
-    }
+    values = flag_values(
+        operator="M-01",
+        at=f"{day}T{at}",
+        wind_kmh=wind,
+    )
     return cli.ok("lift", "open", lift, *flags(**values))
 
 

@@ -40,6 +40,7 @@ from ridgeward import (
     ticket_gates,
     ticket_products,
     training,
+    transfer_fields,
     validation,
     vocab,
     volunteers,
@@ -76,11 +77,9 @@ from ridgeward.exports import (
 )
 from ridgeward.store import Store
 from ridgeward.transfer_fields import (
-    _bool_field,
     _optional_int_field,
     _optional_text_field,
     _required_int_field,
-    _set_field,
     _text_field,
     _weekdays_field,
 )
@@ -161,10 +160,10 @@ def _build_kwargs(spec: str, record: _Record) -> dict[str, object]:
                 value = int(default)
             kwargs[field] = value
         elif token.endswith("*"):
-            kwargs[token[:-1]] = _set_field(record, token[:-1])
+            kwargs[token[:-1]] = transfer_fields._set_field(record, token[:-1])
         elif "#" in token:
             field, _, default = token.partition("#")
-            kwargs[field] = _bool_field(record, field, default == "true")
+            kwargs[field] = transfer_fields._bool_field(record, field, default == "true")
         elif "=" in token:
             field, _, default = token.partition("=")
             kwargs[field] = _text_field(record, field, default) or default

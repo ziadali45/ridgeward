@@ -9,7 +9,7 @@ steak 4200, salad 1500, cake 900.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_member, seed_zone
+from conftest import Cli, answer, flag_values, flags, seed_member, seed_zone
 
 DAY = "2026-01-10"
 
@@ -31,12 +31,12 @@ def seed_menu(cli: Cli, code: str = "SUMMIT-DINNER", **overrides: str | None) ->
 
 
 def seed_item(cli: Cli, code: str = "SOUP", **overrides: str | None) -> object:
-    defaults = {
-        "menu": "SUMMIT-DINNER",
-        "name": f"Item {code}",
-        "category": "starter",
-        "price_cents": "1200",
-    }
+    defaults = flag_values(
+        menu="SUMMIT-DINNER",
+        name=f"Item {code}",
+        category="starter",
+        price_cents="1200",
+    )
     return _seed(cli, "item-add", code, defaults, overrides)
 
 
@@ -79,35 +79,35 @@ def seed_dining_base(cli: Cli) -> None:
 
 
 def seed_reservation(cli: Cli, code: str = "RES-01", **overrides: str | None) -> object:
-    defaults = {
-        "venue": "SUMMIT",
-        "guest": "Ana Rey",
-        "party_size": "4",
-        "starts_at": f"{DAY}T19:00",
-    }
+    defaults = flag_values(
+        venue="SUMMIT",
+        guest="Ana Rey",
+        party_size="4",
+        starts_at=f"{DAY}T19:00",
+    )
     return _seed(cli, "reservation-add", code, defaults, overrides)
 
 
 def seed_tab(cli: Cli, code: str = "TAB-01", **overrides: str | None) -> object:
-    defaults = {
-        "venue": "SUMMIT",
-        "guest": "Ana Rey",
-        "covers": "4",
-        "table": "T-7",
-        "opened_at": f"{DAY}T19:05",
-    }
+    defaults = flag_values(
+        venue="SUMMIT",
+        guest="Ana Rey",
+        covers="4",
+        table="T-7",
+        opened_at=f"{DAY}T19:05",
+    )
     return _seed(cli, "tab-open", code, defaults, overrides)
 
 
 def seed_ingredient(cli: Cli, code: str = "FLOUR", **overrides: str | None) -> object:
-    defaults = {
-        "venue": "SUMMIT",
-        "name": f"Ingredient {code}",
-        "unit": "gram",
-        "stock_units": "5000",
-        "par_units": "2000",
-        "cost_cents_per_unit": "2",
-    }
+    defaults = flag_values(
+        venue="SUMMIT",
+        name=f"Ingredient {code}",
+        unit="gram",
+        stock_units="5000",
+        par_units="2000",
+        cost_cents_per_unit="2",
+    )
     return _seed(cli, "ingredient-add", code, defaults, overrides)
 
 
@@ -126,11 +126,11 @@ def dining_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
 
 def seed_roster_shift(cli: Cli, **overrides: str | None) -> object:
     """M-01 serving the Summit dinner shift, 17:00-22:30."""
-    defaults = {
-        "venue": "SUMMIT",
-        "member": "M-01",
-        "role": "server",
-        "starts_at": f"{DAY}T17:00",
-        "ends_at": f"{DAY}T22:30",
-    }
+    defaults = flag_values(
+        venue="SUMMIT",
+        member="M-01",
+        role="server",
+        starts_at=f"{DAY}T17:00",
+        ends_at=f"{DAY}T22:30",
+    )
     return cli.ok("dining", "roster-add", *flags(**{**defaults, **overrides}))

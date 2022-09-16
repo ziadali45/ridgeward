@@ -11,7 +11,7 @@ SKI-01 at 2500 cents a day and helmet HEL-01 at 700.
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member
+from conftest import Cli, flag_values, flags, seed_member
 
 
 def _seed(
@@ -21,35 +21,35 @@ def _seed(
 
 
 def seed_instructor(cli: Cli, code: str = "INS-01", **overrides: str | None) -> object:
-    defaults = {
-        "member": "M-01",
-        "cert_level": "level3",
-        "languages": "en,de",
-        "disciplines": "ski,snowboard",
-    }
+    defaults = flag_values(
+        member="M-01",
+        cert_level="level3",
+        languages="en,de",
+        disciplines="ski,snowboard",
+    )
     return _seed(cli, "instructor-add", code, defaults, overrides)
 
 
 def seed_product(cli: Cli, code: str = "GRP-01", **overrides: str | None) -> object:
-    defaults = {
-        "name": f"Product {code}",
-        "kind": "group",
-        "discipline": "ski",
-        "duration_minutes": "120",
-        "max_students": "6",
-        "price_cents": "4500",
-        "cancel_fee_pct": "50",
-    }
+    defaults = flag_values(
+        name=f"Product {code}",
+        kind="group",
+        discipline="ski",
+        duration_minutes="120",
+        max_students="6",
+        price_cents="4500",
+        cancel_fee_pct="50",
+    )
     return _seed(cli, "product-add", code, defaults, overrides)
 
 
 def seed_booking(cli: Cli, code: str = "BKG-01", **overrides: str | None) -> object:
-    defaults = {
-        "product": "GRP-01",
-        "instructor": "INS-01",
-        "starts_at": "2026-01-15T09:00",
-        "students_count": "4",
-    }
+    defaults = flag_values(
+        product="GRP-01",
+        instructor="INS-01",
+        starts_at="2026-01-15T09:00",
+        students_count="4",
+    )
     return _seed(cli, "booking-add", code, defaults, overrides)
 
 
@@ -59,12 +59,12 @@ def seed_item(cli: Cli, code: str = "SKI-01", **overrides: str | None) -> object
 
 
 def seed_rental(cli: Cli, code: str = "RNT-01", **overrides: str | None) -> object:
-    defaults = {
-        "item": "SKI-01",
-        "customer_name": "Walk In",
-        "out_at": "2026-01-15T08:00",
-        "due_at": "2026-01-16T08:00",
-    }
+    defaults = flag_values(
+        item="SKI-01",
+        customer_name="Walk In",
+        out_at="2026-01-15T08:00",
+        due_at="2026-01-16T08:00",
+    )
     return _seed(cli, "rental-out", code, defaults, overrides)
 
 
@@ -117,13 +117,13 @@ def school_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> Non
 
 
 def add_student(cli: Cli, booking: str = "BKG-01", **overrides: str | None) -> object:
-    values: dict[str, str | None] = {
-        "booking": booking,
-        "name": "Adult Student",
-        "age": "30",
-        "ability_level": "beginner",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        booking=booking,
+        name="Adult Student",
+        age="30",
+        ability_level="beginner",
+    )
     return cli.ok("school", "student-add", *flags(**values))
 
 
@@ -146,38 +146,38 @@ def booking_refused(
     cli: Cli, expected: str, code: str = "BKG-01", *, exit_code: int = 1, **overrides: str | None
 ) -> None:
     """A booking-add refusal against the base group lesson defaults."""
-    defaults = {
-        "product": "GRP-01",
-        "instructor": "INS-01",
-        "starts_at": "2026-01-15T09:00",
-        "students_count": "1",
-    }
+    defaults = flag_values(
+        product="GRP-01",
+        instructor="INS-01",
+        starts_at="2026-01-15T09:00",
+        students_count="1",
+    )
     _refused(cli, expected, "booking-add", code, defaults, overrides, exit_code)
 
 
 def instructor_refused(
     cli: Cli, expected: str, code: str = "INS-01", *, exit_code: int = 1, **overrides: str | None
 ) -> None:
-    defaults = {
-        "member": "M-01",
-        "cert_level": "level2",
-        "languages": "en",
-        "disciplines": "ski",
-    }
+    defaults = flag_values(
+        member="M-01",
+        cert_level="level2",
+        languages="en",
+        disciplines="ski",
+    )
     _refused(cli, expected, "instructor-add", code, defaults, overrides, exit_code)
 
 
 def product_refused(
     cli: Cli, expected: str, code: str = "GRP-09", *, exit_code: int = 2, **overrides: str | None
 ) -> None:
-    defaults = {
-        "name": "Refused Product",
-        "kind": "group",
-        "discipline": "ski",
-        "duration_minutes": "60",
-        "max_students": "4",
-        "price_cents": "1000",
-    }
+    defaults = flag_values(
+        name="Refused Product",
+        kind="group",
+        discipline="ski",
+        duration_minutes="60",
+        max_students="4",
+        price_cents="1000",
+    )
     _refused(cli, expected, "product-add", code, defaults, overrides, exit_code)
 
 
