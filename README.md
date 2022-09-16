@@ -138,7 +138,8 @@ as success.
   reasons, and lead-ordered stand-downs that block shift assignment.
   `report briefing` composes the morning attention list across
   terrain, debrief, wellness, snowmaking, facilities, K9, lifts,
-  the ski school, and ticketing; the local error journal
+  the ski school, ticketing, events, guest services, and dining;
+  the local error journal
   (`errors list|summary|prune`) records every typed refusal.
 - **Snowmaking.** Guns earn `running` only through a production run;
   runs respect a -2.0 C wet-bulb floor, per-gun overlap refusal, and
@@ -174,6 +175,32 @@ as success.
   blackout dates. Sales cap channel discounts and partner
   commission, refunds are pro-rata with commission clawback, and
   every gate scan is recorded accepted or refused with its reason.
+
+- **Events and competitions.** An event opens only with a course
+  set and a course setter and safety lead assigned to different
+  members; `full` is earned by capacity and handed back when a spot
+  frees. Entries pay the exact-cent fee, waitlist at capacity, and
+  earn bibs at check-in; results are exact integer milliseconds with
+  tied ranks, and protests inside their window can amend a result
+  with old and new values audited. Completing needs every confirmed
+  entry resulted and no open protest; cancelling refunds every live
+  entry exactly.
+- **Guest services.** Lost property is claimed only by matching its
+  distinguishing detail, returned only after that proof, and
+  disposed only once whole-day retention elapses unclaimed, with a
+  supervisor note for valuable items. Feedback severities fix exact
+  response and resolution SLA hours; a complaint closes only after
+  a response stands. Accessibility requests link rental inventory
+  and a guide member with overlap refusal, and group visits earn
+  confirmation by meeting their exact chaperone ratio, with
+  exact-cent bundles and group discounts.
+- **On-mountain dining.** A venue is `open` only while at least one
+  menu item is available, and 86-ing the last one is refused.
+  Reservations share the venue seats; tabs snapshot line prices,
+  apply comps before tax and tips after it, split to exact cents,
+  and earn `paid` only when payments cover the total, with
+  overpayment recorded as change. Ingredient stock moves in exact
+  units against par levels, and waste is priced to the cent.
 
 ## Output and exit codes
 

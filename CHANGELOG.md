@@ -54,6 +54,18 @@ Keep a Changelog, and versions follow semantic versioning.
   and summary, revenue-by-venue/day with covers, and waste
   reports under `dining` (28 leaves). Problem reports exit 1.
 
+- Round-09 integration: events, venues, menu items, lost items, and
+  groups export and import through the shared register contract,
+  with earned-status gates refusing to fabricate an opened or
+  running event, an open venue, a claimed or disposed lost item, or
+  a confirmed group; the dashboard counts open and running events,
+  open venues and tabs, unclaimed lost property, open complaints,
+  and overdue SLAs; metrics gauge running events, open venues, and
+  open complaints; and the morning briefing names events running on
+  the day, feedback past its SLA deadlines, stored property at or
+  past retention, accessibility requests waiting for a guide, and
+  venues closed while live reservations or open tabs stand.
+
 ## [0.8.0] - 2026-12-24
 
 ### Added
