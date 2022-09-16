@@ -8,7 +8,7 @@ be asserted to the cent and the basis point.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_member, seed_zone
+from conftest import Cli, answer, flag_values, flags, seed_member, seed_zone
 
 
 def fac_ok(cli: Cli, *leaf: str) -> object:
@@ -33,48 +33,48 @@ def seed_base(cli: Cli) -> None:
 
 
 def add_facility(cli: Cli, code: str, **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "name": f"Facility {code}",
-        "kind": "storage",
-        "opened_on": "2020-01-01",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        name=f"Facility {code}",
+        kind="storage",
+        opened_on="2020-01-01",
+    )
     return fac_ok(cli, "add", code, *flags(**values))
 
 
 def add_system(cli: Cli, code: str = "HEAT-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "facility": "LODGE-01",
-        "kind": "heating",
-        "installed_on": "2025-01-01",
-        "service_interval_days": "90",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        facility="LODGE-01",
+        kind="heating",
+        installed_on="2025-01-01",
+        service_interval_days="90",
+    )
     return fac_ok(cli, "system-add", code, *flags(**values))
 
 
 def add_contractor(cli: Cli, code: str = "CON-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "name": f"Contractor {code}",
-        "trade": "hvac",
-        "insurance_expires_on": "2027-01-01",
-        "email": "crew@example.com",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        name=f"Contractor {code}",
+        trade="hvac",
+        insurance_expires_on="2027-01-01",
+        email="crew@example.com",
+    )
     return fac_ok(cli, "contractor-add", code, *flags(**values))
 
 
 def add_work(cli: Cli, code: str = "WO-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "facility": "LODGE-01",
-        "title": f"Work {code}",
-        "category": "repair",
-        "requested_by": "M-01",
-        "opened_on": "2026-01-01",
-        "due_on": "2026-01-20",
-        "estimated_cost_cents": "100000",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        facility="LODGE-01",
+        title=f"Work {code}",
+        category="repair",
+        requested_by="M-01",
+        opened_on="2026-01-01",
+        due_on="2026-01-20",
+        estimated_cost_cents="100000",
+    )
     return fac_ok(cli, "work-add", code, *flags(**values))
 
 
@@ -94,13 +94,13 @@ def record_inspection(cli: Cli, code: str = "INS-01", **overrides: str | None) -
 
 
 def service(cli: Cli, system: str, on: str, result: str, **extra: str) -> object:
-    values: dict[str, str | bool | None] = {
-        "system": system,
-        "on_date": on,
-        "result": result,
-        "member": "M-01",
-        **extra,
-    }
+    values = flag_values(
+        extra,
+        system=system,
+        on_date=on,
+        result=result,
+        member="M-01",
+    )
     return fac_ok(cli, "service-record", *flags(**values))
 
 

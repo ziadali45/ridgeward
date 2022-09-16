@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flag_values, flags, seed_member, seed_zone
 
 STARTS = "2026-02-14T09:00:00"
 ENDS = "2026-02-14T12:00:00"
@@ -28,19 +28,19 @@ def seed_event_base(cli: Cli) -> None:
 
 
 def add_event(cli: Cli, code: str = "RACE-01", **overrides: str | None) -> Any:
-    values: dict[str, str | bool | None] = {
-        "name": f"Event {code}",
-        "kind": "race",
-        "zone": "T-01",
-        "starts_at": STARTS,
-        "ends_at": ENDS,
-        "entry_fee_cents": "2500",
-        "capacity": "3",
-        "course_name": "North Face GS",
-        "course_length_m": "1200",
-        "course_vertical_m": "320",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        name=f"Event {code}",
+        kind="race",
+        zone="T-01",
+        starts_at=STARTS,
+        ends_at=ENDS,
+        entry_fee_cents="2500",
+        capacity="3",
+        course_name="North Face GS",
+        course_length_m="1200",
+        course_vertical_m="320",
+    )
     return event_ok(cli, "add", code, *flags(**values))
 
 
@@ -81,12 +81,12 @@ def start_event(cli: Cli, code: str = "RACE-01") -> Any:
 
 
 def record(cli: Cli, entry: str, outcome: str, finish_ms: str | None = None) -> Any:
-    values: dict[str, str | bool | None] = {
-        "entry": entry,
-        "outcome": outcome,
-        "finish_time_ms": finish_ms,
-        "at": RESULT_AT,
-    }
+    values = flag_values(
+        entry=entry,
+        outcome=outcome,
+        finish_time_ms=finish_ms,
+        at=RESULT_AT,
+    )
     return event_ok(cli, "result-record", *flags(**values))
 
 
@@ -102,16 +102,16 @@ def raced_field(cli: Cli) -> None:
 
 def bad_add(cli: Cli, expected: str, code: str, exit_code: int = 1, **over: str | None) -> None:
     """One refused event add with otherwise-valid defaults."""
-    values: dict[str, str | bool | None] = {
-        "name": f"Bad {code}",
-        "kind": "race",
-        "zone": "T-01",
-        "starts_at": STARTS,
-        "ends_at": ENDS,
-        "entry_fee_cents": "100",
-        "capacity": "2",
-        **over,
-    }
+    values = flag_values(
+        over,
+        name=f"Bad {code}",
+        kind="race",
+        zone="T-01",
+        starts_at=STARTS,
+        ends_at=ENDS,
+        entry_fee_cents="100",
+        capacity="2",
+    )
     event_error(cli, expected, "add", code, *flags(**values), exit_code=exit_code)
 
 
