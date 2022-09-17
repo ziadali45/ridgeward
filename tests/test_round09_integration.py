@@ -10,10 +10,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from conftest import Cli, day_offset, flags, seed_member, seed_zone, write_json
-from dining_support import seed_item, seed_menu, seed_reservation, seed_tab, seed_venue
-from event_support import add_event, assign_required, enter, open_event, start_event
-from guest_support import seed_access, seed_feedback, seed_group, seed_lost
+import pytest
+
+import transfer_support
+from conftest import Cli, flags, seed_member, seed_zone
+from dining_support import seed_item, seed_menu, seed_venue
+from event_support import add_event, assign_required
+from guest_support import seed_group, seed_lost
 
 
 def _seed_registers(cli: Cli) -> None:
@@ -27,6 +30,13 @@ def _seed_registers(cli: Cli) -> None:
     seed_item(cli, allergens="dairy", dietary="vegetarian", prep_minutes="10")
     seed_lost(cli, zone="T-01")
     seed_group(cli)
+
+
+@pytest.fixture()
+def registers(cli: Cli) -> Cli:
+    """The register-seeded CLI every export/import test starts from."""
+    _seed_registers(cli)
+    return cli
 
 
 _EXPECTED_EXPORTS: dict[str, dict[str, object]] = {
@@ -98,24 +108,15 @@ _EXPECTED_EXPORTS: dict[str, dict[str, object]] = {
 }
 
 
-def _import(cli: Cli, tmp_path: Path, kind: str, record: dict[str, object], name: str) -> object:
-    path = write_json(tmp_path, name, {"kind": kind, "records": [record]})
-    return cli.json("import", kind, str(path))
-
-
-def test_register_exports_carry_exact_fields(cli: Cli) -> None:
-    _seed_registers(cli)
-    for kind, record in _EXPECTED_EXPORTS.items():
-        assert cli.ok("export", kind) == {"kind": kind, "records": [record]}, kind
+def test_register_exports_carry_exact_fields(registers: Cli) -> None:
+    transfer_support.assert_exact_exports(registers, _EXPECTED_EXPORTS)
 
 
 def test_register_exports_empty_on_fresh_database(cli: Cli) -> None:
-    for kind in _EXPECTED_EXPORTS:
-        assert cli.ok("export", kind) == {"kind": kind, "records": []}, kind
+    transfer_support.assert_empty_exports(cli, _EXPECTED_EXPORTS)
 
 
-def test_register_imports_round_trip(cli: Cli, tmp_path: Path) -> None:
-    _seed_registers(cli)
+def test_register_imports_round_trip(registers: Cli, tmp_path: Path) -> None:
     patches: dict[str, dict[str, object]] = {
         "events": {"code": "RACE-02"},
         # Seasonal imports exactly as recorded, like closed.
@@ -125,13 +126,7 @@ def test_register_imports_round_trip(cli: Cli, tmp_path: Path) -> None:
         "lostitems": {"code": "LF-02"},
         "groups": {"code": "GRP-02"},
     }
-    for kind, patch in patches.items():
-        record = {**_EXPECTED_EXPORTS[kind], **patch}
-        exit_code, payload, err = _import(cli, tmp_path, kind, record, f"{kind}.json")
-        assert exit_code == 0, (kind, err)
-        assert payload["imported"] == [patch["code"]], kind
-        assert payload["failed_count"] == 0, kind
-        assert record in cli.ok("export", kind)["records"], kind
+    transfer_support.assert_round_trips(registers, tmp_path, _EXPECTED_EXPORTS, patches)
 
 
 _GATE_REFUSALS = (
@@ -150,20 +145,11 @@ _GATE_REFUSALS = (
 )
 
 
-def test_earned_statuses_refuse_import(cli: Cli, tmp_path: Path) -> None:
-    _seed_registers(cli)
-    for index, (kind, status, code) in enumerate(_GATE_REFUSALS):
-        record = {**_EXPECTED_EXPORTS[kind], "code": f"X-{index:02d}", "status": status}
-        exit_code, payload, _ = _import(cli, tmp_path, kind, record, f"bad{index}.json")
-        assert exit_code == 1, (kind, status)
-        assert payload["imported_count"] == 0, (kind, status)
-        assert payload["failures"][0]["error"] == code, (kind, status)
-    for kind in _EXPECTED_EXPORTS:
-        assert len(cli.ok("export", kind)["records"]) == 1, kind
+def test_earned_statuses_refuse_import(registers: Cli, tmp_path: Path) -> None:
+    transfer_support.assert_gate_refusals(registers, tmp_path, _EXPECTED_EXPORTS, _GATE_REFUSALS)
 
 
-def test_import_defaults_land_from_create_functions(cli: Cli, tmp_path: Path) -> None:
-    _seed_registers(cli)
+def test_import_defaults_land_from_create_functions(registers: Cli, tmp_path: Path) -> None:
     rows: dict[str, dict[str, object]] = {
         "events": {
             "code": "FEST-09",
@@ -206,13 +192,7 @@ def test_import_defaults_land_from_create_functions(cli: Cli, tmp_path: Path) ->
             "headcount": 18,
         },
     }
-    for kind, record in rows.items():
-        exit_code, payload, err = _import(cli, tmp_path, kind, record, f"d-{kind}.json")
-        assert exit_code == 0, (kind, err)
-        assert payload["imported"] == [record["code"]], kind
-    by_code = {
-        kind: {row["code"]: row for row in cli.ok("export", kind)["records"]} for kind in rows
-    }
+    by_code = transfer_support.import_defaults(registers, tmp_path, rows)
     fest = by_code["events"]["FEST-09"]
     assert fest["status"] == "draft"
     assert fest["course_name"] == ""
@@ -233,25 +213,24 @@ def test_import_defaults_land_from_create_functions(cli: Cli, tmp_path: Path) ->
     assert club["lunch_per_person_cents"] == 0
 
 
-def test_import_unknown_fields_and_missing_parents(cli: Cli, tmp_path: Path) -> None:
-    _seed_registers(cli)
+def test_import_unknown_fields_and_missing_parents(registers: Cli, tmp_path: Path) -> None:
     bad = {**_EXPECTED_EXPORTS["venues"], "code": "HUT-10", "altitude_m": 2400}
-    exit_code, payload, _ = _import(cli, tmp_path, "venues", bad, "bad-venue.json")
-    assert exit_code == 1
-    assert payload["failed_count"] == 1
+    refused = transfer_support.assert_import_refused(
+        registers, tmp_path, "venues", bad, "bad-venue.json"
+    )
+    assert refused["failed_count"] == 1
     orphan = {**_EXPECTED_EXPORTS["menuitems"], "code": "TEA-10", "menu_code": "NOPE"}
-    exit_code, payload, _ = _import(cli, tmp_path, "menuitems", orphan, "orphan.json")
-    assert exit_code == 1
-    assert payload["failures"][0]["error"] == "menu_not_found"
+    transfer_support.assert_import_refused(
+        registers, tmp_path, "menuitems", orphan, "orphan.json", "menu_not_found"
+    )
     stray = {**_EXPECTED_EXPORTS["events"], "code": "RACE-10", "zone_code": "NOPE"}
-    exit_code, payload, _ = _import(cli, tmp_path, "events", stray, "stray.json")
-    assert exit_code == 1
-    assert payload["failures"][0]["error"] == "zone_not_found"
+    transfer_support.assert_import_refused(
+        registers, tmp_path, "events", stray, "stray.json", "zone_not_found"
+    )
 
 
-def test_menu_item_csv_round_trip(cli: Cli, tmp_path: Path) -> None:
-    _seed_registers(cli)
-    code, out, err = cli.run("export", "menuitems", "--format", "csv")
+def test_menu_item_csv_round_trip(registers: Cli, tmp_path: Path) -> None:
+    code, out, err = registers.run("export", "menuitems", "--format", "csv")
     assert code == 0, err
     header, row = out.strip().splitlines()
     assert header == (
@@ -259,161 +238,261 @@ def test_menu_item_csv_round_trip(cli: Cli, tmp_path: Path) -> None:
     )
     csv_path = tmp_path / "menuitems.csv"
     csv_path.write_text(f"{header}\n{row.replace('SOUP', 'SOUP-CSV')}\n", encoding="utf-8")
-    result = cli.ok("import", "menuitems", str(csv_path), "--format", "csv")
+    result = registers.ok("import", "menuitems", str(csv_path), "--format", "csv")
     assert result["imported"] == ["SOUP-CSV"]
-    records = cli.ok("export", "menuitems")["records"]
+    records = registers.ok("export", "menuitems")["records"]
     expected = {**_EXPECTED_EXPORTS["menuitems"], "code": "SOUP-CSV", "name": "Item SOUP-CSV"}
     assert expected in records
 
 
-_NEW_COUNTS_TEXT = (
-    "events_open events_running venues_open tabs_open lost_items_unclaimed "
-    "complaints_open sla_overdue"
-)
-_NEW_COUNTS: tuple[str, ...] = tuple(_NEW_COUNTS_TEXT.split())
-
-
-def _seed_operational(cli: Cli) -> None:
-    """A working hill with exactly one problem of each new kind.
-
-    RACE-01 is open today, RACE-02 is running today with one checked
-    in; Summit House is open with one tab standing, while the North
-    venue closed with tomorrow's reservation still live against it.
-    One glove sits seventy days past retention, one critical
-    complaint is past both SLA deadlines (a low praise report is
-    not), and tomorrow's adaptive lesson has no guide yet.
-    """
-    seed_zone(cli)
-    seed_member(cli, certs=())
-    seed_member(cli, "M-02", role="patroller", certs=())
-    today = day_offset(0)
-    open_event(cli, starts_at=f"{today}T09:00", ends_at=f"{today}T12:00")
-    add_event(cli, "RACE-02", starts_at=f"{today}T10:00", ends_at=f"{today}T13:00")
-    assign_required(cli, "RACE-02")
-    cli.ok("event", "status", "RACE-02", "open")
-    enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female", event="RACE-02")
-    cli.ok("event", "check-in", "ENT-01", *flags(bib="11", at=f"{today}T08:15"))
-    start_event(cli, "RACE-02")
-    seed_venue(cli, zone="T-01", name="Summit House")
-    seed_menu(cli)
-    seed_item(cli)
-    cli.ok("dining", "venue-update", "SUMMIT", "--status", "open")
-    seed_tab(cli, opened_at=f"{today}T12:05")
-    seed_venue(cli, "NORTH", zone="T-01", name="North Lodge", status="seasonal")
-    seed_reservation(cli, venue="NORTH", starts_at=f"{day_offset(1)}T19:00")
-    cli.ok("dining", "venue-update", "NORTH", "--status", "closed")
-    seed_lost(
-        cli,
-        kind="glove",
-        description="Single red glove",
-        detail="Torn thumb seam",
-        zone="T-01",
-        storage="Lost property bin 3",
-        found_at=f"{day_offset(-100)}T10:00",
-    )
-    seed_feedback(cli, received_at=f"{day_offset(-2)}T09:00")
-    seed_feedback(
-        cli,
-        "FB-02",
-        kind="praise",
-        severity="low",
-        summary="Patrol helped our daughter",
-        received_at=f"{day_offset(-2)}T09:00",
-    )
-    seed_access(cli, starts_at=f"{day_offset(1)}T09:00", ends_at=f"{day_offset(1)}T11:00")
-
-
-def test_dashboard_counts_new_areas(cli: Cli) -> None:
-    _seed_operational(cli)
-    board = cli.ok("dashboard")
-    expected = {
-        "events_open": 1,
-        "events_running": 1,
-        "venues_open": 1,
-        "tabs_open": 1,
-        "lost_items_unclaimed": 1,
-        "complaints_open": 1,
-        "sla_overdue": 1,
+def test_imported_registers_earn_their_next_states(registers: Cli, tmp_path: Path) -> None:
+    """The gates refuse fabrication, not work: imported rows proceed."""
+    patches: dict[str, dict[str, object]] = {
+        "events": {"code": "RACE-02"},
+        "venues": {"code": "NORTH", "status": "seasonal"},
+        "menuitems": {"code": "SOUP-2"},
+        "lostitems": {"code": "LF-02"},
+        "groups": {"code": "GRP-02", "chaperone_count": 3},
     }
-    assert {key: board[key] for key in expected} == expected
+    transfer_support.assert_round_trips(registers, tmp_path, _EXPECTED_EXPORTS, patches)
+    # The imported event opens once its required officials stand.
+    assign_required(registers, "RACE-02")
+    opened = registers.ok("event", "status", "RACE-02", "open")
+    assert opened["status"] == "open"
+    # The imported venue opens on the available item already served
+    # at its sibling menu's venue once its own menu carries one.
+    seed_menu(registers, "NORTH-LUNCH", venue="NORTH", service="lunch")
+    seed_item(registers, "PIE", menu="NORTH-LUNCH", category="main", price_cents="1800")
+    venue = registers.ok("dining", "venue-update", "NORTH", "--status", "open")
+    assert venue["status"] == "open"
+    # The imported lost phone claims against its exported detail.
+    claimed = registers.ok(
+        "guest",
+        "lost-claim",
+        "LF-02",
+        *flags(claimant="Ana Rey", proof="Lock screen shows a red gondola", at="2026-01-03T09:00"),
+    )
+    assert claimed["status"] == "claimed"
+    # The imported group confirms with its chaperone ratio met.
+    confirmed = registers.ok("guest", "group-advance", "GRP-02", "confirmed")
+    assert confirmed["status"] == "confirmed"
 
 
-def test_metrics_gauges_new_areas(cli: Cli) -> None:
-    _seed_operational(cli)
-    gauges = cli.ok("metrics")["gauges"]
-    assert gauges["events_running"] == 1
-    assert gauges["venues_open"] == 1
-    assert gauges["complaints_open"] == 1
-    code, out, err = cli.run("metrics", "--format", "prometheus")
-    assert code == 0, err
-    assert "ridgeward_events_running 1" in out
-    assert "ridgeward_venues_open 1" in out
-    assert "ridgeward_complaints_open 1" in out
+def test_csv_export_headers_for_every_round09_kind(registers: Cli) -> None:
+    """CSV headers are the export field tuples, in order, per kind."""
+    headers = {
+        "events": (
+            "code,name,kind,zone_code,starts_at,ends_at,entry_fee_cents,capacity,"
+            "status,course_name,course_length_m,course_vertical_m,"
+            "protest_window_minutes,notes"
+        ),
+        "venues": "code,name,kind,zone_code,seats,status,notes",
+        "lostitems": (
+            "code,kind,description,distinguishing_detail,zone_code,found_at,"
+            "finder_name,storage_location,estimated_value_cents,retention_days,"
+            "status,notes"
+        ),
+        "groups": (
+            "code,kind,name,contact_name,visit_on,duration_hours,headcount,"
+            "chaperone_count,lunch_per_person_cents,equipment_per_person_cents,"
+            "status,notes"
+        ),
+    }
+    for kind, header in headers.items():
+        code, out, err = registers.run("export", kind, "--format", "csv")
+        assert code == 0, (kind, err)
+        lines = out.strip().splitlines()
+        assert lines[0] == header, kind
+        assert len(lines) == 2, kind
 
 
-def test_briefing_attention_exact(cli: Cli) -> None:
-    _seed_operational(cli)
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 1
-    assert payload["quiet"] is False
-    assert payload["attention"] == [
-        {
-            "area": "events",
-            "item": "RACE-02",
-            "detail": "Event RACE-02 running in zone T-01 (1 confirmed, 1 checked in)",
-        },
-        {
-            "area": "guest",
-            "item": "FB-01",
-            "detail": (
-                f"complaint critical past its both SLA "
-                f"(response due {day_offset(-2)}T11:00:00, "
-                f"resolution due {day_offset(-1)}T09:00:00)"
-            ),
-        },
-        {
-            "area": "guest",
-            "item": "LF-01",
-            "detail": (
-                f"glove in Lost property bin 3 at retention since {day_offset(-70)} (70d past)"
-            ),
-        },
-        {
-            "area": "guest",
-            "item": "AC-01",
-            "detail": (
-                f"adaptive_lesson for Ben Osei starts {day_offset(1)}T09:00:00 "
-                "with no guide assigned"
-            ),
-        },
-        {
-            "area": "dining",
-            "item": "NORTH",
-            "detail": "North Lodge is closed with 1 live reservations and 0 open tabs",
-        },
-    ]
-    assert payload["attention_count"] == 5
-    header = payload["header"]
-    for key in _NEW_COUNTS:
-        assert key in header, key
-    assert header["events_running"] == 1
-    assert header["venues_open"] == 1
-    assert header["complaints_open"] == 1
-    assert header["sla_overdue"] == 1
-    board = cli.ok("dashboard")
-    assert all(board[key] == value for key, value in header.items())
+def test_menu_item_sets_import_as_json_lists(registers: Cli, tmp_path: Path) -> None:
+    """Allergen and dietary sets accept JSON lists as well as commas."""
+    record = {
+        **_EXPECTED_EXPORTS["menuitems"],
+        "code": "SALAD-2",
+        "name": "Summit Salad",
+        "category": "starter",
+        "allergens": ["sesame", "soy"],
+        "dietary": ["vegan", "gluten_free"],
+        "available": "false",
+    }
+    payload = transfer_support.assert_import_accepted(
+        registers, tmp_path, "menuitems", record, "salad.json"
+    )
+    assert payload["imported"] == ["SALAD-2"]
+    exported = {row["code"]: row for row in registers.ok("export", "menuitems")["records"]}
+    assert exported["SALAD-2"]["allergens"] == "soy,sesame"
+    assert exported["SALAD-2"]["dietary"] == "vegan,gluten_free"
+    assert exported["SALAD-2"]["available"] is False
+    # A set member outside the vocabulary refuses in the create call.
+    bad = {**record, "code": "SALAD-3", "allergens": ["peanut", "moon_dust"]}
+    transfer_support.assert_import_refused(
+        registers, tmp_path, "menuitems", bad, "bad-salad.json", "invalid_choice"
+    )
 
 
-def test_new_areas_quiet_on_empty_database(cli: Cli) -> None:
-    board = cli.ok("dashboard")
-    assert {key: board[key] for key in _NEW_COUNTS} == dict.fromkeys(_NEW_COUNTS, 0)
-    gauges = cli.ok("metrics")["gauges"]
-    assert gauges["events_running"] == 0
-    assert gauges["venues_open"] == 0
-    assert gauges["complaints_open"] == 0
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 0
-    assert payload["quiet"] is True
-    assert payload["attention"] == []
-    assert payload["header"]["events_running"] == 0
-    assert payload["header"]["sla_overdue"] == 0
+def test_event_import_shape_refusals(registers: Cli, tmp_path: Path) -> None:
+    """Course shape and window order refuse exactly as hand entry."""
+    cases = (
+        ({"code": "RACE-20", "course_length_m": None}, "course_incomplete"),
+        ({"code": "RACE-21", "course_name": "", "course_vertical_m": 320}, "course_incomplete"),
+        ({"code": "RACE-22", "ends_at": "2026-02-14T08:00:00"}, "event_ends_before_start"),
+        ({"code": "RACE-23", "capacity": 0}, "out_of_range"),
+        ({"code": "RACE-24", "entry_fee_cents": -5}, "out_of_range"),
+    )
+    for index, (patch, error) in enumerate(cases):
+        record = {**_EXPECTED_EXPORTS["events"], **patch}
+        transfer_support.assert_import_refused(
+            registers, tmp_path, "events", record, f"shape{index}.json", error
+        )
+    assert len(registers.ok("export", "events")["records"]) == 1
+
+
+def test_imported_group_pricing_and_ratio_gate(registers: Cli, tmp_path: Path) -> None:
+    """Bundle pricing recomputes on import; confirmation stays earned."""
+    record = {
+        **_EXPECTED_EXPORTS["groups"],
+        "code": "GRP-20",
+        "headcount": 50,
+        "chaperone_count": 4,
+    }
+    payload = transfer_support.assert_import_accepted(
+        registers, tmp_path, "groups", record, "group20.json"
+    )
+    assert payload["imported"] == ["GRP-20"]
+    shown = registers.ok("guest", "group-show", "GRP-20")
+    assert shown["required_chaperones"] == 5
+    assert shown["chaperone_shortfall"] == 1
+    assert shown["subtotal_cents"] == 100000
+    assert shown["discount_pct"] == 10
+    assert shown["discount_cents"] == 10000
+    assert shown["total_cents"] == 90000
+    assert (
+        registers.error("guest", "group-advance", "GRP-20", "confirmed")
+        == "chaperone_ratio_not_met"
+    )
+    registers.ok("guest", "group-update", "GRP-20", *flags(chaperone_count="5"))
+    assert registers.ok("guest", "group-advance", "GRP-20", "confirmed")["status"] == "confirmed"
+
+
+def test_imported_lost_item_value_and_retention(registers: Cli, tmp_path: Path) -> None:
+    """Estimated value makes a glove valuable; retention dates exact."""
+    record = {
+        **_EXPECTED_EXPORTS["lostitems"],
+        "code": "LF-20",
+        "kind": "glove",
+        "description": "Heated glove, left hand",
+        "distinguishing_detail": "Battery light taped over",
+        "estimated_value_cents": 15000,
+        "retention_days": 45,
+    }
+    payload = transfer_support.assert_import_accepted(
+        registers, tmp_path, "lostitems", record, "glove20.json"
+    )
+    assert payload["imported"] == ["LF-20"]
+    shown = registers.ok("guest", "lost-show", "LF-20", "--as-of", "2026-02-15")
+    assert shown["valuable"] is True
+    assert shown["retention_until"] == "2026-02-15"
+    assert shown["dispose_eligible"] is True
+    assert shown["days_past_retention"] == 0
+
+
+def test_export_and_import_kind_registries_are_exact() -> None:
+    """The shared kind lists carry every area exactly once, in order."""
+    from ridgeward import exports, transfer
+
+    export_text = (
+        "members zones equipment certifications teams patients courses materials "
+        "stations vehicles volunteers signs invoices alerts permits bulletins "
+        "requirements assets segments features debriefs actions standdowns "
+        "checkins repairs lessons exposure errors snowguns snowsources snowruns "
+        "facilities workorders contractors dogs deployments lifts instructors "
+        "lessonproducts rentalitems ticketproducts gates events venues menuitems "
+        "lostitems groups"
+    )
+    assert tuple(export_text.split()) == exports.EXPORT_KINDS
+    import_text = (
+        "members zones equipment teams courses stations vehicles volunteers "
+        "requirements assets segments features checkins standdowns actions "
+        "snowguns snowsources facilities contractors dogs gates instructors "
+        "lessonproducts lifts rentalitems ticketproducts events groups "
+        "lostitems menuitems venues"
+    )
+    assert tuple(import_text.split()) == transfer.IMPORT_KINDS
+    # Workflow outcomes export for the record but never import back:
+    # bulletins, debriefs, repairs, lessons, exposure, errors, snow
+    # runs, work orders, and deployments stay out of the import list.
+    for kind in (
+        "bulletins",
+        "debriefs",
+        "repairs",
+        "lessons",
+        "exposure",
+        "errors",
+        "snowruns",
+        "workorders",
+        "deployments",
+    ):
+        assert kind in exports.EXPORT_KINDS, kind
+        assert kind not in transfer.IMPORT_KINDS, kind
+    # Every round-09 register kind is on both sides of the contract.
+    for kind in ("events", "venues", "menuitems", "lostitems", "groups"):
+        assert kind in exports.EXPORT_KINDS, kind
+        assert kind in transfer.IMPORT_KINDS, kind
+
+
+def test_round09_export_field_tuples_are_exact() -> None:
+    """Field tuples are the import contract; pin every name in order."""
+    from ridgeward import exports
+
+    texts = {
+        "EVENT_FIELDS": (
+            "code name kind zone_code starts_at ends_at entry_fee_cents capacity "
+            "status course_name course_length_m course_vertical_m "
+            "protest_window_minutes notes"
+        ),
+        "VENUE_FIELDS": "code name kind zone_code seats status notes",
+        "MENU_ITEM_FIELDS": (
+            "code menu_code name category price_cents allergens dietary available "
+            "prep_minutes notes"
+        ),
+        "LOST_ITEM_FIELDS": (
+            "code kind description distinguishing_detail zone_code found_at "
+            "finder_name storage_location estimated_value_cents retention_days "
+            "status notes"
+        ),
+        "GROUP_FIELDS": (
+            "code kind name contact_name visit_on duration_hours headcount "
+            "chaperone_count lunch_per_person_cents equipment_per_person_cents "
+            "status notes"
+        ),
+    }
+    for name, text in texts.items():
+        assert getattr(exports, name) == tuple(text.split()), name
+    assert len(exports.EXPORT_KINDS) == 47
+    assert len(exports.EVENT_FIELDS) == 14
+    assert len(exports.VENUE_FIELDS) == 7
+    assert len(exports.MENU_ITEM_FIELDS) == 10
+    assert len(exports.LOST_ITEM_FIELDS) == 12
+    assert len(exports.GROUP_FIELDS) == 12
+    assert exports.EVENT_FIELDS[0] == "code"
+    assert exports.GROUP_FIELDS[-1] == "notes"
+    assert exports.MENU_ITEM_FIELDS[7] == "available"
+    assert exports.LOST_ITEM_FIELDS[3] == "distinguishing_detail"
+    assert exports.VENUE_FIELDS[5] == "status"
+    assert exports.EVENT_FIELDS[8] == "status"
+    assert exports.EVENT_FIELDS[12] == "protest_window_minutes"
+    assert exports.MENU_ITEM_FIELDS[1] == "menu_code"
+    assert exports.MENU_ITEM_FIELDS[5] == "allergens"
+    assert exports.MENU_ITEM_FIELDS[6] == "dietary"
+    assert exports.LOST_ITEM_FIELDS[10] == "status"
+    assert exports.LOST_ITEM_FIELDS[9] == "retention_days"
+    assert exports.GROUP_FIELDS[10] == "status"
+    assert exports.GROUP_FIELDS[5] == "duration_hours"
+    assert exports.VENUE_FIELDS[4] == "seats"
+    assert exports.VENUE_FIELDS[3] == "zone_code"
+    assert "distinguishing_detail" not in exports.GROUP_FIELDS
+    assert "available" not in exports.EVENT_FIELDS
+    assert "seats" not in exports.MENU_ITEM_FIELDS
+    assert "capacity" not in exports.VENUE_FIELDS
