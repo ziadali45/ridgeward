@@ -1,4 +1,4 @@
-"""Typed field extraction for import records.
+"""Typed field extraction and the register-importer specification DSL.
 
 Import payloads arrive as untyped JSON/CSV rows. Every importer reads
 its fields through these helpers so a wrong type, a missing required
@@ -8,7 +8,11 @@ instead of being coerced, clamped, or skipped.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from ridgeward import validation
 from ridgeward.errors import ValidationError
+from ridgeward.store import Store
 
 
 def _text_field(record: dict[str, object], field: str, default: str = "") -> str:
@@ -88,4 +92,94 @@ def _set_field(record: dict[str, object], field: str) -> tuple[str, ...]:
         return tuple(value)
     raise ValidationError(
         f"{field} must be text or a list of codes, got {value!r}", code="invalid_type"
+    )
+
+
+_Record = dict[str, object]
+_Importer = Callable[[Store, str, _Record], _Record]
+# A status gate: statuses that may import, the default when absent,
+# and the refusal for earned statuses import must not fabricate.
+_Gate = tuple[tuple[str, ...], str, str, Callable[[str], str]]
+
+
+def _build_kwargs(spec: str, record: _Record) -> dict[str, object]:
+    """Extract create-function arguments from a field specification.
+
+    One token per field: ``name`` text, ``name?`` optional text,
+    ``name!`` required integer, ``name~`` optional integer,
+    ``name~12`` integer defaulting to 12,
+    ``name=active`` text defaulting to ``active``, ``name*`` a
+    comma-list set, ``name#true`` a boolean defaulting to true. The
+    specification
+    is the import contract for the kind, read against the export
+    field tuple beside it in ``exports``.
+    """
+    kwargs: dict[str, object] = {}
+    for token in spec.split():
+        if token.endswith("?"):
+            kwargs[token[:-1]] = _optional_text_field(record, token[:-1])
+        elif token.endswith("!"):
+            kwargs[token[:-1]] = _required_int_field(record, token[:-1])
+        elif "~" in token:
+            field, _, default = token.partition("~")
+            value = _optional_int_field(record, field)
+            if value is None and default:
+                value = int(default)
+            kwargs[field] = value
+        elif token.endswith("*"):
+            kwargs[token[:-1]] = _set_field(record, token[:-1])
+        elif "#" in token:
+            field, _, default = token.partition("#")
+            kwargs[field] = _bool_field(record, field, default == "true")
+        elif "=" in token:
+            field, _, default = token.partition("=")
+            kwargs[field] = _text_field(record, field, default) or default
+        else:
+            kwargs[token] = _text_field(record, token)
+    return kwargs
+
+
+def _register_importer(
+    fields: tuple[str, ...],
+    label: str,
+    create: Callable[..., _Record],
+    spec: str,
+    gate: _Gate | None = None,
+) -> _Importer:
+    """One register importer from its declaration.
+
+    Every register import is the same shape: refuse unknown fields,
+    refuse earned statuses where a gate stands, extract typed fields
+    per the specification, and hand them to the area's create
+    function, which re-validates and audits.
+    """
+
+    def importer(store: Store, actor: str, record: _Record) -> _Record:
+        validation.reject_unknown_fields(record, fields, label)
+        if gate is not None:
+            allowed, default, code, message = gate
+            status = _text_field(record, "status", default) or default
+            if status not in allowed:
+                raise ValidationError(message(status), code=code)
+        return create(store, actor, **_build_kwargs(spec, record))
+
+    return importer
+
+
+def _earned_gate(label: str, allowed: tuple[str, ...], code: str, allowed_text: str) -> _Gate:
+    """Refuse every status outside ``allowed`` as fabrication.
+
+    The first allowed status is the default when a hand-written
+    record omits status altogether, matching the create function
+    landing the register in exactly that state.
+    """
+    return (
+        allowed,
+        allowed[0],
+        code,
+        lambda status: (
+            f"{label} status {status!r} cannot be imported; only "
+            f"{allowed_text} import, and status changes go through "
+            "their own commands"
+        ),
     )
