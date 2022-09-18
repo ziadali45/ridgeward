@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2023-12-24
+
 ### Added
 
 - Events and competitions (schema 33): an event register (race,
