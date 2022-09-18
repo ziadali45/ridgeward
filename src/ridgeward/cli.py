@@ -131,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
                 Path(args.source),
                 settings.actor,
                 auth.secret_from_environment(prompt=False),
+                current=settings.db_path,
             )
             payload: object = backup.restore_database(
                 settings.db_path, Path(args.source), force=args.force
