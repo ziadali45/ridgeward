@@ -113,6 +113,14 @@ CODE_TABLES = frozenset(
         "dining_reservations",
         "dining_tabs",
         "dining_ingredients",
+        "parking_lots",
+        "parking_permits",
+        "parking_entries",
+        "shuttle_routes",
+        "shuttle_stops",
+        "shuttle_schedules",
+        "shuttle_runs",
+        "parking_incidents",
     }
 )
 
