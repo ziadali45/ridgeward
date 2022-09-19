@@ -138,7 +138,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, and ticketing (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, and dining (exit 1 when not quiet) |
 
 ## Facilities and work orders
 
@@ -182,8 +182,8 @@ expiry date and lapses the day after.
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, or `gates` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, or `gates`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, or `groups` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, or `groups`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -202,7 +202,14 @@ member must exist and be active), an `active` lesson or ticket
 product, and an `available` rental item import back, because
 operating, maintenance, closed, rented, stood-down, and retired
 states are earned through their own commands. A gate has no earned
-state and imports `open` or `closed` exactly as recorded.
+state and imports `open` or `closed` exactly as recorded. The
+round-09 registers follow the same rule: only a `draft` event, a
+`closed` or `seasonal` venue (open is earned by an available menu
+item), a `stored` lost item, and a `booked` group import back,
+because open, full, running, claimed, returned, disposed, and
+confirmed states are earned through their own commands. A menu
+item has no earned state and imports available or 86'd exactly as
+recorded, allergen and dietary sets as comma lists.
 
 ## Health, metrics, logging
 
@@ -946,3 +953,207 @@ damage charges. Revenue counts a booking's total while it stands
 and only the kept fee once cancelled, so gross, fees, and refunds
 reconcile to the cent; instructor minutes count a group session
 once however many bookings share it.
+
+## Events and competitions
+
+| Command | Purpose |
+|---|---|
+| `event add CODE --name N --kind K --zone Z --starts-at T --ends-at T --entry-fee-cents N --capacity N [--course-name N --course-length-m N --course-vertical-m N] [--protest-window-minutes N] [--notes T]` | Draft an event (race, freestyle, enduro, festival, clinic) |
+| `event list [--status S] [--kind K] [--zone Z] [--search T]` | Events with entry, result, protest, and money counts |
+| `event show CODE` | One event with its officials |
+| `event update CODE [--name N] [--entry-fee-cents N] [--capacity N] [--notes T]` | Correct an event; the fee locks once it leaves draft |
+| `event status CODE open\|running\|completed\|cancelled [--reason T]` | Move an event; `full` is earned by capacity, never set by hand |
+| `event course-set CODE --course-name N --course-length-m N [--course-vertical-m N]` | Set the course while drafting; it locks once entries open |
+| `event official-assign --event E --member M --role R [--notes T]` | Assign a member official (course setter and safety lead must differ) |
+| `event official-list [--event E] [--role R]` | Event officials by event and role |
+| `event official-remove --event E --member M --role R` | Remove an official; the last required one locks once open |
+| `event entry-add CODE --event E --entrant N --birth-date D --sex S [--bib N] [--fee-paid-cents N] [--entered-on D] [--no-waitlist] [--notes T]` | Enter a racer; exact fee, category from age and sex, waitlist when full |
+| `event entry-list [--event E] [--status S] [--category C] [--search T]` | Entries with waitlist positions |
+| `event entry-show CODE` | One entry with its result and protests |
+| `event entry-withdraw CODE [--on D] [--reason T]` | Withdraw before the start; full refund and waitlist promotion |
+| `event check-in CODE [--bib N] [--at T]` | Check an entered racer in, issuing or confirming their bib |
+| `event result-record --entry E --outcome O [--finish-time-ms N] [--at T] [--notes T]` | Record a finish in exact milliseconds, or DNF, DQ, or DNS |
+| `event result-list --event E [--category C] [--outcome O]` | Ranked results with ties and exact gaps to the winner |
+| `event podium --event E` | Top three ranks of every category; ties widen the podium |
+| `event protest-file CODE --entry E --filed-by N --grounds T [--at T] [--notes T]` | Protest one result inside the protest window |
+| `event protest-decide CODE --decision upheld\|rejected [--outcome O] [--finish-time-ms N] [--at T] [--decision-notes T]` | Uphold with an audited amendment, or reject; final either way |
+| `event protest-list [--event E] [--status S]` | Protests by event and status |
+| `event summary [--as-of D]` | Event counts for a day; exits 1 on open protests or unresulted racers |
+| `event entries-report [--event E]` | Entries by event and category; exits 1 on a live waitlist |
+| `event results-report [--event E]` | Outcomes per event; exits 1 on unresulted racers or open protests |
+| `event revenue [--by event\|kind\|day] [--from-on D] [--to-on D]` | Exact-cent entry revenue, refunds staying with their entry |
+
+An event opens only with a course set and a course setter and a
+safety lead assigned to different members. Categories come from age
+on the start date and sex (`u12`, `u16`, `u18`, `senior`, `masters`,
+each `_female` or `_male`); minimum ages by kind are race and
+freestyle 8, enduro 14, clinic 4, festival none. Entries pay the fee
+exactly in cents; a full event waitlists new entries unless
+`--no-waitlist` refuses them, and a withdrawal refunds in full and
+promotes the waitlist head in the same transaction. Starting an
+event refunds the waitlist. Finish times are exact integer
+milliseconds, tied finishers share a rank (1, 2, 2, 4), and
+completing requires every confirmed entry resulted (DNS counts) with
+no open protest. Protests file within `--protest-window-minutes`
+(default 30) of the scheduled end; an upheld protest amends the
+result with the old and new values audited. Cancelling refunds every
+live entry exactly what it paid less what it was already refunded.
+## Guest services
+
+| Command | Purpose |
+|---|---|
+| `guest lost-add CODE --kind K --description T --detail T --zone Z --storage T [--found-at T] [--finder N] [--estimated-value-cents N] [--retention-days N] [--notes T]` | Register found property with its distinguishing detail and storage location |
+| `guest lost-list [--status S] [--kind K] [--zone Z] [--valuable-only] [--as-of D] [--search T]` | Lost property with days stored, days past retention, and disposal eligibility |
+| `guest lost-show CODE [--as-of D]` | One lost item with its claim, return, or disposal outcome |
+| `guest lost-claim CODE --claimant N --proof T [--at T]` | Claim an item; the proof must match its distinguishing detail |
+| `guest lost-return CODE [--at T] [--supervisor-note T]` | Hand a claimed item back; valuable items need a supervisor note |
+| `guest lost-dispose CODE --method M [--on D] [--supervisor-note T]` | Dispose of an unclaimed item once retention has elapsed |
+| `guest feedback-add CODE [--kind K] --channel C --category C [--severity S] --guest N [--contact T] --summary T [--received-at T] [--notes T]` | Record praise, feedback, or a complaint; exact SLA deadlines are set from severity |
+| `guest feedback-list [--status S] [--kind K] [--category C] [--severity S] [--channel C] [--overdue-only] [--as-of T] [--search T]` | Guest feedback with response delay and SLA verdicts; overdue-only exits 1 while any breach stands |
+| `guest feedback-show CODE` | One feedback report with its response, escalation, and close outcome |
+| `guest feedback-respond CODE --response T [--at T]` | Record the first response against its SLA deadline |
+| `guest feedback-escalate CODE --reason T [--at T]` | Escalate a report one level, at most three, with a reason |
+| `guest feedback-close CODE [--at T] [--satisfaction-score N]` | Close a report; complaints need a recorded response and a 1-5 satisfaction score |
+| `guest access-add CODE --guest N --kind K --starts-at T --ends-at T [--equipment I] [--companions N] [--needs T] [--notes T]` | Book an accessibility request; sit-ski and equipment link rental inventory by code |
+| `guest access-list [--status S] [--kind K] [--guide M] [--equipment I] [--from-on D] [--to-on D] [--unassigned-only] [--search T]` | Accessibility requests; unassigned-only exits 1 while a lesson or tour waits for a guide |
+| `guest access-show CODE` | One accessibility request with its guide and linked inventory |
+| `guest access-assign CODE --guide M` | Assign a guide member; overlapping guide bookings are refused |
+| `guest access-advance CODE STATUS [--at T]` | Confirm, complete, cancel, or no-show an accessibility request |
+| `guest group-add CODE --kind K --name N --contact N --visit-on D --headcount N [--chaperone-count N] [--lunch-per-person-cents N] [--equipment-per-person-cents N] [--duration-hours N] [--notes T]` | Book a group visit with exact headcount, chaperones, and per-guest bundles |
+| `guest group-list [--status S] [--kind K] [--from-on D] [--to-on D] [--search T]` | Group visits with chaperone shortfall and exact-cent totals |
+| `guest group-show CODE` | One group visit with its ratio and pricing |
+| `guest group-update CODE [--headcount N] [--chaperone-count N] [--lunch-per-person-cents N] [--equipment-per-person-cents N] [--visit-on D] [--contact N] [--notes T]` | Settle a booked group's numbers; totals reprice exactly |
+| `guest group-advance CODE STATUS [--on D]` | Confirm (chaperone ratio met), complete, or cancel a group visit |
+| `guest summary [--as-of T]` | Guest-services counts; exits 1 while overdue feedback, retention-eligible property, or unassigned requests stand |
+| `guest sla-report [--as-of T]` | Feedback past a response or resolution deadline with exact overdue minutes and hours; exits 1 when any |
+| `guest retention-report [--as-of D]` | Stored property at or past retention with exact days past; exits 1 when any |
+| `guest satisfaction-report [--from-on D] [--to-on D] [--category C]` | Closed-report satisfaction distribution and exact average hundredths |
+
+Lost item kinds: `phone`, `wallet`, `keys`, `card`, `document`,
+`glove`, `goggles`, `helmet`, `ski`, `snowboard`, `pole`, `bag`,
+`clothing`, `other`. An item is valuable when its kind is `phone`,
+`wallet`, `keys`, `card`, or `document`, or its estimated value
+reaches 10,000 cents; valuable items leave storage only under a
+`--supervisor-note`. Retention is whole days from the found date
+(90 for valuable kinds, 60 for helmet/ski/snowboard/bag, 30
+otherwise, `--retention-days` overrides): an item found 1 January
+with 30 retention days may first be disposed of on 31 January,
+and never while a claim stands (`item_claimed`,
+`retention_not_elapsed`). A claim's `--proof` must match the
+`--detail` recorded at intake, case and whitespace aside
+(`proof_mismatch`); `returned` is earned by that claim, and
+disposal methods are `donated`, `recycled`, `destroyed`, and
+`transferred`.
+
+Feedback kinds: `praise`, `feedback`, `complaint`; channels
+`in_person`, `phone`, `email`, `online`, `survey`, `social`;
+categories `lifts`, `grooming`, `staff`, `facilities`, `food`,
+`safety`, `ticketing`, `lessons`, `other`. Severity fixes exact
+response/resolution SLA hours from receipt: `critical` 2/24,
+`high` 8/72, `normal` 24/168, `low` 72/336. The first response is
+recorded once (`already_responded`) with its whole-minute delay;
+escalation raises the level to at most three. A complaint closes
+only after a response stands (`response_required`) and with a
+whole `--satisfaction-score` from 1 to 5; praise and feedback may
+close without either.
+
+Accessibility kinds: `adaptive_lesson`, `sit_ski`,
+`adaptive_equipment`, `guided_tour`, booked for 15 to 720 whole
+minutes. Sit-ski and equipment requests require `--equipment`
+naming a rental fleet item, held for the window; lessons and
+tours confirm only with a guide member assigned
+(`guide_required`). Live requests hold guide and inventory alike:
+an overlapping booking of either is refused (`guide_overlap`,
+`equipment_overlap`), while back-to-back windows sharing an
+endpoint stand. Statuses: `requested`, `assigned`, `confirmed`,
+`completed` (earned from confirmed), `cancelled`, `no_show`.
+
+Group kinds: `school`, `corporate`, `community`, `club`, with
+chaperone ratios of 10, 25, 15, and 20 guests per chaperone; the
+requirement rounds up, so 21 school guests need three chaperones,
+and confirmation is refused until the ratio stands met
+(`chaperone_ratio_not_met`). Lunch and equipment bundles price
+per guest in exact cents, chaperones uncharged, with a group
+discount of 5 percent from 25 guests and 10 percent from 50,
+rounded half up to the cent. Only booked groups update; a group
+completes no earlier than its visit date. Satisfaction averages
+are exact hundredths (`average_score_x100`), never floats.
+## On-mountain dining
+
+| Command | Purpose |
+|---|---|
+| `dining venue-add CODE --name N --kind K --zone Z --seats N [--status S] [--notes T]` | Register a venue; `open` is refused until an item is available |
+| `dining venue-list [--status S] [--kind K] [--zone Z] [--search T]` | Venues with menu, item, tab, and low-stock counts |
+| `dining venue-show CODE` | One venue with menus, items, roster, and low stock |
+| `dining venue-update CODE [--name N] [--kind K] [--seats N] [--status S] [--notes T]` | Correct a venue, resize seats, or open/close it |
+| `dining menu-add CODE --venue V --name N --service S [--starts-minute N] [--ends-minute N] [--notes T]` | Add a service menu; window defaults per service |
+| `dining menu-list [--venue V] [--service S] [--search T]` | Menus with item counts and exact-cent price range |
+| `dining item-add CODE --menu M --name N --category C --price-cents N [--allergens a,b] [--dietary a,b] [--prep-minutes N] [--unavailable] [--notes T]` | Add a menu item with allergen and dietary sets |
+| `dining item-list [--venue V] [--menu M] [--category C] [--dietary D] [--exclude-allergen A] [--available-only] [--search T]` | Items by venue, menu, category, dietary flag, allergen-free |
+| `dining item-update CODE [--name N] [--category C] [--price-cents N] [--prep-minutes N] [--allergens a,b] [--dietary a,b] [--available\|--unavailable] [--notes T]` | Reprice an item, restate its sets, or 86 / un-86 it |
+| `dining reservation-add CODE --venue V --guest N --party-size N --starts-at T [--duration-minutes N] [--contact T] [--notes T]` | Book a party; overlapping parties share the venue seats |
+| `dining reservation-list [--venue V] [--status S] [--from-on D] [--to-on D] [--search T]` | Reservations with overlapping party size and guest no-shows |
+| `dining reservation-status CODE STATUS [--reason T]` | Seat, complete, cancel (reason required), or no-show a party |
+| `dining tab-open CODE --venue V --guest N --covers N [--table T] [--reservation R] [--tax-bps N] [--opened-at T] [--notes T]` | Open a tab at an open venue, walk-in or by reservation |
+| `dining tab-list [--venue V] [--status S] [--from-on D] [--to-on D] [--search T]` | Tabs with exact subtotal, comp, tax, total, paid, balance |
+| `dining tab-show CODE` | One tab with its lines, adjustments, and payments |
+| `dining tab-item-add --tab T --item I [--quantity N]` | Order an available item at menu price; lines snapshot price |
+| `dining tab-adjust CODE --kind comp\|tip\|void [--amount-cents N] [--reason T] [--at T]` | Comp (before tax), tip (after tax), or void a tab |
+| `dining tab-split CODE --ways N` | Split the total into exact-cent shares, remainder cents first |
+| `dining tab-pay CODE --amount-cents N [--method M] [--reference T] [--paid-at T]` | Pay toward a tab; `paid` is earned when payments cover it |
+| `dining ingredient-add CODE --venue V --name N --unit U [--stock-units N] [--par-units N] [--cost-cents-per-unit N] [--notes T]` | Register an ingredient with stock, par level, unit cost |
+| `dining ingredient-list [--venue V] [--unit U] [--low-only] [--search T]` | Ingredients with low-stock shortfalls; `--low-only` exits 1 when any |
+| `dining stock-adjust --ingredient I --delta-units N [--kind K] [--reason T] [--at T]` | Receive, use, recount, or transfer stock by signed units |
+| `dining waste-add --ingredient I --units N [--kind K] [--reason T] [--at T]` | Log waste, spoilage, breakage, or expiry (reason required) |
+| `dining roster-add --venue V --member M --role R --starts-at T --ends-at T [--notes T]` | Roster an active member at a venue; overlaps refused |
+| `dining roster-list [--venue V] [--member M] [--role R] [--from-on D] [--to-on D]` | Venue roster shifts with exact minutes |
+| `dining summary [--as-of D]` | Day counts, covers, revenue, waste, low stock; exits 1 on problems |
+| `dining revenue [--by venue\|day] [--from-on D] [--to-on D]` | Paid-tab revenue and covers, waste cents alongside |
+| `dining waste-report [--venue V] [--from-on D] [--to-on D]` | Waste by venue and kind in units and cents; exits 1 on any |
+
+Venue kinds: `restaurant`, `cafe`, `bar`, `food_truck`. Venue
+statuses: `open`, `closed`, `seasonal`. Opening is earned: a venue
+opens only with at least one available menu item, and 86-ing the
+last available item of an open venue is refused
+(`venue_no_available_items`, `venue_last_available_item`). Seasonal
+venues take reservations and roster shifts but open no tabs; closed
+venues take neither reservations nor tabs. Seats cannot shrink
+below a party already promised a table or a tab already seated
+(`seats_below_bookings`). Menu services: `breakfast`, `lunch`,
+`dinner`, `bar`, `all_day`, with windows in exact minutes after
+midnight (dinner defaults to 1020-1320). Item categories:
+`starter`, `main`, `side`, `dessert`, `drink`. Allergens: `gluten`,
+`dairy`, `egg`, `soy`, `peanut`, `tree_nut`, `shellfish`, `fish`,
+`sesame`, `mustard`, `celery`, `sulfites`. Dietary flags:
+`vegetarian`, `vegan`, `gluten_free`, `dairy_free`, `halal`,
+`kosher`. Sets are comma-separated, stored in vocabulary order;
+unknown or repeated values are refused.
+
+Reservation statuses: `booked`, `seated`, `completed`, `cancelled`,
+`no_show`. Overlapping booked/seated parties at one venue share its
+seats (`reservation_capacity_exceeded`); windows that merely touch
+do not overlap. Cancelling requires `--reason`; no-shows are
+terminal and counted against the guest name on later bookings.
+Opening a tab against a booked reservation seats it. Tab statuses:
+`open`, `paid`, `voided`. Money is exact integer cents and tax is
+exact basis points (default 875, rounded half up per tab): subtotal
+from lines, comps subtracted before tax, tip added after tax.
+`paid` is earned only when payments cover the total; overpayment
+is recorded as `change_cents`. A fully comped tab with lines
+settles at zero. Comps and voids require `--reason` and are audited
+with the actor; a void is refused once any payment has landed
+(`tab_has_payments`). Splitting divides the total into exact-cent
+shares whose remainder cents land one each on the first shares.
+Payment methods: `cash`, `card`, `room_charge`, `voucher`.
+
+Ingredient units: `gram`, `millilitre`, `piece`, `portion`,
+`bottle`, counted in exact integer units with a par level; below
+par is low stock with an exact shortfall. Stock movements:
+`receive`, `use`, `count_correction`, `transfer_in`,
+`transfer_out`, plus the waste family `waste`, `spoilage`,
+`breakage`, `expired`, each recording the signed delta, stock
+after, and exact-cent cost; stock never goes below zero
+(`insufficient_stock`). Roster roles: `server`, `cook`,
+`bartender`, `host`, `manager`, `barista`; only active members,
+and one member cannot hold overlapping shifts at any venue
+(`roster_overlap`).

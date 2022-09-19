@@ -18,6 +18,12 @@ VITAL_FIELDS = tuple(vocab.VITAL_RANGES)
 _CARE_OPEN_STATUSES = ("under_care", "transported")
 
 
+_HANDOVER_FIELDS_TEXT = (
+    "id patient_code handed_over_at destination receiving_party transport_mode summary"
+)
+_HANDOVER_FIELDS: tuple[str, ...] = tuple(_HANDOVER_FIELDS_TEXT.split())
+
+
 def _open_patient(store: Store, patient_code: str) -> dict[str, object]:
     patient = patients.get_patient(store.conn, patient_code)
     if patient["status"] not in _CARE_OPEN_STATUSES:
@@ -273,16 +279,7 @@ def get_handover(conn: sqlite3.Connection, handover_id: int) -> dict[str, object
         "JOIN patients p ON p.id = h.patient_id WHERE h.id = ?",
         (handover_id,),
     ).fetchone()
-    fields = (
-        "id",
-        "patient_code",
-        "handed_over_at",
-        "destination",
-        "receiving_party",
-        "transport_mode",
-        "summary",
-    )
-    return records.row_dict(row, fields)
+    return records.row_dict(row, _HANDOVER_FIELDS)
 
 
 def list_handovers(conn: sqlite3.Connection, patient_code: str) -> list[dict[str, object]]:
@@ -293,13 +290,4 @@ def list_handovers(conn: sqlite3.Connection, patient_code: str) -> list[dict[str
         "WHERE h.patient_id = ? ORDER BY h.handed_over_at, h.id",
         (records.record_id(patient),),
     ).fetchall()
-    fields = (
-        "id",
-        "patient_code",
-        "handed_over_at",
-        "destination",
-        "receiving_party",
-        "transport_mode",
-        "summary",
-    )
-    return [records.row_dict(row, fields) for row in rows]
+    return [records.row_dict(row, _HANDOVER_FIELDS) for row in rows]

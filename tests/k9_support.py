@@ -10,7 +10,7 @@ sets so each test states only what makes its case different.
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flag_values, flags, seed_member, seed_zone
 
 
 def seed_k9_people(cli: Cli) -> None:
@@ -21,14 +21,14 @@ def seed_k9_people(cli: Cli) -> None:
 
 
 def add_dog(cli: Cli, code: str = "K9-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "name": "Bora",
-        "breed": "Border Collie",
-        "born_on": "2022-01-15",
-        "sex": "female",
-        "handler": "M-HAN",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        name="Bora",
+        breed="Border Collie",
+        born_on="2022-01-15",
+        sex="female",
+        handler="M-HAN",
+    )
     return cli.ok("k9", "dog-add", code, *flags(**values))
 
 
@@ -39,14 +39,14 @@ def seed_dog(cli: Cli, code: str = "K9-01", **overrides: str | None) -> object:
 
 
 def add_cert(cli: Cli, dog: str = "K9-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "dog": dog,
-        "kind": "avalanche_search",
-        "issued_on": "2025-06-01",
-        "expires_on": "2026-06-01",
-        "assessor": "M-ASS",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        dog=dog,
+        kind="avalanche_search",
+        issued_on="2025-06-01",
+        expires_on="2026-06-01",
+        assessor="M-ASS",
+    )
     return cli.ok("k9", "cert-add", *flags(**values))
 
 
@@ -90,26 +90,26 @@ def k9_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
 def dog_add_error(
     cli: Cli, expected: str, code: str = "K9-02", exit_code: int = 1, **overrides: str | None
 ) -> None:
-    values: dict[str, str | bool | None] = {
-        "name": "Rex",
-        "breed": "Labrador",
-        "born_on": "2021-05-01",
-        "sex": "male",
-        "handler": "M-ALT",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        name="Rex",
+        breed="Labrador",
+        born_on="2021-05-01",
+        sex="male",
+        handler="M-ALT",
+    )
     k9_error(cli, expected, "dog-add", code, *flags(**values), exit_code=exit_code)
 
 
 def cert_error(cli: Cli, expected: str, exit_code: int = 1, **overrides: str | bool | None) -> None:
-    values: dict[str, str | bool | None] = {
-        "dog": "K9-01",
-        "kind": "obedience",
-        "issued_on": "2026-01-01",
-        "expires_on": "2027-01-01",
-        "assessor": "M-ASS",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        dog="K9-01",
+        kind="obedience",
+        issued_on="2026-01-01",
+        expires_on="2027-01-01",
+        assessor="M-ASS",
+    )
     k9_error(cli, expected, "cert-add", *flags(**values), exit_code=exit_code)
 
 
@@ -127,28 +127,28 @@ def operational_error(cli: Cli, on_date: str) -> None:
 
 
 def training_session(cli: Cli, dog: str, on_date: str, minutes: str, **extra: str) -> object:
-    values: dict[str, str | bool | None] = {
-        "dog": dog,
-        "handler": "M-HAN",
-        "on_date": on_date,
-        "kind": "search",
-        "duration_minutes": minutes,
-        "result": "pass",
-        **extra,
-    }
+    values = flag_values(
+        extra,
+        dog=dog,
+        handler="M-HAN",
+        on_date=on_date,
+        kind="search",
+        duration_minutes=minutes,
+        result="pass",
+    )
     return cli.ok("k9", "training-add", *flags(**values))
 
 
 def training_error(cli: Cli, expected: str, exit_code: int = 1, **overrides: str | None) -> None:
-    values: dict[str, str | bool | None] = {
-        "dog": "K9-01",
-        "handler": "M-HAN",
-        "on_date": "2026-01-13",
-        "kind": "scent",
-        "duration_minutes": "30",
-        "result": "pass",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        dog="K9-01",
+        handler="M-HAN",
+        on_date="2026-01-13",
+        kind="scent",
+        duration_minutes="30",
+        result="pass",
+    )
     k9_error(cli, expected, "training-add", *flags(**values), exit_code=exit_code)
 
 
@@ -179,24 +179,24 @@ def deploy_error(
 
 
 def vet_visit(cli: Cli, dog: str, on_date: str, kind: str, **extra: str | bool) -> object:
-    values: dict[str, str | bool | None] = {
-        "dog": dog,
-        "on_date": on_date,
-        "kind": kind,
-        "vet_name": "Dr. Alpine",
-        **extra,
-    }
+    values = flag_values(
+        extra,
+        dog=dog,
+        on_date=on_date,
+        kind=kind,
+        vet_name="Dr. Alpine",
+    )
     return cli.ok("k9", "vet-add", *flags(**values))
 
 
 def vet_error(cli: Cli, expected: str, exit_code: int = 1, **overrides: str | bool) -> None:
-    values: dict[str, str | bool | None] = {
-        "dog": "K9-01",
-        "on_date": "2026-01-07",
-        "kind": "checkup",
-        "vet_name": "Dr. Alpine",
-        **overrides,
-    }
+    values = flag_values(
+        overrides,
+        dog="K9-01",
+        on_date="2026-01-07",
+        kind="checkup",
+        vet_name="Dr. Alpine",
+    )
     k9_error(cli, expected, "vet-add", *flags(**values), exit_code=exit_code)
 
 

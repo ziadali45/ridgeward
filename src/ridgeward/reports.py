@@ -171,6 +171,11 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     record are active (the teachable rule), bookings today exclude
     cancelled lessons, and passes count only inside their validity
     window, so a stale active pass never inflates the morning count.
+    Round-09 counts read their registers exactly: an open event is
+    taking entries (a full one is not), unclaimed lost property is
+    still stored with no claim standing, an open complaint is
+    unclosed, and an overdue SLA is any unclosed feedback past its
+    response or resolution deadline, as the guest SLA report reads.
     """
     today = timeutil.format_date(timeutil.today_utc())
     moment = timeutil.now_stamp()
@@ -306,7 +311,18 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM ticket_passes WHERE status = 'active' "
         "  AND valid_from <= :today AND valid_until >= :today) AS passes_active, "
         "(SELECT COUNT(*) FROM ticket_scans WHERE result = 'refused' "
-        "  AND date(scanned_at) = :today) AS scans_refused_today",
+        "  AND date(scanned_at) = :today) AS scans_refused_today, "
+        "(SELECT COUNT(*) FROM events WHERE status = 'open') AS events_open, "
+        "(SELECT COUNT(*) FROM events WHERE status = 'running') AS events_running, "
+        "(SELECT COUNT(*) FROM dining_venues WHERE status = 'open') AS venues_open, "
+        "(SELECT COUNT(*) FROM dining_tabs WHERE status = 'open') AS tabs_open, "
+        "(SELECT COUNT(*) FROM guest_lost_items WHERE status = 'stored') "
+        "  AS lost_items_unclaimed, "
+        "(SELECT COUNT(*) FROM guest_feedback WHERE kind = 'complaint' "
+        "  AND status != 'closed') AS complaints_open, "
+        "(SELECT COUNT(*) FROM guest_feedback WHERE status != 'closed' "
+        "  AND ((responded_at IS NULL AND response_due_at < :moment) "
+        "  OR resolution_due_at < :moment)) AS sla_overdue",
         {"today": today, "moment": moment},
     ).fetchone()
     return dict(row)

@@ -171,7 +171,7 @@ def test_restore_requires_backup_admin(
     assert json.loads(err)["error"] == "authentication_required"
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 32
+    assert restored["schema_version"] == 35
 
 
 def test_in_process_store_writes_fail_closed(tmp_path: Path) -> None:
@@ -192,3 +192,25 @@ def test_in_process_store_writes_fail_closed(tmp_path: Path) -> None:
         assert mismatched.value.code == "authorization_denied"
     finally:
         store.close()
+
+
+def test_restore_preauth_backup_over_credentialled_db(
+    cli: Cli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sqlite3
+
+    backup_path = tmp_path / "preauth.db"
+    cli.ok("backup", str(backup_path))
+    conn = sqlite3.connect(backup_path)
+    conn.execute("DELETE FROM actor_credentials")
+    conn.commit()
+    conn.close()
+    # --force alone cannot wipe credentials and reopen bootstrap.
+    monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET")
+    code, _, err = cli.json("restore", str(backup_path), "--force")
+    assert code == 2
+    assert json.loads(err)["error"] == "authentication_required"
+    # The live database's admin may restore it.
+    monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
+    restored = cli.ok("restore", str(backup_path), "--force")
+    assert restored["schema_version"] == 35

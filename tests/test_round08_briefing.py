@@ -7,7 +7,7 @@ shared operational counts and the morning attention list.
 
 from __future__ import annotations
 
-from conftest import Cli, day_offset, flags, seed_member, seed_zone
+from conftest import Cli, briefing_payload, day_offset, flags, seed_member, seed_zone
 from lift_support import defect, inspect, open_day, seed_lift
 from school_support import seed_booking, seed_instructor, seed_item, seed_rental
 from school_support import seed_product as seed_lesson_product
@@ -129,8 +129,7 @@ def test_metrics_gauges_and_table_counts(cli: Cli) -> None:
 
 def test_briefing_attention_exact(cli: Cli) -> None:
     _seed(cli)
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 1
+    payload = briefing_payload(cli, 1)
     assert payload["quiet"] is False
     assert payload["attention"] == [
         {
@@ -198,8 +197,7 @@ def test_new_areas_quiet_on_empty_database(cli: Cli) -> None:
     assert gauges["lifts_operating"] == 0
     assert gauges["rentals_overdue"] == 0
     assert gauges["passes_active"] == 0
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 0
+    payload = briefing_payload(cli, 0)
     assert payload["quiet"] is True
     assert payload["attention"] == []
     assert payload["header"]["lifts_operating"] == 0
