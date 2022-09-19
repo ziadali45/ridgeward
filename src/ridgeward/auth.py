@@ -43,10 +43,10 @@ MIN_SECRET_LENGTH = 12
 PBKDF2_ITERATIONS = 600_000
 _SALT_BYTES = 16
 
-# Verified (actor, secret digest, credential updated_at) triples for
+# Verified (database, actor, secret digest, credential updated_at) for
 # this process, so a long-lived embedding does not re-run PBKDF2 on
 # every command. The secret itself is never kept, only its digest.
-_VERIFIED: set[tuple[str, bytes, str]] = set()
+_VERIFIED: set[tuple[str, str, bytes, str]] = set()
 
 
 @dataclass(frozen=True)
@@ -238,11 +238,15 @@ def rotate_secret(store: Store, actor: str, new_secret: str | None) -> dict[str,
 
 def authenticate(store: Store, actor: str | None, secret: str | None) -> Principal | None:
     """Verify actor + secret against the store's credential table."""
-    return authenticate_conn(store.conn, actor, secret)
+    return authenticate_conn(store.conn, actor, secret, db_identity=str(store.db_path))
 
 
 def authenticate_conn(
-    conn: sqlite3.Connection, actor: str | None, secret: str | None
+    conn: sqlite3.Connection,
+    actor: str | None,
+    secret: str | None,
+    *,
+    db_identity: str = "",
 ) -> Principal | None:
     """Verify actor + secret against a credential table.
 
@@ -270,7 +274,7 @@ def authenticate_conn(
         # for an unauthenticated principal.
         return None
     digest = hashlib.sha256(secret.encode("utf-8")).digest()
-    cache_key = (clean_actor, digest, str(row["updated_at"]))
+    cache_key = (db_identity, clean_actor, digest, str(row["updated_at"]))
     if cache_key not in _VERIFIED:
         candidate = _hash_secret(secret, bytes(row["salt"]), int(row["iterations"]))
         if not hmac.compare_digest(candidate, bytes(row["secret_hash"])):
@@ -305,36 +309,76 @@ def whoami(store: Store) -> dict[str, object]:
     }
 
 
-def authorize_restore(source: Path, actor: str | None, secret: str | None) -> None:
-    """Restoring over a credentialled backup needs its admin.
+def _credentialled_admin(path: Path, actor: str | None, secret: str | None) -> Principal | None:
+    """Admin principal for a credentialled database file, else None.
 
-    A backup with credentials may only be restored by an actor who
-    authenticates against that backup as admin; a backup without
-    credentials (pre-auth schema) restores under --force alone.
+    Returns None when the file is missing, unreadable, or holds no
+    credentials; raises only via authenticate_conn on bad secrets.
     """
-    if not source.exists():
-        return  # restore_database reports backup_not_found
-    conn = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
+    if not path.exists():
+        return None
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
         table = conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
         ).fetchone()
         if table is None or credential_count(conn) == 0:
-            return
-        principal = authenticate_conn(conn, actor, secret)
+            return None
+        return authenticate_conn(conn, actor, secret, db_identity=str(path))
     except sqlite3.Error:
-        return  # restore_database reports the corrupt backup
+        return None  # restore_database reports the corrupt backup
     finally:
         conn.close()
-    if principal is None:
-        raise AuthorizationError(
-            "restoring a credentialled backup requires --actor with "
-            f"{SECRET_ENV_VAR} set to that backup's admin secret",
-            code="authentication_required",
-        )
-    if principal.role != "admin":
-        raise AuthorizationError(
-            "restoring a credentialled backup requires an admin",
-            code="authorization_denied",
-        )
+
+
+def authorize_restore(
+    source: Path, actor: str | None, secret: str | None, *, current: Path | None = None
+) -> None:
+    """Restore never silently reverts to a credential-free database.
+
+    A credentialled backup requires its own admin. A pre-auth backup
+    restored over a credentialled live database requires the live
+    database's admin, so --force alone cannot wipe credentials and
+    reopen bootstrap. Only when neither side has credentials (a
+    fresh install) does restore proceed under --force alone.
+    """
+    if not source.exists():
+        return  # restore_database reports backup_not_found
+    for path, label in ((source, "backup"), (current, "live database")):
+        if path is None:
+            continue
+        principal = _credentialled_admin(path, actor, secret)
+        if principal is None:
+            # Distinguish "no credentials here" from "not authenticated":
+            # _credentialled_admin returns None for both, so re-check
+            # whether this side is credentialled at all.
+            if _is_credentialled(path):
+                raise AuthorizationError(
+                    f"restoring requires --actor with {SECRET_ENV_VAR} set "
+                    f"to the {label}'s admin secret",
+                    code="authentication_required",
+                )
+            continue
+        if principal.role != "admin":
+            raise AuthorizationError(
+                f"restoring requires an admin of the {label}",
+                code="authorization_denied",
+            )
+        return
+
+
+def _is_credentialled(path: Path) -> bool:
+    if not path.exists():
+        return False
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        table = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
+        ).fetchone()
+        return table is not None and credential_count(conn) > 0
+    except sqlite3.Error:
+        return False
+    finally:
+        conn.close()

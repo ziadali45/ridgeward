@@ -20,13 +20,18 @@ from ridgeward import (
     debrief_actions,
     debrief_lessons,
     debriefs,
+    dining_menus,
+    dining_venues,
     equipment,
     error_journal,
+    event_register,
     exposure,
     facilities,
     facility_contractors,
     fleet,
     forecast,
+    guest_groups,
+    guest_lost,
     k9_deployments,
     k9_dogs,
     lift_register,
@@ -102,6 +107,11 @@ EXPORT_KINDS = (
     "rentalitems",
     "ticketproducts",
     "gates",
+    "events",
+    "venues",
+    "menuitems",
+    "lostitems",
+    "groups",
 )
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -114,38 +124,16 @@ TEAM_FIELDS = ("code", "name", "kind", "status", "zone_code", "notes")
 
 COURSE_FIELDS = ("code", "title", "certification_kind", "duration_minutes", "provider")
 
-STATION_FIELDS = (
-    "code",
-    "name",
-    "zone_code",
-    "elevation_m",
-    "status",
-    "installed_on",
-    "notes",
-)
+_STATION_FIELDS_TEXT = "code name zone_code elevation_m status installed_on notes"
+STATION_FIELDS: tuple[str, ...] = tuple(_STATION_FIELDS_TEXT.split())
 
-VEHICLE_FIELDS = (
-    "code",
-    "name",
-    "kind",
-    "status",
-    "odometer_km",
-    "engine_hours",
-    "acquired_on",
-    "notes",
-)
+_VEHICLE_FIELDS_TEXT = "code name kind status odometer_km engine_hours acquired_on notes"
+VEHICLE_FIELDS: tuple[str, ...] = tuple(_VEHICLE_FIELDS_TEXT.split())
 
-VOLUNTEER_FIELDS = (
-    "code",
-    "name",
-    "email",
-    "phone",
-    "joined_on",
-    "orientation_on",
-    "waiver_on",
-    "emergency_contact",
-    "notes",
+_VOLUNTEER_FIELDS_TEXT = (
+    "code name email phone joined_on orientation_on waiver_on emergency_contact notes"
 )
+VOLUNTEER_FIELDS: tuple[str, ...] = tuple(_VOLUNTEER_FIELDS_TEXT.split())
 
 
 # Bulletin exports are the public record as published: author and
@@ -320,6 +308,44 @@ TICKET_PRODUCT_FIELDS: tuple[str, ...] = tuple(_TICKET_PRODUCT_FIELDS_TEXT.split
 _GATE_FIELDS_TEXT = "code zone_code name points_cost duplicate_window_minutes status notes"
 GATE_FIELDS: tuple[str, ...] = tuple(_GATE_FIELDS_TEXT.split())
 
+# Event, dining, and guest register exports carry the register inputs
+# plus earned status. Only a draft event imports back: open needs a
+# course and two distinct required officials, full is earned by
+# capacity, and running/completed/cancelled are workflow outcomes.
+# A venue imports closed or seasonal only, because open is earned by
+# an available menu item; a menu item imports with its availability
+# exactly as recorded, allergen and dietary sets as the comma lists
+# the CLI accepts. A lost item imports stored (unclaimed) only:
+# claimed, returned, and disposed are earned by a proof-matched
+# claim and elapsed retention, and the distinguishing detail travels
+# with the record because a claim is matched against it. A group
+# imports booked only: confirmed is earned by the chaperone ratio.
+_EVENT_FIELDS_TEXT = (
+    "code name kind zone_code starts_at ends_at entry_fee_cents capacity status "
+    "course_name course_length_m course_vertical_m protest_window_minutes notes"
+)
+EVENT_FIELDS: tuple[str, ...] = tuple(_EVENT_FIELDS_TEXT.split())
+
+_VENUE_FIELDS_TEXT = "code name kind zone_code seats status notes"
+VENUE_FIELDS: tuple[str, ...] = tuple(_VENUE_FIELDS_TEXT.split())
+
+_MENU_ITEM_FIELDS_TEXT = (
+    "code menu_code name category price_cents allergens dietary available prep_minutes notes"
+)
+MENU_ITEM_FIELDS: tuple[str, ...] = tuple(_MENU_ITEM_FIELDS_TEXT.split())
+
+_LOST_ITEM_FIELDS_TEXT = (
+    "code kind description distinguishing_detail zone_code found_at finder_name "
+    "storage_location estimated_value_cents retention_days status notes"
+)
+LOST_ITEM_FIELDS: tuple[str, ...] = tuple(_LOST_ITEM_FIELDS_TEXT.split())
+
+_GROUP_FIELDS_TEXT = (
+    "code kind name contact_name visit_on duration_hours headcount chaperone_count "
+    "lunch_per_person_cents equipment_per_person_cents status notes"
+)
+GROUP_FIELDS: tuple[str, ...] = tuple(_GROUP_FIELDS_TEXT.split())
+
 
 # Kinds that export as one list call projected onto a field tuple.
 # Kinds with reshaping logic keep explicit branches below.
@@ -354,6 +380,10 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "rentalitems": (school_rentals.list_items, RENTAL_ITEM_FIELDS),
     "ticketproducts": (ticket_products.list_products, TICKET_PRODUCT_FIELDS),
     "gates": (ticket_gates.list_gates, GATE_FIELDS),
+    "events": (event_register.list_events, EVENT_FIELDS),
+    "venues": (dining_venues.list_venues, VENUE_FIELDS),
+    "lostitems": (guest_lost.list_lost_items, LOST_ITEM_FIELDS),
+    "groups": (guest_groups.list_groups, GROUP_FIELDS),
 }
 
 
@@ -406,6 +436,15 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
             record["weekdays"] = ",".join(weekdays) if isinstance(weekdays, list) else ""
             exported.append(record)
         return exported
+    if kind == "menuitems":
+        items: list[dict[str, object]] = []
+        for row in dining_menus.list_items(conn):
+            record = {field: row[field] for field in MENU_ITEM_FIELDS}
+            for field in ("allergens", "dietary"):
+                values = row[field]
+                record[field] = ",".join(values) if isinstance(values, list) else ""
+            items.append(record)
+        return items
     if kind == "errors":
         rows = error_journal.list_events(conn, limit=error_journal.MAX_LIMIT)
         return [{field: row[field] for field in ERROR_FIELDS} for row in rows]

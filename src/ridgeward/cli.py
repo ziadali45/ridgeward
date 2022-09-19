@@ -26,9 +26,12 @@ from ridgeward import (
     parser_auth,
     parser_command,
     parser_debrief,
+    parser_dining,
+    parser_events,
     parser_facilities,
     parser_field,
     parser_forecast,
+    parser_guest,
     parser_k9,
     parser_mountain,
     parser_ops,
@@ -109,6 +112,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser_auth.add_auth_commands(sub)
     parser_ticketing.add_ticketing_commands(sub)
     parser_school.add_school_commands(sub)
+    parser_events.add_event_commands(sub)
+    parser_guest.add_guest_commands(sub)
+    parser_dining.add_dining_commands(sub)
     return parser
 
 
@@ -125,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
                 Path(args.source),
                 settings.actor,
                 auth.secret_from_environment(prompt=False),
+                current=settings.db_path,
             )
             payload: object = backup.restore_database(
                 settings.db_path, Path(args.source), force=args.force

@@ -166,6 +166,30 @@ def flags(**values: str | bool | None) -> tuple[str, ...]:
     return tuple(built)
 
 
+def flag_values(
+    overrides: dict[str, str | bool | None] | None = None,
+    **values: str | bool | None,
+) -> dict[str, str | bool | None]:
+    """Seed flag defaults as a mutable dict, overrides winning.
+
+    Support builders state their defaults once through here instead
+    of repeating the annotated dict literal at every seed site; the
+    override mapping travels positionally so a default and its
+    override never collide as duplicate keywords.
+    """
+    merged = dict(values)
+    merged.update(overrides or {})
+    return merged
+
+
+def briefing_payload(cli: Cli, expected: int, *args: str) -> dict[str, object]:
+    """The morning briefing payload, asserting its quiet/not exit code."""
+    code, payload, err = cli.json("report", "briefing", *args)
+    assert code == expected, f"briefing exit {expected}, got {code}: {err}"
+    assert isinstance(payload, dict), err
+    return payload
+
+
 SeedMember = Callable[..., None]
 
 
@@ -328,3 +352,21 @@ def rented(cli: Cli, school: None) -> None:
     from school_support import seed_rental
 
     seed_rental(cli)
+
+
+@pytest.fixture()
+def guest_cli(cli: Cli) -> Cli:
+    """The guest-services resort: lodge zone, guide, sit-ski item."""
+    from guest_support import seed_guest_base
+
+    seed_guest_base(cli)
+    return cli
+
+
+@pytest.fixture()
+def dining(cli: Cli) -> Cli:
+    """The Summit House dining base (dining_support)."""
+    from dining_support import seed_dining_base
+
+    seed_dining_base(cli)
+    return cli

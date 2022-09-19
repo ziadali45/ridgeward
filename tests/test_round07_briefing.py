@@ -7,7 +7,7 @@ operational counts and the morning attention list.
 
 from __future__ import annotations
 
-from conftest import Cli, day_offset, flags, seed_member
+from conftest import Cli, briefing_payload, day_offset, flags, seed_member
 from test_round07_integration import _inspection, _seed, _service, _work_order
 
 
@@ -37,8 +37,7 @@ def test_dashboard_and_metrics_counts(cli: Cli) -> None:
 
 def test_briefing_surfaces_new_areas(cli: Cli) -> None:
     _seed(cli)
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 1
+    payload = briefing_payload(cli, 1)
     assert payload["quiet"] is False
     areas = {(item["area"], item["item"]) for item in payload["attention"]}
     assert ("snowmaking", "S-01") in areas
@@ -68,8 +67,7 @@ def test_briefing_overdue_branches(cli: Cli) -> None:
             next_due_on=day_offset(-1),
         ),
     )
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 1
+    payload = briefing_payload(cli, 1)
     details = {item["item"]: item["detail"] for item in payload["attention"]}
     assert details["W-01"] == f"work order at F-01 overdue since {day_offset(-1)}"
     assert details["F-01"] == f"general inspection overdue since {day_offset(-2)}"
@@ -132,8 +130,7 @@ def test_dashboard_and_gauges_nonzero(cli: Cli) -> None:
 
 
 def test_briefing_quiet_on_empty_database(cli: Cli) -> None:
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 0
+    payload = briefing_payload(cli, 0)
     assert payload["quiet"] is True
     assert payload["attention"] == []
     assert payload["attention_count"] == 0
@@ -201,8 +198,7 @@ def test_new_areas_answer_on_empty_database(cli: Cli) -> None:
 
 def test_briefing_header_matches_dashboard(cli: Cli) -> None:
     _seed(cli)
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 1
+    payload = briefing_payload(cli, 1)
     board = cli.ok("dashboard")
     for key, value in payload["header"].items():
         assert board[key] == value, key
@@ -216,8 +212,7 @@ def test_briefing_header_matches_dashboard(cli: Cli) -> None:
 
 def test_briefing_attention_exact_order(cli: Cli) -> None:
     _seed(cli)
-    exit_code, payload, _ = cli.json("report", "briefing")
-    assert exit_code == 1
+    payload = briefing_payload(cli, 1)
     assert payload["attention"] == [
         {
             "area": "snowmaking",

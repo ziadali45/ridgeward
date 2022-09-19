@@ -10,7 +10,7 @@ from 10 January, so every derived date is exact.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_zone
+from conftest import Cli, answer, flag_values, flags, seed_zone
 
 ADULT_BIRTH = "1990-06-15"
 YOUTH_BIRTH = "2012-01-01"
@@ -60,13 +60,13 @@ def seed_ticket_base(cli: Cli) -> None:
 
 
 def sell_pass(cli: Cli, code: str = "PASS-01", **overrides: str | None) -> object:
-    defaults = {
-        "product": "DAY-ADULT",
-        "holder": "Ana Rey",
-        "birth_date": ADULT_BIRTH,
-        "sold_on": SOLD_ON,
-        "valid_from": VALID_FROM,
-    }
+    defaults = flag_values(
+        product="DAY-ADULT",
+        holder="Ana Rey",
+        birth_date=ADULT_BIRTH,
+        sold_on=SOLD_ON,
+        valid_from=VALID_FROM,
+    )
     return _seed(cli, "sell", code, defaults, overrides)
 
 

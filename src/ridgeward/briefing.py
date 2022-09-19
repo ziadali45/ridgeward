@@ -22,10 +22,14 @@ from collections.abc import Callable
 from ridgeward import (
     debrief_actions,
     debriefs,
+    dining_venues,
     error_journal,
+    event_register,
     facility_contractors,
     facility_inspections,
     fatigue,
+    guest_access,
+    guest_reports,
     k9_health,
     lift_defects,
     lift_inspections,
@@ -74,6 +78,13 @@ _HEADER_KEYS = (
     "rentals_overdue",
     "passes_active",
     "scans_refused_today",
+    "events_open",
+    "events_running",
+    "venues_open",
+    "tabs_open",
+    "lost_items_unclaimed",
+    "complaints_open",
+    "sla_overdue",
 )
 
 
@@ -112,12 +123,12 @@ def _inspection_detail(entry: _Row) -> str:
     return "no lift inspection on record"
 
 
-def _rental_as_of(stamp: str) -> str:
-    """Moment overdue rentals are judged at for one briefing date.
+def _as_of_moment(stamp: str) -> str:
+    """Moment time-granular sources are judged at for one date.
 
-    Today means now, so a rental due later today is not yet overdue;
-    any other date is judged at its end, matching the date-granular
-    sources beside it.
+    Today means now, so a rental or SLA deadline later today is not
+    yet overdue; any other date is judged at its end, matching the
+    date-granular sources beside it.
     """
     now = timeutil.now_stamp()
     return now if stamp == now[:10] else f"{stamp}T23:59:59"
@@ -139,6 +150,36 @@ def _refused_detail(gate: _Row) -> str:
     )
     noun = "scan" if gate["refused"] == 1 else "scans"
     return f"{gate['refused']} refused {noun} today in zone {gate['zone_code']} ({named})"
+
+
+def _running_today(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
+    """Events running across the briefing date, multi-day included."""
+    return [
+        event
+        for event in event_register.list_events(conn, status="running")
+        if str(event["starts_at"])[:10] <= stamp <= str(event["ends_at"])[:10]
+    ]
+
+
+def _closed_unexpectedly(conn: sqlite3.Connection) -> list[_Row]:
+    """Closed venues still holding live reservations or open tabs.
+
+    A plainly closed venue is a normal morning state and stays off
+    the list; one guests are still booked into, or still sitting at,
+    is the surprise a duty lead needs named.
+    """
+    return [
+        venue
+        for venue in dining_venues.list_venues(conn, status="closed")
+        if int(str(venue["live_reservations"])) or int(str(venue["open_tabs"]))
+    ]
+
+
+def _closed_detail(venue: _Row) -> str:
+    return (
+        f"{venue['name']} is closed with {venue['live_reservations']} "
+        f"live reservations and {venue['open_tabs']} open tabs"
+    )
 
 
 def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
@@ -241,7 +282,7 @@ def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
         ),
         (
             "school",
-            school_reports.overdue(conn, as_of=_rental_as_of(stamp)),
+            school_reports.overdue(conn, as_of=_as_of_moment(stamp)),
             "code",
             lambda rental: (
                 f"rental of {rental['item_code']} to {rental['customer_name']} "
@@ -249,6 +290,45 @@ def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
             ),
         ),
         ("ticketing", _refused_gates(conn, stamp), "gate_code", _refused_detail),
+        (
+            "events",
+            _running_today(conn, stamp),
+            "code",
+            lambda e: (
+                f"{e['name']} running in zone {e['zone_code']} "
+                f"({e['confirmed_entries']} confirmed, "
+                f"{e['checked_in_entries']} checked in)"
+            ),
+        ),
+        (
+            "guest",
+            guest_reports.sla_report(conn, as_of=_as_of_moment(stamp)),
+            "code",
+            lambda f: (
+                f"{f['kind']} {f['severity']} past its {f['breach']} SLA "
+                f"(response due {f['response_due_at']}, "
+                f"resolution due {f['resolution_due_at']})"
+            ),
+        ),
+        (
+            "guest",
+            guest_reports.retention_report(conn, as_of=stamp),
+            "code",
+            lambda i: (
+                f"{i['kind']} in {i['storage_location']} at retention "
+                f"since {i['retention_until']} "
+                f"({i['days_past_retention']}d past)"
+            ),
+        ),
+        (
+            "guest",
+            guest_access.list_requests(conn, unassigned_only=True, from_on=stamp),
+            "code",
+            lambda r: (
+                f"{r['kind']} for {r['guest_name']} starts {r['starts_at']} with no guide assigned"
+            ),
+        ),
+        ("dining", _closed_unexpectedly(conn), "code", _closed_detail),
     ]
 
 
