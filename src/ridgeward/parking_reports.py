@@ -95,12 +95,10 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    day = as_of_date(as_of)
-    day_text = timeutil.format_date(day)
+    day_text = timeutil.format_date(as_of_date(as_of))
     row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
     report: dict[str, object] = {"as_of": day_text}
-    for field in _SUMMARY_FIELDS_TEXT.split():
-        report[field] = int(row[field])
+    report.update({field: int(row[field]) for field in _SUMMARY_FIELDS_TEXT.split()})
     lots = parking_lots.list_lots(conn)
     lots_full = sum(1 for lot in lots if lot["is_full"])
     report["lots_full"] = lots_full
@@ -194,9 +192,7 @@ def revenue(
     may never have visited.
     """
     grouping = validation.require_choice(by, "by", REVENUE_GROUPINGS)
-    start_day, end_day = date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = (timeutil.format_date(day) if day else None for day in date_range(from_on, to_on))
     buckets: dict[str, dict[str, int]] = {}
 
     def add(group: str, field: str, cents: int) -> None:
@@ -259,10 +255,7 @@ def revenue(
         return {**bucket, "net_cents": net}
 
     rows = [{"group": key, **finish(buckets[key])} for key in sorted(buckets)]
-    totals = _blank_bucket()
-    for bucket in buckets.values():
-        for field in _REVENUE_FIELDS:
-            totals[field] += bucket[field]
+    totals = {field: sum(bucket[field] for bucket in buckets.values()) for field in _REVENUE_FIELDS}
     return {
         "by": grouping,
         "from_on": start,
@@ -301,20 +294,20 @@ def shuttle_report(
         schedules = parking_shuttle.list_schedules(conn, route_code=str(route["code"]))
         stats = conn.execute(
             "SELECT COUNT(*) AS runs, "
-            "SUM(status = 'completed') AS completed, "
-            "SUM(status = 'cancelled') AS cancelled, "
-            "SUM(status = 'scheduled') AS scheduled, "
-            "COALESCE(SUM(CASE WHEN status = 'completed' THEN boarded END), 0) "
+            "SUM(ru.status = 'completed') AS completed, "
+            "SUM(ru.status = 'cancelled') AS cancelled, "
+            "SUM(ru.status = 'scheduled') AS scheduled, "
+            "COALESCE(SUM(CASE WHEN ru.status = 'completed' THEN boarded END), 0) "
             "AS boarded, "
-            "COALESCE(SUM(CASE WHEN status = 'completed' THEN alighted END), 0) "
+            "COALESCE(SUM(CASE WHEN ru.status = 'completed' THEN alighted END), 0) "
             "AS alighted, "
-            "COALESCE(SUM(CASE WHEN status = 'completed' THEN seats END), 0) "
+            "COALESCE(SUM(CASE WHEN ru.status = 'completed' THEN seats END), 0) "
             "AS seats_offered, "
-            "COALESCE(SUM(CASE WHEN status = 'completed' THEN delay_minutes END), 0) "
+            "COALESCE(SUM(CASE WHEN ru.status = 'completed' THEN delay_minutes END), 0) "
             "AS delay_total, "
-            f"SUM(status = 'completed' AND delay_minutes > {LATE_RUN_MINUTES}) "
+            f"SUM(ru.status = 'completed' AND ru.delay_minutes > {LATE_RUN_MINUTES}) "
             "AS late_runs, "
-            f"SUM(status = 'completed' AND delay_minutes <= {ON_TIME_RUN_MINUTES}) "
+            f"SUM(ru.status = 'completed' AND ru.delay_minutes <= {ON_TIME_RUN_MINUTES}) "
             "AS on_time_runs "
             "FROM shuttle_runs ru JOIN shuttle_routes r ON r.id = ru.route_id "
             "WHERE r.code = ? "

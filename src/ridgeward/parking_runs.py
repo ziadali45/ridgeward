@@ -15,7 +15,7 @@ import sqlite3
 
 from ridgeward import members, records, snowmaking_common, timeutil, validation
 from ridgeward.errors import ConflictError, StateTransitionError, ValidationError
-from ridgeward.parking_common import clean_notes, create_coded, num, window_params
+from ridgeward.parking_common import clean_notes, create_coded, list_params, num
 from ridgeward.parking_shuttle import get_route
 from ridgeward.store import Store
 from ridgeward.vocab_parking import MAX_BOARDED, MAX_RUN_HOURS, MAX_RUN_SEATS, RUN_STATUSES
@@ -82,8 +82,8 @@ def create_run(
     store: Store,
     actor: str,
     *,
-    code: str,
     route_code: str,
+    code: str,
     driver_code: str,
     vehicle_code: str,
     scheduled_start: str,
@@ -165,7 +165,7 @@ def list_runs(
         "AND (? IS NULL OR date(ru.scheduled_start) >= ?) "
         "AND (? IS NULL OR date(ru.scheduled_start) <= ?) "
         "ORDER BY ru.scheduled_start, ru.code",
-        window_params((route_pk, driver_pk, clean_status), from_on, to_on),
+        list_params((route_pk, driver_pk, clean_status), from_on, to_on),
     ).fetchall()
     return [_run_dict(row) for row in rows]
 

@@ -2,8 +2,9 @@
 
 Exact-cent exit charges, pro-rata permit refunds, plate cleaning,
 and headway departure counts. The round-half-up division, pro-rata
-share, date-range rule, and audited update mechanics are reused from
-the snowmaking, ticketing, and terrain commons rather than copied:
+share, date-range rule, coded-register creation, list filter
+parameters, and audited update mechanics are reused from the
+snowmaking, ticketing, terrain, and dining commons rather than copied:
 they are the same rules under a second name, and a second
 implementation would be a second chance to drift by a cent.
 """
@@ -13,10 +14,10 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 
-from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
+from ridgeward import snowmaking_common, terrain_common, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
-from ridgeward.errors import ValidationError
-from ridgeward.store import Store
+from ridgeward.dining_common import create_coded, list_params
+from ridgeward.errors import StateTransitionError, ValidationError
 
 num = _ticketing.num
 pro_rata_cents = _ticketing.pro_rata_cents
@@ -25,6 +26,7 @@ pct_x10 = snowmaking_common.pct_x10
 date_range = snowmaking_common.date_range
 apply_updates = terrain_common.apply_updates
 as_of_date = terrain_common.as_of_date
+__all__ = ["StateTransitionError", "create_coded", "list_params"]
 
 _PLATE = re.compile(r"^[A-Z0-9][A-Z0-9-]{1,11}$")
 
@@ -66,29 +68,6 @@ def require_reason(reason: str | None, action: str) -> str:
     if not text:
         raise ValidationError(f"a reason is required to {action}", code="reason_required")
     return text
-
-
-def create_coded(
-    store: Store,
-    actor: str,
-    *,
-    table: str,
-    entity: str,
-    label: str,
-    duplicate_code: str,
-    code: str,
-    sql: str,
-    values: tuple[object, ...],
-) -> None:
-    """Register one coded parking row, refusing a taken code.
-
-    Lots, permits, entries, routes, stops, schedules, runs, and
-    incidents are all created the same way inside the caller's write
-    transaction: check the human code is free, insert with equal
-    created/updated stamps, audit the creation with the actor.
-    """
-    records.ensure_code_available(store.conn, table, code, label, duplicate_code)
-    store.insert_register(actor, entity, sql, values, code)
 
 
 def started_hours(minutes: int) -> int:
@@ -160,23 +139,3 @@ def departures(first_minute: int, last_minute: int, headway_minutes: int) -> tup
     """
     count = (last_minute - first_minute) // headway_minutes + 1
     return count, first_minute + (count - 1) * headway_minutes
-
-
-def window_params(
-    keys: tuple[object, ...], from_on: str | None, to_on: str | None
-) -> tuple[object, ...]:
-    """Bound parameters for a list query's equality and date filters.
-
-    The parking list queries share one filter shape -- equality keys
-    and an inclusive date window, each spelled ``(? IS NULL OR
-    column = ?)`` in the SQL -- so every value travels twice: once
-    for the null test, once for the comparison.
-    """
-    start_day, end_day = date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
-    params: list[object] = []
-    for key in keys:
-        params.extend((key, key))
-    params.extend((start, start, end, end))
-    return tuple(params)

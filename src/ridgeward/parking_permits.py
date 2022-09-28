@@ -16,8 +16,9 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError, StateTransitionError, ValidationError
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.parking_common import (
+    StateTransitionError,
     as_of_date,
     clean_notes,
     clean_plate,

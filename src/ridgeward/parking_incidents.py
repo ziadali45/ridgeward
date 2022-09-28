@@ -19,9 +19,9 @@ from ridgeward.parking_common import (
     clean_notes,
     clean_plate,
     create_coded,
+    list_params,
     moment,
     require_reason,
-    window_params,
 )
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
@@ -130,7 +130,7 @@ def list_incidents(
         "AND (? IS NULL OR i.code LIKE ? ESCAPE '\\' OR i.plate LIKE ? ESCAPE '\\' "
         "OR i.description LIKE ? ESCAPE '\\') "
         "ORDER BY i.occurred_at, i.code",
-        (*window_params(keys, from_on, to_on), pattern, pattern, pattern, pattern),
+        (*list_params(keys, from_on, to_on), pattern, pattern, pattern, pattern),
     ).fetchall()
     return [records.row_dict(row, _INCIDENT_FIELDS) for row in rows]
 

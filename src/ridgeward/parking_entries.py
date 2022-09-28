@@ -23,9 +23,9 @@ from ridgeward.parking_common import (
     clean_plate,
     create_coded,
     exit_charges,
+    list_params,
     moment,
     num,
-    window_params,
 )
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
@@ -189,7 +189,7 @@ def list_entries(
         "AND (? IS NULL OR e.code LIKE ? ESCAPE '\\' OR e.plate LIKE ? ESCAPE '\\') "
         "ORDER BY e.entered_at, e.code",
         (
-            *window_params((lot_pk, clean_status, clean_plate_value), from_on, to_on),
+            *list_params((lot_pk, clean_status, clean_plate_value), from_on, to_on),
             pattern,
             pattern,
             pattern,

@@ -370,3 +370,12 @@ def dining(cli: Cli) -> Cli:
 
     seed_dining_base(cli)
     return cli
+
+
+@pytest.fixture()
+def parking(cli: Cli) -> Cli:
+    """The Lot A parking base (parking_support)."""
+    from parking_support import seed_parking_base
+
+    seed_parking_base(cli)
+    return cli
