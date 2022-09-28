@@ -98,7 +98,7 @@ def _overlapping_permit(
     valid_until: date,
 ) -> sqlite3.Row | None:
     """A live permit for this plate whose window and lot coverage clash."""
-    return conn.execute(
+    row: sqlite3.Row | None = conn.execute(
         "SELECT code FROM parking_permits WHERE plate = ? AND status = 'active' "
         "AND valid_from <= ? AND valid_until >= ? "
         "AND (lot_id IS NULL OR ? IS NULL OR lot_id = ?) ORDER BY code LIMIT 1",
@@ -110,6 +110,7 @@ def _overlapping_permit(
             lot_pk,
         ),
     ).fetchone()
+    return row
 
 
 def create_permit(

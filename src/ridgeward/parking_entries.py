@@ -69,13 +69,14 @@ def _covering_permit(
     access the driver holds.
     """
     day = timeutil.format_date(on)
-    return conn.execute(
+    row: sqlite3.Row | None = conn.execute(
         "SELECT id, code FROM parking_permits WHERE plate = ? "
         "AND status = 'active' AND valid_from <= ? AND valid_until >= ? "
         "AND (lot_id IS NULL OR lot_id = ?) "
         "ORDER BY (lot_id IS NULL), valid_until, code LIMIT 1",
         (plate, day, day, lot_pk),
     ).fetchone()
+    return row
 
 
 def _check_space(lot: dict[str, object], space_kind: str) -> None:
