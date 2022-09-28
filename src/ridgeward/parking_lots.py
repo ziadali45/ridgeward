@@ -112,9 +112,9 @@ def create_lot(
     actor: str,
     *,
     code: str,
+    capacity: int,
     name: str,
     zone_code: str,
-    capacity: int,
     ev_spaces: int = 0,
     accessible_spaces: int = 0,
     status: str = "open",
@@ -149,7 +149,6 @@ def create_lot(
         clean_notes(notes),
     )
     with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code)
         create_coded(
             store,
             actor,
@@ -164,7 +163,12 @@ def create_lot(
                 "lost_ticket_fee_cents, grace_minutes, max_stay_minutes, notes, "
                 "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             ),
-            values=(values[0], values[1], zone_pk, *values[2:]),
+            values=(
+                clean_code,
+                values[1],
+                zones.zone_id(store.conn, zone_code),
+                *values[2:],
+            ),
         )
     return get_lot(store.conn, clean_code)
 
@@ -173,8 +177,8 @@ def list_lots(
     conn: sqlite3.Connection,
     *,
     status: str | None = None,
-    zone_code: str | None = None,
     full_only: bool = False,
+    zone_code: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", LOT_STATUSES)
@@ -199,11 +203,11 @@ def update_lot(
     actor: str,
     code: str,
     *,
+    status: str | None = None,
     name: str | None = None,
     capacity: int | None = None,
     ev_spaces: int | None = None,
     accessible_spaces: int | None = None,
-    status: str | None = None,
     hourly_cents: int | None = None,
     overstay_cents_per_hour: int | None = None,
     lost_ticket_fee_cents: int | None = None,
@@ -255,9 +259,6 @@ def update_lot(
     with store.write_transaction():
         lot = get_lot(store.conn, code)
         merged = {**lot, **updates}
-        _check_space_mix(
-            num(merged, "capacity"), num(merged, "ev_spaces"), num(merged, "accessible_spaces")
-        )
         floors = (
             ("capacity", "occupancy"),
             ("ev_spaces", "ev_inside"),
@@ -279,6 +280,9 @@ def update_lot(
                 f"{lot['standard_inside']} already inside",
                 code="capacity_below_occupancy",
             )
+        _check_space_mix(
+            num(merged, "capacity"), num(merged, "ev_spaces"), num(merged, "accessible_spaces")
+        )
         apply_updates(
             store,
             actor,

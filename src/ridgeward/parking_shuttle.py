@@ -82,14 +82,10 @@ def create_route(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "route code")
-    values = (
-        clean_code,
-        clean_name(name),
-        validation.require_text(origin, "origin", max_length=160),
-        validation.require_text(destination, "destination", max_length=160),
-        validation.require_choice(status, "status", ROUTE_STATUSES),
-        clean_notes(notes),
-    )
+    display_name = clean_name(name)
+    clean_origin = validation.require_text(origin, "origin", max_length=160)
+    clean_destination = validation.require_text(destination, "destination", max_length=160)
+    clean_status = validation.require_choice(status, "status", ROUTE_STATUSES)
     with store.write_transaction():
         create_coded(
             store,
@@ -103,7 +99,14 @@ def create_route(
                 "INSERT INTO shuttle_routes(code, name, origin, destination, status, "
                 "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
             ),
-            values=values,
+            values=(
+                clean_code,
+                display_name,
+                clean_origin,
+                clean_destination,
+                clean_status,
+                clean_notes(notes),
+            ),
         )
     return get_route(store.conn, clean_code)
 
