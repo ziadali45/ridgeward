@@ -5,6 +5,25 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Parking and shuttle transport (schema 36): lots in zones whose EV
+  and accessible spaces are subsets of capacity, with exact-cent
+  hourly, overstay, and lost-ticket rates, grace and max-stay
+  minutes, and occupancy derived from live entry scans so `full` is
+  earned and an exit un-fills at once; season, day, and employee
+  permits bound to one plate and optionally one lot, active only
+  inside validity, with pro-rata refunds of the days after the
+  refund day; entry scans that bind the covering permit, refuse
+  duplicate plates and full space kinds, and settle hourly base,
+  per-started-hour overstay, or the flat lost-ticket fee at exit;
+  shuttle routes with sequenced stops whose offsets rise with
+  sequence, headway schedules per day kind, and driver-linked runs
+  with passenger counts and signed delay; lot incidents whose tow
+  outcome closes the matching entry in one transaction; and
+  summary, occupancy, revenue, and shuttle reports under `parking`
+  (25 leaves), problem reports exiting 1.
+
 ## [0.9.0] - 2023-12-24
 
 ### Added

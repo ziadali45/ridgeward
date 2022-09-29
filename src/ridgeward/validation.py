@@ -15,30 +15,29 @@ CODE_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,31}$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+def _checked_length(text: str, field: str, max_length: int) -> str:
+    """One length rule for required and optional text alike."""
+    if len(text) > max_length:
+        raise ValidationError(
+            f"{field} must be at most {max_length} characters, got {len(text)}",
+            code="field_too_long",
+        )
+    return text
+
+
 def require_text(value: str | None, field: str, *, max_length: int = 200) -> str:
     if value is None:
         raise ValidationError(f"{field} is required", code="missing_field")
     text = value.strip()
     if not text:
         raise ValidationError(f"{field} must not be blank", code="blank_field")
-    if len(text) > max_length:
-        raise ValidationError(
-            f"{field} must be at most {max_length} characters, got {len(text)}",
-            code="field_too_long",
-        )
-    return text
+    return _checked_length(text, field, max_length)
 
 
 def optional_text(value: str | None, field: str, *, max_length: int = 500) -> str:
     if value is None:
         return ""
-    text = value.strip()
-    if len(text) > max_length:
-        raise ValidationError(
-            f"{field} must be at most {max_length} characters, got {len(text)}",
-            code="field_too_long",
-        )
-    return text
+    return _checked_length(value.strip(), field, max_length)
 
 
 def require_code(value: str | None, field: str = "code") -> str:
