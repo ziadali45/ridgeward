@@ -133,6 +133,14 @@ METRIC_TABLES = (
     "dining_ingredients",
     "dining_stock_movements",
     "dining_roster_shifts",
+    "parking_incidents",
+    "shuttle_runs",
+    "shuttle_schedules",
+    "shuttle_stops",
+    "shuttle_routes",
+    "parking_entries",
+    "parking_permits",
+    "parking_lots",
 )
 
 

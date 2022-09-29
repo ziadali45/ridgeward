@@ -1157,3 +1157,77 @@ after, and exact-cent cost; stock never goes below zero
 `bartender`, `host`, `manager`, `barista`; only active members,
 and one member cannot hold overlapping shifts at any venue
 (`roster_overlap`).
+
+## Parking and shuttle transport
+
+| Command | Purpose |
+|---|---|
+| `parking lot-add CODE --name N --zone Z --capacity N [--ev-spaces N] [--accessible-spaces N] [--status S] [--hourly-cents N] [--overstay-cents-per-hour N] [--lost-ticket-fee-cents N] [--grace-minutes N] [--max-stay-minutes N] [--notes T]` | Register a lot; EV/accessible spaces are subsets of capacity |
+| `parking lot-list [--status S] [--zone Z] [--full-only] [--search T]` | Lots with live occupancy and free spaces; `--full-only` exits 1 when any |
+| `parking lot-show CODE` | One lot with its permits, vehicles inside, and open incidents |
+| `parking lot-update CODE [--name N] [--capacity N] [--ev-spaces N] [--accessible-spaces N] [--status S] [--hourly-cents N] [--overstay-cents-per-hour N] [--lost-ticket-fee-cents N] [--grace-minutes N] [--max-stay-minutes N] [--notes T]` | Correct, resize, reprice, or close a lot; never below occupancy |
+| `parking permit-add CODE --kind K --plate P --holder N --valid-from D --valid-until D --price-cents N [--lot L] [--sold-on D] [--notes T]` | Sell a season, day, or employee permit for one plate |
+| `parking permit-list [--kind K] [--status S] [--lot L] [--plate P] [--active-only] [--as-of D] [--search T]` | Permits with derived activity on a date |
+| `parking permit-refund CODE [--refund-on D] [--reason T]` | Refund unused validity pro-rata; reason required |
+| `parking entry-add CODE --lot L --plate P [--space-kind K] [--entered-at T] [--notes T]` | Scan a plate in; full lots and duplicate plates refused |
+| `parking entry-list [--lot L] [--status S] [--plate P] [--from-on D] [--to-on D] [--search T]` | Entry scans with permit coverage and settled charges |
+| `parking entry-exit CODE [--exited-at T] [--lost-ticket]` | Scan out and settle hourly, overstay, or lost-ticket cents |
+| `parking route-add CODE --name N --origin T --destination T [--status S] [--notes T]` | Register a shuttle route |
+| `parking route-list [--status S] [--search T]` | Routes with stop, schedule, run, and passenger counts |
+| `parking stop-add CODE --route R --name N --sequence N [--minute-offset N] [--lot L] [--notes T]` | Add a sequenced stop; offsets rise with sequence |
+| `parking stop-list [--route R] [--lot L] [--search T]` | Stops in route sequence |
+| `parking schedule-add CODE --route R --day-kind K --first-minute N --last-minute N --headway-minutes N [--notes T]` | Add a headway schedule window for a day kind |
+| `parking run-add CODE --route R --driver M --vehicle-code V --scheduled-start T --scheduled-end T --seats N [--notes T]` | Schedule a run with an active driver and a vehicle |
+| `parking run-list [--route R] [--driver M] [--status S] [--from-on D] [--to-on D]` | Runs with actual minutes and signed delay |
+| `parking run-complete CODE [--actual-start T] [--actual-end T] [--boarded N] [--alighted N] [--cancelled]` | Finish a run with passengers and delay, or cancel it |
+| `parking incident-add CODE --lot L --kind K --description T [--plate P] [--severity S] [--occurred-at T] [--notes T]` | Log a lot incident |
+| `parking incident-list [--lot L] [--status S] [--kind K] [--severity S] [--from-on D] [--to-on D] [--search T]` | Lot incidents with tow company, fee, and resolution |
+| `parking incident-resolve CODE --outcome O [--resolution T] [--resolved-at T] [--tow-company T] [--tow-fee-cents N]` | Resolve an incident or tow its vehicle, closing its entry |
+| `parking summary [--as-of D]` | Day counts, occupancy, money, runs; exits 1 on problems |
+| `parking occupancy [--lot L]` | Live occupancy per lot; exits 1 when any lot is full |
+| `parking revenue [--by lot\|day] [--from-on D] [--to-on D]` | Permit, exit, and tow cents, refunds netted |
+| `parking shuttle-report [--route R] [--from-on D] [--to-on D]` | Runs, passengers, load, and delay per route; exits 1 on problems |
+
+Lot statuses: `open`, `closed`, `maintenance`. Closing stops new
+entries; vehicles inside may always leave. Occupancy is counted
+from entry scans still inside, so `is_full` is earned by vehicles
+present and an exit frees the space at once (`lot_full`,
+`standard_spaces_full`, `ev_spaces_full`, `accessible_spaces_full`).
+Capacity and space counts never shrink below the vehicles inside
+(`capacity_below_occupancy`). Money is exact integer cents: hourly
+base per started hour past the grace minutes, overstay per started
+hour past the max stay (zero max stay means no limit), and a flat
+lost-ticket fee that replaces the base while a proven overstay
+still stands.
+
+Permit kinds: `season`, `day` (exactly one day), `employee`. A
+permit binds one plate, optionally one lot (no lot means every
+lot), and is active only inside its validity window and while
+unrefunded. One plate may not hold overlapping permits that could
+cover the same lot (`permit_overlap`). The covering permit binds at
+entry scan, so a later refund cannot rewrite a stay under way, and
+it covers the hourly base but never an overstay. Refunding returns
+the pro-rata share of the days after the refund day, rounded half
+up, or every cent before the window opens; a reason is required.
+
+Shuttle routes are `active` or `suspended` (suspended takes no new
+runs). Stop sequences are unique per route and minute offsets rise
+with sequence (`duplicate_stop_sequence`,
+`stop_offset_out_of_order`). Schedules carry a headway in exact
+minutes over a minute-of-day window for `daily`, `weekday`, or
+`weekend`; windows that could govern the same morning may not
+overlap (`schedule_overlap`), and departures count whole headways
+inside the window. Runs bind an active member as driver and a
+vehicle code; neither may hold overlapping runs (`run_overlap`).
+Finishing records boarded/alighted passengers (nobody alights who
+never boarded) and a signed delay in whole minutes, negative when
+early; cancelling keeps the run as history with no passengers.
+
+Incident kinds: `abandoned`, `blocked`, `break_in`, `collision`,
+`spill`, `violation`; severities `minor`, `major`, `critical`.
+Resolving states what was done; towing names the company and exact
+fee and closes the matching inside entry in the same transaction,
+so occupancy never counts a car already on the truck. Revenue by
+lot carries all-lots permits under `ALL`; refunds net on the day
+paid back. Occupancy and load percentages are exact tenths
+(`occupancy_pct_x10`, `load_pct_x10`), never floats.
