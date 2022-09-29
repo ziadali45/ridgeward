@@ -271,6 +271,9 @@ def update_lot(
                     f"{lot[inside_field]} already inside",
                     code="capacity_below_occupancy",
                 )
+        _check_space_mix(
+            num(merged, "capacity"), num(merged, "ev_spaces"), num(merged, "accessible_spaces")
+        )
         standard_spaces = (
             num(merged, "capacity") - num(merged, "ev_spaces") - num(merged, "accessible_spaces")
         )
@@ -280,9 +283,6 @@ def update_lot(
                 f"{lot['standard_inside']} already inside",
                 code="capacity_below_occupancy",
             )
-        _check_space_mix(
-            num(merged, "capacity"), num(merged, "ev_spaces"), num(merged, "accessible_spaces")
-        )
         apply_updates(
             store,
             actor,
