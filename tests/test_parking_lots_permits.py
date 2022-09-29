@@ -246,7 +246,7 @@ def test_lot_and_permit_list_filters(parking: Cli) -> None:
         "LOT-A",
         "LOT-B",
     ]
-    assert [row["code"] for row in parking_ok(parking, "lot-list", "--search", "lot b")] == [
+    assert [row["code"] for row in parking_ok(parking, "lot-list", "--search", "lot lot-b")] == [
         "LOT-B"
     ]
     seed_permit(parking)
