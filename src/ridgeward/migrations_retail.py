@@ -87,7 +87,8 @@ RETAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         reason TEXT NOT NULL DEFAULT '', ref_code TEXT NOT NULL DEFAULT '',
         occurred_at TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
         );
-        CREATE INDEX idx_retail_movements_product ON retail_stock_movements(product_id, occurred_at);
+        CREATE INDEX idx_retail_movements_product
+        ON retail_stock_movements(product_id, occurred_at);
         CREATE INDEX idx_retail_movements_kind ON retail_stock_movements(kind, occurred_at);
         CREATE TABLE retail_suppliers (
         id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
