@@ -113,6 +113,12 @@ CODE_TABLES = frozenset(
         "dining_reservations",
         "dining_tabs",
         "dining_ingredients",
+        "retail_shops",
+        "retail_products",
+        "retail_sales",
+        "retail_returns",
+        "retail_suppliers",
+        "retail_purchase_orders",
     }
 )
 

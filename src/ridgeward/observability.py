@@ -133,6 +133,16 @@ METRIC_TABLES = (
     "dining_ingredients",
     "dining_stock_movements",
     "dining_roster_shifts",
+    "retail_shops",
+    "retail_products",
+    "retail_sales",
+    "retail_sale_lines",
+    "retail_sale_payments",
+    "retail_returns",
+    "retail_stock_movements",
+    "retail_suppliers",
+    "retail_purchase_orders",
+    "retail_po_lines",
 )
 
 
