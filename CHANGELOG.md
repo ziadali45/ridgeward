@@ -5,6 +5,30 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Retail shops (schema 36): shops by kind and zone whose `open`
+  status is earned by at least one stocked active product
+  (discontinuing the last one is refused, closing over open
+  sales is refused), products with exact-cent price and cost,
+  per-product tax in basis points, exact stock, and reorder
+  points with low-stock shortfalls; sales with price, cost, and
+  tax snapshotted per line, whole-percent discounts capped at
+  50 with a reason past the staff rate, discount before tax and
+  both rounded half up per line, stock taken as lines are rung
+  up so it never goes negative, and `completed` earned only
+  when payments cover the total with cash change recorded and
+  other methods capped at the balance; voids that restore stock
+  and refuse once paid; returns and exchanges inside a 30-day
+  window refunding the exact cumulative pro-rata share of the
+  line total, restockable units back on the shelf and damaged
+  units booked as shrinkage; stock counts with exact variance
+  and a signed movement log; suppliers and purchase orders
+  received in part at exact cost variance with earned
+  `partial`/`received` status; and summary, revenue-and-margin
+  by shop/category/day, and shrinkage reports under `retail`
+  (25 leaves). Problem reports exit 1.
+
 ## [0.9.0] - 2023-12-24
 
 ### Added
