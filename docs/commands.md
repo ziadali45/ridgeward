@@ -1157,3 +1157,72 @@ after, and exact-cent cost; stock never goes below zero
 `bartender`, `host`, `manager`, `barista`; only active members,
 and one member cannot hold overlapping shifts at any venue
 (`roster_overlap`).
+
+## Retail shops
+
+| Command | Purpose |
+|---|---|
+| `retail shop-add CODE --name N --kind K --zone Z [--status S] [--notes T]` | Register a shop; `open` is refused until a product is stocked |
+| `retail shop-list [--status S] [--kind K] [--zone Z] [--search T]` | Shops with product, stock, and low-stock counts |
+| `retail shop-show CODE` | One shop with products, low stock, open sales, and orders |
+| `retail shop-update CODE [--name N] [--kind K] [--status S] [--notes T]` | Correct a shop or open/close it; open sales block closing |
+| `retail product-add CODE --shop S --name N --category C --price-cents N [--cost-cents N] [--tax-bps N] [--stock-units N] [--reorder-point N] [--status S] [--notes T]` | Add a SKU with exact-cent price/cost, tax, stock, reorder point |
+| `retail product-list [--shop S] [--category C] [--status S] [--low-only] [--search T]` | Products with margin and shortfalls; `--low-only` exits 1 when any |
+| `retail product-update CODE [--name N] [--category C] [--price-cents N] [--cost-cents N] [--tax-bps N] [--reorder-point N] [--status S] [--notes T]` | Reprice a SKU or discontinue it; stock moves only by movement |
+| `retail sale-add CODE --shop S [--customer N] [--discount-pct N] [--discount-reason T] [--opened-at T] [--notes T]` | Open a sale at an open shop; discount capped at 50 percent |
+| `retail sale-line-add --sale S --product P [--quantity N] [--at T]` | Ring a product at shelf price; stock leaves the shelf now |
+| `retail sale-list [--shop S] [--status S] [--from-on D] [--to-on D] [--search T]` | Sales with exact gross, discount, tax, total, paid, balance |
+| `retail sale-show CODE` | One sale as a receipt with lines, payments, and returns |
+| `retail sale-pay CODE --amount-cents N [--method M] [--reference T] [--paid-at T]` | Pay toward a sale; `completed` is earned when payments cover it |
+| `retail sale-void CODE [--reason T] [--at T]` | Void an open unpaid sale (reason required); stock goes back |
+| `retail return-add CODE --sale S --product P --quantity N [--condition C] [--method M] [--reason T] [--exchange-product P] [--exchange-quantity N] [--returned-at T] [--notes T]` | Return or exchange within 30 days; exact refund, restock or damaged |
+| `retail stock-count --product P --counted-units N [--reason T] [--at T]` | Count the shelf; exact variance, shortfall is shrinkage |
+| `retail stock-adjust --product P --delta-units N [--kind K] [--reason T] [--at T]` | Receive, damage, shrink, correct, or transfer stock |
+| `retail supplier-add CODE --name N [--contact T] [--lead-days N] [--status S] [--notes T]` | Register a supplier with lead days |
+| `retail po-add CODE --supplier S --shop S [--expected-on D] [--notes T]` | Raise a purchase order against an active supplier |
+| `retail po-line-add --order O --product P --quantity N --unit-cost-cents N` | Add an expected-cost line to an open order |
+| `retail po-list [--shop S] [--supplier S] [--status S] [--search T]` | Orders with outstanding units and cost variance |
+| `retail po-show CODE` | One purchase order with its lines |
+| `retail po-receive CODE --product P --quantity N [--actual-unit-cost-cents N] [--at T]` | Receive in part or full; actual cost variance is exact |
+| `retail summary [--as-of D]` | Day counts, revenue, margin, low stock; exits 1 on problems |
+| `retail revenue [--by shop\|category\|day] [--from-on D] [--to-on D]` | Completed-sale revenue and margin, refunds alongside |
+| `retail shrinkage-report [--shop S] [--from-on D] [--to-on D]` | Damage, shrinkage, count losses by shop/kind; exits 1 on any |
+
+Shop kinds: `ski_shop`, `souvenir`, `apparel`, `grocery`,
+`demo_center`. Shop statuses: `open`, `closed`, `seasonal`.
+Opening is earned: a shop opens only with at least one stocked
+active product (`shop_no_stocked_products`), discontinuing the
+last stocked product of an open shop is refused
+(`shop_last_stocked_product`), and closing over open sales is
+refused (`shop_has_open_sales`). Product categories: `skis`,
+`boots`, `apparel`, `accessories`, `souvenirs`, `food`, `demo`.
+Money is exact integer cents and tax is exact basis points per
+product (default 875, rounded half up per sale line); at or
+below the reorder point is low stock with an exact shortfall.
+Stock never goes negative (`insufficient_stock`) and moves only
+through sales, returns, counts, adjustments, and receipts, each
+leaving a movement row.
+
+Sale statuses: `open`, `completed`, `voided`. Discounts are
+whole percents capped at 50, with a reason required past the
+10 percent staff rate; discount comes off before tax. Lines
+snapshot price, cost, and tax, and take stock as they are rung
+up. `completed` is earned only when payments cover the total;
+cash may overpay with change recorded, other methods may not
+exceed the balance (`payment_exceeds_balance`). Payment
+methods: `cash`, `card`, `gift_card`, `room_charge`. A void
+requires a reason, restores stock, and is refused once paid
+(`sale_has_payments`). Returns land within 30 whole days of
+completion (`return_window_expired`), never past units sold
+less units already returned (`return_exceeds_sold`), and refund
+the exact cumulative pro-rata share of the line total, discount
+and tax included. Restockable units return to the shelf;
+damaged units book as shrinkage at cost. An exchange rings the
+replacement at shelf price plus tax and nets against the
+refund. Stock movements: `receive`, `damage`, `shrinkage`,
+`correction`, `transfer_in`, `transfer_out`, plus sale, void,
+return, count, exchange, and receipt kinds; the loss family
+requires a reason. Purchase orders move `open` to `partial` to
+`received` only as units land, over-receiving is refused
+(`receive_exceeds_ordered`), and cost variance is actual less
+expected in exact cents.
