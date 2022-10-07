@@ -18,7 +18,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
-from ridgeward.retail_common import as_of_date, date_range, line_money, margin_bps, num
+from ridgeward.retail_common import MONEY_KEYS, as_of_date, date_range, line_money, margin_bps, num
 from ridgeward.retail_products import list_products
 from ridgeward.retail_shops import get_shop
 from ridgeward.vocab_retail import REVENUE_GROUPINGS, SHRINKAGE_KINDS
@@ -74,15 +74,6 @@ _SUMMARY_FIELDS_TEXT = (
     "refunds_cents_on_day exchange_cents_on_day shrinkage_cents_on_day "
     "orders_open orders_partial orders_overdue units_outstanding"
 )
-_MONEY_KEYS = (
-    "gross_cents",
-    "discount_cents",
-    "taxable_cents",
-    "tax_cents",
-    "total_cents",
-    "cost_cents",
-    "margin_cents",
-)
 
 
 def _completed_lines(
@@ -122,14 +113,12 @@ def _completed_lines(
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    day = as_of_date(as_of)
-    day_text = timeutil.format_date(day)
-    row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
+    day_text = timeutil.format_date(as_of_date(as_of))
+    summary_row = conn.execute(_SUMMARY_SQL, (day_text)).fetchone()
     report: dict[str, object] = {"as_of": day_text}
-    for field in _SUMMARY_FIELDS_TEXT.split():
-        report[field] = int(row[field])
+    report.update({field: int(summary_row[field]) for field in _SUMMARY_FIELDS_TEXT.split()})
     day_lines = _completed_lines(conn, day_text, day_text)
-    for key in _MONEY_KEYS:
+    for key in MONEY_KEYS:
         report[f"{key}_on_day"] = sum(num(line, key) for line in day_lines)
     report["units_sold_on_day"] = sum(num(line, "quantity") for line in day_lines)
     report["margin_bps_on_day"] = margin_bps(
@@ -158,7 +147,7 @@ def _blank_bucket() -> dict[str, object]:
         "units": 0,
         "refunds_cents": 0,
         "exchange_cents": 0,
-        **dict.fromkeys(_MONEY_KEYS, 0),
+        **dict.fromkeys(MONEY_KEYS, 0),
     }
 
 
@@ -187,13 +176,11 @@ def revenue(
         bucket = buckets.setdefault(key, _blank_bucket())
         seen_sales.setdefault(key, set()).add(str(line["sale_code"]))
         bucket["units"] = num(bucket, "units") + num(line, "quantity")
-        for money_key in _MONEY_KEYS:
+        for money_key in MONEY_KEYS:
             bucket[money_key] = num(bucket, money_key) + num(line, money_key)
-    return_key = {
-        "shop": "s.code",
-        "category": "p.category",
-        "day": "date(r.returned_at)",
-    }[grouping]
+    return_key = {"shop": "s.code", "category": "p.category", "day": "date(r.returned_at)"}[
+        grouping
+    ]
     return_rows = conn.execute(
         f"SELECT {return_key} AS grp, SUM(r.refund_cents) AS refunds_cents, "
         "SUM(r.exchange_cents) AS exchange_cents FROM retail_returns r "

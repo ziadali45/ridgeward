@@ -170,9 +170,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_retail_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
+def add_retail_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     add_spec_group(
         sub,
         name="retail",

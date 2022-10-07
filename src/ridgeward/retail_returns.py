@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, timeutil, validation
+from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.retail_common import (
     create_coded,
@@ -34,6 +34,7 @@ from ridgeward.retail_products import get_product
 from ridgeward.retail_sales import get_sale, sale_lines
 from ridgeward.retail_stock import move_stock
 from ridgeward.store import Store
+from ridgeward.timeutil import format_datetime, parse_stored_datetime
 from ridgeward.vocab_retail import (
     MAX_LINE_QUANTITY,
     PAYMENT_METHODS,
@@ -62,7 +63,7 @@ get_return = records.code_getter(
 
 def list_returns(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, object]]:
     """One sale's returns and exchanges, oldest first."""
-    rows = conn.execute(_RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk,)).fetchall()
+    rows = conn.execute(_RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk)).fetchall()
     return [records.row_dict(row, _RETURN_FIELDS) for row in rows]
 
 
@@ -113,8 +114,7 @@ def create_return(
     )
     if bool(exchange_product_code) != bool(clean_exchange_qty):
         raise ConflictError(
-            "an exchange names both a product and a quantity",
-            code="exchange_incomplete",
+            "an exchange names both a product and a quantity", code="exchange_incomplete"
         )
     returned = moment(returned_at, "returned_at")
     with store.write_transaction():
@@ -124,7 +124,7 @@ def create_return(
                 f"sale {sale['code']} is {sale['status']}; only completed sales take returns",
                 code="sale_not_completed",
             )
-        completed_day = timeutil.parse_stored_datetime(str(sale["completed_at"])).date()
+        completed_day = parse_stored_datetime(str(sale["completed_at"])).date()
         days_since = (returned.date() - completed_day).days
         if days_since < 0:
             raise ConflictError(
@@ -184,20 +184,20 @@ def create_return(
                 store,
                 actor,
                 exchange,
-                kind="exchange_out",
-                delta_units=-clean_exchange_qty,
+                "exchange_out",
+                -clean_exchange_qty,
                 reason=clean_reason,
                 ref_code=clean_code,
-                occurred_text=timeutil.format_datetime(returned),
+                occurred_text=format_datetime(returned),
             )
         create_coded(
             store,
             actor,
-            table="retail_returns",
-            entity="retail_return",
-            label="retail return",
-            duplicate_code="duplicate_return_code",
-            code=clean_code,
+            "retail_returns",
+            "retail_return",
+            "retail return",
+            "duplicate_return_code",
+            clean_code,
             sql=(
                 "INSERT INTO retail_returns(code, sale_id, product_id, quantity, "
                 "condition, refund_cents, exchange_product_id, exchange_quantity, "
@@ -217,7 +217,7 @@ def create_return(
                 refund - exchange_cents,
                 clean_method,
                 clean_reason,
-                timeutil.format_datetime(returned),
+                format_datetime(returned),
                 validation.optional_text(notes, "notes"),
             ),
         )
@@ -226,11 +226,11 @@ def create_return(
             store,
             actor,
             product,
-            kind="return_restock" if restockable else "damaged_return",
-            delta_units=clean_quantity if restockable else 0,
+            "return_restock" if restockable else "damaged_return",
+            clean_quantity if restockable else 0,
             reason=clean_reason,
             ref_code=clean_code,
-            occurred_text=timeutil.format_datetime(returned),
+            occurred_text=format_datetime(returned),
             cost_units=None if restockable else clean_quantity,
         )
     result = get_return(store.conn, clean_code)

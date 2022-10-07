@@ -23,6 +23,7 @@ import sqlite3
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.retail_common import (
+    MONEY_KEYS,
     create_coded,
     line_money,
     list_params,
@@ -69,15 +70,6 @@ _LINE_FIELDS_TEXT = (
 _LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
 _PAYMENT_FIELDS_TEXT = "id sale_code method amount_cents reference paid_at"
 _PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
-_MONEY_KEYS = (
-    "gross_cents",
-    "discount_cents",
-    "taxable_cents",
-    "tax_cents",
-    "total_cents",
-    "cost_cents",
-    "margin_cents",
-)
 
 
 def _line_dict(row: sqlite3.Row, discount_pct: int) -> dict[str, object]:
@@ -99,13 +91,13 @@ def sale_lines(conn: sqlite3.Connection, sale: dict[str, object]) -> list[dict[s
     rows = conn.execute(
         "SELECT l.*, v.code AS sale_code FROM retail_sale_lines l "
         "JOIN retail_sales v ON v.id = l.sale_id WHERE l.sale_id = ? ORDER BY l.id",
-        (sale["id"],),
+        (sale["id"]),
     ).fetchall()
     return [_line_dict(row, num(sale, "discount_pct")) for row in rows]
 
 
 def _finish_sale(sale: dict[str, object], lines: list[dict[str, object]]) -> dict[str, object]:
-    for key in _MONEY_KEYS:
+    for key in MONEY_KEYS:
         sale[key] = sum(num(line, key) for line in lines)
     paid, total = num(sale, "paid_cents"), num(sale, "total_cents")
     sale["balance_cents"] = max(0, total - paid)
@@ -126,8 +118,7 @@ def get_sale(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 def require_open_sale(sale: dict[str, object], action: str) -> None:
     if sale["status"] != "open":
         raise ConflictError(
-            f"sale {sale['code']} is {sale['status']} and cannot {action}",
-            code="sale_not_open",
+            f"sale {sale['code']} is {sale['status']} and cannot {action}", code="sale_not_open"
         )
 
 
@@ -157,17 +148,16 @@ def open_sale(
         shop = get_shop(store.conn, shop_code)
         if shop["status"] != "open":
             raise ConflictError(
-                f"shop {shop['code']} is {shop['status']} and opens no sales",
-                code="shop_not_open",
+                f"shop {shop['code']} is {shop['status']} and opens no sales", code="shop_not_open"
             )
         create_coded(
             store,
             actor,
-            table="retail_sales",
-            entity="retail_sale",
-            label="retail sale",
-            duplicate_code="duplicate_sale_code",
-            code=clean_code,
+            "retail_sales",
+            "retail_sale",
+            "retail sale",
+            "duplicate_sale_code",
+            clean_code,
             sql=(
                 "INSERT INTO retail_sales(code, shop_id, customer_name, status, "
                 "discount_pct, discount_reason, opened_at, notes, created_at, "
@@ -229,7 +219,7 @@ def sale_payments(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, obje
     rows = conn.execute(
         "SELECT p.*, v.code AS sale_code FROM retail_sale_payments p "
         "JOIN retail_sales v ON v.id = p.sale_id WHERE p.sale_id = ? ORDER BY p.id",
-        (sale_pk,),
+        (sale_pk),
     ).fetchall()
     return [records.row_dict(row, _PAYMENT_FIELDS) for row in rows]
 
@@ -273,8 +263,8 @@ def add_sale_line(
             store,
             actor,
             product,
-            kind="sale",
-            delta_units=-clean_quantity,
+            "sale",
+            -clean_quantity,
             ref_code=str(sale["code"]),
             occurred_text=timeutil.format_datetime(occurred),
         )
@@ -346,8 +336,8 @@ def pay_sale(
     actor: str,
     code: str,
     *,
-    amount_cents: int,
     method: str = "card",
+    amount_cents: int,
     reference: str = "",
     paid_at: str | None = None,
 ) -> dict[str, object]:
@@ -421,12 +411,7 @@ def pay_sale(
 
 
 def void_sale(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    reason: str | None = None,
-    at: str | None = None,
+    store: Store, actor: str, code: str, *, reason: str | None = None, at: str | None = None
 ) -> dict[str, object]:
     """Void an open, unpaid sale and put every unit back.
 
@@ -450,8 +435,8 @@ def void_sale(
                 store,
                 actor,
                 product,
-                kind="void_restore",
-                delta_units=num(line, "quantity"),
+                "void_restore",
+                num(line, "quantity"),
                 reason=clean_reason,
                 ref_code=str(sale["code"]),
                 occurred_text=timeutil.format_datetime(occurred),
@@ -459,12 +444,7 @@ def void_sale(
         store.conn.execute(
             "UPDATE retail_sales SET status = 'voided', void_reason = ?, "
             "completed_at = ?, updated_at = ? WHERE id = ?",
-            (
-                clean_reason,
-                timeutil.format_datetime(occurred),
-                timeutil.now_stamp(),
-                sale["id"],
-            ),
+            (clean_reason, timeutil.format_datetime(occurred), timeutil.now_stamp(), sale["id"]),
         )
         store.audit(
             actor,

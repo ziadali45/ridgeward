@@ -37,9 +37,9 @@ def move_stock(
     store: Store,
     actor: str,
     product: dict[str, object],
-    *,
     kind: str,
     delta_units: int,
+    *,
     reason: str = "",
     ref_code: str = "",
     occurred_text: str,
@@ -90,7 +90,7 @@ def move_stock(
         ),
         {"product": product["code"], "kind": kind, "delta_units": delta_units},
     )
-    row = store.conn.execute(_MOVEMENT_SELECT + "WHERE mv.id = ?", (movement_pk,)).fetchone()
+    row = store.conn.execute(_MOVEMENT_SELECT + "WHERE mv.id = ?", (movement_pk)).fetchone()
     movement = records.row_dict(row, _MOVEMENT_FIELDS)
     fresh = get_product(store.conn, str(product["code"]))
     movement["stock_units"] = fresh["stock_units"]
@@ -103,7 +103,7 @@ def move_stock(
 def list_movements(conn: sqlite3.Connection, product_pk: int) -> list[dict[str, object]]:
     """One product's movement log, oldest first."""
     rows = conn.execute(
-        _MOVEMENT_SELECT + "WHERE mv.product_id = ? ORDER BY mv.id", (product_pk,)
+        _MOVEMENT_SELECT + "WHERE mv.product_id = ? ORDER BY mv.id", (product_pk)
     ).fetchall()
     return [records.row_dict(row, _MOVEMENT_FIELDS) for row in rows]
 
@@ -143,8 +143,8 @@ def count_stock(
             store,
             actor,
             product,
-            kind=kind,
-            delta_units=variance,
+            kind,
+            variance,
             reason=clean_reason,
             occurred_text=timeutil.format_datetime(occurred),
         )
@@ -198,8 +198,8 @@ def adjust_stock(
             store,
             actor,
             product,
-            kind=clean_kind,
-            delta_units=delta,
+            clean_kind,
+            delta,
             reason=clean_reason,
             occurred_text=timeutil.format_datetime(occurred),
         )

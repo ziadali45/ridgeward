@@ -89,11 +89,7 @@ def test_purchase_orders_receive_partially_at_exact_variance(cli: Cli) -> None:
     assert isinstance(supplier, dict) and supplier["status"] == "active"
     retail_ok(cli, "supplier-add", "SUP-OLD", *flags(name="Old Supply", status="inactive"))
     retail_error(
-        cli,
-        "supplier_inactive",
-        "po-add",
-        "PO-X",
-        *flags(supplier="SUP-OLD", shop="SUMMIT-SHOP"),
+        cli, "supplier_inactive", "po-add", "PO-X", *flags(supplier="SUP-OLD", shop="SUMMIT-SHOP")
     )
     order = retail_ok(
         cli,
@@ -193,11 +189,7 @@ def test_summary_revenue_and_shrinkage_reports(cli: Cli) -> None:
         cli,
         "stock-adjust",
         *flags(
-            product="GLOVE-01",
-            delta_units="-1",
-            kind="damage",
-            reason="torn",
-            at=f"{DAY}T17:00",
+            product="GLOVE-01", delta_units="-1", kind="damage", reason="torn", at=f"{DAY}T17:00"
         ),
     )
     retail_ok(

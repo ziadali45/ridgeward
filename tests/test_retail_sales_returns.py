@@ -94,10 +94,7 @@ def test_sale_guards_discount_cap_stock_and_void(cli: Cli) -> None:
     )
     seed_product(cli, "ANNEX-01", shop="ANNEX", category="souvenirs", price_cents="900")
     retail_error(
-        cli,
-        "product_wrong_shop",
-        "sale-line-add",
-        *flags(sale="SALE-02", product="ANNEX-01"),
+        cli, "product_wrong_shop", "sale-line-add", *flags(sale="SALE-02", product="ANNEX-01")
     )
     ring(cli, "SALE-02", "WAX-01", 2)
     merged = ring(cli, "SALE-02", "WAX-01", 3)
