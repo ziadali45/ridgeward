@@ -11,7 +11,10 @@ second implementation would be a second chance to drift by a cent.
 
 from __future__ import annotations
 
+from typing import NoReturn
+
 from ridgeward import dining_common as _dining
+from ridgeward.errors import ConflictError
 
 num = _dining.num
 ratio_round = _dining.ratio_round
@@ -82,3 +85,14 @@ def line_money(
         "cost_cents": cost,
         "margin_cents": taxable - cost,
     }
+
+
+def refuse(message: str, code: str) -> NoReturn:
+    """Refuse a retail mutation with a stable conflict code.
+
+    Every domain refusal in the retail modules -- a shop that
+    cannot open, a shelf that cannot fill a line, a return
+    outside its window -- goes through here so the typed error
+    and its exit code are stated once.
+    """
+    raise ConflictError(message, code=code)

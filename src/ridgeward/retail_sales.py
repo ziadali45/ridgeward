@@ -21,7 +21,6 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError
 from ridgeward.retail_common import (
     MONEY_KEYS,
     create_coded,
@@ -30,6 +29,7 @@ from ridgeward.retail_common import (
     margin_bps,
     moment,
     num,
+    refuse,
     require_reason,
 )
 from ridgeward.retail_products import get_product
@@ -91,7 +91,7 @@ def sale_lines(conn: sqlite3.Connection, sale: dict[str, object]) -> list[dict[s
     rows = conn.execute(
         "SELECT l.*, v.code AS sale_code FROM retail_sale_lines l "
         "JOIN retail_sales v ON v.id = l.sale_id WHERE l.sale_id = ? ORDER BY l.id",
-        (sale["id"]),
+        (sale["id"],),
     ).fetchall()
     return [_line_dict(row, num(sale, "discount_pct")) for row in rows]
 
@@ -117,9 +117,7 @@ def get_sale(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 def require_open_sale(sale: dict[str, object], action: str) -> None:
     if sale["status"] != "open":
-        raise ConflictError(
-            f"sale {sale['code']} is {sale['status']} and cannot {action}", code="sale_not_open"
-        )
+        refuse(f"sale {sale['code']} is {sale['status']} and cannot {action}", "sale_not_open")
 
 
 def open_sale(
@@ -147,9 +145,7 @@ def open_sale(
     with store.write_transaction():
         shop = get_shop(store.conn, shop_code)
         if shop["status"] != "open":
-            raise ConflictError(
-                f"shop {shop['code']} is {shop['status']} and opens no sales", code="shop_not_open"
-            )
+            refuse(f"shop {shop['code']} is {shop['status']} and opens no sales", "shop_not_open")
         create_coded(
             store,
             actor,
@@ -219,7 +215,7 @@ def sale_payments(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, obje
     rows = conn.execute(
         "SELECT p.*, v.code AS sale_code FROM retail_sale_payments p "
         "JOIN retail_sales v ON v.id = p.sale_id WHERE p.sale_id = ? ORDER BY p.id",
-        (sale_pk),
+        (sale_pk,),
     ).fetchall()
     return [records.row_dict(row, _PAYMENT_FIELDS) for row in rows]
 
@@ -249,15 +245,15 @@ def add_sale_line(
         require_open_sale(sale, "take new lines")
         product = get_product(store.conn, product_code)
         if product["shop_code"] != sale["shop_code"]:
-            raise ConflictError(
-                f"product {product['code']} belongs to {product['shop_code']}, "
+            refuse(
+                f"product {product['code']} belongs to {product['shop_code']},"
                 f"sale {sale['code']} is at {sale['shop_code']}",
-                code="product_wrong_shop",
+                "product_wrong_shop",
             )
         if product["status"] != "active":
-            raise ConflictError(
+            refuse(
                 f"product {product['code']} is discontinued at {product['shop_code']}",
-                code="product_discontinued",
+                "product_discontinued",
             )
         move_stock(
             store,
@@ -283,9 +279,8 @@ def add_sale_line(
         if existing is not None:
             merged = int(existing["quantity"]) + clean_quantity
             if merged > MAX_LINE_QUANTITY:
-                raise ConflictError(
-                    f"line quantity {merged} exceeds {MAX_LINE_QUANTITY}",
-                    code="line_quantity_exceeded",
+                refuse(
+                    f"line quantity {merged} exceeds {MAX_LINE_QUANTITY}", "line_quantity_exceeded"
                 )
             store.conn.execute(
                 "UPDATE retail_sale_lines SET quantity = ?, updated_at = ? WHERE id = ?",
@@ -356,17 +351,15 @@ def pay_sale(
         sale = get_sale(store.conn, code)
         require_open_sale(sale, "take payment")
         if num(sale, "line_count") == 0:
-            raise ConflictError(f"sale {sale['code']} has no lines to pay for", code="sale_empty")
+            refuse(f"sale {sale['code']} has no lines to pay for", "sale_empty")
         balance = num(sale, "balance_cents")
         if amount == 0 and balance > 0:
-            raise ConflictError(
-                f"sale {sale['code']} still owes {balance} cents", code="payment_too_small"
-            )
+            refuse(f"sale {sale['code']} still owes {balance} cents", "payment_too_small")
         if clean_method != "cash" and amount > balance:
-            raise ConflictError(
-                f"{clean_method} payment {amount} exceeds balance {balance} "
-                f"on sale {sale['code']}; only cash makes change",
-                code="payment_exceeds_balance",
+            refuse(
+                f"{clean_method} payment {amount} exceeds balance {balance} on sale {sale['code']};"
+                f"only cash makes change",
+                "payment_exceeds_balance",
             )
         store.insert_audited(
             actor,
@@ -425,9 +418,9 @@ def void_sale(
         sale = get_sale(store.conn, code)
         require_open_sale(sale, "be voided")
         if num(sale, "paid_cents") > 0:
-            raise ConflictError(
+            refuse(
                 f"sale {sale['code']} has {sale['paid_cents']} cents paid and cannot void",
-                code="sale_has_payments",
+                "sale_has_payments",
             )
         for line in sale_lines(store.conn, sale):
             product = get_product(store.conn, str(line["product_code"]))
