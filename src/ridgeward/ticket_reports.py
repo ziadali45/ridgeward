@@ -152,9 +152,7 @@ def _revenue_by_day(
         bucket = buckets.setdefault(str(row["grp"]), _blank_money())
         bucket["refund_cents"] = int(row["refund_cents"])
         bucket["commission_clawback_cents"] = int(row["commission_clawback_cents"])
-    return [
-        {"group": day, **_finish_money(buckets[day])} for day in sorted(buckets)
-    ]
+    return [{"group": day, **_finish_money(buckets[day])} for day in sorted(buckets)]
 
 
 def revenue(
@@ -271,9 +269,7 @@ def expiring(
             "product_code": str(row["product_code"]),
             "product_kind": str(row["product_kind"]),
             "valid_until": str(row["valid_until"]),
-            "days_remaining": (
-                timeutil.parse_stored_date(str(row["valid_until"])) - day
-            ).days,
+            "days_remaining": (timeutil.parse_stored_date(str(row["valid_until"])) - day).days,
             "points_balance": row["points_balance"],
         }
         for row in rows
@@ -325,9 +321,7 @@ def points_liability(conn: sqlite3.Connection, *, as_of: str | None = None) -> d
     return {
         "as_of": timeutil.format_date(day),
         "passes": sum(tc.num(bucket, "passes") for bucket in products),
-        "points_outstanding": sum(
-            tc.num(bucket, "points_outstanding") for bucket in products
-        ),
+        "points_outstanding": sum(tc.num(bucket, "points_outstanding") for bucket in products),
         "liability_cents": sum(tc.num(bucket, "liability_cents") for bucket in products),
         "expired_points_forfeited": int(forfeited["points"]),
         "by_product": products,

@@ -82,8 +82,14 @@ def _within_day(opened_at: str, at: datetime, field: str) -> None:
 
 
 def open_lift(
-    store: Store, actor: str, code: str, *, operator_code: str,
-    at: str | None = None, wind_kmh: int | None = None, notes: str = "",
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    operator_code: str,
+    at: str | None = None,
+    wind_kmh: int | None = None,
+    notes: str = "",
 ) -> dict[str, object]:
     when = lifts_common.event_datetime(at, "at")
     wind = validation.optional_int(wind_kmh, "wind_kmh", minimum=0, maximum=vocab.MAX_WIND_KMH)
@@ -123,25 +129,32 @@ def open_lift(
 
 
 def close_lift(
-    store: Store, actor: str, code: str,
-    *, at: str | None = None, reason: str = "scheduled",
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    at: str | None = None,
+    reason: str = "scheduled",
 ) -> dict[str, object]:
     when = lifts_common.event_datetime(at, "at")
     clean_reason = validation.require_text(reason, "reason", max_length=200)
     with store.write_transaction():
         lift = lifts_common.get_lift(store.conn, code, as_of=when.date())
         row = _open_operation_row(store.conn, lift)
-        lifts_common.close_open_operation(
-            store, actor, lift, at=when, reason=clean_reason
-        )
+        lifts_common.close_open_operation(store, actor, lift, at=when, reason=clean_reason)
         lifts_common.set_status(store, actor, lift, "standby", reason="closed")
         operation_id = int(row["id"])
     return _fetch_operation(store.conn, operation_id)
 
 
 def hold_lift(
-    store: Store, actor: str, code: str,
-    *, wind_kmh: int, reason: str, at: str | None = None,
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    wind_kmh: int,
+    reason: str,
+    at: str | None = None,
 ) -> dict[str, object]:
     when = lifts_common.event_datetime(at, "at")
     wind = validation.require_int(wind_kmh, "wind_kmh", minimum=0, maximum=vocab.MAX_WIND_KMH)
@@ -175,22 +188,17 @@ def hold_lift(
     return hold
 
 
-def resume_lift(
-    store: Store, actor: str, code: str, *, at: str | None = None
-) -> dict[str, object]:
+def resume_lift(store: Store, actor: str, code: str, *, at: str | None = None) -> dict[str, object]:
     when = lifts_common.event_datetime(at, "at")
     with store.write_transaction():
         lift = lifts_common.get_lift(store.conn, code, as_of=when.date())
         row = _open_operation_row(store.conn, lift)
         hold = store.conn.execute(
-            "SELECT id, started_at FROM lift_holds "
-            "WHERE operation_id = ? AND ended_at IS NULL",
+            "SELECT id, started_at FROM lift_holds WHERE operation_id = ? AND ended_at IS NULL",
             (row["id"],),
         ).fetchone()
         if hold is None:
-            raise ConflictError(
-                f"lift {lift['code']} is not on wind hold", code="lift_not_held"
-            )
+            raise ConflictError(f"lift {lift['code']} is not on wind hold", code="lift_not_held")
         started = timeutil.parse_stored_datetime(str(hold["started_at"]))
         if when <= started or when.date() != started.date():
             raise ValidationError(
@@ -233,20 +241,21 @@ def _fetch_hold(conn: sqlite3.Connection, hold_id: int) -> dict[str, object]:
 
 
 def list_operations(
-    conn: sqlite3.Connection, *, lift_code: str | None = None,
-    status: str | None = None, from_on: str | None = None, to_on: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    lift_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     start, end = lifts_common.period_params(from_on, to_on)
     lift_pk = lifts_common.lift_pk(conn, lift_code)
     clean_status = validation.optional_choice(status, "status", vocab.OPERATION_STATUSES)
     rows = conn.execute(
-        _OPERATION_SELECT
-        + "WHERE (? IS NULL OR o.lift_id = ?) AND (? IS NULL OR o.status = ?) "
+        _OPERATION_SELECT + "WHERE (? IS NULL OR o.lift_id = ?) AND (? IS NULL OR o.status = ?) "
         "AND (? IS NULL OR date(o.opened_at) >= ?) "
         "AND (? IS NULL OR date(o.opened_at) <= ?) "
         "ORDER BY o.opened_at DESC, o.id DESC",
-        (lift_pk,) * 2
-        + (clean_status,) * 2
-        + (start,) * 2 + (end,) * 2,
+        (lift_pk,) * 2 + (clean_status,) * 2 + (start,) * 2 + (end,) * 2,
     ).fetchall()
     return [_operation_dict(row) for row in rows]

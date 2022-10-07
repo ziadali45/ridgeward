@@ -144,7 +144,6 @@ def list_params(
 def create_coded(
     store: Store,
     actor: str,
-    *,
     table: str,
     entity: str,
     label: str,

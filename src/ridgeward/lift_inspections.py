@@ -24,16 +24,21 @@ _INSPECTION_SELECT = (
     "FROM lift_inspections i JOIN lifts l ON l.id = i.lift_id "
     "JOIN members m ON m.id = i.inspector_id "
 )
-_INSPECTION_FIELDS_TEXT = (
-    "id lift_code inspector_code kind inspected_on result next_due_on notes"
-)
+_INSPECTION_FIELDS_TEXT = "id lift_code inspector_code kind inspected_on result next_due_on notes"
 _INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
 
 
 def record_inspection(
-    store: Store, actor: str, *, lift_code: str, inspector_code: str,
-    kind: str, result: str, inspected_on: str | None = None,
-    at: str | None = None, notes: str = "",
+    store: Store,
+    actor: str,
+    *,
+    lift_code: str,
+    inspector_code: str,
+    kind: str,
+    result: str,
+    inspected_on: str | None = None,
+    at: str | None = None,
+    notes: str = "",
 ) -> dict[str, object]:
     clean_kind = validation.require_choice(kind, "kind", vocab.INSPECTION_KINDS)
     clean_result = validation.require_choice(result, "result", vocab.INSPECTION_RESULTS)
@@ -77,29 +82,33 @@ def record_inspection(
                     code="missing_field",
                 )
             lifts_common.safety_stop(
-                store, actor, lift, to_status="closed",
-                at=stop_at or timeutil.now_utc(), reason="inspection_failed"
+                store,
+                actor,
+                lift,
+                to_status="closed",
+                at=stop_at or timeutil.now_utc(),
+                reason="inspection_failed",
             )
         elif lift["status"] == "closed":
             target = "maintenance" if int(str(lift["open_critical_defects"])) else "standby"
             lifts_common.set_status(store, actor, lift, target, reason="inspection_passed")
-    row = store.conn.execute(
-        _INSPECTION_SELECT + "WHERE i.id = ?", (inspection_id,)
-    ).fetchone()
+    row = store.conn.execute(_INSPECTION_SELECT + "WHERE i.id = ?", (inspection_id,)).fetchone()
     return records.row_dict(row, _INSPECTION_FIELDS)
 
 
 def list_inspections(
-    conn: sqlite3.Connection, *, lift_code: str | None = None,
-    kind: str | None = None, result: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    lift_code: str | None = None,
+    kind: str | None = None,
+    result: str | None = None,
 ) -> list[dict[str, object]]:
     lift_pk = lifts_common.lift_pk(conn, lift_code)
     clean_kind = validation.optional_choice(kind, "kind", vocab.INSPECTION_KINDS)
     clean_result = validation.optional_choice(result, "result", vocab.INSPECTION_RESULTS)
     return records.list_rows(
         conn,
-        _INSPECTION_SELECT
-        + "WHERE (? IS NULL OR i.lift_id = ?) AND (? IS NULL OR i.kind = ?) "
+        _INSPECTION_SELECT + "WHERE (? IS NULL OR i.lift_id = ?) AND (? IS NULL OR i.kind = ?) "
         "AND (? IS NULL OR i.result = ?) "
         "ORDER BY i.inspected_on DESC, i.id DESC",
         (lift_pk,) * 2 + (clean_kind,) * 2 + (clean_result,) * 2,

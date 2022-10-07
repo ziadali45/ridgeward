@@ -141,6 +141,16 @@ METRIC_TABLES = (
     "parking_entries",
     "parking_permits",
     "parking_lots",
+    "retail_shops",
+    "retail_products",
+    "retail_sales",
+    "retail_sale_lines",
+    "retail_sale_payments",
+    "retail_returns",
+    "retail_stock_movements",
+    "retail_suppliers",
+    "retail_purchase_orders",
+    "retail_po_lines",
 )
 
 

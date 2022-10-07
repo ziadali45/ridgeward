@@ -19,12 +19,15 @@ def _resort_day(cli: Cli) -> None:
     seed_ticket_base(cli)
     sell_pass(cli, product="MULTI5")
     sell_pass(
-        cli, "PASS-02", product="POINTS20", channel="partner", commission_pct="10",
-        partner="Hotel Alpina", sold_on="2026-01-10",
+        cli,
+        "PASS-02",
+        product="POINTS20",
+        channel="partner",
+        commission_pct="10",
+        partner="Hotel Alpina",
+        sold_on="2026-01-10",
     )
-    sell_pass(
-        cli, "PASS-03", channel="online", discount_pct="10", sold_on="2026-01-10"
-    )
+    sell_pass(cli, "PASS-03", channel="online", discount_pct="10", sold_on="2026-01-10")
     sell_pass(cli, "PASS-04", product="DAY-YOUTH", birth_date=YOUTH_BIRTH)
     ticket_ok(cli, "refund", "PASS-04", "--on", "2026-01-06", "--reason", "No trip")
     scan_pass(cli, at="2026-01-10T09:00")
@@ -173,9 +176,7 @@ def test_gate_report_reasons_and_clean_day(cli: Cli) -> None:
     assert bowl_gate["gate_code"] == "GATE-02"
     assert (bowl_gate["scans"], bowl_gate["accepted"], bowl_gate["refused"]) == (1, 1, 0)
     assert bowl_gate["refusal_reasons"] == {}
-    quiet = ticket_answer(
-        cli, 0, "gate-report", "--from-on", "2026-01-11", "--to-on", "2026-01-11"
-    )
+    quiet = ticket_answer(cli, 0, "gate-report", "--from-on", "2026-01-11", "--to-on", "2026-01-11")
     assert quiet["scans_total"] == 0
     assert [gate["scans"] for gate in quiet["gates"]] == [0, 0]
     single = ticket_answer(cli, 1, "gate-report", "--from-on", "2026-01-10")
@@ -192,9 +193,7 @@ def test_expiring_passes_window(cli: Cli) -> None:
     ]
     assert rows[0]["product_kind"] == "day"
     assert rows[1]["valid_until"] == "2026-01-14"
-    today_only = ticket_answer(
-        cli, 1, "expiring", "--as-of", "2026-01-10", "--within-days", "0"
-    )
+    today_only = ticket_answer(cli, 1, "expiring", "--as-of", "2026-01-10", "--within-days", "0")
     assert [row["pass_code"] for row in today_only] == ["PASS-03"]
     none = ticket_answer(cli, 0, "expiring", "--as-of", "2026-01-15", "--within-days", "7")
     assert none == []
@@ -209,9 +208,7 @@ def test_points_liability_by_product_and_forfeiture(cli: Cli) -> None:
     ticket_ok(cli, "pass-status", "PASS-03", "lost", "--on", "2026-01-10")
     sell_pass(cli, "PASS-04", product="POINTS20")
     ticket_ok(cli, "refund", "PASS-04", "--on", "2026-01-06", "--reason", "No trip")
-    seed_product(
-        cli, "POINTS4", kind="points", validity_days="30", points="4", price_cents="4000"
-    )
+    seed_product(cli, "POINTS4", kind="points", validity_days="30", points="4", price_cents="4000")
     sell_pass(cli, "PASS-05", product="POINTS4")
     scan_pass(cli, at="2026-01-10T09:00")
     report = ticket_ok(cli, "points-liability", "--as-of", "2026-01-20")
@@ -253,5 +250,5 @@ def test_ticketing_audit_metrics_and_health(cli: Cli) -> None:
     assert counts["ticket_sales"] == 2
     assert counts["ticket_scans"] == 1
     health = cli.ok("health")
-    assert health["schema_version"] == 35
+    assert health["schema_version"] == 37
     assert health["status"] == "ok"

@@ -121,6 +121,12 @@ CODE_TABLES = frozenset(
         "shuttle_schedules",
         "shuttle_runs",
         "parking_incidents",
+        "retail_shops",
+        "retail_products",
+        "retail_sales",
+        "retail_returns",
+        "retail_suppliers",
+        "retail_purchase_orders",
     }
 )
 

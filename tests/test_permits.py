@@ -42,49 +42,65 @@ def issue(
     return payload
 
 
-def test_trailhead_capacity_per_day(cli: Cli) -> None:
-    seed_trailhead(cli, capacity=2)
-    issue(cli, "BP-01")
-    issue(cli, "BP-02")
+def issue_error(
+    cli: Cli,
+    expected: str,
+    code: str,
+    *,
+    leader: str,
+    contact: str,
+    party_size: str,
+    starts_on: str,
+    exit_code: int = 1,
+) -> None:
+    """One permit issue must fail with exactly this stable code."""
     assert (
         cli.error(
             "permit",
             "issue",
-            "BP-03",
+            code,
             *flags(
                 trailhead="TH-01",
-                leader="Bo",
-                contact="phone",
-                party_size="2",
+                leader=leader,
+                contact=contact,
+                party_size=party_size,
                 route="Loop",
-                starts_on="2026-12-24",
-                expected_return_at="2026-12-24T18:00:00",
+                starts_on=starts_on,
+                expected_return_at=f"{starts_on}T18:00:00",
             ),
+            exit_code=exit_code,
         )
-        == "trailhead_at_capacity"
+        == expected
+    )
+
+
+def test_trailhead_capacity_per_day(cli: Cli) -> None:
+    seed_trailhead(cli, capacity=2)
+    issue(cli, "BP-01")
+    issue(cli, "BP-02")
+    issue_error(
+        cli,
+        "trailhead_at_capacity",
+        "BP-03",
+        leader="Bo",
+        contact="phone",
+        party_size="2",
+        starts_on="2026-12-24",
     )
     # Another day has its own capacity.
     issue(cli, "BP-03", starts="2026-12-25", expected="2026-12-25T18:00:00")
     assert [t["code"] for t in cli.ok("permit", "trailhead-list")] == ["TH-01"]
     assert cli.ok("permit", "trailhead-show", "TH-01")["capacity_parties"] == 2
     # Party size cap is a validation refusal, not a clamp.
-    assert (
-        cli.error(
-            "permit",
-            "issue",
-            "BP-04",
-            *flags(
-                trailhead="TH-01",
-                leader="Cy",
-                contact="phone",
-                party_size="13",
-                route="Loop",
-                starts_on="2026-12-26",
-                expected_return_at="2026-12-26T18:00:00",
-            ),
-            exit_code=2,
-        )
-        == "out_of_range"
+    issue_error(
+        cli,
+        "out_of_range",
+        "BP-04",
+        leader="Cy",
+        contact="phone",
+        party_size="13",
+        starts_on="2026-12-26",
+        exit_code=2,
     )
 
 
@@ -139,20 +155,12 @@ def test_overdue_detection_and_sweep(cli: Cli) -> None:
     code, payload, _ = cli.json("permit", "overdue")
     assert code == 0 and payload == []
     assert cli.ok("permit", "trailhead-status", "TH-01", "closed")["status"] == "closed"
-    assert (
-        cli.error(
-            "permit",
-            "issue",
-            "BP-02",
-            *flags(
-                trailhead="TH-01",
-                leader="Ana",
-                contact="radio",
-                party_size="2",
-                route="Loop",
-                starts_on="2026-12-24",
-                expected_return_at="2026-12-24T18:00:00",
-            ),
-        )
-        == "trailhead_closed"
+    issue_error(
+        cli,
+        "trailhead_closed",
+        "BP-02",
+        leader="Ana",
+        contact="radio",
+        party_size="2",
+        starts_on="2026-12-24",
     )
