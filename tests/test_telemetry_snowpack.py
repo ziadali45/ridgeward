@@ -84,6 +84,27 @@ def test_reading_validation_and_duplicates(cli: Cli) -> None:
     assert summary["stations_by_status"] == {"retired": 1}
 
 
+def layer_error(
+    cli: Cli, expected: str, depth_top_cm: str, hardness: str, grain_type: str, exit_code: int = 1
+) -> None:
+    """One snowpack layer-add must fail with exactly this stable code."""
+    assert (
+        cli.error(
+            "snowpack",
+            "layer-add",
+            *flags(
+                pit="PIT-01",
+                depth_top_cm=depth_top_cm,
+                thickness_cm="20",
+                hardness=hardness,
+                grain_type=grain_type,
+            ),
+            exit_code=exit_code,
+        )
+        == expected
+    )
+
+
 def test_snow_pit_layers_must_tile_the_profile(cli: Cli) -> None:
     seed_zone_and_member(cli)
     pit = cli.ok(
@@ -122,35 +143,8 @@ def test_snow_pit_layers_must_tile_the_profile(cli: Cli) -> None:
             grain_type="faceted",
         ),
     )
-    assert (
-        cli.error(
-            "snowpack",
-            "layer-add",
-            *flags(
-                pit="PIT-01",
-                depth_top_cm="50",
-                thickness_cm="20",
-                hardness="pencil",
-                grain_type="rounded",
-            ),
-        )
-        == "layer_overlap"
-    )
-    assert (
-        cli.error(
-            "snowpack",
-            "layer-add",
-            *flags(
-                pit="PIT-01",
-                depth_top_cm="170",
-                thickness_cm="20",
-                hardness="knife",
-                grain_type="ice",
-            ),
-            exit_code=2,
-        )
-        == "layer_below_pit"
-    )
+    layer_error(cli, "layer_overlap", "50", "pencil", "rounded")
+    layer_error(cli, "layer_below_pit", "170", "knife", "ice", exit_code=2)
     summary = cli.ok("snowpack", "summary", "--pit", "PIT-01")
     assert isinstance(summary, dict)
     assert summary["covered_cm"] == 60

@@ -112,11 +112,11 @@ def create_product(
         create_coded(
             store,
             actor,
-            table="retail_products",
-            entity="retail_product",
-            label="retail product",
-            duplicate_code="duplicate_product_code",
-            code=clean_code,
+            "retail_products",
+            "retail_product",
+            "retail product",
+            "duplicate_product_code",
+            clean_code,
             sql=(
                 "INSERT INTO retail_products(code, shop_id, name, category, price_cents, "
                 "cost_cents, tax_bps, stock_units, reorder_point, status, notes, "
@@ -137,25 +137,17 @@ def list_products(
     search: str | None = None,
 ) -> list[dict[str, object]]:
     shop_pk = records.record_id(get_shop(conn, shop_code)) if shop_code else None
+    clean_category = validation.optional_choice(category, "category", PRODUCT_CATEGORIES)
+    clean_status = validation.optional_choice(status, "status", PRODUCT_STATUSES)
     pattern = validation.search_pattern(search)
+    params = (shop_pk, shop_pk, clean_category, clean_category, clean_status, clean_status)
     rows = conn.execute(
         _PRODUCT_SELECT + "WHERE (? IS NULL OR p.shop_id = ?) "
         "AND (? IS NULL OR p.category = ?) AND (? IS NULL OR p.status = ?) "
         "AND (? = 0 OR (p.status = 'active' AND p.stock_units <= p.reorder_point)) "
         "AND (? IS NULL OR p.code LIKE ? ESCAPE '\\' OR p.name LIKE ? ESCAPE '\\') "
         "ORDER BY s.code, p.code",
-        (
-            shop_pk,
-            shop_pk,
-            validation.optional_choice(category, "category", PRODUCT_CATEGORIES),
-            validation.optional_choice(category, "category", PRODUCT_CATEGORIES),
-            validation.optional_choice(status, "status", PRODUCT_STATUSES),
-            validation.optional_choice(status, "status", PRODUCT_STATUSES),
-            1 if low_only else 0,
-            pattern,
-            pattern,
-            pattern,
-        ),
+        (*params, 1 if low_only else 0, pattern, pattern, pattern),
     ).fetchall()
     return [_product_dict(row) for row in rows]
 
@@ -165,8 +157,8 @@ def update_product(
     actor: str,
     code: str,
     *,
-    name: str | None = None,
     category: str | None = None,
+    name: str | None = None,
     price_cents: int | None = None,
     cost_cents: int | None = None,
     tax_bps: int | None = None,
@@ -212,12 +204,5 @@ def update_product(
                     f"of open shop {shop['code']}",
                     code="shop_last_stocked_product",
                 )
-        apply_updates(
-            store,
-            actor,
-            table="retail_products",
-            entity="retail_product",
-            record=product,
-            updates=updates,
-        )
+        apply_updates(store, actor, "retail_products", "retail_product", product, updates)
     return get_product(store.conn, code)

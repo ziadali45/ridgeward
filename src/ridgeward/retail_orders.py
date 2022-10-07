@@ -42,10 +42,7 @@ _SUPPLIER_FIELDS_TEXT = "id code name contact lead_days status orders_count open
 _SUPPLIER_FIELDS: tuple[str, ...] = tuple(_SUPPLIER_FIELDS_TEXT.split())
 
 get_supplier = records.code_getter(
-    _SUPPLIER_SELECT + "WHERE u.code = ?",
-    _SUPPLIER_FIELDS,
-    "retail supplier",
-    "supplier_not_found",
+    _SUPPLIER_SELECT + "WHERE u.code = ?", _SUPPLIER_FIELDS, "retail supplier", "supplier_not_found"
 )
 
 _ORDER_SELECT = (
@@ -105,7 +102,7 @@ def order_lines(conn: sqlite3.Connection, order_pk: int) -> list[dict[str, objec
         "SELECT l.*, o.code AS order_code, p.code AS product_code "
         "FROM retail_po_lines l JOIN retail_purchase_orders o ON o.id = l.order_id "
         "JOIN retail_products p ON p.id = l.product_id WHERE l.order_id = ? ORDER BY l.id",
-        (order_pk,),
+        (order_pk),
     ).fetchall()
     lines = []
     for row in rows:
@@ -135,11 +132,11 @@ def create_supplier(
         create_coded(
             store,
             actor,
-            table="retail_suppliers",
-            entity="retail_supplier",
-            label="retail supplier",
-            duplicate_code="duplicate_supplier_code",
-            code=clean_code,
+            "retail_suppliers",
+            "retail_supplier",
+            "retail supplier",
+            "duplicate_supplier_code",
+            clean_code,
             sql=(
                 "INSERT INTO retail_suppliers(code, name, contact, lead_days, status, "
                 "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
@@ -183,11 +180,11 @@ def create_order(
         create_coded(
             store,
             actor,
-            table="retail_purchase_orders",
-            entity="retail_purchase_order",
-            label="purchase order",
-            duplicate_code="duplicate_order_code",
-            code=clean_code,
+            "retail_purchase_orders",
+            "retail_purchase_order",
+            "purchase order",
+            "duplicate_order_code",
+            clean_code,
             sql=(
                 "INSERT INTO retail_purchase_orders(code, supplier_id, shop_id, status, "
                 "expected_on, notes, created_at, updated_at) "
@@ -347,10 +344,7 @@ def receive_order(
     )
     actual_cost = (
         validation.require_int(
-            actual_unit_cost_cents,
-            "actual_unit_cost_cents",
-            minimum=0,
-            maximum=MAX_COST_CENTS,
+            actual_unit_cost_cents, "actual_unit_cost_cents", minimum=0, maximum=MAX_COST_CENTS
         )
         if actual_unit_cost_cents is not None
         else None
@@ -360,8 +354,7 @@ def receive_order(
         order = get_order(store.conn, code)
         if order["status"] == "received":
             raise ConflictError(
-                f"purchase order {order['code']} is fully received",
-                code="order_received",
+                f"purchase order {order['code']} is fully received", code="order_received"
             )
         product = get_product(store.conn, product_code)
         line_row = store.conn.execute(
@@ -386,8 +379,8 @@ def receive_order(
             store,
             actor,
             product,
-            kind="po_receive",
-            delta_units=clean_quantity,
+            "po_receive",
+            clean_quantity,
             ref_code=str(order["code"]),
             occurred_text=timeutil.format_datetime(occurred),
         )

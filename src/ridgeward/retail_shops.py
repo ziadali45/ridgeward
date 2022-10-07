@@ -65,8 +65,8 @@ def create_shop(
     actor: str,
     *,
     code: str,
-    name: str,
     kind: str,
+    name: str,
     zone_code: str,
     status: str = "closed",
     notes: str = "",
@@ -84,11 +84,11 @@ def create_shop(
         create_coded(
             store,
             actor,
-            table="retail_shops",
-            entity="retail_shop",
-            label="retail shop",
-            duplicate_code="duplicate_shop_code",
-            code=clean_code,
+            "retail_shops",
+            "retail_shop",
+            "retail shop",
+            "duplicate_shop_code",
+            clean_code,
             sql=(
                 "INSERT INTO retail_shops(code, name, kind, zone_id, status, "
                 "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
@@ -108,10 +108,10 @@ def create_shop(
 def list_shops(
     conn: sqlite3.Connection,
     *,
-    status: str | None = None,
     kind: str | None = None,
-    zone_code: str | None = None,
+    status: str | None = None,
     search: str | None = None,
+    zone_code: str | None = None,
 ) -> list[dict[str, object]]:
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     return records.filtered_rows(
@@ -134,8 +134,8 @@ def update_shop(
     actor: str,
     code: str,
     *,
-    name: str | None = None,
     kind: str | None = None,
+    name: str | None = None,
     status: str | None = None,
     notes: str | None = None,
 ) -> dict[str, object]:
@@ -165,12 +165,5 @@ def update_shop(
                 f"shop {shop['code']} has {shop['open_sales']} open sale(s) at the till",
                 code="shop_has_open_sales",
             )
-        apply_updates(
-            store,
-            actor,
-            table="retail_shops",
-            entity="retail_shop",
-            record=shop,
-            updates=updates,
-        )
+        apply_updates(store, actor, "retail_shops", "retail_shop", shop, updates)
     return get_shop(store.conn, code)

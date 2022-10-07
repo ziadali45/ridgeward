@@ -93,10 +93,7 @@ def test_shop_and_product_registers_refuse_bad_input(cli: Cli) -> None:
     )
     retail_error(cli, "shop_not_found", "shop-show", "NOPE-01")
     retail_error(
-        cli,
-        "product_not_found",
-        "stock-count",
-        *flags(product="NOPE-01", counted_units="1"),
+        cli, "product_not_found", "stock-count", *flags(product="NOPE-01", counted_units="1")
     )
     # Out-of-range money is a validation refusal (exit 2), not a clamp.
     retail_error(

@@ -27,6 +27,18 @@ clean_name = _dining.clean_name
 clean_notes = _dining.clean_notes
 list_params = _dining.list_params
 
+# The exact-cent money keys every sale line, sale, and report
+# carries, in receipt order.
+MONEY_KEYS = (
+    "gross_cents",
+    "discount_cents",
+    "taxable_cents",
+    "tax_cents",
+    "total_cents",
+    "cost_cents",
+    "margin_cents",
+)
+
 
 def signed_ratio(numerator: int, denominator: int) -> int:
     """Half-up integer division that keeps the numerator's sign.
@@ -47,11 +59,7 @@ def margin_bps(margin_cents: int, base_cents: int) -> int:
 
 
 def line_money(
-    quantity: int,
-    unit_price_cents: int,
-    unit_cost_cents: int,
-    discount_pct: int,
-    tax_bps: int,
+    quantity: int, unit_price_cents: int, unit_cost_cents: int, discount_pct: int, tax_bps: int
 ) -> dict[str, int]:
     """The exact-cent money block one sale line carries.
 
