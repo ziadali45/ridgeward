@@ -21,13 +21,13 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.errors import ConflictError
 from ridgeward.retail_common import (
     create_coded,
     line_money,
     moment,
     num,
     ratio_round,
+    refuse,
     require_reason,
 )
 from ridgeward.retail_products import get_product
@@ -63,7 +63,7 @@ get_return = records.code_getter(
 
 def list_returns(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, object]]:
     """One sale's returns and exchanges, oldest first."""
-    rows = conn.execute(_RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk)).fetchall()
+    rows = conn.execute(_RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk,)).fetchall()
     return [records.row_dict(row, _RETURN_FIELDS) for row in rows]
 
 
@@ -113,30 +113,28 @@ def create_return(
         exchange_quantity, "exchange_quantity", minimum=0, maximum=MAX_LINE_QUANTITY
     )
     if bool(exchange_product_code) != bool(clean_exchange_qty):
-        raise ConflictError(
-            "an exchange names both a product and a quantity", code="exchange_incomplete"
-        )
+        refuse("an exchange names both a product and a quantity", "exchange_incomplete")
     returned = moment(returned_at, "returned_at")
     with store.write_transaction():
         sale = get_sale(store.conn, sale_code)
         if sale["status"] != "completed":
-            raise ConflictError(
+            refuse(
                 f"sale {sale['code']} is {sale['status']}; only completed sales take returns",
-                code="sale_not_completed",
+                "sale_not_completed",
             )
         completed_day = parse_stored_datetime(str(sale["completed_at"])).date()
         days_since = (returned.date() - completed_day).days
         if days_since < 0:
-            raise ConflictError(
+            refuse(
                 f"return on {returned.date()} predates sale {sale['code']} "
                 f"completed {completed_day}",
-                code="return_before_sale",
+                "return_before_sale",
             )
         if days_since > RETURN_WINDOW_DAYS:
-            raise ConflictError(
-                f"sale {sale['code']} completed {days_since} days ago, "
+            refuse(
+                f"sale {sale['code']} completed {days_since} days ago,"
                 f"outside the {RETURN_WINDOW_DAYS}-day return window",
-                code="return_window_expired",
+                "return_window_expired",
             )
         product = get_product(store.conn, product_code)
         lines = [
@@ -151,10 +149,11 @@ def create_return(
         ).fetchone()
         prior_units, prior_refunded = int(prior["units"]), int(prior["refunded"])
         if clean_quantity > sold - prior_units:
-            raise ConflictError(
-                f"sale {sale['code']} sold {sold} of {product['code']} and "
-                f"{prior_units} already returned; cannot return {clean_quantity}",
-                code="return_exceeds_sold",
+            refuse(
+                f"sale {sale['code']} sold {sold} of {product['code']} "
+                f"and {prior_units} already returned;"
+                f"cannot return {clean_quantity}",
+                "return_exceeds_sold",
             )
         refund = _cumulative_refund(lines, prior_units + clean_quantity) - prior_refunded
         exchange_cents = 0
@@ -162,15 +161,14 @@ def create_return(
         if exchange_product_code:
             exchange = get_product(store.conn, exchange_product_code)
             if exchange["shop_code"] != sale["shop_code"]:
-                raise ConflictError(
-                    f"exchange product {exchange['code']} belongs to "
-                    f"{exchange['shop_code']}, sale {sale['code']} is at {sale['shop_code']}",
-                    code="product_wrong_shop",
+                refuse(
+                    f"exchange product {exchange['code']} belongs to {exchange['shop_code']},"
+                    f"sale {sale['code']} is at {sale['shop_code']}",
+                    "product_wrong_shop",
                 )
             if exchange["status"] != "active":
-                raise ConflictError(
-                    f"exchange product {exchange['code']} is discontinued",
-                    code="product_discontinued",
+                refuse(
+                    f"exchange product {exchange['code']} is discontinued", "product_discontinued"
                 )
             exchange_cents = line_money(
                 clean_exchange_qty,

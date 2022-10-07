@@ -97,14 +97,29 @@ def completed_sale(cli: Cli, code: str = "SALE-01", **overrides: str | None) -> 
     return pay(cli, code, 54375)
 
 
-def retail_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One retail command must fail with exactly this stable code."""
-    assert cli.error("retail", *args, exit_code=exit_code) == expected
+def leaf_ok(cli: Cli, leaf: str, code: str | None = None, **overrides: str) -> object:
+    """One retail leaf with flag overrides, optionally against a code."""
+    args = (code,) if code else ()
+    return cli.ok("retail", leaf, *args, *flags(**overrides))
 
 
-def retail_ok(cli: Cli, leaf: str, *args: str) -> object:
-    return cli.ok("retail", leaf, *args)
+def leaf_error(
+    cli: Cli,
+    expected: str,
+    leaf: str,
+    code: str | None = None,
+    *,
+    exit_code: int = 1,
+    **overrides: str,
+) -> None:
+    """One retail leaf with flag overrides must fail with this code."""
+    args = (code,) if code else ()
+    assert cli.error("retail", leaf, *args, *flags(**overrides), exit_code=exit_code) == expected
 
 
-def retail_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
-    return answer(cli, expected, "retail", leaf, *args)
+def leaf_answer(
+    cli: Cli, expected: int, leaf: str, code: str | None = None, **overrides: str | bool
+) -> object:
+    """One retail leaf whose exit code is part of the answer."""
+    args = (code,) if code else ()
+    return answer(cli, expected, "retail", leaf, *args, *flags(**overrides))

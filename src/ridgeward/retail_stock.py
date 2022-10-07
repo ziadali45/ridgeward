@@ -12,11 +12,8 @@ cent, and any variance at all states why.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError
-from ridgeward.retail_common import moment, num, require_reason
+from ridgeward.retail_common import moment, num, refuse, require_reason
 from ridgeward.retail_products import get_product
 from ridgeward.store import Store
 from ridgeward.vocab_retail import ADJUSTMENT_KINDS, MAX_STOCK_UNITS
@@ -54,15 +51,15 @@ def move_stock(
     """
     stock_after = num(product, "stock_units") + delta_units
     if stock_after < 0:
-        raise ConflictError(
-            f"product {product['code']} has {product['stock_units']} in stock, "
+        refuse(
+            f"product {product['code']} has {product['stock_units']} in stock,"
             f"movement needs {-delta_units}",
-            code="insufficient_stock",
+            "insufficient_stock",
         )
     if stock_after > MAX_STOCK_UNITS:
-        raise ConflictError(
+        refuse(
             f"product {product['code']} stock would exceed {MAX_STOCK_UNITS} units",
-            code="stock_over_capacity",
+            "stock_over_capacity",
         )
     priced = abs(delta_units) if cost_units is None else cost_units
     store.conn.execute(
@@ -90,7 +87,7 @@ def move_stock(
         ),
         {"product": product["code"], "kind": kind, "delta_units": delta_units},
     )
-    row = store.conn.execute(_MOVEMENT_SELECT + "WHERE mv.id = ?", (movement_pk)).fetchone()
+    row = store.conn.execute(_MOVEMENT_SELECT + "WHERE mv.id = ?", (movement_pk,)).fetchone()
     movement = records.row_dict(row, _MOVEMENT_FIELDS)
     fresh = get_product(store.conn, str(product["code"]))
     movement["stock_units"] = fresh["stock_units"]
@@ -98,14 +95,6 @@ def move_stock(
     movement["low_stock"] = fresh["low_stock"]
     movement["shortfall_units"] = fresh["shortfall_units"]
     return movement
-
-
-def list_movements(conn: sqlite3.Connection, product_pk: int) -> list[dict[str, object]]:
-    """One product's movement log, oldest first."""
-    rows = conn.execute(
-        _MOVEMENT_SELECT + "WHERE mv.product_id = ? ORDER BY mv.id", (product_pk)
-    ).fetchall()
-    return [records.row_dict(row, _MOVEMENT_FIELDS) for row in rows]
 
 
 def count_stock(
@@ -177,14 +166,13 @@ def adjust_stock(
         delta_units, "delta_units", minimum=-MAX_STOCK_UNITS, maximum=MAX_STOCK_UNITS
     )
     if delta == 0:
-        raise ConflictError("a stock adjustment of zero units moves nothing", code="no_changes")
+        refuse("a stock adjustment of zero units moves nothing", "no_changes")
     adds = clean_kind in ("receive", "transfer_in")
     removes = clean_kind in ("damage", "shrinkage", "transfer_out")
     if (adds and delta < 0) or (removes and delta > 0):
         direction = "add" if adds else "remove"
-        raise ConflictError(
-            f"a {clean_kind} movement must {direction} stock, got {delta}",
-            code="movement_sign_mismatch",
+        refuse(
+            f"a {clean_kind} movement must {direction} stock, got {delta}", "movement_sign_mismatch"
         )
     clean_reason = (
         require_reason(reason, f"record {clean_kind}")

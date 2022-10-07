@@ -16,7 +16,6 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.errors import ConflictError
 from ridgeward.retail_common import (
     apply_updates,
     clean_name,
@@ -25,6 +24,7 @@ from ridgeward.retail_common import (
     mapped_getter,
     margin_bps,
     num,
+    refuse,
 )
 from ridgeward.retail_shops import get_shop
 from ridgeward.store import Store
@@ -199,10 +199,10 @@ def update_product(
             shop = get_shop(store.conn, str(product["shop_code"]))
             stocked = num(shop, "stocked_products")
             if shop["status"] == "open" and stocked == 1 and num(product, "stock_units") > 0:
-                raise ConflictError(
+                refuse(
                     f"product {product['code']} is the last stocked product "
                     f"of open shop {shop['code']}",
-                    code="shop_last_stocked_product",
+                    "shop_last_stocked_product",
                 )
         apply_updates(store, actor, "retail_products", "retail_product", product, updates)
     return get_product(store.conn, code)

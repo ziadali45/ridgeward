@@ -15,8 +15,14 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation, zones
-from ridgeward.errors import ConflictError
-from ridgeward.retail_common import apply_updates, clean_name, clean_notes, create_coded, num
+from ridgeward.retail_common import (
+    apply_updates,
+    clean_name,
+    clean_notes,
+    create_coded,
+    num,
+    refuse,
+)
 from ridgeward.store import Store
 from ridgeward.vocab_retail import SHOP_KINDS, SHOP_STATUSES
 
@@ -54,9 +60,9 @@ get_shop = records.code_getter(
 def require_openable(shop: dict[str, object]) -> None:
     """Opening is earned: something stocked must actually be sellable."""
     if num(shop, "stocked_products") == 0:
-        raise ConflictError(
+        refuse(
             f"shop {shop['code']} cannot open with no stocked active product",
-            code="shop_no_stocked_products",
+            "shop_no_stocked_products",
         )
 
 
@@ -76,9 +82,9 @@ def create_shop(
     if clean_status == "open":
         # A brand-new shop has no shelf yet, so the earned-open
         # rule refuses here exactly as it would on a later update.
-        raise ConflictError(
+        refuse(
             f"shop {clean_code} cannot open with no stocked active product",
-            code="shop_no_stocked_products",
+            "shop_no_stocked_products",
         )
     with store.write_transaction():
         create_coded(
@@ -161,9 +167,9 @@ def update_shop(
             require_openable(shop)
         leaving_open = shop["status"] == "open" and target not in (None, "open")
         if leaving_open and num(shop, "open_sales"):
-            raise ConflictError(
+            refuse(
                 f"shop {shop['code']} has {shop['open_sales']} open sale(s) at the till",
-                code="shop_has_open_sales",
+                "shop_has_open_sales",
             )
         apply_updates(store, actor, "retail_shops", "retail_shop", shop, updates)
     return get_shop(store.conn, code)

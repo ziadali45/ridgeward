@@ -16,8 +16,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError
-from ridgeward.retail_common import clean_name, clean_notes, create_coded, moment, num
+from ridgeward.retail_common import clean_name, clean_notes, create_coded, moment, num, refuse
 from ridgeward.retail_products import get_product
 from ridgeward.retail_shops import get_shop
 from ridgeward.retail_stock import move_stock
@@ -102,7 +101,7 @@ def order_lines(conn: sqlite3.Connection, order_pk: int) -> list[dict[str, objec
         "SELECT l.*, o.code AS order_code, p.code AS product_code "
         "FROM retail_po_lines l JOIN retail_purchase_orders o ON o.id = l.order_id "
         "JOIN retail_products p ON p.id = l.product_id WHERE l.order_id = ? ORDER BY l.id",
-        (order_pk),
+        (order_pk,),
     ).fetchall()
     lines = []
     for row in rows:
@@ -172,9 +171,8 @@ def create_order(
     with store.write_transaction():
         supplier = get_supplier(store.conn, supplier_code)
         if supplier["status"] != "active":
-            raise ConflictError(
-                f"supplier {supplier['code']} is inactive and takes no orders",
-                code="supplier_inactive",
+            refuse(
+                f"supplier {supplier['code']} is inactive and takes no orders", "supplier_inactive"
             )
         shop = get_shop(store.conn, shop_code)
         create_coded(
@@ -255,21 +253,21 @@ def add_order_line(
     with store.write_transaction():
         order = get_order(store.conn, order_code)
         if order["status"] != "open":
-            raise ConflictError(
+            refuse(
                 f"purchase order {order['code']} is {order['status']} and takes no new lines",
-                code="order_not_open",
+                "order_not_open",
             )
         product = get_product(store.conn, product_code)
         if product["shop_code"] != order["shop_code"]:
-            raise ConflictError(
-                f"product {product['code']} belongs to {product['shop_code']}, "
+            refuse(
+                f"product {product['code']} belongs to {product['shop_code']},"
                 f"order {order['code']} is for {order['shop_code']}",
-                code="product_wrong_shop",
+                "product_wrong_shop",
             )
         if product["status"] != "active":
-            raise ConflictError(
+            refuse(
                 f"product {product['code']} is discontinued and cannot be ordered",
-                code="product_discontinued",
+                "product_discontinued",
             )
         existing = store.conn.execute(
             "SELECT id, quantity_ordered, unit_cost_cents FROM retail_po_lines "
@@ -277,17 +275,18 @@ def add_order_line(
             (order["id"], product["id"]),
         ).fetchone()
         if existing is not None and int(existing["unit_cost_cents"]) != clean_cost:
-            raise ConflictError(
-                f"order {order['code']} already expects {product['code']} at "
-                f"{existing['unit_cost_cents']} cents, not {clean_cost}",
-                code="po_line_cost_conflict",
+            refuse(
+                f"order {order['code']} already expects {product['code']} "
+                f"at {existing['unit_cost_cents']} cents,"
+                f"not {clean_cost}",
+                "po_line_cost_conflict",
             )
         if existing is not None:
             merged = int(existing["quantity_ordered"]) + clean_quantity
             if merged > MAX_ORDER_QUANTITY:
-                raise ConflictError(
+                refuse(
                     f"ordered quantity {merged} exceeds {MAX_ORDER_QUANTITY}",
-                    code="line_quantity_exceeded",
+                    "line_quantity_exceeded",
                 )
             store.conn.execute(
                 "UPDATE retail_po_lines SET quantity_ordered = ?, updated_at = ? WHERE id = ?",
@@ -353,25 +352,23 @@ def receive_order(
     with store.write_transaction():
         order = get_order(store.conn, code)
         if order["status"] == "received":
-            raise ConflictError(
-                f"purchase order {order['code']} is fully received", code="order_received"
-            )
+            refuse(f"purchase order {order['code']} is fully received", "order_received")
         product = get_product(store.conn, product_code)
         line_row = store.conn.execute(
             "SELECT * FROM retail_po_lines WHERE order_id = ? AND product_id = ?",
             (order["id"], product["id"]),
         ).fetchone()
         if line_row is None:
-            raise ConflictError(
+            refuse(
                 f"purchase order {order['code']} has no line for {product['code']}",
-                code="po_line_not_found",
+                "po_line_not_found",
             )
         outstanding = int(line_row["quantity_ordered"]) - int(line_row["quantity_received"])
         if clean_quantity > outstanding:
-            raise ConflictError(
-                f"order {order['code']} awaits {outstanding} of {product['code']}, "
+            refuse(
+                f"order {order['code']} awaits {outstanding} of {product['code']},"
                 f"cannot receive {clean_quantity}",
-                code="receive_exceeds_ordered",
+                "receive_exceeds_ordered",
             )
         unit_cost = int(line_row["unit_cost_cents"]) if actual_cost is None else actual_cost
         variance = clean_quantity * (unit_cost - int(line_row["unit_cost_cents"]))

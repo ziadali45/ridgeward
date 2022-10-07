@@ -114,7 +114,7 @@ def _completed_lines(
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
     day_text = timeutil.format_date(as_of_date(as_of))
-    summary_row = conn.execute(_SUMMARY_SQL, (day_text)).fetchone()
+    summary_row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
     report: dict[str, object] = {"as_of": day_text}
     report.update({field: int(summary_row[field]) for field in _SUMMARY_FIELDS_TEXT.split()})
     day_lines = _completed_lines(conn, day_text, day_text)
