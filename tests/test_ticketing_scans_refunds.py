@@ -76,7 +76,8 @@ def test_scan_zone_blackout_and_window_refusals(cli: Cli) -> None:
     late = scan_pass(cli, 1, pass_code="PASS-02", at="2026-01-15T09:00")
     assert late["reason"] == "expired"
     ticket_ok(
-        cli, "blackout-add",
+        cli,
+        "blackout-add",
         *flags(product="MULTI5", blackout_on="2026-01-12", reason="Race day"),
     )
     blacked = scan_pass(cli, 1, pass_code="PASS-02", at="2026-01-12T09:00")
@@ -85,12 +86,26 @@ def test_scan_zone_blackout_and_window_refusals(cli: Cli) -> None:
     freed = scan_pass(cli, pass_code="PASS-02", at="2026-01-12T09:30")
     assert freed["result"] == "accepted"
     ticket_error(
-        cli, "pass_not_found", "scan", "--pass", "PASS-99", "--gate", "GATE-01",
-        "--at", "2026-01-10T09:00",
+        cli,
+        "pass_not_found",
+        "scan",
+        "--pass",
+        "PASS-99",
+        "--gate",
+        "GATE-01",
+        "--at",
+        "2026-01-10T09:00",
     )
     ticket_error(
-        cli, "gate_not_found", "scan", "--pass", "PASS-02", "--gate", "GATE-99",
-        "--at", "2026-01-10T09:00",
+        cli,
+        "gate_not_found",
+        "scan",
+        "--pass",
+        "PASS-02",
+        "--gate",
+        "GATE-99",
+        "--at",
+        "2026-01-10T09:00",
     )
 
 
@@ -129,9 +144,7 @@ def test_points_scan_deduction_and_exhaustion(cli: Cli) -> None:
     assert (shown["points_balance"], shown["points_used"]) == (15, 5)
     gate = ticket_ok(cli, "gate-list", "--zone", "LIFT-01")
     assert gate[0]["points_deducted_total"] == 2
-    seed_product(
-        cli, "POINTS4", kind="points", validity_days="30", points="4", price_cents="4000"
-    )
+    seed_product(cli, "POINTS4", kind="points", validity_days="30", points="4", price_cents="4000")
     sell_pass(cli, "PASS-02", product="POINTS4")
     scan_pass(cli, pass_code="PASS-02", at="2026-01-10T09:00")
     drained = scan_pass(cli, pass_code="PASS-02", at="2026-01-10T09:10")
@@ -140,9 +153,7 @@ def test_points_scan_deduction_and_exhaustion(cli: Cli) -> None:
     assert empty["reason"] == "points_exhausted"
     assert empty["points_deducted"] == 0
     assert empty["points_balance"] == 0
-    seed_product(
-        cli, "POINTS5", kind="points", validity_days="30", points="5", price_cents="5000"
-    )
+    seed_product(cli, "POINTS5", kind="points", validity_days="30", points="5", price_cents="5000")
     sell_pass(cli, "PASS-03", product="POINTS5")
     scan_pass(cli, pass_code="PASS-03", at="2026-01-10T09:00")
     scan_pass(cli, pass_code="PASS-03", at="2026-01-10T09:10")
@@ -156,16 +167,19 @@ def test_pass_status_transitions_and_reinstate_window(cli: Cli) -> None:
     seed_ticket_base(cli)
     sell_pass(cli, product="MULTI5")
     ticket_error(
-        cli, "invalid_state_transition", "pass-status", "PASS-01", "active",
-        "--on", "2026-01-10",
+        cli,
+        "invalid_state_transition",
+        "pass-status",
+        "PASS-01",
+        "active",
+        "--on",
+        "2026-01-10",
     )
     suspended = ticket_ok(cli, "pass-status", "PASS-01", "suspended", "--on", "2026-01-10")
     assert suspended["status"] == "suspended"
     lost = ticket_ok(cli, "pass-status", "PASS-01", "lost", "--on", "2026-01-11")
     assert lost["status"] == "lost"
-    ticket_error(
-        cli, "pass_expired", "pass-status", "PASS-01", "active", "--on", "2026-01-15"
-    )
+    ticket_error(cli, "pass_expired", "pass-status", "PASS-01", "active", "--on", "2026-01-15")
     found = ticket_ok(cli, "pass-status", "PASS-01", "active", "--on", "2026-01-14")
     assert found["status"] == "active"
     ticket_error(cli, "pass_not_found", "pass-status", "PASS-99", "lost", "--on", "2026-01-11")
@@ -206,9 +220,7 @@ def test_refund_unused_full_and_partially_used_days(cli: Cli) -> None:
     scan_pass(cli, pass_code="PASS-02", at="2026-01-10T09:00")
     scan_pass(cli, pass_code="PASS-02", at="2026-01-10T13:00")
     scan_pass(cli, pass_code="PASS-02", at="2026-01-11T09:00")
-    partial = ticket_ok(
-        cli, "refund", "PASS-02", "--on", "2026-01-12", "--reason", "Injured"
-    )
+    partial = ticket_ok(cli, "refund", "PASS-02", "--on", "2026-01-12", "--reason", "Injured")
     # Two of five days used: three fifths of 30000 back.
     assert partial["used_days"] == 2
     assert partial["remaining_days"] == 3
@@ -225,7 +237,10 @@ def test_refund_unused_full_and_partially_used_days(cli: Cli) -> None:
 def test_refund_points_and_partner_clawback(cli: Cli) -> None:
     seed_ticket_base(cli)
     sell_pass(
-        cli, product="POINTS20", channel="partner", commission_pct="10",
+        cli,
+        product="POINTS20",
+        channel="partner",
+        commission_pct="10",
         partner="Hotel Alpina",
     )
     scan_pass(cli, at="2026-01-10T09:00")
@@ -240,8 +255,13 @@ def test_refund_points_and_partner_clawback(cli: Cli) -> None:
     assert refunded["commission_clawback_cents"] == 1500
     assert refunded["net_cents"] == 4500
     sell_pass(
-        cli, "PASS-02", product="MULTI5", channel="partner", discount_pct="30",
-        commission_pct="10", partner="Hotel Alpina",
+        cli,
+        "PASS-02",
+        product="MULTI5",
+        channel="partner",
+        discount_pct="30",
+        commission_pct="10",
+        partner="Hotel Alpina",
     )
     unused = ticket_ok(cli, "refund", "PASS-02", "--on", "2026-01-06", "--reason", "No trip")
     assert unused["refund_cents"] == 21000
@@ -251,23 +271,17 @@ def test_refund_points_and_partner_clawback(cli: Cli) -> None:
 
 def test_refund_rounding_exact_cents(cli: Cli) -> None:
     seed_ticket_base(cli)
-    seed_product(
-        cli, "TRIO", kind="multi_day", validity_days="3", price_cents="10001"
-    )
+    seed_product(cli, "TRIO", kind="multi_day", validity_days="3", price_cents="10001")
     sell_pass(cli, product="TRIO")
     scan_pass(cli, at="2026-01-10T09:00")
     refunded = ticket_ok(cli, "refund", "PASS-01", "--on", "2026-01-11", "--reason", "Early")
     # Two thirds of 10001 is 6667.33, rounded to 6667.
     assert refunded["refund_cents"] == 6667
-    seed_product(
-        cli, "POINTS3", kind="points", validity_days="30", points="3", price_cents="9999"
-    )
+    seed_product(cli, "POINTS3", kind="points", validity_days="30", points="3", price_cents="9999")
     sell_pass(cli, "PASS-02", product="POINTS3")
     ticket_ok(cli, "gate-update", "GATE-01", "--points-cost", "1")
     scan_pass(cli, pass_code="PASS-02", at="2026-01-10T09:00")
-    points_refund = ticket_ok(
-        cli, "refund", "PASS-02", "--on", "2026-01-11", "--reason", "Early"
-    )
+    points_refund = ticket_ok(cli, "refund", "PASS-02", "--on", "2026-01-11", "--reason", "Early")
     assert points_refund["refund_cents"] == 6666
 
 
@@ -275,12 +289,16 @@ def test_refund_season_cutoff_and_used_season(cli: Cli) -> None:
     seed_ticket_base(cli)
     sell_pass(cli, product="SEASON")
     ticket_error(
-        cli, "refund_cutoff_passed", "refund", "PASS-01",
-        "--on", "2026-02-02", "--reason", "Too late",
+        cli,
+        "refund_cutoff_passed",
+        "refund",
+        "PASS-01",
+        "--on",
+        "2026-02-02",
+        "--reason",
+        "Too late",
     )
-    on_cutoff = ticket_ok(
-        cli, "refund", "PASS-01", "--on", "2026-02-01", "--reason", "Moved away"
-    )
+    on_cutoff = ticket_ok(cli, "refund", "PASS-01", "--on", "2026-02-01", "--reason", "Moved away")
     assert on_cutoff["refund_cents"] == 90000
     sell_pass(cli, "PASS-02", product="SEASON")
     for day in range(10, 20):
@@ -296,30 +314,67 @@ def test_refund_refusals(cli: Cli) -> None:
     seed_ticket_base(cli)
     sell_pass(cli, product="MULTI5")
     ticket_error(
-        cli, "refund_before_sale", "refund", "PASS-01",
-        "--on", "2026-01-04", "--reason", "Early", exit_code=2,
+        cli,
+        "refund_before_sale",
+        "refund",
+        "PASS-01",
+        "--on",
+        "2026-01-04",
+        "--reason",
+        "Early",
+        exit_code=2,
     )
     ticket_error(
-        cli, "refund_window_closed", "refund", "PASS-01",
-        "--on", "2026-01-15", "--reason", "Late",
+        cli,
+        "refund_window_closed",
+        "refund",
+        "PASS-01",
+        "--on",
+        "2026-01-15",
+        "--reason",
+        "Late",
     )
     scan_pass(cli, at="2026-01-12T09:00")
     ticket_error(
-        cli, "refund_before_last_scan", "refund", "PASS-01",
-        "--on", "2026-01-11", "--reason", "Backdated",
+        cli,
+        "refund_before_last_scan",
+        "refund",
+        "PASS-01",
+        "--on",
+        "2026-01-11",
+        "--reason",
+        "Backdated",
     )
     ticket_ok(cli, "refund", "PASS-01", "--on", "2026-01-12", "--reason", "Done")
     ticket_error(
-        cli, "already_refunded", "refund", "PASS-01",
-        "--on", "2026-01-12", "--reason", "Again",
+        cli,
+        "already_refunded",
+        "refund",
+        "PASS-01",
+        "--on",
+        "2026-01-12",
+        "--reason",
+        "Again",
     )
     sell_pass(cli, "PASS-02", product="MULTI5")
     ticket_ok(cli, "pass-status", "PASS-02", "lost", "--on", "2026-01-10")
     ticket_error(
-        cli, "pass_not_refundable", "refund", "PASS-02",
-        "--on", "2026-01-11", "--reason", "Lost it",
+        cli,
+        "pass_not_refundable",
+        "refund",
+        "PASS-02",
+        "--on",
+        "2026-01-11",
+        "--reason",
+        "Lost it",
     )
     ticket_error(
-        cli, "pass_not_found", "refund", "PASS-99",
-        "--on", "2026-01-11", "--reason", "Ghost",
+        cli,
+        "pass_not_found",
+        "refund",
+        "PASS-99",
+        "--on",
+        "2026-01-11",
+        "--reason",
+        "Ghost",
     )

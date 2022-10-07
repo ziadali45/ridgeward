@@ -189,8 +189,7 @@ def list_scans(
     pass_pk = records.record_id(ticket_passes.get_pass(conn, pass_code)) if pass_code else None
     gate_pk = records.record_id(ticket_gates.get_gate(conn, gate_code)) if gate_code else None
     rows = conn.execute(
-        _SCAN_SELECT
-        + "WHERE (? IS NULL OR sc.pass_id = ?) AND (? IS NULL OR sc.gate_id = ?) "
+        _SCAN_SELECT + "WHERE (? IS NULL OR sc.pass_id = ?) AND (? IS NULL OR sc.gate_id = ?) "
         "AND (? IS NULL OR sc.result = ?) AND (? IS NULL OR sc.reason = ?) "
         "AND (? IS NULL OR date(sc.scanned_at) >= ?) "
         "AND (? IS NULL OR date(sc.scanned_at) <= ?) "

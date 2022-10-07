@@ -112,8 +112,7 @@ def list_gates(
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     pattern = validation.search_pattern(search)
     rows = conn.execute(
-        _GATE_SELECT
-        + "WHERE (? IS NULL OR g.status = ?) AND (? IS NULL OR g.zone_id = ?) "
+        _GATE_SELECT + "WHERE (? IS NULL OR g.status = ?) AND (? IS NULL OR g.zone_id = ?) "
         "AND (? IS NULL OR g.code LIKE ? ESCAPE '\\' OR g.name LIKE ? ESCAPE '\\') "
         "ORDER BY g.code",
         (clean_status,) * 2 + (zone_pk,) * 2 + (pattern,) * 3,

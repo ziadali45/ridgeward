@@ -105,8 +105,9 @@ def test_product_update_retire_and_reactivate(cli: Cli) -> None:
         cli, "product-update", "DAY-ADULT", "--price-cents", "8500", "--name", "Adult day pass"
     )
     assert (updated["price_cents"], updated["name"]) == (8500, "Adult day pass")
-    ticket_error(cli, "no_changes", "product-update", "DAY-ADULT", "--price-cents", "8500",
-                 exit_code=2)
+    ticket_error(
+        cli, "no_changes", "product-update", "DAY-ADULT", "--price-cents", "8500", exit_code=2
+    )
     retired = ticket_ok(cli, "product-update", "DAY-ADULT", "--status", "retired")
     assert retired["status"] == "retired"
     ticket_error(
@@ -114,8 +115,7 @@ def test_product_update_retire_and_reactivate(cli: Cli) -> None:
         "product_retired",
         "sell",
         "PASS-09",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05"),
+        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH, sold_on="2026-01-05"),
     )
     assert [row["code"] for row in ticket_ok(cli, "product-list", "--status", "retired")] == [
         "DAY-ADULT"
@@ -161,12 +161,12 @@ def test_blackout_add_list_remove(cli: Cli) -> None:
     shown = ticket_ok(cli, "product-show", "SEASON")
     assert shown["blackout_dates"] == 1
     assert [row["blackout_on"] for row in shown["blackouts"]] == ["2026-01-17"]
-    removed = ticket_ok(
-        cli, "blackout-remove", *flags(product="SEASON", blackout_on="2026-01-17")
-    )
+    removed = ticket_ok(cli, "blackout-remove", *flags(product="SEASON", blackout_on="2026-01-17"))
     assert removed["removed"] is True
     ticket_error(
-        cli, "blackout_not_found", "blackout-remove",
+        cli,
+        "blackout_not_found",
+        "blackout-remove",
         *flags(product="SEASON", blackout_on="2026-01-17"),
     )
     ticket_ok(cli, "product-update", "MULTI5", "--status", "retired")
@@ -189,26 +189,41 @@ def test_gate_register_and_update(cli: Cli) -> None:
     assert rows[0]["status"] == "open"
     assert rows[0]["scans_total"] == 0
     assert rows[0]["last_scan_at"] is None
-    extra = seed_gate(cli, "GATE-03", zone="BOWL-01", points_cost="1",
-                      duplicate_window_minutes="0", status="closed")
+    extra = seed_gate(
+        cli,
+        "GATE-03",
+        zone="BOWL-01",
+        points_cost="1",
+        duplicate_window_minutes="0",
+        status="closed",
+    )
     assert (extra["status"], extra["duplicate_window_minutes"]) == ("closed", 0)
     closed = ticket_ok(cli, "gate-list", "--status", "closed")
     assert [row["code"] for row in closed] == ["GATE-03"]
     ticket_error(
-        cli, "duplicate_gate_code", "gate-add", "GATE-01",
+        cli,
+        "duplicate_gate_code",
+        "gate-add",
+        "GATE-01",
         *flags(zone="LIFT-01", name="Dupe"),
     )
     ticket_error(
-        cli, "out_of_range", "gate-add", "GATE-09",
-        *flags(zone="LIFT-01", name="Free", points_cost="0"), exit_code=2,
+        cli,
+        "out_of_range",
+        "gate-add",
+        "GATE-09",
+        *flags(zone="LIFT-01", name="Free", points_cost="0"),
+        exit_code=2,
     )
     ticket_error(
-        cli, "out_of_range", "gate-add", "GATE-09",
-        *flags(zone="LIFT-01", name="Slow", duplicate_window_minutes="241"), exit_code=2,
+        cli,
+        "out_of_range",
+        "gate-add",
+        "GATE-09",
+        *flags(zone="LIFT-01", name="Slow", duplicate_window_minutes="241"),
+        exit_code=2,
     )
-    updated = ticket_ok(
-        cli, "gate-update", "GATE-01", "--points-cost", "4", "--status", "closed"
-    )
+    updated = ticket_ok(cli, "gate-update", "GATE-01", "--points-cost", "4", "--status", "closed")
     assert (updated["points_cost"], updated["status"]) == (4, "closed")
     reopened = ticket_ok(cli, "gate-update", "GATE-01", "--status", "open")
     assert reopened["status"] == "open"
@@ -264,9 +279,11 @@ def test_sell_age_band_boundaries(cli: Cli) -> None:
     teen = sell_pass(cli, "PASS-10", product="DAY-YOUTH", birth_date="2013-01-05")
     assert teen["age_at_sale"] == 13
     ticket_error(
-        cli, "age_outside_band", "sell", "PASS-11",
-        *flags(product="DAY-YOUTH", holder="Kid", birth_date="2013-01-06",
-               sold_on="2026-01-05"),
+        cli,
+        "age_outside_band",
+        "sell",
+        "PASS-11",
+        *flags(product="DAY-YOUTH", holder="Kid", birth_date="2013-01-06", sold_on="2026-01-05"),
         exit_code=2,
     )
     child = sell_pass(cli, "PASS-12", product="DAY-CHILD", birth_date=CHILD_BIRTH)
@@ -274,21 +291,27 @@ def test_sell_age_band_boundaries(cli: Cli) -> None:
     senior = sell_pass(cli, "PASS-13", product="DAY-SENIOR", birth_date="1961-01-05")
     assert senior["age_at_sale"] == 65
     ticket_error(
-        cli, "age_outside_band", "sell", "PASS-14",
-        *flags(product="DAY-ADULT", holder="Old", birth_date=SENIOR_BIRTH,
-               sold_on="2026-01-05"),
+        cli,
+        "age_outside_band",
+        "sell",
+        "PASS-14",
+        *flags(product="DAY-ADULT", holder="Old", birth_date=SENIOR_BIRTH, sold_on="2026-01-05"),
         exit_code=2,
     )
     ticket_error(
-        cli, "age_outside_band", "sell", "PASS-15",
-        *flags(product="DAY-ADULT", holder="Young", birth_date=YOUTH_BIRTH,
-               sold_on="2026-01-05"),
+        cli,
+        "age_outside_band",
+        "sell",
+        "PASS-15",
+        *flags(product="DAY-ADULT", holder="Young", birth_date=YOUTH_BIRTH, sold_on="2026-01-05"),
         exit_code=2,
     )
     ticket_error(
-        cli, "invalid_birth_date", "sell", "PASS-16",
-        *flags(product="DAY-ADULT", holder="Future", birth_date="2027-01-01",
-               sold_on="2026-01-05"),
+        cli,
+        "invalid_birth_date",
+        "sell",
+        "PASS-16",
+        *flags(product="DAY-ADULT", holder="Future", birth_date="2027-01-01", sold_on="2026-01-05"),
         exit_code=2,
     )
 
@@ -296,9 +319,7 @@ def test_sell_age_band_boundaries(cli: Cli) -> None:
 def test_sell_channel_discount_and_commission_exact_cents(cli: Cli) -> None:
     seed_ticket_base(cli)
     seed_product(cli, "ODD-DAY", price_cents="7999")
-    online = sell_pass(
-        cli, "PASS-20", product="ODD-DAY", channel="online", discount_pct="15"
-    )
+    online = sell_pass(cli, "PASS-20", product="ODD-DAY", channel="online", discount_pct="15")
     # 15 percent of 7999 is 1199.85, rounded half up to 1200.
     assert online["sale"]["discount_cents"] == 1200
     assert online["sale"]["paid_cents"] == 6799
@@ -321,46 +342,107 @@ def test_sell_channel_discount_and_commission_exact_cents(cli: Cli) -> None:
     window = sell_pass(cli, "PASS-22", discount_pct="10")
     assert (window["sale"]["discount_cents"], window["sale"]["paid_cents"]) == (800, 7200)
     ticket_error(
-        cli, "discount_exceeds_channel_cap", "sell", "PASS-23",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", discount_pct="11"),
+        cli,
+        "discount_exceeds_channel_cap",
+        "sell",
+        "PASS-23",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            discount_pct="11",
+        ),
         exit_code=2,
     )
     ticket_error(
-        cli, "discount_exceeds_channel_cap", "sell", "PASS-24",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", channel="online", discount_pct="21"),
+        cli,
+        "discount_exceeds_channel_cap",
+        "sell",
+        "PASS-24",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            channel="online",
+            discount_pct="21",
+        ),
         exit_code=2,
     )
     ticket_error(
-        cli, "invalid_int", "sell", "PASS-25",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", channel="partner", partner="Hotel Alpina"),
+        cli,
+        "invalid_int",
+        "sell",
+        "PASS-25",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            channel="partner",
+            partner="Hotel Alpina",
+        ),
         exit_code=2,
     )
     ticket_error(
-        cli, "missing_field", "sell", "PASS-26",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", channel="partner", commission_pct="10"),
+        cli,
+        "missing_field",
+        "sell",
+        "PASS-26",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            channel="partner",
+            commission_pct="10",
+        ),
         exit_code=2,
     )
     ticket_error(
-        cli, "commission_not_allowed", "sell", "PASS-27",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", commission_pct="5"),
+        cli,
+        "commission_not_allowed",
+        "sell",
+        "PASS-27",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            commission_pct="5",
+        ),
         exit_code=2,
     )
     ticket_error(
-        cli, "partner_not_allowed", "sell", "PASS-28",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", channel="online", partner="Hotel Alpina"),
+        cli,
+        "partner_not_allowed",
+        "sell",
+        "PASS-28",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            channel="online",
+            partner="Hotel Alpina",
+        ),
         exit_code=2,
     )
     ticket_error(
-        cli, "out_of_range", "sell", "PASS-29",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", channel="partner", commission_pct="51",
-               partner="Hotel Alpina"),
+        cli,
+        "out_of_range",
+        "sell",
+        "PASS-29",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            channel="partner",
+            commission_pct="51",
+            partner="Hotel Alpina",
+        ),
         exit_code=2,
     )
 
@@ -370,19 +452,31 @@ def test_sell_refusals_and_sale_views(cli: Cli) -> None:
     sell_pass(cli)
     sell_pass(cli, "PASS-02", product="MULTI5", channel="online", sold_on="2026-01-06")
     ticket_error(
-        cli, "duplicate_pass_code", "sell", "PASS-01",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05"),
+        cli,
+        "duplicate_pass_code",
+        "sell",
+        "PASS-01",
+        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH, sold_on="2026-01-05"),
     )
     ticket_error(
-        cli, "product_not_found", "sell", "PASS-30",
-        *flags(product="NOPE", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05"),
+        cli,
+        "product_not_found",
+        "sell",
+        "PASS-30",
+        *flags(product="NOPE", holder="Ana Rey", birth_date=ADULT_BIRTH, sold_on="2026-01-05"),
     )
     ticket_error(
-        cli, "valid_from_before_sale", "sell", "PASS-31",
-        *flags(product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH,
-               sold_on="2026-01-05", valid_from="2026-01-04"),
+        cli,
+        "valid_from_before_sale",
+        "sell",
+        "PASS-31",
+        *flags(
+            product="DAY-ADULT",
+            holder="Ana Rey",
+            birth_date=ADULT_BIRTH,
+            sold_on="2026-01-05",
+            valid_from="2026-01-04",
+        ),
         exit_code=2,
     )
     ticket_error(cli, "pass_not_found", "pass-show", "PASS-99")

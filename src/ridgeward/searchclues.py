@@ -123,32 +123,8 @@ def list_clues(
         else None
     )
     rows = conn.execute(
-        "SELECT c.*, o.code AS operation_code, a.code AS area_code, "
-        "m.code AS reported_by_member_code FROM search_clues c "
-        "JOIN search_operations o ON o.id = c.operation_id "
-        "LEFT JOIN search_areas a ON a.id = c.area_id "
-        "LEFT JOIN members m ON m.id = c.reported_by_member_id "
-        "WHERE c.operation_id = ? AND (? IS NULL OR c.significance = ?) "
+        _CLUE_SELECT + "WHERE c.operation_id = ? AND (? IS NULL OR c.significance = ?) "
         "ORDER BY c.found_at, c.id",
         (records.record_id(operation), clean_significance, clean_significance),
     ).fetchall()
-    clues = []
-    for row in rows:
-        clue = records.row_dict(
-            row,
-            (
-                "id",
-                "operation_code",
-                "area_code",
-                "kind",
-                "significance",
-                "found_at",
-                "location",
-                "description",
-                "reported_by_member_code",
-                "verified",
-            ),
-        )
-        clue["verified"] = bool(clue["verified"])
-        clues.append(clue)
-    return clues
+    return [_clue_dict(row) for row in rows]

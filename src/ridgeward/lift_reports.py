@@ -16,8 +16,7 @@ from ridgeward import lift_checks, lift_inspections, lifts_common, terrain_commo
 from ridgeward import vocab_lifts as vocab
 
 _MINUTES = (
-    "(CAST(strftime('%s', {end}) AS INTEGER) "
-    "- CAST(strftime('%s', {start}) AS INTEGER)) / 60"
+    "(CAST(strftime('%s', {end}) AS INTEGER) - CAST(strftime('%s', {start}) AS INTEGER)) / 60"
 )
 
 
@@ -25,9 +24,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     on_day = lifts_common.as_of_date(as_of)
     by_status = dict.fromkeys(vocab.LIFT_STATUSES, 0)
     by_status.update(
-        terrain_common.grouped_counts(
-            conn, "SELECT status, COUNT(*) FROM lifts GROUP BY status"
-        )
+        terrain_common.grouped_counts(conn, "SELECT status, COUNT(*) FROM lifts GROUP BY status")
     )
     by_kind = dict.fromkeys(vocab.LIFT_KINDS, 0)
     by_kind.update(
@@ -37,9 +34,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     inspection_counts = dict.fromkeys(vocab.INSPECTION_STATES, 0)
     for entry in due:
         inspection_counts[str(entry["inspection_state"])] += 1
-    inspection_counts["current"] = (
-        sum(by_status.values()) - by_status["retired"] - len(due)
-    )
+    inspection_counts["current"] = sum(by_status.values()) - by_status["retired"] - len(due)
     row = conn.execute(
         "SELECT "
         "(SELECT COUNT(*) FROM lift_defects WHERE status IN ('open', 'in_progress')) "
@@ -78,10 +73,12 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     }
 
 
-
 def downtime(
-    conn: sqlite3.Connection, *, lift_code: str | None = None,
-    from_on: str | None = None, to_on: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    lift_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift operating, hold, and running minutes over a period."""
     start, end = lifts_common.period_params(from_on, to_on)
@@ -113,11 +110,16 @@ def downtime(
         "(SELECT COUNT(*) FROM lift_operations o WHERE o.lift_id = l.id "
         "AND o.status = 'open') AS open_operations "
         "FROM lifts l WHERE (? IS NULL OR l.id = ?) ORDER BY l.code",
-        (start,) * 2 + (end,) * 2
-        + (start,) * 2 + (end,) * 2
-        + (start,) * 2 + (end,) * 2
-        + (start,) * 2 + (end,) * 2
-        + (start,) * 2 + (end,) * 2
+        (start,) * 2
+        + (end,) * 2
+        + (start,) * 2
+        + (end,) * 2
+        + (start,) * 2
+        + (end,) * 2
+        + (start,) * 2
+        + (end,) * 2
+        + (start,) * 2
+        + (end,) * 2
         + (lift_pk,) * 2,
     ).fetchall()
     report = []
@@ -137,9 +139,7 @@ def downtime(
                 "downtime_minutes": down,
                 "running_minutes": running,
                 "availability_pct_x100": (
-                    lifts_common.ratio_round(running * 10_000, operating)
-                    if operating
-                    else None
+                    lifts_common.ratio_round(running * 10_000, operating) if operating else None
                 ),
                 "holds": int(row["holds"]),
                 "longest_hold_minutes": int(row["longest_hold_minutes"]),
@@ -150,8 +150,11 @@ def downtime(
 
 
 def wind_holds(
-    conn: sqlite3.Connection, *, from_on: str | None = None,
-    to_on: str | None = None, lift_code: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    lift_code: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift wind-hold totals over a period; only lifts held."""
     start, end = lifts_common.period_params(from_on, to_on)
