@@ -25,6 +25,24 @@ from ridgeward.errors import (
 # (optionally table-qualified) names from literal call sites.
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
 
+# Coded tables of the newest areas, named once: the metrics
+# allowlist in observability splices these same tuples instead of
+# restating every table name a second time.
+DINING_CODE_TABLES = (
+    "dining_venues",
+    "dining_menus",
+    "dining_items",
+    "dining_reservations",
+    "dining_tabs",
+    "dining_ingredients",
+)
+TOUR_CODE_TABLES = (
+    "tour_products",
+    "tour_departures",
+    "tour_bookings",
+    "tour_incidents",
+)
+
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
 CODE_TABLES = frozenset(
@@ -107,12 +125,8 @@ CODE_TABLES = frozenset(
         "guest_feedback",
         "guest_access_requests",
         "guest_groups",
-        "dining_venues",
-        "dining_menus",
-        "dining_items",
-        "dining_reservations",
-        "dining_tabs",
-        "dining_ingredients",
+        *DINING_CODE_TABLES,
+        *TOUR_CODE_TABLES,
     }
 )
 
