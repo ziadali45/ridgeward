@@ -5,6 +5,27 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Guided tours and snowcat tours (schema 36): tour products by kind
+  (snowcat, guided ski, snowshoe, night) with exact duration
+  minutes, capacity, per-guest price in cents, minimum age, and
+  required ability level; departures snapshotting capacity and
+  duration with a member-linked guide and, for snowcat tours, an
+  in-service snowcat vehicle, guide and vehicle overlaps refused;
+  confirmation earned only with a guide holding the kind's
+  certifications valid on the departure date, a live manifest, and
+  signed waivers on every live booking, weather holds returning
+  through scheduled so confirmation is re-earned, and departure
+  cancellation refunding every live booking in full; bookings with
+  ability and youngest-age attestation, exact-cent group discounts,
+  tiered cancellation fees, check-in and no-show settlement;
+  per-booking avalanche equipment issues tracking beacon, shovel,
+  and probe counts issued, returned, and lost at exact replacement
+  cents; an incident and turnaround log; and summary, revenue,
+  occupancy, and guide-load reports under `tour` (24 leaves).
+  `full` is derived from capacity, and problem reports exit 1.
+
 ## [0.9.0] - 2026-12-24
 
 ### Added
