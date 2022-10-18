@@ -37,6 +37,16 @@ def _refused(result: tuple[int, object, str]) -> str:
     return str(json.loads(err)["error"])
 
 
+def _restore_without_secret_refused(
+    cli: Cli, monkeypatch: pytest.MonkeyPatch, backup_path: Path
+) -> None:
+    """Restore with no secret in the environment is refused, exit 2."""
+    monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET")
+    code, _, err = cli.json("restore", str(backup_path), "--force")
+    assert code == 2
+    assert json.loads(err)["error"] == "authentication_required"
+
+
 def test_mutations_refused_before_bootstrap(fresh: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET", raising=False)
     assert _refused(_zone_add(fresh)) == "authentication_required"
@@ -165,13 +175,10 @@ def test_restore_requires_backup_admin(
 ) -> None:
     backup_path = tmp_path / "backup.db"
     cli.ok("backup", str(backup_path))
-    monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET")
-    code, _, err = cli.json("restore", str(backup_path), "--force")
-    assert code == 2
-    assert json.loads(err)["error"] == "authentication_required"
+    _restore_without_secret_refused(cli, monkeypatch, backup_path)
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 37
+    assert restored["schema_version"] == 38
 
 
 def test_in_process_store_writes_fail_closed(tmp_path: Path) -> None:
@@ -206,11 +213,8 @@ def test_restore_preauth_backup_over_credentialled_db(
     conn.commit()
     conn.close()
     # --force alone cannot wipe credentials and reopen bootstrap.
-    monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET")
-    code, _, err = cli.json("restore", str(backup_path), "--force")
-    assert code == 2
-    assert json.loads(err)["error"] == "authentication_required"
+    _restore_without_secret_refused(cli, monkeypatch, backup_path)
     # The live database's admin may restore it.
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 37
+    assert restored["schema_version"] == 38

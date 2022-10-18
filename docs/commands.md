@@ -1299,3 +1299,87 @@ requires a reason. Purchase orders move `open` to `partial` to
 `received` only as units land, over-receiving is refused
 (`receive_exceeds_ordered`), and cost variance is actual less
 expected in exact cents.
+## Guided tours and snowcat tours
+
+| Command | Purpose |
+|---|---|
+| `tour product-add CODE --name N --kind K --duration-minutes N --capacity N --price-cents N [--min-age N] [--ability-level L] [--notes T]` | Register a tour product; price is exact cents per guest |
+| `tour product-list [--kind K] [--status S] [--search T]` | Products with departure, live guest, and net revenue counts |
+| `tour product-show CODE` | One product with its departures |
+| `tour product-update CODE [--name N] [--duration-minutes N] [--capacity N] [--price-cents N] [--min-age N] [--ability-level L] [--status S] [--notes T]` | Reprice, resize, or retire a product; kind is identity |
+| `tour departure-add CODE --product P --guide M --starts-at T [--vehicle V] [--notes T]` | Schedule a departure; capacity and duration snapshot from the product |
+| `tour departure-list [--product P] [--guide M] [--kind K] [--status S] [--from-on D] [--to-on D] [--search T]` | Departures with manifest, seats left, derived full, guide qualification |
+| `tour departure-show CODE` | One departure with bookings, equipment, and incidents |
+| `tour departure-status CODE STATUS [--reason T]` | Confirm (earned), weather-hold, resume, depart, complete, or cancel with full refunds |
+| `tour booking-add CODE --departure D --guest N --party-size N --ability-level L --youngest-age N [--waiver-signed] [--contact T] [--notes T]` | Book a party; ability and age attested, group discount exact cents |
+| `tour booking-list [--departure D] [--status S] [--from-on D] [--to-on D] [--search T]` | Bookings with exact money, waiver state, and guest no-show history |
+| `tour booking-show CODE` | One booking with its equipment issue |
+| `tour booking-cancel CODE [--reason T] [--at T]` | Cancel on the exact notice tier; reason required |
+| `tour booking-waiver CODE [--at T]` | Record a party's signed waiver |
+| `tour booking-check-in CODE [--at T]` | Check in a waivered party on a confirmed departure |
+| `tour booking-no-show CODE [--reason T] [--at T]` | Mark a party no-show; the whole total stays as the fee |
+| `tour equipment-issue --booking B [--beacon N] [--shovel N] [--probe N] [--at T] [--notes T]` | Issue avalanche kit counts to a checked-in party, once per booking |
+| `tour equipment-return --booking B [--beacon-returned N] [--shovel-returned N] [--probe-returned N] [--beacon-lost N] [--shovel-lost N] [--probe-lost N] [--at T]` | Record returned and lost kit; loss fees exact cents |
+| `tour equipment-list [--departure D] [--status S] [--outstanding-only]` | Kit issues with outstanding counts; `--outstanding-only` exits 1 when any |
+| `tour incident-add CODE --departure D --kind K --severity S --description T [--occurred-at T] [--guests-affected N] [--turnaround-minutes N] [--notes T]` | Log an incident or turnaround against a departure |
+| `tour incident-list [--departure D] [--kind K] [--severity S] [--from-on D] [--to-on D]` | Incident and turnaround log; exits 1 on serious or critical entries |
+| `tour summary [--as-of D]` | Day counts, revenue, holds, waivers, kit, incidents; exits 1 on problems |
+| `tour revenue [--by product\|kind\|day] [--from-on D] [--to-on D]` | Booking revenue with refunds and fees shown; exits 1 on any refund |
+| `tour occupancy [--from-on D] [--to-on D]` | Per-departure fullness; exits 1 on weather holds or unsigned waivers |
+| `tour guide-load [--from-on D] [--to-on D]` | Tour minutes per guide per day; exits 1 when a guide is overloaded |
+
+Product kinds: `snowcat`, `guided_ski`, `snowshoe`, `night`, with
+exact duration minutes, capacity, per-guest price in cents, minimum
+age, and required ability level (`first_time`, `beginner`,
+`intermediate`, `advanced`, `expert`). Retiring a product stops new
+departures; scheduled departures keep their snapshotted capacity
+and duration, and bookings keep their snapshotted price. Only
+snowcat departures take a vehicle, and it must be a snowcat in
+service (`vehicle_required`, `vehicle_not_snowcat`,
+`vehicle_not_in_service`, `vehicle_not_applicable`). A guide or
+vehicle cannot hold overlapping departures (`departure_overlap`);
+windows that merely touch are fine.
+
+Departure statuses: `scheduled`, `confirmed`, `weather_hold`,
+`departed`, `completed`, `cancelled`. Confirmation is earned: the
+guide must hold the certifications the kind requires, valid on the
+departure date (snowcat `patrol`+`first_aid`, guided ski adds
+`avalanche_level_2`, snowshoe `patrol`+`avalanche_level_1`, night
+adds `first_aid`), at least one live booking must be on the
+manifest, and every live booking must have a signed waiver
+(`guide_not_qualified`, `departure_no_bookings`,
+`waiver_incomplete`). A weather hold requires `--reason` and
+returns through `scheduled`, so confirmation is re-earned.
+Departing requires a checked-in manifest with nobody merely booked
+(`manifest_not_checked_in`). Cancelling requires `--reason` and
+refunds every live booking in full in the same transaction.
+`is_full`, `seats_left`, and `occupancy_pct_x10` are derived from
+live guests against snapshotted capacity, never stored.
+
+Booking statuses: `booked`, `checked_in`, `no_show`, `cancelled`.
+Parties attest ability at or above the product requirement
+(`ability_below_required`) and a youngest age at or above its
+minimum (`below_min_age`); a party that would overfill the
+departure is refused with the seats left (`capacity_exceeded`).
+Money is exact integer cents: gross is price times party size, the
+group discount is 5 percent from five guests and 10 percent from
+eight, rounded half up, and total is gross minus discount. A
+booking on an already-confirmed departure must arrive with
+`--waiver-signed` (`waiver_required`), and check-in requires a
+signed waiver on a confirmed departure. Guest cancellation tiers
+by whole hours before the start: free at 72 or more, 25 percent
+kept from 24, 50 percent inside the last day, refused at or after
+the start (`cancellation_after_start`); fee plus refund always
+equals the total. A no-show keeps the whole total as its fee and
+follows the guest name on later bookings.
+
+Equipment issues once per checked-in booking, at most one of each
+kind per guest; returns accumulate, no kind may account for more
+than was issued (`return_exceeds_issued`), and lost units price at
+exact replacement cents (beacon 25000, shovel 8000, probe 12000).
+An issue is `returned` only when nothing is outstanding. Incident
+kinds: `incident`, `turnaround`, `weather`, `medical`,
+`mechanical`, `wildlife`, `other`, with severities `minor`,
+`moderate`, `serious`, `critical`; a turnaround states the exact
+minutes it cost. A guide over 600 tour minutes in a day is
+overloaded in `tour guide-load`.

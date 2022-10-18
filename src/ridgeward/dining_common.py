@@ -199,3 +199,37 @@ def clean_name(name: str) -> str:
 def clean_notes(notes: str) -> str:
     """Optional register notes, trimmed and length-checked once."""
     return validation.optional_text(notes, "notes")
+
+
+def day_summary(
+    conn: sqlite3.Connection, as_of: str | None, sql: str, fields_text: str
+) -> tuple[dict[str, object], str]:
+    """The integer field block of a day summary report.
+
+    Dining and tour summaries share the shape: one aggregate query
+    bound to the as-of day, every named field an exact integer,
+    then each area adds its own derived figures and attention
+    count. Returns the report and the day text for follow-up
+    queries in the same window.
+    """
+    day_text = timeutil.format_date(as_of_date(as_of))
+    row = conn.execute(sql, (day_text,)).fetchone()
+    report: dict[str, object] = {"as_of": day_text}
+    for field in fields_text.split():
+        report[field] = int(row[field])
+    return report, day_text
+
+
+def status_counts(
+    conn: sqlite3.Connection, sql: str, day_text: str, statuses: tuple[str, ...]
+) -> dict[str, int]:
+    """Counts by status for one day, every status present at zero.
+
+    The query selects ``status`` and ``n`` grouped by status; the
+    literal SQL stays at the call site, only the zero-filling
+    shape every summary repeats lives here.
+    """
+    counts = dict.fromkeys(statuses, 0)
+    for row in conn.execute(sql, (day_text,)).fetchall():
+        counts[str(row["status"])] = int(row["n"])
+    return counts
