@@ -24,7 +24,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.tour_bookings import get_booking
-from ridgeward.tour_common import clean_notes, create_coded, list_params, loss_fee_cents, moment
+from ridgeward.tour_common import clean_notes, create_coded, loss_fee_cents, moment, window_rows
 from ridgeward.tour_departures import get_departure
 from ridgeward.vocab_tour import (
     EQUIPMENT_KINDS,
@@ -363,17 +363,20 @@ def list_incidents(
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_kind = validation.optional_choice(kind, "kind", INCIDENT_KINDS)
-    clean_severity = validation.optional_choice(severity, "severity", INCIDENT_SEVERITIES)
-    departure_pk = (
-        records.record_id(get_departure(conn, departure_code)) if departure_code else None
+    rows = window_rows(
+        conn,
+        _INCIDENT_SELECT,
+        equals=(
+            (
+                "i.departure_id",
+                records.record_id(get_departure(conn, departure_code)) if departure_code else None,
+            ),
+            ("i.kind", validation.optional_choice(kind, "kind", INCIDENT_KINDS)),
+            ("i.severity", validation.optional_choice(severity, "severity", INCIDENT_SEVERITIES)),
+        ),
+        date_column="i.occurred_at",
+        from_on=from_on,
+        to_on=to_on,
+        order_by="i.occurred_at, i.code",
     )
-    rows = conn.execute(
-        _INCIDENT_SELECT + "WHERE (? IS NULL OR i.departure_id = ?) AND (? IS NULL OR i.kind = ?) "
-        "AND (? IS NULL OR i.severity = ?) "
-        "AND (? IS NULL OR date(i.occurred_at) >= ?) "
-        "AND (? IS NULL OR date(i.occurred_at) <= ?) "
-        "ORDER BY i.occurred_at, i.code",
-        list_params((departure_pk, clean_kind, clean_severity), from_on, to_on),
-    ).fetchall()
     return [records.row_dict(row, _INCIDENT_FIELDS) for row in rows]

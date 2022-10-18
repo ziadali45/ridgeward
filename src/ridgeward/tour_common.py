@@ -33,6 +33,8 @@ date_range = dining_common.date_range
 list_params = dining_common.list_params
 apply_updates = dining_common.apply_updates
 as_of_date = dining_common.as_of_date
+day_summary = dining_common.day_summary
+status_counts = dining_common.status_counts
 clean_name = dining_common.clean_name
 clean_notes = dining_common.clean_notes
 require_reason = dining_common.require_reason
@@ -104,10 +106,7 @@ def missing_guide_certs(
 
 
 def require_qualified_guide(
-    conn: sqlite3.Connection,
-    guide: dict[str, object],
-    product_kind: str,
-    starts_at: datetime,
+    conn: sqlite3.Connection, guide: dict[str, object], product_kind: str, starts_at: datetime
 ) -> None:
     """Confirmation is earned: the guide must be qualified that day.
 
@@ -150,14 +149,8 @@ def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
         "FROM tour_bookings WHERE departure_id = ? AND status IN ('booked', 'checked_in')",
         (departure_pk,),
     ).fetchone()
-    keys = (
-        "live_bookings",
-        "live_guests",
-        "checked_in_guests",
-        "booked_guests",
-        "unsigned_bookings",
-        "live_total_cents",
-    )
+    keys_text = "live_bookings live_guests checked_in_guests booked_guests unsigned_bookings"
+    keys = f"{keys_text} live_total_cents".split()
     return {key: int(row[key]) for key in keys}
 
 
@@ -170,9 +163,9 @@ def audit_status(
     store: Store,
     actor: str,
     *,
+    record: dict[str, object],
     table: str,
     entity: str,
-    record: dict[str, object],
     status: str,
     reason: str,
     extra: dict[str, object] | None = None,
@@ -196,3 +189,72 @@ def audit_status(
     }
     detail.update(extra or {})
     store.audit(actor, "status", entity, int(str(record["id"])), detail)
+
+
+# Kit units still out on one equipment issue row, alias ``e``: every
+# view and report that counts outstanding kit states the arithmetic
+# once, here, instead of restating nine columns per query.
+EQUIPMENT_OUTSTANDING = (
+    "(e.beacon_issued + e.shovel_issued + e.probe_issued "
+    "- e.beacon_returned - e.shovel_returned - e.probe_returned "
+    "- e.beacon_lost - e.shovel_lost - e.probe_lost)"
+)
+
+
+def guests_subquery(alias: str, condition: str) -> str:
+    """Party-size sum over one departure's bookings matching a rule.
+
+    The alias and condition are literal fragments from call sites
+    in the tour modules, never user input; values stay bound.
+    """
+    return (
+        "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
+        f"WHERE b.departure_id = {alias}.id AND {condition})"
+    )
+
+
+def unsigned_subquery(alias: str) -> str:
+    """Live bookings without a signed waiver on one departure."""
+    return (
+        "(SELECT COUNT(*) FROM tour_bookings b "
+        f"WHERE b.departure_id = {alias}.id "
+        "AND b.status IN ('booked', 'checked_in') AND b.waiver_signed = 0)"
+    )
+
+
+def window_rows(
+    conn: sqlite3.Connection,
+    select_sql: str,
+    *,
+    equals: tuple[tuple[str, object], ...],
+    date_column: str,
+    from_on: str | None,
+    to_on: str | None,
+    order_by: str,
+    search: str | None = None,
+    search_columns: tuple[str, ...] = (),
+) -> list[sqlite3.Row]:
+    """Rows of a tour list query: equality filters, a date window
+    on one column, and an optional name search.
+
+    Columns and ordering are literal identifiers from call sites
+    in the tour modules; every value travels as a bound parameter
+    through ``list_params``, whose tuple order matches the clause
+    order built here.
+    """
+    clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
+    clauses.append(f"(? IS NULL OR date({date_column}) >= ?)")
+    clauses.append(f"(? IS NULL OR date({date_column}) <= ?)")
+    pattern = validation.search_pattern(search)
+    if search_columns:
+        likes = " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in search_columns)
+        clauses.append(f"(? IS NULL OR {likes})")
+    sql = select_sql + "WHERE " + " AND ".join(clauses) + f" ORDER BY {order_by}"
+    params = list_params(
+        tuple(value for _, value in equals),
+        from_on,
+        to_on,
+        pattern,
+        pattern_slots=len(search_columns),
+    )
+    return conn.execute(sql, params).fetchall()

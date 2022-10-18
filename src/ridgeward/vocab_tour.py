@@ -22,10 +22,6 @@ PRODUCT_KINDS = ("snowcat", "guided_ski", "snowshoe", "night")
 PRODUCT_STATUSES = ("active", "retired")
 # Retiring stops new departures; it never rewrites scheduled ones,
 # whose capacity and duration were snapshotted at scheduling time.
-PRODUCT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "active": ("retired",),
-    "retired": (),
-}
 MIN_DURATION_MINUTES = 30
 MAX_DURATION_MINUTES = 720
 MAX_CAPACITY = 60

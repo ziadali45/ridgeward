@@ -30,12 +30,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_product_list,
         "--kind:PRODUCT_KINDS --status:PRODUCT_STATUSES --search",
     ),
-    (
-        "product-show",
-        "one product with its departures",
-        h.cmd_product_show,
-        "code",
-    ),
+    ("product-show", "one product with its departures", h.cmd_product_show, "code"),
     (
         "product-update",
         "reprice, resize, or retire a product; kind is identity",
@@ -83,24 +78,14 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_booking_list,
         "--departure --status:BOOKING_STATUSES --from-on --to-on --search",
     ),
-    (
-        "booking-show",
-        "one booking with its equipment issue",
-        h.cmd_booking_show,
-        "code",
-    ),
+    ("booking-show", "one booking with its equipment issue", h.cmd_booking_show, "code"),
     (
         "booking-cancel",
         "cancel a party on the exact notice tier, reason required",
         h.cmd_booking_cancel,
         "code --reason --at",
     ),
-    (
-        "booking-waiver",
-        "record a party's signed waiver",
-        h.cmd_booking_waiver,
-        "code --at",
-    ),
+    ("booking-waiver", "record a party's signed waiver", h.cmd_booking_waiver, "code --at"),
     (
         "booking-check-in",
         "check in a waivered party on a confirmed departure",
@@ -147,12 +132,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_incident_list,
         "--departure --kind:INCIDENT_KINDS --severity:INCIDENT_SEVERITIES --from-on --to-on",
     ),
-    (
-        "summary",
-        "tour day counts, revenue, holds, waivers; exits 1 on problems",
-        h.cmd_summary,
-        "--as-of",
-    ),
+    ("summary", "tour day counts, revenue, holds, waivers; exits 1", h.cmd_summary, "--as-of"),
     (
         "revenue",
         "booking revenue by product, kind, or day; exits 1 on refunds",

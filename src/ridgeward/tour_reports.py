@@ -20,13 +20,36 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import timeutil, validation
-from ridgeward.tour_common import as_of_date, date_range, num, ratio_round
+from ridgeward.tour_common import (
+    EQUIPMENT_OUTSTANDING,
+    date_range,
+    day_summary,
+    guests_subquery,
+    num,
+    ratio_round,
+    status_counts,
+    unsigned_subquery,
+)
 from ridgeward.vocab_tour import (
     BOOKING_STATUSES,
     DEPARTURE_STATUSES,
     MAX_GUIDE_MINUTES_PER_DAY,
     REVENUE_GROUPINGS,
 )
+
+
+def _day_booking_sum(expr: str, condition: str = "") -> str:
+    """One booking aggregate over departures starting on the day.
+
+    The expression and condition are literal fragments from the
+    summary definition below, never user input.
+    """
+    return (
+        f"(SELECT COALESCE(SUM({expr}), 0) FROM tour_bookings b "
+        "JOIN tour_departures t ON t.id = b.departure_id, d "
+        f"WHERE date(t.starts_at) = d.day{condition})"
+    )
+
 
 _SUMMARY_SQL = (
     "WITH d AS (SELECT ? AS day) SELECT "
@@ -42,36 +65,25 @@ _SUMMARY_SQL = (
     "WHERE date(starts_at) = d.day AND status != 'cancelled') AS capacity_on_day, "
     "(SELECT COUNT(*) FROM tour_bookings b JOIN tour_departures t "
     "ON t.id = b.departure_id, d WHERE date(t.starts_at) = d.day) AS bookings_on_day, "
-    "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-    "JOIN tour_departures t ON t.id = b.departure_id, d "
-    "WHERE date(t.starts_at) = d.day AND b.status IN ('booked', 'checked_in')) "
-    "AS live_guests_on_day, "
-    "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-    "JOIN tour_departures t ON t.id = b.departure_id, d "
-    "WHERE date(t.starts_at) = d.day AND b.status = 'checked_in') "
-    "AS checked_in_guests_on_day, "
-    "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-    "JOIN tour_departures t ON t.id = b.departure_id, d "
-    "WHERE date(t.starts_at) = d.day AND b.status = 'no_show') AS no_show_guests_on_day, "
+    + _day_booking_sum("b.party_size", " AND b.status IN ('booked', 'checked_in')")
+    + " AS live_guests_on_day, "
+    + _day_booking_sum("b.party_size", " AND b.status = 'checked_in'")
+    + " AS checked_in_guests_on_day, "
+    + _day_booking_sum("b.party_size", " AND b.status = 'no_show'")
+    + " AS no_show_guests_on_day, "
     "(SELECT COUNT(*) FROM tour_bookings b JOIN tour_departures t "
     "ON t.id = b.departure_id, d WHERE date(t.starts_at) = d.day "
     "AND b.status IN ('booked', 'checked_in') AND b.waiver_signed = 0) "
     "AS unsigned_bookings_on_day, "
-    "(SELECT COALESCE(SUM(b.total_cents - b.refund_cents), 0) FROM tour_bookings b "
-    "JOIN tour_departures t ON t.id = b.departure_id, d "
-    "WHERE date(t.starts_at) = d.day) AS net_revenue_cents_on_day, "
-    "(SELECT COALESCE(SUM(b.refund_cents), 0) FROM tour_bookings b "
-    "JOIN tour_departures t ON t.id = b.departure_id, d "
-    "WHERE date(t.starts_at) = d.day) AS refund_cents_on_day, "
-    "(SELECT COALESCE(SUM(b.cancellation_fee_cents), 0) FROM tour_bookings b "
-    "JOIN tour_departures t ON t.id = b.departure_id, d "
-    "WHERE date(t.starts_at) = d.day) AS fee_cents_on_day, "
-    "(SELECT COALESCE(SUM(b.discount_cents), 0) FROM tour_bookings b "
-    "JOIN tour_departures t ON t.id = b.departure_id, d "
-    "WHERE date(t.starts_at) = d.day) AS discount_cents_on_day, "
-    "(SELECT COALESCE(SUM(e.beacon_issued + e.shovel_issued + e.probe_issued "
-    "- e.beacon_returned - e.shovel_returned - e.probe_returned "
-    "- e.beacon_lost - e.shovel_lost - e.probe_lost), 0) "
+    + _day_booking_sum("b.total_cents - b.refund_cents")
+    + " AS net_revenue_cents_on_day, "
+    + _day_booking_sum("b.refund_cents")
+    + " AS refund_cents_on_day, "
+    + _day_booking_sum("b.cancellation_fee_cents")
+    + " AS fee_cents_on_day, "
+    + _day_booking_sum("b.discount_cents")
+    + " AS discount_cents_on_day, "
+    f"(SELECT COALESCE(SUM({EQUIPMENT_OUTSTANDING}), 0) "
     "FROM tour_equipment_issues e) AS equipment_outstanding, "
     "(SELECT COALESCE(SUM(loss_fee_cents), 0) FROM tour_equipment_issues) "
     "AS loss_fee_cents_total, "
@@ -114,29 +126,22 @@ def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | N
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    day = as_of_date(as_of)
-    day_text = timeutil.format_date(day)
-    row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
-    report: dict[str, object] = {"as_of": day_text}
-    for field in _SUMMARY_FIELDS_TEXT.split():
-        report[field] = int(row[field])
-    by_departure = dict.fromkeys(DEPARTURE_STATUSES, 0)
-    for status_row in conn.execute(
+    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["departures_by_status_on_day"] = status_counts(
+        conn,
         "SELECT status, COUNT(*) AS n FROM tour_departures "
         "WHERE date(starts_at) = ? GROUP BY status",
-        (day_text,),
-    ).fetchall():
-        by_departure[str(status_row["status"])] = int(status_row["n"])
-    report["departures_by_status_on_day"] = by_departure
-    by_booking = dict.fromkeys(BOOKING_STATUSES, 0)
-    for status_row in conn.execute(
+        day_text,
+        DEPARTURE_STATUSES,
+    )
+    report["bookings_by_status_on_day"] = status_counts(
+        conn,
         "SELECT b.status AS status, COUNT(*) AS n FROM tour_bookings b "
         "JOIN tour_departures t ON t.id = b.departure_id "
         "WHERE date(t.starts_at) = ? GROUP BY b.status",
-        (day_text,),
-    ).fetchall():
-        by_booking[str(status_row["status"])] = int(status_row["n"])
-    report["bookings_by_status_on_day"] = by_booking
+        day_text,
+        BOOKING_STATUSES,
+    )
     capacity = num(report, "capacity_on_day")
     live = num(report, "live_guests_on_day")
     report["occupancy_pct_x10_on_day"] = ratio_round(live * 1_000, capacity) if capacity else 0
@@ -153,7 +158,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 def revenue(
     conn: sqlite3.Connection,
     *,
-    by: str = "product",
+    grouping: str = "product",
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> dict[str, object]:
@@ -163,7 +168,7 @@ def revenue(
     included, with refunds and fees shown rather than netted away;
     equipment loss fees ride alongside the group that earned them.
     """
-    grouping = validation.require_choice(by, "by", REVENUE_GROUPINGS)
+    grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
     start, end = _window(from_on, to_on)
     group_sql = {"product": "p.code", "kind": "p.kind", "day": "date(t.starts_at)"}[grouping]
     rows = conn.execute(
@@ -211,10 +216,7 @@ def revenue(
 
 
 def occupancy(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Per-departure fullness in a window, cancelled tours aside."""
     start, end = _window(from_on, to_on)
@@ -223,15 +225,12 @@ def occupancy(
         "p.kind AS product_kind, t.starts_at AS starts_at, "
         "t.status AS status, t.capacity AS capacity, "
         "m.code AS guide_code, "
-        "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-        "WHERE b.departure_id = t.id AND b.status IN ('booked', 'checked_in')) "
-        "AS live_guests, "
-        "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-        "WHERE b.departure_id = t.id AND b.status = 'checked_in') "
-        "AS checked_in_guests, "
-        "(SELECT COUNT(*) FROM tour_bookings b WHERE b.departure_id = t.id "
-        "AND b.status IN ('booked', 'checked_in') AND b.waiver_signed = 0) "
-        "AS unsigned_bookings "
+        + guests_subquery("t", "b.status IN ('booked', 'checked_in')")
+        + " AS live_guests, "
+        + guests_subquery("t", "b.status = 'checked_in'")
+        + " AS checked_in_guests, "
+        + unsigned_subquery("t")
+        + " AS unsigned_bookings "
         "FROM tour_departures t "
         "JOIN tour_products p ON p.id = t.product_id "
         "JOIN members m ON m.id = t.guide_member_id "
@@ -284,10 +283,7 @@ def occupancy(
 
 
 def guide_load(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Tour minutes and guests per guide per day, overloads flagged."""
     start, end = _window(from_on, to_on)
@@ -295,9 +291,9 @@ def guide_load(
         "SELECT m.code AS guide_code, m.name AS guide_name, "
         "date(t.starts_at) AS day, COUNT(*) AS departures, "
         "COALESCE(SUM(t.duration_minutes), 0) AS tour_minutes, "
-        "COALESCE(SUM((SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-        "WHERE b.departure_id = t.id "
-        "AND b.status IN ('booked', 'checked_in', 'no_show'))), 0) AS guests "
+        "COALESCE(SUM("
+        + guests_subquery("t", "b.status IN ('booked', 'checked_in', 'no_show')")
+        + "), 0) AS guests "
         "FROM tour_departures t JOIN members m ON m.id = t.guide_member_id "
         "WHERE t.status != 'cancelled' "
         "AND (? IS NULL OR date(t.starts_at) >= ?) "
