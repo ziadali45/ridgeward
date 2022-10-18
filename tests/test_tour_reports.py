@@ -76,11 +76,7 @@ def test_revenue_by_product_and_kind(cli: Cli) -> None:
     assert (powder["gross_cents"], powder["discount_cents"]) == (200000, 7500)
     assert (powder["total_cents"], powder["net_cents"]) == (192500, 192500)
     cat = rows["CAT-TOUR"]
-    assert (cat["gross_cents"], cat["discount_cents"], cat["net_cents"]) == (
-        90000,
-        4500,
-        85500,
-    )
+    assert (cat["gross_cents"], cat["discount_cents"], cat["net_cents"]) == (90000, 4500, 85500)
     totals = as_dict(report["totals"])
     assert totals["net_cents"] == 278000
     assert totals["guests"] == 13
@@ -96,11 +92,7 @@ def test_revenue_shows_refunds_and_exits_one(cli: Cli) -> None:
     report = as_dict(tour_answer(cli, 1, "revenue", "--by", "day"))
     row = as_list(report["rows"])[0]
     assert row["group"] == DAY
-    assert (row["total_cents"], row["fee_cents"], row["refund_cents"]) == (
-        50000,
-        12500,
-        37500,
-    )
+    assert (row["total_cents"], row["fee_cents"], row["refund_cents"]) == (50000, 12500, 37500)
     assert row["net_cents"] == 12500
     assert report["refunds_total"] == 37500
 
@@ -141,11 +133,7 @@ def test_guide_load_and_overload(cli: Cli) -> None:
         tour_answer(cli, 1, "guide-load", "--from-on", "2026-01-11", "--to-on", "2026-01-11")
     )
     heavy = as_list(loaded["rows"])[0]
-    assert (heavy["departures"], heavy["tour_minutes"], heavy["minutes_over"]) == (
-        3,
-        720,
-        120,
-    )
+    assert (heavy["departures"], heavy["tour_minutes"], heavy["minutes_over"]) == (3, 720, 120)
     assert heavy["overloaded"] is True
     assert loaded["overloaded"] == 1
     assert loaded["max_minutes_per_day"] == 600

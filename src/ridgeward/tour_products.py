@@ -28,7 +28,6 @@ from ridgeward.vocab_tour import (
     MIN_DURATION_MINUTES,
     PRODUCT_KINDS,
     PRODUCT_STATUSES,
-    PRODUCT_TRANSITIONS,
 )
 
 _PRODUCT_SELECT = (
@@ -58,22 +57,19 @@ get_product = records.code_getter(
 )
 
 
-def _clean_duration(value: int) -> int:
-    return validation.require_int(
-        value, "duration_minutes", minimum=MIN_DURATION_MINUTES, maximum=MAX_DURATION_MINUTES
-    )
+# Retiring is terminal: an active product may retire, never return.
+_PRODUCT_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
+_INT_BOUNDS = {
+    "duration_minutes": (MIN_DURATION_MINUTES, MAX_DURATION_MINUTES),
+    "capacity": (1, MAX_CAPACITY),
+    "price_cents": (0, MAX_PRICE_CENTS),
+    "min_age": (MIN_AGE_FLOOR, MAX_MIN_AGE),
+}
 
 
-def _clean_capacity(value: int) -> int:
-    return validation.require_int(value, "capacity", minimum=1, maximum=MAX_CAPACITY)
-
-
-def _clean_price(value: int) -> int:
-    return validation.require_int(value, "price_cents", minimum=0, maximum=MAX_PRICE_CENTS)
-
-
-def _clean_min_age(value: int) -> int:
-    return validation.require_int(value, "min_age", minimum=MIN_AGE_FLOOR, maximum=MAX_MIN_AGE)
+def _clean_int(value: int, field: str) -> int:
+    low, high = _INT_BOUNDS[field]
+    return validation.require_int(value, field, minimum=low, maximum=high)
 
 
 def create_product(
@@ -81,10 +77,10 @@ def create_product(
     actor: str,
     *,
     code: str,
-    name: str,
-    kind: str,
     duration_minutes: int,
     capacity: int,
+    kind: str,
+    name: str,
     price_cents: int,
     min_age: int = 0,
     ability_level: str = "first_time",
@@ -95,10 +91,10 @@ def create_product(
         clean_code,
         clean_name(name),
         validation.require_choice(kind, "kind", PRODUCT_KINDS),
-        _clean_duration(duration_minutes),
-        _clean_capacity(capacity),
-        _clean_price(price_cents),
-        _clean_min_age(min_age),
+        _clean_int(duration_minutes, "duration_minutes"),
+        _clean_int(capacity, "capacity"),
+        _clean_int(price_cents, "price_cents"),
+        _clean_int(min_age, "min_age"),
         validation.require_choice(ability_level, "ability_level", ABILITY_LEVELS),
         clean_notes(notes),
     )
@@ -145,10 +141,10 @@ def list_products(
 def update_product(
     store: Store,
     actor: str,
-    code: str,
+    product_code: str,
     *,
-    name: str | None = None,
     duration_minutes: int | None = None,
+    name: str | None = None,
     capacity: int | None = None,
     price_cents: int | None = None,
     min_age: int | None = None,
@@ -167,13 +163,13 @@ def update_product(
     if name is not None:
         updates["name"] = clean_name(name)
     if duration_minutes is not None:
-        updates["duration_minutes"] = _clean_duration(duration_minutes)
+        updates["duration_minutes"] = _clean_int(duration_minutes, "duration_minutes")
     if capacity is not None:
-        updates["capacity"] = _clean_capacity(capacity)
+        updates["capacity"] = _clean_int(capacity, "capacity")
     if price_cents is not None:
-        updates["price_cents"] = _clean_price(price_cents)
+        updates["price_cents"] = _clean_int(price_cents, "price_cents")
     if min_age is not None:
-        updates["min_age"] = _clean_min_age(min_age)
+        updates["min_age"] = _clean_int(min_age, "min_age")
     if ability_level is not None:
         updates["ability_level"] = validation.require_choice(
             ability_level, "ability_level", ABILITY_LEVELS
@@ -183,11 +179,11 @@ def update_product(
     if notes is not None:
         updates["notes"] = clean_notes(notes)
     with store.write_transaction():
-        product = get_product(store.conn, code)
+        product = get_product(store.conn, product_code)
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != product["status"]:
             records.require_transition(
-                PRODUCT_TRANSITIONS,
+                _PRODUCT_TRANSITIONS,
                 str(product["status"]),
                 new_status,
                 "tour product",
@@ -201,7 +197,7 @@ def update_product(
             record=product,
             updates=updates,
         )
-    return get_product(store.conn, code)
+    return get_product(store.conn, product_code)
 
 
 def require_active_product(conn: sqlite3.Connection, code: str) -> dict[str, object]:

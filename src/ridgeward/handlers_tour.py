@@ -26,10 +26,7 @@ from ridgeward.store import Store
 
 cmd_product_add = hc.write(
     tour_products.create_product,
-    fields=(
-        "code name kind duration_minutes capacity price_cents min_age ability_level",
-        hc.NOTES,
-    ),
+    fields=("code name kind duration_minutes capacity price_cents min_age ability_level", hc.NOTES),
 )
 cmd_product_list = hc.read(tour_products.list_products, fields=("kind status search",))
 cmd_product_update = hc.write(
@@ -92,8 +89,7 @@ cmd_equipment_return = hc.write(
     tour_field.return_equipment,
     fields=(
         ("booking_code", "booking"),
-        "beacon_returned shovel_returned probe_returned",
-        "beacon_lost shovel_lost probe_lost at",
+        "beacon_returned shovel_returned probe_returned beacon_lost shovel_lost probe_lost at",
     ),
 )
 cmd_equipment_list = hc.read(
@@ -128,18 +124,14 @@ cmd_summary = hc.read(
 )
 cmd_revenue = hc.read(
     tour_reports.revenue,
-    fields=("by from_on to_on",),
+    fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
 cmd_occupancy = hc.read(
-    tour_reports.occupancy,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+    tour_reports.occupancy, fields=("from_on to_on",), negative=hc.key_negative("attention")
 )
 cmd_guide_load = hc.read(
-    tour_reports.guide_load,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("overloaded"),
+    tour_reports.guide_load, fields=("from_on to_on",), negative=hc.key_negative("overloaded")
 )
 
 

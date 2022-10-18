@@ -21,9 +21,9 @@ def seed_guide(cli: Cli, code: str = "M-01", **kwargs: object) -> None:
     seed_member(cli, code, certs=certs, **kwargs)  # type: ignore[arg-type]
 
 
-def seed_product(cli: Cli, code: str = "POWDER", **overrides: str | None) -> object:
+def product_flags(**overrides: str | None) -> tuple[str, ...]:
     defaults = flag_values(
-        name=f"Tour {code}",
+        name="Guided Tour",
         kind="guided_ski",
         duration_minutes="240",
         capacity="8",
@@ -31,15 +31,24 @@ def seed_product(cli: Cli, code: str = "POWDER", **overrides: str | None) -> obj
         min_age="16",
         ability_level="intermediate",
     )
-    return cli.ok("tour", "product-add", code, *flags(**{**defaults, **overrides}))
+    return flags(**{**defaults, **overrides})
+
+
+def seed_product(cli: Cli, code: str = "POWDER", **overrides: str | None) -> object:
+    overrides.setdefault("name", f"Tour {code}")
+    return cli.ok("tour", "product-add", code, *product_flags(**overrides))
+
+
+def departure_flags(**overrides: str | None) -> tuple[str, ...]:
+    defaults = flag_values(product="POWDER", guide="M-01", starts_at=f"{DAY}T09:00")
+    return flags(**{**defaults, **overrides})
 
 
 def seed_departure(cli: Cli, code: str = "DEP-01", **overrides: str | None) -> object:
-    defaults = flag_values(product="POWDER", guide="M-01", starts_at=f"{DAY}T09:00")
-    return cli.ok("tour", "departure-add", code, *flags(**{**defaults, **overrides}))
+    return cli.ok("tour", "departure-add", code, *departure_flags(**overrides))
 
 
-def seed_booking(cli: Cli, code: str = "BK-01", **overrides: str | bool | None) -> object:
+def booking_flags(**overrides: str | bool | None) -> tuple[str, ...]:
     defaults = flag_values(
         departure="DEP-01",
         guest="Ana Rey",
@@ -48,7 +57,15 @@ def seed_booking(cli: Cli, code: str = "BK-01", **overrides: str | bool | None) 
         youngest_age="21",
         waiver_signed=True,
     )
-    return cli.ok("tour", "booking-add", code, *flags(**{**defaults, **overrides}))
+    return flags(**{**defaults, **overrides})
+
+
+def seed_booking(cli: Cli, code: str = "BK-01", **overrides: str | bool | None) -> object:
+    return cli.ok("tour", "booking-add", code, *booking_flags(**overrides))
+
+
+def check_in(cli: Cli, code: str = "BK-01", at: str = f"{DAY}T08:40") -> object:
+    return cli.ok("tour", "booking-check-in", code, "--at", at)
 
 
 def seed_tour_base(cli: Cli) -> None:
@@ -99,3 +116,21 @@ def as_list(payload: object) -> list[dict[str, object]]:
     assert isinstance(payload, list)
     assert all(isinstance(row, dict) for row in payload)
     return payload
+
+
+def confirm_departure(cli: Cli, code: str = "DEP-01") -> object:
+    return cli.ok("tour", "departure-status", code, "confirmed")
+
+
+def incident_flags(**overrides: str | None) -> tuple[str, ...]:
+    defaults = flag_values(
+        departure="DEP-01",
+        kind="turnaround",
+        severity="moderate",
+        description="Wind slab on the ridge",
+    )
+    return flags(**{**defaults, **overrides})
+
+
+def seed_incident(cli: Cli, code: str = "INC-01", **overrides: str | None) -> object:
+    return cli.ok("tour", "incident-add", code, *incident_flags(**overrides))

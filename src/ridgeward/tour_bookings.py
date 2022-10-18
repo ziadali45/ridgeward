@@ -26,17 +26,18 @@ from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.tour_common import (
+    EQUIPMENT_OUTSTANDING,
     booking_money,
     cancellation_terms,
     clean_guest,
     clean_notes,
     create_coded,
     discount_pct,
-    list_params,
     manifest,
     moment,
     num,
     require_reason,
+    window_rows,
 )
 from ridgeward.tour_departures import get_departure
 from ridgeward.tour_products import get_product
@@ -54,9 +55,7 @@ _BOOKING_SELECT = (
     "p.code AS product_code, p.kind AS product_kind, "
     "(SELECT COUNT(*) FROM tour_bookings n WHERE n.guest_name = b.guest_name "
     "AND n.status = 'no_show') AS guest_no_shows, "
-    "(SELECT COALESCE(e.beacon_issued + e.shovel_issued + e.probe_issued "
-    "- e.beacon_returned - e.shovel_returned - e.probe_returned "
-    "- e.beacon_lost - e.shovel_lost - e.probe_lost, 0) "
+    f"(SELECT COALESCE({EQUIPMENT_OUTSTANDING}, 0) "
     "FROM tour_equipment_issues e WHERE e.booking_id = b.id) "
     "AS equipment_outstanding, "
     "(SELECT COALESCE(e.loss_fee_cents, 0) FROM tour_equipment_issues e "
@@ -94,10 +93,10 @@ def create_booking(
     store: Store,
     actor: str,
     *,
+    party_size: int,
     code: str,
     departure_code: str,
     guest_name: str,
-    party_size: int,
     ability_level: str,
     youngest_age: int,
     waiver_signed: bool = False,
@@ -191,20 +190,23 @@ def list_bookings(
     to_on: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", BOOKING_STATUSES)
-    departure_pk = (
-        records.record_id(get_departure(conn, departure_code)) if departure_code else None
+    rows = window_rows(
+        conn,
+        _BOOKING_SELECT,
+        equals=(
+            (
+                "b.departure_id",
+                records.record_id(get_departure(conn, departure_code)) if departure_code else None,
+            ),
+            ("b.status", validation.optional_choice(status, "status", BOOKING_STATUSES)),
+        ),
+        date_column="d.starts_at",
+        from_on=from_on,
+        to_on=to_on,
+        order_by="d.starts_at, b.code",
+        search=search,
+        search_columns=("b.code", "b.guest_name"),
     )
-    pattern = validation.search_pattern(search)
-    rows = conn.execute(
-        _BOOKING_SELECT + "WHERE (? IS NULL OR b.departure_id = ?) AND (? IS NULL OR b.status = ?) "
-        "AND (? IS NULL OR date(d.starts_at) >= ?) "
-        "AND (? IS NULL OR date(d.starts_at) <= ?) "
-        "AND (? IS NULL OR b.code LIKE ? ESCAPE '\\' "
-        "OR b.guest_name LIKE ? ESCAPE '\\') "
-        "ORDER BY d.starts_at, b.code",
-        list_params((departure_pk, clean_status), from_on, to_on, pattern, pattern_slots=2),
-    ).fetchall()
     return [_booking_dict(row) for row in rows]
 
 
@@ -214,6 +216,13 @@ def _require_booked(booking: dict[str, object], action: str) -> None:
             f"booking {booking['code']} is {booking['status']} and cannot {action}",
             code="booking_not_booked",
         )
+
+
+def _audit_booking(
+    store: Store, actor: str, booking: dict[str, object], detail: dict[str, object]
+) -> None:
+    """Audit one booking status move with its settling figures."""
+    store.audit(actor, "status", "tour_booking", records.record_id(booking), detail)
 
 
 def _settle(
@@ -234,11 +243,10 @@ def _settle(
         "WHERE id = ?",
         (status, fee_cents, refund_cents, reason, at_text, timeutil.now_stamp(), booking["id"]),
     )
-    store.audit(
+    _audit_booking(
+        store,
         actor,
-        "status",
-        "tour_booking",
-        records.record_id(booking),
+        booking,
         {
             "code": booking["code"],
             "from": booking["status"],
@@ -251,12 +259,7 @@ def _settle(
 
 
 def cancel_booking(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    reason: str | None = None,
-    at: str | None = None,
+    store: Store, actor: str, code: str, *, reason: str | None = None, at: str | None = None
 ) -> dict[str, object]:
     """Cancel a booked party on the exact tier for its notice."""
     clean_reason = require_reason(reason, "cancel a booking")
@@ -336,23 +339,17 @@ def check_in_booking(
             "updated_at = ? WHERE id = ?",
             (timeutil.format_datetime(checked_at), timeutil.now_stamp(), booking["id"]),
         )
-        store.audit(
+        _audit_booking(
+            store,
             actor,
-            "status",
-            "tour_booking",
-            records.record_id(booking),
+            booking,
             {"code": booking["code"], "from": "booked", "to": "checked_in"},
         )
     return get_booking(store.conn, code)
 
 
 def no_show_booking(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    reason: str | None = None,
-    at: str | None = None,
+    store: Store, actor: str, code: str, *, reason: str | None = None, at: str | None = None
 ) -> dict[str, object]:
     """Mark a party no-show; the whole total stays as the fee."""
     clean_reason = validation.optional_text(reason, "reason", max_length=300)

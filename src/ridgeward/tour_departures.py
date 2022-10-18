@@ -28,15 +28,18 @@ from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.tour_common import (
+    EQUIPMENT_OUTSTANDING,
     audit_status,
     clean_notes,
     create_coded,
-    list_params,
+    guests_subquery,
     manifest,
     num,
     ratio_round,
     require_qualified_guide,
     require_reason,
+    unsigned_subquery,
+    window_rows,
 )
 from ridgeward.tour_products import get_product, require_active_product
 from ridgeward.vocab_tour import (
@@ -55,24 +58,20 @@ _DEPARTURE_SELECT = (
     "v.code AS vehicle_code, v.status AS vehicle_status, "
     "(SELECT COUNT(*) FROM tour_bookings b WHERE b.departure_id = d.id "
     "AND b.status IN ('booked', 'checked_in')) AS live_bookings, "
-    "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-    "WHERE b.departure_id = d.id AND b.status IN ('booked', 'checked_in')) "
-    "AS live_guests, "
-    "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-    "WHERE b.departure_id = d.id AND b.status = 'checked_in') AS checked_in_guests, "
-    "(SELECT COALESCE(SUM(b.party_size), 0) FROM tour_bookings b "
-    "WHERE b.departure_id = d.id AND b.status = 'no_show') AS no_show_guests, "
-    "(SELECT COUNT(*) FROM tour_bookings b WHERE b.departure_id = d.id "
-    "AND b.status IN ('booked', 'checked_in') AND b.waiver_signed = 0) "
-    "AS unsigned_bookings, "
+    + guests_subquery("d", "b.status IN ('booked', 'checked_in')")
+    + " AS live_guests, "
+    + guests_subquery("d", "b.status = 'checked_in'")
+    + " AS checked_in_guests, "
+    + guests_subquery("d", "b.status = 'no_show'")
+    + " AS no_show_guests, "
+    + unsigned_subquery("d")
+    + " AS unsigned_bookings, "
     "(SELECT COALESCE(SUM(b.total_cents), 0) FROM tour_bookings b "
     "WHERE b.departure_id = d.id AND b.status IN ('booked', 'checked_in')) "
     "AS live_total_cents, "
     "(SELECT COUNT(*) FROM tour_incidents i WHERE i.departure_id = d.id) "
     "AS incidents_count, "
-    "(SELECT COALESCE(SUM(e.beacon_issued + e.shovel_issued + e.probe_issued "
-    "- e.beacon_returned - e.shovel_returned - e.probe_returned "
-    "- e.beacon_lost - e.shovel_lost - e.probe_lost), 0) "
+    f"(SELECT COALESCE(SUM({EQUIPMENT_OUTSTANDING}), 0) "
     "FROM tour_equipment_issues e JOIN tour_bookings b ON b.id = e.booking_id "
     "WHERE b.departure_id = d.id) AS equipment_outstanding "
     "FROM tour_departures d "
@@ -277,32 +276,29 @@ def list_departures(
     guide_code: str | None = None,
     kind: str | None = None,
     status: str | None = None,
+    search: str | None = None,
     from_on: str | None = None,
     to_on: str | None = None,
-    search: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", DEPARTURE_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", PRODUCT_KINDS)
-    product_pk = records.record_id(get_product(conn, product_code)) if product_code else None
-    guide_pk = members.member_id(conn, guide_code) if guide_code else None
-    pattern = validation.search_pattern(search)
-    rows = conn.execute(
-        _DEPARTURE_SELECT
-        + "WHERE (? IS NULL OR d.product_id = ?) AND (? IS NULL OR d.guide_member_id = ?) "
-        "AND (? IS NULL OR p.kind = ?) AND (? IS NULL OR d.status = ?) "
-        "AND (? IS NULL OR date(d.starts_at) >= ?) "
-        "AND (? IS NULL OR date(d.starts_at) <= ?) "
-        "AND (? IS NULL OR d.code LIKE ? ESCAPE '\\' "
-        "OR p.name LIKE ? ESCAPE '\\' OR m.name LIKE ? ESCAPE '\\') "
-        "ORDER BY d.starts_at, d.code",
-        list_params(
-            (product_pk, guide_pk, clean_kind, clean_status),
-            from_on,
-            to_on,
-            pattern,
-            pattern_slots=3,
+    rows = window_rows(
+        conn,
+        _DEPARTURE_SELECT,
+        equals=(
+            (
+                "d.product_id",
+                records.record_id(get_product(conn, product_code)) if product_code else None,
+            ),
+            ("d.guide_member_id", members.member_id(conn, guide_code) if guide_code else None),
+            ("p.kind", validation.optional_choice(kind, "kind", PRODUCT_KINDS)),
+            ("d.status", validation.optional_choice(status, "status", DEPARTURE_STATUSES)),
         ),
-    ).fetchall()
+        date_column="d.starts_at",
+        from_on=from_on,
+        to_on=to_on,
+        order_by="d.starts_at, d.code",
+        search=search,
+        search_columns=("d.code", "p.name", "m.name"),
+    )
     departures = [_departure_dict(row) for row in rows]
     _enrich_guides(conn, departures)
     return departures
@@ -380,12 +376,7 @@ def _cancel_with_refunds(
 
 
 def set_departure_status(
-    store: Store,
-    actor: str,
-    code: str,
-    status: str,
-    *,
-    reason: str | None = None,
+    store: Store, actor: str, code: str, status: str, *, reason: str | None = None
 ) -> dict[str, object]:
     """Confirm, hold, resume, depart, complete, or cancel a departure.
 
