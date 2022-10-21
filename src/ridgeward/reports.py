@@ -176,6 +176,12 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     still stored with no claim standing, an open complaint is
     unclosed, and an overdue SLA is any unclosed feedback past its
     response or resolution deadline, as the guest SLA report reads.
+    Round-10 counts likewise: a full lot holds as many vehicles
+    inside as its capacity (the occupancy report's rule, whatever
+    the lot status), low stock is an active product at or below
+    its reorder point, an overdue order is unreceived past its
+    expected date, and tour counts read departures starting today
+    with their live unsigned bookings, as the tour summary does.
     """
     today = timeutil.format_date(timeutil.today_utc())
     moment = timeutil.now_stamp()
@@ -322,7 +328,31 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
         "  AND status != 'closed') AS complaints_open, "
         "(SELECT COUNT(*) FROM guest_feedback WHERE status != 'closed' "
         "  AND ((responded_at IS NULL AND response_due_at < :moment) "
-        "  OR resolution_due_at < :moment)) AS sla_overdue",
+        "  OR resolution_due_at < :moment)) AS sla_overdue, "
+        "(SELECT COUNT(*) FROM parking_lots WHERE status = 'open') AS lots_open, "
+        "(SELECT COUNT(*) FROM parking_lots l WHERE (SELECT COUNT(*) "
+        "  FROM parking_entries e WHERE e.lot_id = l.id AND e.status = 'inside') "
+        "  >= l.capacity) AS lots_full, "
+        "(SELECT COUNT(*) FROM parking_entries WHERE status = 'inside') "
+        "  AS vehicles_inside, "
+        "(SELECT COUNT(*) FROM parking_incidents WHERE status = 'open') "
+        "  AS parking_incidents_open, "
+        "(SELECT COUNT(*) FROM retail_shops WHERE status = 'open') AS shops_open, "
+        "(SELECT COUNT(*) FROM retail_products WHERE status = 'active' "
+        "  AND stock_units <= reorder_point) AS low_stock_products, "
+        "(SELECT COUNT(*) FROM retail_sales WHERE status = 'open') "
+        "  AS retail_sales_open, "
+        "(SELECT COUNT(*) FROM retail_purchase_orders WHERE status != 'received' "
+        "  AND expected_on IS NOT NULL AND expected_on < :today) "
+        "  AS retail_orders_overdue, "
+        "(SELECT COUNT(*) FROM tour_departures WHERE date(starts_at) = :today) "
+        "  AS tour_departures_today, "
+        "(SELECT COUNT(*) FROM tour_departures WHERE date(starts_at) = :today "
+        "  AND status = 'weather_hold') AS tour_weather_holds_today, "
+        "(SELECT COUNT(*) FROM tour_bookings b JOIN tour_departures d "
+        "  ON d.id = b.departure_id WHERE date(d.starts_at) = :today "
+        "  AND b.status IN ('booked', 'checked_in') AND b.waiver_signed = 0) "
+        "  AS tour_unsigned_bookings_today",
         {"today": today, "moment": moment},
     ).fetchone()
     return dict(row)
