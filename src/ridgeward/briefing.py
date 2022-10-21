@@ -7,8 +7,10 @@ stand-downs, low snowmaking sources and overdue gun service,
 overdue facility work and inspections, expired contractor
 insurance, overdue vet visits, lifts held in maintenance or closed
 with their inspection state and open critical defects, overdue
-rentals, refused gate scans, readiness counts, and the trailing
-error-journal total,
+rentals, refused gate scans, full parking lots and open lot
+incidents, low retail stock and overdue purchase orders, tour
+departures on weather hold and live bookings without a signed
+waiver, readiness counts, and the trailing error-journal total,
 flattened into one ordered attention list with the dashboard counts
 attached for context. An empty attention list is the only quiet
 morning; the handler answers negative whenever it is not empty.
@@ -34,8 +36,12 @@ from ridgeward import (
     lift_defects,
     lift_inspections,
     lift_register,
+    parking_incidents,
+    parking_lots,
     readiness,
     reports,
+    retail_orders,
+    retail_products,
     school_reports,
     snow_service,
     snow_sources,
@@ -43,6 +49,8 @@ from ridgeward import (
     terrain_reports,
     ticket_reports,
     timeutil,
+    tour_bookings,
+    tour_departures,
     wellness,
     work_orders,
 )
@@ -85,6 +93,15 @@ _HEADER_KEYS = (
     "lost_items_unclaimed",
     "complaints_open",
     "sla_overdue",
+    "lots_full",
+    "vehicles_inside",
+    "parking_incidents_open",
+    "shops_open",
+    "low_stock_products",
+    "retail_orders_overdue",
+    "tour_departures_today",
+    "tour_weather_holds_today",
+    "tour_unsigned_bookings_today",
 )
 
 
@@ -180,6 +197,30 @@ def _closed_detail(venue: _Row) -> str:
         f"{venue['name']} is closed with {venue['live_reservations']} "
         f"live reservations and {venue['open_tabs']} open tabs"
     )
+
+
+def _overdue_orders(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
+    """Unreceived purchase orders expected before the briefing date.
+
+    Judged at the briefing date rather than today, so a past
+    briefing names the orders that were already late that morning.
+    """
+    return [
+        order
+        for order in retail_orders.list_orders(conn)
+        if order["status"] != "received"
+        and order["expected_on"]
+        and str(order["expected_on"]) < stamp
+    ]
+
+
+def _unsigned_bookings(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
+    """Live bookings on the day's departures without a signed waiver."""
+    return [
+        booking
+        for booking in tour_bookings.list_bookings(conn, from_on=stamp, to_on=stamp)
+        if booking["status"] in ("booked", "checked_in") and not booking["waiver_signed"]
+    ]
 
 
 def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
@@ -329,6 +370,64 @@ def _sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
             ),
         ),
         ("dining", _closed_unexpectedly(conn), "code", _closed_detail),
+        (
+            "parking",
+            parking_lots.list_lots(conn, full_only=True),
+            "code",
+            lambda lot: (
+                f"{lot['name']} is full at {lot['occupancy']} of "
+                f"{lot['capacity']} spaces in zone {lot['zone_code']}"
+            ),
+        ),
+        (
+            "parking",
+            parking_incidents.list_incidents(conn, status="open"),
+            "code",
+            lambda i: (
+                f"{i['kind']} ({i['severity']}) at {i['lot_code']} "
+                f"since {i['occurred_at']}: {i['description']}"
+            ),
+        ),
+        (
+            "retail",
+            retail_products.list_products(conn, low_only=True),
+            "code",
+            lambda p: (
+                f"{p['name']} at {p['shop_code']} holds {p['stock_units']} "
+                f"units, {p['shortfall_units']} short of its reorder "
+                f"point {p['reorder_point']}"
+            ),
+        ),
+        (
+            "retail",
+            _overdue_orders(conn, stamp),
+            "code",
+            lambda o: (
+                f"purchase order for {o['shop_code']} from "
+                f"{o['supplier_code']} expected {o['expected_on']} with "
+                f"{o['units_outstanding']} units outstanding"
+            ),
+        ),
+        (
+            "tour",
+            tour_departures.list_departures(
+                conn, status="weather_hold", from_on=stamp, to_on=stamp
+            ),
+            "code",
+            lambda d: (
+                f"{d['product_name']} departing {d['starts_at']} is on "
+                f"weather hold with {d['live_guests']} guests booked"
+            ),
+        ),
+        (
+            "tour",
+            _unsigned_bookings(conn, stamp),
+            "code",
+            lambda b: (
+                f"{b['guest_name']} party of {b['party_size']} on "
+                f"{b['departure_code']} has no signed waiver"
+            ),
+        ),
     ]
 
 
