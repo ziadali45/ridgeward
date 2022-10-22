@@ -72,6 +72,11 @@ def _clean_int(value: int, field: str) -> int:
     return validation.require_int(value, field, minimum=low, maximum=high)
 
 
+def _int_cleaner(field: str) -> validation.Cleaner:
+    low, high = _INT_BOUNDS[field]
+    return validation.bounded(field, high, low)
+
+
 def create_product(
     store: Store,
     actor: str,
@@ -159,25 +164,16 @@ def update_product(
     earned their guide and vehicle rules from the kind. Retiring
     follows the transition table and is terminal.
     """
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = clean_name(name)
-    if duration_minutes is not None:
-        updates["duration_minutes"] = _clean_int(duration_minutes, "duration_minutes")
-    if capacity is not None:
-        updates["capacity"] = _clean_int(capacity, "capacity")
-    if price_cents is not None:
-        updates["price_cents"] = _clean_int(price_cents, "price_cents")
-    if min_age is not None:
-        updates["min_age"] = _clean_int(min_age, "min_age")
-    if ability_level is not None:
-        updates["ability_level"] = validation.require_choice(
-            ability_level, "ability_level", ABILITY_LEVELS
-        )
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", PRODUCT_STATUSES)
-    if notes is not None:
-        updates["notes"] = clean_notes(notes)
+    updates = validation.collect_updates(
+        ("name", name, clean_name),
+        ("duration_minutes", duration_minutes, _int_cleaner("duration_minutes")),
+        ("capacity", capacity, _int_cleaner("capacity")),
+        ("price_cents", price_cents, _int_cleaner("price_cents")),
+        ("min_age", min_age, _int_cleaner("min_age")),
+        ("ability_level", ability_level, validation.choice("ability_level", ABILITY_LEVELS)),
+        ("status", status, validation.choice("status", PRODUCT_STATUSES)),
+        ("notes", notes, clean_notes),
+    )
     with store.write_transaction():
         product = get_product(store.conn, product_code)
         new_status = updates.get("status")

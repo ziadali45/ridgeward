@@ -47,33 +47,14 @@ _SELECT = (
     "JOIN school_instructors i ON i.id = b.instructor_id "
     "JOIN members m ON m.id = i.member_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "product_code",
-    "product_name",
-    "product_kind",
-    "discipline",
-    "duration_minutes",
-    "max_students",
-    "instructor_code",
-    "member_code",
-    "instructor_name",
-    "starts_at",
-    "ends_at",
-    "students_count",
-    "students_registered",
-    "session_students",
-    "status",
-    "price_cents",
-    "total_cents",
-    "cancel_fee_pct",
-    "cancelled_at",
-    "cancel_fee_cents",
-    "refund_cents",
-    "rentals_total",
-    "notes",
+__FIELDS_TEXT = (
+    "id code product_code product_name product_kind discipline "
+    "duration_minutes max_students instructor_code member_code "
+    "instructor_name starts_at ends_at students_count students_registered "
+    "session_students status price_cents total_cents cancel_fee_pct "
+    "cancelled_at cancel_fee_cents refund_cents rentals_total notes"
 )
+_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 _STUDENT_FIELDS = ("id", "name", "age", "ability_level", "guardian_name", "guardian_phone")
 
 get_booking = records.code_getter(
@@ -241,16 +222,8 @@ def advance_booking(store: Store, actor: str, code: str, status: str) -> dict[st
             "lesson booking",
             str(booking["code"]),
         )
-        store.conn.execute(
-            "UPDATE lesson_bookings SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), booking["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "lesson_booking",
-            records.record_id(booking),
-            {"code": booking["code"], "from": booking["status"], "to": clean_status},
+        records.apply_status(
+            store, actor, "lesson_bookings", "lesson_booking", booking, clean_status
         )
     return get_booking(store.conn, code)
 

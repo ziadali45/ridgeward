@@ -26,33 +26,16 @@ from ridgeward import (
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
-PLAN_FIELDS = (
-    "id",
-    "code",
-    "starts_on",
-    "ends_on",
-    "status",
-    "force_approved",
-    "notes",
-    "approved_at",
-    "slots",
-    "filled",
-    "unfilled",
-    "blocking_unfilled",
+_PLAN_FIELDS_TEXT = (
+    "id code starts_on ends_on status force_approved notes approved_at slots "
+    "filled unfilled blocking_unfilled"
 )
-ASSIGNMENT_FIELDS = (
-    "requirement_code",
-    "zone_code",
-    "role",
-    "priority",
-    "on_date",
-    "seat",
-    "starts_at",
-    "ends_at",
-    "status",
-    "member_code",
-    "shift_code",
+PLAN_FIELDS: tuple[str, ...] = tuple(_PLAN_FIELDS_TEXT.split())
+_ASSIGNMENT_FIELDS_TEXT = (
+    "requirement_code zone_code role priority on_date seat starts_at ends_at "
+    "status member_code shift_code"
 )
+ASSIGNMENT_FIELDS: tuple[str, ...] = tuple(_ASSIGNMENT_FIELDS_TEXT.split())
 _PLAN_SELECT = (
     "SELECT p.*, COUNT(a.id) AS slots, "
     "COALESCE(SUM(a.status = 'filled'), 0) AS filled, "

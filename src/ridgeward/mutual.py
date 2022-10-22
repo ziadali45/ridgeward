@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import incidents, records, timeutil, validation, vocab
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 _MUTUAL_SELECT = (
@@ -57,12 +57,7 @@ def request_mutual_aid(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        incident = incidents.get_incident(store.conn, incident_code)
-        if incident["status"] in ("resolved", "cancelled"):
-            raise ConflictError(
-                f"incident {incident['code']} is {incident['status']} and takes no mutual aid",
-                code="incident_terminal",
-            )
+        incident = incidents.require_open_incident(store.conn, incident_code, "mutual aid")
         if needed is not None and needed < timeutil.parse_stored_datetime(
             str(incident["reported_at"])
         ):

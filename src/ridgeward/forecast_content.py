@@ -16,16 +16,11 @@ from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 
 _RATING_FIELDS = ("id", "band", "level", "trend", "rationale")
-_PROBLEM_FIELDS = (
-    "id",
-    "problem_type",
-    "aspects",
-    "elevation_min_m",
-    "elevation_max_m",
-    "likelihood",
-    "destructive_size",
-    "travel_advice",
+_PROBLEM_FIELDS_TEXT = (
+    "id problem_type aspects elevation_min_m elevation_max_m likelihood "
+    "destructive_size travel_advice"
 )
+_PROBLEM_FIELDS: tuple[str, ...] = tuple(_PROBLEM_FIELDS_TEXT.split())
 _EVIDENCE_FIELDS = ("id", "kind", "summary", "source", "observed_at")
 
 

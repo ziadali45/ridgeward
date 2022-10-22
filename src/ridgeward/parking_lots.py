@@ -221,41 +221,31 @@ def update_lot(
     count may shrink below the vehicles of that kind already inside:
     repainting a bay does not move the car parked in it.
     """
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = clean_name(name)
-    if capacity is not None:
-        updates["capacity"] = validation.require_int(
-            capacity, "capacity", minimum=1, maximum=MAX_CAPACITY
-        )
-    if ev_spaces is not None:
-        updates["ev_spaces"] = validation.require_int(
-            ev_spaces, "ev_spaces", minimum=0, maximum=MAX_CAPACITY
-        )
-    if accessible_spaces is not None:
-        updates["accessible_spaces"] = validation.require_int(
-            accessible_spaces, "accessible_spaces", minimum=0, maximum=MAX_CAPACITY
-        )
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", LOT_STATUSES)
-    if hourly_cents is not None:
-        updates["hourly_cents"] = _rate(hourly_cents, "hourly_cents", MAX_HOURLY_CENTS)
-    if overstay_cents_per_hour is not None:
-        updates["overstay_cents_per_hour"] = _rate(
-            overstay_cents_per_hour, "overstay_cents_per_hour", MAX_OVERSTAY_CENTS_PER_HOUR
-        )
-    if lost_ticket_fee_cents is not None:
-        updates["lost_ticket_fee_cents"] = _rate(
-            lost_ticket_fee_cents, "lost_ticket_fee_cents", MAX_LOST_TICKET_FEE_CENTS
-        )
-    if grace_minutes is not None:
-        updates["grace_minutes"] = validation.require_int(
-            grace_minutes, "grace_minutes", minimum=0, maximum=MAX_GRACE_MINUTES
-        )
-    if max_stay_minutes is not None:
-        updates["max_stay_minutes"] = _check_max_stay(max_stay_minutes)
-    if notes is not None:
-        updates["notes"] = clean_notes(notes)
+    updates = validation.collect_updates(
+        ("name", name, clean_name),
+        ("capacity", capacity, validation.bounded("capacity", MAX_CAPACITY, 1)),
+        ("ev_spaces", ev_spaces, validation.bounded("ev_spaces", MAX_CAPACITY)),
+        (
+            "accessible_spaces",
+            accessible_spaces,
+            validation.bounded("accessible_spaces", MAX_CAPACITY),
+        ),
+        ("status", status, validation.choice("status", LOT_STATUSES)),
+        ("hourly_cents", hourly_cents, validation.bounded("hourly_cents", MAX_HOURLY_CENTS)),
+        (
+            "overstay_cents_per_hour",
+            overstay_cents_per_hour,
+            validation.bounded("overstay_cents_per_hour", MAX_OVERSTAY_CENTS_PER_HOUR),
+        ),
+        (
+            "lost_ticket_fee_cents",
+            lost_ticket_fee_cents,
+            validation.bounded("lost_ticket_fee_cents", MAX_LOST_TICKET_FEE_CENTS),
+        ),
+        ("grace_minutes", grace_minutes, validation.bounded("grace_minutes", MAX_GRACE_MINUTES)),
+        ("max_stay_minutes", max_stay_minutes, _check_max_stay),
+        ("notes", notes, clean_notes),
+    )
     with store.write_transaction():
         lot = get_lot(store.conn, code)
         merged = {**lot, **updates}

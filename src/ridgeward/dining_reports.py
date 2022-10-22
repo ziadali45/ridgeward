@@ -84,15 +84,11 @@ _SUMMARY_FIELDS_TEXT = (
     "low_stock_shortfall_units waste_events_on_day waste_units_on_day "
     "waste_cents_on_day roster_shifts_on_day roster_members_on_day"
 )
-_MONEY_FIELDS = (
-    "subtotal_cents",
-    "comp_cents",
-    "tax_cents",
-    "tip_cents",
-    "total_cents",
-    "paid_cents",
-    "change_cents",
+_MONEY_FIELDS_TEXT = (
+    "subtotal_cents comp_cents tax_cents tip_cents total_cents paid_cents "
+    "change_cents"
 )
+_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def _paid_tab_money(

@@ -11,16 +11,8 @@ from ridgeward.store import Store
 _PLAN_SELECT = (
     "SELECT p.*, z.code AS zone_code FROM evacuation_plans p JOIN zones z ON z.id = p.zone_id "
 )
-_PLAN_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "name",
-    "chair_count",
-    "seats_per_chair",
-    "status",
-    "notes",
-)
+_PLAN_FIELDS_TEXT = "id code zone_code name chair_count seats_per_chair status notes"
+_PLAN_FIELDS: tuple[str, ...] = tuple(_PLAN_FIELDS_TEXT.split())
 
 
 get_plan = records.code_getter(

@@ -19,17 +19,8 @@ from ridgeward.store import Store
 _LZ_SELECT = (
     "SELECT lz.*, z.code AS zone_code FROM landing_zones lz LEFT JOIN zones z ON z.id = lz.zone_id "
 )
-_LZ_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "name",
-    "elevation_m",
-    "surface",
-    "status",
-    "max_weight_kg",
-    "notes",
-)
+_LZ_FIELDS_TEXT = "id code zone_code name elevation_m surface status max_weight_kg notes"
+_LZ_FIELDS: tuple[str, ...] = tuple(_LZ_FIELDS_TEXT.split())
 _FLIGHT_SELECT = (
     "SELECT f.*, i.code AS incident_code, p.code AS pickup_lz_code, "
     "d.code AS dropoff_lz_code FROM flight_requests f "
@@ -37,26 +28,12 @@ _FLIGHT_SELECT = (
     "LEFT JOIN landing_zones p ON p.id = f.pickup_lz_id "
     "LEFT JOIN landing_zones d ON d.id = f.dropoff_lz_id "
 )
-_FLIGHT_FIELDS = (
-    "id",
-    "code",
-    "incident_code",
-    "kind",
-    "priority",
-    "status",
-    "patient_count",
-    "pickup_lz_code",
-    "dropoff_lz_code",
-    "aircraft_weight_kg",
-    "wind_kph",
-    "visibility_m",
-    "ceiling_m",
-    "decision_reason",
-    "requested_at",
-    "launched_at",
-    "completed_at",
-    "notes",
+_FLIGHT_FIELDS_TEXT = (
+    "id code incident_code kind priority status patient_count pickup_lz_code "
+    "dropoff_lz_code aircraft_weight_kg wind_kph visibility_m ceiling_m "
+    "decision_reason requested_at launched_at completed_at notes"
 )
+_FLIGHT_FIELDS: tuple[str, ...] = tuple(_FLIGHT_FIELDS_TEXT.split())
 
 
 get_landing_zone = records.code_getter(
@@ -117,10 +94,7 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
     clean_status = validation.require_choice(status, "status", vocab.LANDING_ZONE_STATUSES)
     with store.write_transaction():
         landing_zone = get_landing_zone(store.conn, code)
-        if landing_zone["status"] == clean_status:
-            raise ValidationError(
-                f"landing zone {landing_zone['code']} is already {clean_status}", code="no_changes"
-            )
+        records.require_status_change(landing_zone, clean_status, "landing zone")
         if clean_status == "closed":
             open_flights = store.conn.execute(
                 "SELECT COUNT(*) AS n FROM flight_requests WHERE status IN "

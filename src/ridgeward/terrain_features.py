@@ -195,19 +195,16 @@ def update_feature(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct feature facts; retired features are frozen history."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    if size_m is not None:
-        updates["size_m"] = validation.require_int(
-            size_m, "size_m", minimum=1, maximum=vocab_terrain.MAX_FEATURE_SIZE_M
-        )
-    if difficulty is not None:
-        updates["difficulty"] = validation.require_choice(
-            difficulty, "difficulty", vocab_terrain.FEATURE_DIFFICULTIES
-        )
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        ("size_m", size_m, validation.bounded("size_m", vocab_terrain.MAX_FEATURE_SIZE_M, 1)),
+        (
+            "difficulty",
+            difficulty,
+            validation.choice("difficulty", vocab_terrain.FEATURE_DIFFICULTIES),
+        ),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         feature = get_feature(store.conn, code)
         if feature["status"] == "retired":
@@ -252,16 +249,8 @@ def set_feature_status(store: Store, actor: str, code: str, status: str) -> dict
                     f"{latest['inspected_at']}; a passing inspection must reopen it",
                     code="feature_inspection_failed",
                 )
-        store.conn.execute(
-            "UPDATE terrain_features SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), feature["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "terrain_feature",
-            records.record_id(feature),
-            {"code": feature["code"], "from": feature["status"], "to": clean_status},
+        records.apply_status(
+            store, actor, "terrain_features", "terrain_feature", feature, clean_status
         )
     return get_feature(store.conn, code)
 

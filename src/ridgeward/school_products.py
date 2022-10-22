@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, school_common, timeutil, validation, vocab_school
+from ridgeward import records, school_common, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -30,23 +30,12 @@ _SELECT = (
     "AS cancel_fees_cents "
     "FROM lesson_products p "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "name",
-    "kind",
-    "discipline",
-    "duration_minutes",
-    "max_students",
-    "price_cents",
-    "cancel_fee_pct",
-    "status",
-    "bookings_total",
-    "bookings_live",
-    "gross_cents",
-    "cancel_fees_cents",
-    "notes",
+__FIELDS_TEXT = (
+    "id code name kind discipline duration_minutes max_students price_cents "
+    "cancel_fee_pct status bookings_total bookings_live gross_cents "
+    "cancel_fees_cents notes"
 )
+_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 get_product = records.code_getter(
     _SELECT + "WHERE p.code = ?", _FIELDS, "lesson product", "product_not_found"
@@ -159,16 +148,8 @@ def set_product_status(store: Store, actor: str, code: str, status: str) -> dict
                 f"{product['bookings_live']} live booking(s); retire it after them",
                 code="product_has_live_bookings",
             )
-        store.conn.execute(
-            "UPDATE lesson_products SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), product["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "lesson_product",
-            records.record_id(product),
-            {"code": product["code"], "from": product["status"], "to": clean_status},
+        records.apply_status(
+            store, actor, "lesson_products", "lesson_product", product, clean_status
         )
     return get_product(store.conn, code)
 

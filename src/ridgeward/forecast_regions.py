@@ -11,7 +11,6 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation, vocab, zones
-from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 _REGION_SELECT = (
@@ -58,20 +57,9 @@ def set_region_status(store: Store, actor: str, code: str, status: str) -> dict[
     clean_status = validation.require_choice(status, "status", vocab.FORECAST_REGION_STATUSES)
     with store.write_transaction():
         region = get_region(store.conn, code)
-        if region["status"] == clean_status:
-            raise ValidationError(
-                f"forecast region {region['code']} is already {clean_status}", code="no_changes"
-            )
-        store.conn.execute(
-            "UPDATE forecast_regions SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), region["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "forecast_region",
-            records.record_id(region),
-            {"code": region["code"], "from": region["status"], "to": clean_status},
+        records.require_status_change(region, clean_status, "forecast region")
+        records.apply_status(
+            store, actor, "forecast_regions", "forecast_region", region, clean_status
         )
     return get_region(store.conn, code)
 

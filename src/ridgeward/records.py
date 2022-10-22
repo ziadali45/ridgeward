@@ -11,8 +11,9 @@ from __future__ import annotations
 import re
 import sqlite3
 from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING
 
-from ridgeward import validation
+from ridgeward import timeutil, validation
 from ridgeward.errors import (
     DuplicateError,
     EnvironmentError_,
@@ -20,6 +21,9 @@ from ridgeward.errors import (
     StateTransitionError,
     ValidationError,
 )
+
+if TYPE_CHECKING:
+    from ridgeward.store import Store
 
 # Column identifiers interpolated into filtered_rows SQL must be plain
 # (optionally table-qualified) names from literal call sites.
@@ -284,3 +288,47 @@ def int_dict(value: object, label: str) -> dict[str, int]:
     if not isinstance(value, dict):
         raise EnvironmentError_(f"internal record shape broken: {label} is not a mapping")
     return {str(key): int(str(item)) for key, item in value.items()}
+
+
+def require_status_change(record: Mapping[str, object], status: str, label: str) -> None:
+    """Refuse a status command that would change nothing.
+
+    Every register status command states the same refusal -- the
+    record is already in the requested status -- so the wording and
+    the ``no_changes`` code live here once.
+    """
+    if record["status"] == status:
+        raise ValidationError(
+            f"{label} {record['code']} is already {status}", code="no_changes"
+        )
+
+
+def apply_status(
+    store: Store,
+    actor: str,
+    table: str,
+    entity: str,
+    record: Mapping[str, object],
+    status: str,
+) -> None:
+    """Move one coded row to ``status`` and audit the move.
+
+    The table name comes only from literal call sites and is
+    checked as a plain identifier; every value travels as a bound
+    parameter. The audit detail is the shape every status command
+    already wrote: code, from, and to. Runs inside the caller's
+    write transaction.
+    """
+    if not _IDENTIFIER.fullmatch(table):
+        raise ValidationError(f"invalid table identifier {table!r}", code="invalid_table")
+    store.conn.execute(
+        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",
+        (status, timeutil.now_stamp(), record["id"]),
+    )
+    store.audit(
+        actor,
+        "status",
+        entity,
+        record_id(record),
+        {"code": record["code"], "from": record["status"], "to": status},
+    )

@@ -15,45 +15,20 @@ from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
-_CAMPAIGN_FIELDS = (
-    "id",
-    "code",
-    "name",
-    "theme",
-    "status",
-    "starts_on",
-    "ends_on",
-    "audience",
-    "notes",
-)
+_CAMPAIGN_FIELDS_TEXT = "id code name theme status starts_on ends_on audience notes"
+_CAMPAIGN_FIELDS: tuple[str, ...] = tuple(_CAMPAIGN_FIELDS_TEXT.split())
 _SIGN_SELECT = (
     "SELECT s.*, z.code AS zone_code, c.code AS campaign_code FROM signs s "
     "JOIN zones z ON z.id = s.zone_id "
     "LEFT JOIN safety_campaigns c ON c.id = s.campaign_id "
 )
-_SIGN_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "campaign_code",
-    "kind",
-    "message",
-    "status",
-    "condition",
-    "installed_on",
-    "last_inspected_on",
-    "next_due_on",
-    "notes",
+_SIGN_FIELDS_TEXT = (
+    "id code zone_code campaign_code kind message status condition "
+    "installed_on last_inspected_on next_due_on notes"
 )
-_INSPECTION_FIELDS = (
-    "id",
-    "sign_code",
-    "inspector_code",
-    "inspected_on",
-    "condition",
-    "action",
-    "notes",
-)
+_SIGN_FIELDS: tuple[str, ...] = tuple(_SIGN_FIELDS_TEXT.split())
+_INSPECTION_FIELDS_TEXT = "id sign_code inspector_code inspected_on condition action notes"
+_INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
 DEFAULT_INSPECTION_INTERVAL_DAYS = 90
 
 
@@ -120,25 +95,14 @@ def set_campaign_status(store: Store, actor: str, code: str, status: str) -> dic
     clean_status = validation.require_choice(status, "status", vocab.CAMPAIGN_STATUSES)
     with store.write_transaction():
         campaign = get_campaign(store.conn, code)
-        if campaign["status"] == clean_status:
-            raise ValidationError(
-                f"campaign {campaign['code']} is already {clean_status}", code="no_changes"
-            )
+        records.require_status_change(campaign, clean_status, "campaign")
         if campaign["status"] in ("completed", "cancelled"):
             raise ConflictError(
                 f"campaign {campaign['code']} is {campaign['status']} and cannot reopen",
                 code="campaign_closed",
             )
-        store.conn.execute(
-            "UPDATE safety_campaigns SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), campaign["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "safety_campaign",
-            records.record_id(campaign),
-            {"code": campaign["code"], "from": campaign["status"], "to": clean_status},
+        records.apply_status(
+            store, actor, "safety_campaigns", "safety_campaign", campaign, clean_status
         )
     return get_campaign(store.conn, code)
 

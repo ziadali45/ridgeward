@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import members, records, school_common, timeutil, validation, vocab_school
+from ridgeward import members, records, school_common, validation, vocab_school
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 
@@ -34,23 +34,12 @@ _SELECT = (
     "AS minutes_taught "
     "FROM school_instructors i JOIN members m ON m.id = i.member_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "member_code",
-    "member_name",
-    "member_status",
-    "cert_level",
-    "languages",
-    "disciplines",
-    "status",
-    "bookings_total",
-    "bookings_live",
-    "lessons_completed",
-    "students_taught",
-    "minutes_taught",
-    "notes",
+__FIELDS_TEXT = (
+    "id code member_code member_name member_status cert_level languages "
+    "disciplines status bookings_total bookings_live lessons_completed "
+    "students_taught minutes_taught notes"
 )
+_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 get_instructor = records.code_getter(
     _SELECT + "WHERE i.code = ?", _FIELDS, "instructor", "instructor_not_found"
@@ -160,16 +149,8 @@ def set_instructor_status(store: Store, actor: str, code: str, status: str) -> d
                 "cancel or complete them first",
                 code="instructor_has_live_bookings",
             )
-        store.conn.execute(
-            "UPDATE school_instructors SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), instructor["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "school_instructor",
-            records.record_id(instructor),
-            {"code": instructor["code"], "from": instructor["status"], "to": clean_status},
+        records.apply_status(
+            store, actor, "school_instructors", "school_instructor", instructor, clean_status
         )
     return get_instructor(store.conn, code)
 

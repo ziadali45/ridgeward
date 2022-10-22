@@ -164,14 +164,11 @@ def occupancy(conn: sqlite3.Connection, *, lot_code: str | None = None) -> dict[
     }
 
 
-_REVENUE_FIELDS = (
-    "permit_cents",
-    "refund_cents",
-    "base_cents",
-    "overstay_cents",
-    "lost_ticket_cents",
-    "tow_fee_cents",
+_REVENUE_FIELDS_TEXT = (
+    "permit_cents refund_cents base_cents overstay_cents lost_ticket_cents "
+    "tow_fee_cents"
 )
+_REVENUE_FIELDS: tuple[str, ...] = tuple(_REVENUE_FIELDS_TEXT.split())
 
 
 def _blank_bucket() -> dict[str, int]:

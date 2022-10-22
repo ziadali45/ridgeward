@@ -31,25 +31,12 @@ _ACTION_SELECT = (
     "JOIN incidents i ON i.id = d.incident_id "
     "JOIN members o ON o.id = x.owner_id "
 )
-_ACTION_FIELDS = (
-    "id",
-    "code",
-    "debrief_code",
-    "incident_code",
-    "lesson_id",
-    "title",
-    "owner_code",
-    "due_on",
-    "priority",
-    "status",
-    "completed_on",
-    "evidence",
-    "drop_reason",
-    "latest_verdict",
-    "last_reviewed_at",
-    "review_count",
-    "created_at",
+_ACTION_FIELDS_TEXT = (
+    "id code debrief_code incident_code lesson_id title owner_code due_on "
+    "priority status completed_on evidence drop_reason latest_verdict "
+    "last_reviewed_at review_count created_at"
 )
+_ACTION_FIELDS: tuple[str, ...] = tuple(_ACTION_FIELDS_TEXT.split())
 _REVIEW_SELECT = (
     "SELECT r.id, x.code AS action_code, m.code AS reviewer_code, "
     "r.reviewed_at, r.verdict, r.note "
