@@ -16,7 +16,8 @@ onboarding gates, safety campaigns and signage inspections,
 incident command posts with operational periods and resource
 orders, helicopter flight requests gated on weather minima with
 hoist/short-haul legs, backcountry permits with party accounting
-and overdue detection, operational reports, import/export, and
+and overdue detection, parking and shuttle transport, retail
+shops, guided tours, operational reports, import/export, and
 backup/restore. It stores everything in a single SQLite database file
 and needs no server and no third-party runtime dependencies.
 
@@ -138,7 +139,8 @@ as success.
   reasons, and lead-ordered stand-downs that block shift assignment.
   `report briefing` composes the morning attention list across
   terrain, debrief, wellness, snowmaking, facilities, K9, lifts,
-  the ski school, ticketing, events, guest services, and dining;
+  the ski school, ticketing, events, guest services, dining,
+  parking, retail, and tours;
   the local error journal
   (`errors list|summary|prune`) records every typed refusal.
 - **Snowmaking.** Guns earn `running` only through a production run;
@@ -201,6 +203,34 @@ as success.
   and earn `paid` only when payments cover the total, with
   overpayment recorded as change. Ingredient stock moves in exact
   units against par levels, and waste is priced to the cent.
+- **Parking and shuttles.** A lot's EV and accessible spaces are
+  subsets of its capacity, occupancy is counted from vehicles
+  actually inside so `full` is earned and an exit un-fills at
+  once, and exit settlement charges hourly, overstay, or the
+  lost-ticket fee in exact cents. Permits bind one plate (and
+  optionally one lot) inside a validity window and refund the
+  days after the refund day pro-rata. Shuttle routes carry
+  sequenced stops whose offsets rise with sequence, headway
+  schedules, and driver-linked runs with signed delay; a tow
+  closes the matching entry in the same transaction.
+- **Retail shops.** A shop earns `open` only with a stocked
+  active product, and discontinuing or selling out the last one
+  is refused. Sales snapshot price, cost, and tax per line,
+  discount before tax, both rounded half up per line, and earn
+  `completed` only when payments cover the total. Returns refund
+  the exact cumulative pro-rata share inside 30 days, stock moves
+  only through the signed movement log, and purchase orders earn
+  `partial`/`received` as units land at exact cost variance.
+- **Guided tours.** Products fix kind, duration, capacity,
+  per-guest price, minimum age, and ability level; departures
+  snapshot capacity and duration, and confirmation is earned by a
+  guide holding the kind's certifications that day, a live
+  manifest, and signed waivers on every live booking. Bookings
+  price group discounts and tiered cancellation fees to the cent,
+  weather holds must re-earn confirmation, and cancelling a
+  departure refunds every live booking in full. Avalanche kit
+  issues track beacon, shovel, and probe counts with exact
+  replacement fees for lost units.
 
 ## Output and exit codes
 

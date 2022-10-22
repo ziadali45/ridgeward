@@ -126,9 +126,17 @@ ridgeward debrief actions --overdue-only
 `report briefing` exits 1 whenever anything needs attention: overdue
 boundary checks, feature inspections, and repairs; overdue or
 unheld debrief work; fatigue flags; rostered members without a
-check-in; and active stand-downs. A quiet briefing (exit 0) means
-none of those queues has work. Follow up in the owning area command
-(`terrain`, `debrief`, `wellness`) rather than editing data by hand.
+check-in; active stand-downs; full parking lots and open lot
+incidents; low retail stock and overdue purchase orders; and tour
+departures on weather hold or live bookings without a signed
+waiver. A quiet briefing (exit 0) means none of those queues has
+work. Follow up in the owning area command (`terrain`, `debrief`,
+`wellness`, `parking`, `retail`, `tour`) rather than editing data
+by hand. The dashboard carries the matching counts (`lots_full`,
+`vehicles_inside`, `shops_open`, `low_stock_products`,
+`tour_departures_today`, and their neighbours), and `metrics`
+gauges open parking incidents, low-stock products, and today's
+weather holds for alerting.
 
 ## Error journal
 
