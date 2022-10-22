@@ -7,6 +7,18 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- Parking, retail, and tour integration: `lots`, `routes`,
+  `shops`, `retailproducts`, and `tourproducts` export and import
+  as registers behind earned-status gates (a shop imports closed
+  or seasonal, a retail product active with zero stock, a tour
+  product active; lots and routes import as recorded, with no
+  live occupancy, sales, or bookings), dashboard counts and
+  metrics gauges for the three areas, and morning-briefing
+  attention for full lots, open lot incidents, low stock, overdue
+  purchase orders, weather holds, and unsigned waivers. Export
+  field tuples moved to `export_fields` and register importer
+  declarations to `transfer_registers` at those seams.
+
 - Parking and shuttle transport (schema 36): lots in zones whose EV
   and accessible spaces are subsets of capacity, with exact-cent
   hourly, overstay, and lost-ticket rates, grace and max-stay
@@ -23,7 +35,7 @@ Keep a Changelog, and versions follow semantic versioning.
   outcome closes the matching entry in one transaction; and
   summary, occupancy, revenue, and shuttle reports under `parking`
   (25 leaves), problem reports exiting 1.
-- Retail shops (schema 36): shops by kind and zone whose `open`
+- Retail shops (schema 37): shops by kind and zone whose `open`
   status is earned by at least one stocked active product
   (discontinuing the last one is refused, closing over open
   sales is refused), products with exact-cent price and cost,
@@ -44,7 +56,7 @@ Keep a Changelog, and versions follow semantic versioning.
   `partial`/`received` status; and summary, revenue-and-margin
   by shop/category/day, and shrinkage reports under `retail`
   (25 leaves). Problem reports exit 1.
-- Guided tours and snowcat tours (schema 36): tour products by kind
+- Guided tours and snowcat tours (schema 38): tour products by kind
   (snowcat, guided ski, snowshoe, night) with exact duration
   minutes, capacity, per-guest price in cents, minimum age, and
   required ability level; departures snapshotting capacity and
