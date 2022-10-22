@@ -59,9 +59,8 @@ def test_summary_exact_day_and_attention(cli: Cli) -> None:
     assert summary["bookings_by_status_on_day"]["checked_in"] == 1
 
 
-def test_summary_quiet_day_exits_zero(cli: Cli) -> None:
-    seed_tour_base(cli)
-    summary = as_dict(tour_answer(cli, 0, "summary", "--as-of", "2026-02-01"))
+def test_summary_quiet_day_exits_zero(tour_cli: Cli) -> None:
+    summary = as_dict(tour_answer(tour_cli, 0, "summary", "--as-of", "2026-02-01"))
     assert summary["departures_on_day"] == 0
     assert summary["attention"] == 0
     assert summary["occupancy_pct_x10_on_day"] == 0
@@ -85,11 +84,10 @@ def test_revenue_by_product_and_kind(cli: Cli) -> None:
     assert kinds == {"guided_ski": 192500, "snowcat": 85500}
 
 
-def test_revenue_shows_refunds_and_exits_one(cli: Cli) -> None:
-    seed_tour_base(cli)
-    seed_booking(cli)
-    tour_ok(cli, "booking-cancel", "BK-01", "--reason", "sick", "--at", "2026-01-08T09:00")
-    report = as_dict(tour_answer(cli, 1, "revenue", "--by", "day"))
+def test_revenue_shows_refunds_and_exits_one(tour_cli: Cli) -> None:
+    seed_booking(tour_cli)
+    tour_ok(tour_cli, "booking-cancel", "BK-01", "--reason", "sick", "--at", "2026-01-08T09:00")
+    report = as_dict(tour_answer(tour_cli, 1, "revenue", "--by", "day"))
     row = as_list(report["rows"])[0]
     assert row["group"] == DAY
     assert (row["total_cents"], row["fee_cents"], row["refund_cents"]) == (50000, 12500, 37500)

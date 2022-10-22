@@ -8,19 +8,13 @@ be asserted to the cent and the basis point.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flag_values, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
+
+fac_ok, _, fac_ans, fac_err = area_helpers("facility")
 
 
-def fac_ok(cli: Cli, *leaf: str) -> object:
-    return cli.ok("facility", *leaf)
 
 
-def fac_err(cli: Cli, *leaf: str, exit_code: int = 1) -> str:
-    return cli.error("facility", *leaf, exit_code=exit_code)
-
-
-def fac_ans(cli: Cli, code: int, *leaf: str) -> object:
-    return answer(cli, code, "facility", *leaf)
 
 
 def seed_base(cli: Cli) -> None:
@@ -32,50 +26,26 @@ def seed_base(cli: Cli) -> None:
     add_facility(cli, "HUT-01", name="Summit Hut", kind="patrol_hut", capacity="8")
 
 
-def add_facility(cli: Cli, code: str, **overrides: str | None) -> object:
-    values = flag_values(
-        overrides,
-        name=f"Facility {code}",
-        kind="storage",
-        opened_on="2020-01-01",
-    )
-    return fac_ok(cli, "add", code, *flags(**values))
+add_facility = coded_seed("facility", "add", None,
+    name="Facility {code}", kind="storage", opened_on="2020-01-01",
+)
 
 
-def add_system(cli: Cli, code: str = "HEAT-01", **overrides: str | None) -> object:
-    values = flag_values(
-        overrides,
-        facility="LODGE-01",
-        kind="heating",
-        installed_on="2025-01-01",
-        service_interval_days="90",
-    )
-    return fac_ok(cli, "system-add", code, *flags(**values))
+add_system = coded_seed("facility", "system-add", "HEAT-01",
+    facility="LODGE-01", kind="heating", installed_on="2025-01-01", service_interval_days="90",
+)
 
 
-def add_contractor(cli: Cli, code: str = "CON-01", **overrides: str | None) -> object:
-    values = flag_values(
-        overrides,
-        name=f"Contractor {code}",
-        trade="hvac",
-        insurance_expires_on="2027-01-01",
-        email="crew@example.com",
-    )
-    return fac_ok(cli, "contractor-add", code, *flags(**values))
+add_contractor = coded_seed("facility", "contractor-add", "CON-01",
+    name="Contractor {code}", trade="hvac", insurance_expires_on="2027-01-01",
+    email="crew@example.com",
+)
 
 
-def add_work(cli: Cli, code: str = "WO-01", **overrides: str | None) -> object:
-    values = flag_values(
-        overrides,
-        facility="LODGE-01",
-        title=f"Work {code}",
-        category="repair",
-        requested_by="M-01",
-        opened_on="2026-01-01",
-        due_on="2026-01-20",
-        estimated_cost_cents="100000",
-    )
-    return fac_ok(cli, "work-add", code, *flags(**values))
+add_work = coded_seed("facility", "work-add", "WO-01",
+    facility="LODGE-01", title="Work {code}", category="repair", requested_by="M-01",
+    opened_on="2026-01-01", due_on="2026-01-20", estimated_cost_cents="100000",
+)
 
 
 _INSPECTION_DEFAULTS = {

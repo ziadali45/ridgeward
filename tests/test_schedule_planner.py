@@ -48,18 +48,17 @@ def test_generate_fairness_rotates_across_days(cli: Cli) -> None:
     assert fairness["members"][0]["hours"] == 8.0
 
 
-def test_unfilled_no_cert_blocks_approval_until_forced(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _requirement(cli, role="medic", priority="high")
-    exit_code, plan, _ = cli.json("schedule", "plan-generate", "P-01", "--starts-on", THU)
+def test_unfilled_no_cert_blocks_approval_until_forced(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _requirement(zone_cli, role="medic", priority="high")
+    exit_code, plan, _ = zone_cli.json("schedule", "plan-generate", "P-01", "--starts-on", THU)
     assert exit_code == 1
     assert plan["unfilled"] == 1
     assert plan["blocking_unfilled"] == 1
-    gaps_code, gaps, _ = cli.json("schedule", "plan-gaps", "P-01")
+    gaps_code, gaps, _ = zone_cli.json("schedule", "plan-gaps", "P-01")
     assert gaps_code == 1
     assert gaps[0]["rejection_counts"]["no_cert"] == 1
-    coverage_code, coverage, _ = cli.json("schedule", "plan-coverage", "P-01")
+    coverage_code, coverage, _ = zone_cli.json("schedule", "plan-coverage", "P-01")
     assert coverage_code == 1
     assert coverage == [
         {
@@ -71,14 +70,16 @@ def test_unfilled_no_cert_blocks_approval_until_forced(cli: Cli) -> None:
             "fill_pct": 0.0,
         }
     ]
-    assert cli.error("schedule", "plan-approve", "P-01") == "plan_has_blocking_gaps"
-    approve_code, approved, _ = cli.json("schedule", "plan-approve", "P-01", "--force")
+    assert zone_cli.error("schedule", "plan-approve", "P-01") == "plan_has_blocking_gaps"
+    approve_code, approved, _ = zone_cli.json("schedule", "plan-approve", "P-01", "--force")
     assert approve_code == 1
     assert approved["status"] == "approved"
     assert approved["force_approved"] is True
     assert approved["shifts_created"] == []
-    assert cli.error("schedule", "plan-approve", "P-01", "--force") == "invalid_state_transition"
-    assert cli.error("schedule", "plan-discard", "P-01") == "invalid_state_transition"
+    assert (
+        zone_cli.error("schedule", "plan-approve", "P-01", "--force") == "invalid_state_transition"
+    )
+    assert zone_cli.error("schedule", "plan-discard", "P-01") == "invalid_state_transition"
 
 
 def test_unavailable_and_partial_window_rejections(cli: Cli) -> None:
@@ -155,96 +156,88 @@ def test_max_hours_in_seven_days(cli: Cli) -> None:
     assert "16h in 7 days" in seat["candidates"][0]["detail"]
 
 
-def test_priority_wins_competing_seats(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, "M-01", role="lead")
-    _requirement(cli, "R-LOW", role="patroller", priority="low")
-    _requirement(cli, "R-CRIT", role="lead", priority="critical")
-    plan = _generate(cli)
+def test_priority_wins_competing_seats(zone_cli: Cli) -> None:
+    seed_member(zone_cli, "M-01", role="lead")
+    _requirement(zone_cli, "R-LOW", role="patroller", priority="low")
+    _requirement(zone_cli, "R-CRIT", role="lead", priority="critical")
+    plan = _generate(zone_cli)
     by_requirement = {row["requirement_code"]: row for row in plan["assignments"]}
     assert by_requirement["R-CRIT"]["member_code"] == "M-01"
     assert by_requirement["R-LOW"]["status"] == "unfilled"
-    seat = _explain(cli, requirement="R-LOW")["seats"][0]
+    seat = _explain(zone_cli, requirement="R-LOW")["seats"][0]
     assert seat["rejection_counts"]["overlap"] == 1
-    gaps = cli.json("schedule", "plan-gaps", "P-01")[1]
+    gaps = zone_cli.json("schedule", "plan-gaps", "P-01")[1]
     assert [gap["requirement_code"] for gap in gaps] == ["R-LOW"]
 
 
-def test_min_count_seats_and_shortfall(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _patroller(cli, "M-02")
-    _requirement(cli, min_count="3")
-    plan = _generate(cli)
+def test_min_count_seats_and_shortfall(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _patroller(zone_cli, "M-02")
+    _requirement(zone_cli, min_count="3")
+    plan = _generate(zone_cli)
     assert plan["slots"] == 3
     assert plan["filled"] == 2
     assert [row["member_code"] for row in plan["assignments"]] == ["M-01", "M-02", None]
-    seat_three = _explain(cli)["seats"][2]
+    seat_three = _explain(zone_cli)["seats"][2]
     assert seat_three["rejection_counts"]["overlap"] == 2
 
 
-def test_suspended_requirement_and_inactive_member(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _requirement(cli, "R-01")
-    _requirement(cli, "R-02", role="medic")
-    cli.ok("schedule", "requirement-status", "R-02", "suspended")
-    cli.ok("member", "update", "M-01", "--status", "leave")
-    plan = _generate(cli)
+def test_suspended_requirement_and_inactive_member(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _requirement(zone_cli, "R-01")
+    _requirement(zone_cli, "R-02", role="medic")
+    zone_cli.ok("schedule", "requirement-status", "R-02", "suspended")
+    zone_cli.ok("member", "update", "M-01", "--status", "leave")
+    plan = _generate(zone_cli)
     assert plan["slots"] == 1
     assert plan["unfilled"] == 1
-    seat = _explain(cli)["seats"][0]
+    seat = _explain(zone_cli)["seats"][0]
     assert seat["candidates"][0]["detail"] == "member is leave, not active"
 
 
-def test_expired_certification_rejected(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, "M-01", role="patroller", certs=("patrol",), expires_on="2026-12-23")
-    _requirement(cli)
-    plan = _generate(cli)
+def test_expired_certification_rejected(zone_cli: Cli) -> None:
+    seed_member(zone_cli, "M-01", role="patroller", certs=("patrol",), expires_on="2026-12-23")
+    _requirement(zone_cli)
+    plan = _generate(zone_cli)
     assert plan["unfilled"] == 1
-    assert _explain(cli)["seats"][0]["rejection_counts"]["no_cert"] == 1
+    assert _explain(zone_cli)["seats"][0]["rejection_counts"]["no_cert"] == 1
 
 
-def test_date_range_requirement_applies_inside_range(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _requirement(cli, weekdays="", starts_on=FRI, ends_on="2026-12-26")
-    plan = _generate(cli, ends="2026-12-27")
+def test_date_range_requirement_applies_inside_range(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _requirement(zone_cli, weekdays="", starts_on=FRI, ends_on="2026-12-26")
+    plan = _generate(zone_cli, ends="2026-12-27")
     assert [row["on_date"] for row in plan["assignments"]] == [FRI, "2026-12-26"]
 
 
-def test_rostered_minutes_break_fairness_tie(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _patroller(cli, "M-02")
-    _requirement(cli, weekdays="fri")
-    _existing_shift(cli, "S-01", f"{THU}T08:00", f"{THU}T16:00")
-    plan = _generate(cli, ends=FRI)
+def test_rostered_minutes_break_fairness_tie(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _patroller(zone_cli, "M-02")
+    _requirement(zone_cli, weekdays="fri")
+    _existing_shift(zone_cli, "S-01", f"{THU}T08:00", f"{THU}T16:00")
+    plan = _generate(zone_cli, ends=FRI)
     assert plan["assignments"][0]["member_code"] == "M-02"
 
 
-def test_generation_is_deterministic(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _patroller(cli, "M-02")
-    _requirement(cli, weekdays="thu,fri", min_count="2")
-    first = _generate(cli, code="P-01", ends=FRI)
-    second = _generate(cli, code="P-02", ends=FRI)
+def test_generation_is_deterministic(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _patroller(zone_cli, "M-02")
+    _requirement(zone_cli, weekdays="thu,fri", min_count="2")
+    first = _generate(zone_cli, code="P-01", ends=FRI)
+    second = _generate(zone_cli, code="P-02", ends=FRI)
     first_members = [row["member_code"] for row in first["assignments"]]
     second_members = [row["member_code"] for row in second["assignments"]]
     assert first_members == second_members == ["M-01", "M-02", "M-01", "M-02"]
 
 
-def test_coverage_groups_by_zone_and_role(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_zone(cli, "T-02", kind="lift")
-    _patroller(cli, "M-01")
-    seed_member(cli, "M-02", role="medic", certs=("first_aid", "advanced_medical"))
-    _requirement(cli, "R-01")
-    _requirement(cli, "R-02", zone="T-02", role="medic", start_time="09:00", end_time="17:00")
-    _generate(cli)
-    coverage = cli.ok("schedule", "plan-coverage", "P-01")
+def test_coverage_groups_by_zone_and_role(zone_cli: Cli) -> None:
+    seed_zone(zone_cli, "T-02", kind="lift")
+    _patroller(zone_cli, "M-01")
+    seed_member(zone_cli, "M-02", role="medic", certs=("first_aid", "advanced_medical"))
+    _requirement(zone_cli, "R-01")
+    _requirement(zone_cli, "R-02", zone="T-02", role="medic", start_time="09:00", end_time="17:00")
+    _generate(zone_cli)
+    coverage = zone_cli.ok("schedule", "plan-coverage", "P-01")
     assert coverage == [
         {
             "zone_code": "T-01",
@@ -265,15 +258,14 @@ def test_coverage_groups_by_zone_and_role(cli: Cli) -> None:
     ]
 
 
-def test_dispatcher_role_needs_dispatch_certification(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, "M-01", role="dispatcher", certs=("patrol",))
-    seed_member(cli, "M-02", role="dispatcher", certs=("dispatch",))
-    _requirement(cli, role="dispatcher", start_time="06:00", end_time="14:00")
-    plan = _generate(cli)
+def test_dispatcher_role_needs_dispatch_certification(zone_cli: Cli) -> None:
+    seed_member(zone_cli, "M-01", role="dispatcher", certs=("patrol",))
+    seed_member(zone_cli, "M-02", role="dispatcher", certs=("dispatch",))
+    _requirement(zone_cli, role="dispatcher", start_time="06:00", end_time="14:00")
+    plan = _generate(zone_cli)
     assert plan["assignments"][0]["member_code"] == "M-02"
     assert plan["assignments"][0]["starts_at"] == f"{THU}T06:00:00"
-    seat = _explain(cli)["seats"][0]
+    seat = _explain(zone_cli)["seats"][0]
     assert seat["rejection_counts"]["no_cert"] == 1
 
 
@@ -298,72 +290,66 @@ def test_rest_before_a_future_shift(cli: Cli) -> None:
     assert "4h rest before shift S-01" in seat["candidates"][0]["detail"]
 
 
-def test_max_hours_accumulates_across_plan_days(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _requirement(cli, weekdays="mon,tue,wed,thu,fri,sat,sun")
-    cli.ok("schedule", "rest-set", "--max-consecutive-days", "7")
-    plan = _generate(cli, ends="2026-12-30")
+def test_max_hours_accumulates_across_plan_days(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _requirement(zone_cli, weekdays="mon,tue,wed,thu,fri,sat,sun")
+    zone_cli.ok("schedule", "rest-set", "--max-consecutive-days", "7")
+    plan = _generate(zone_cli, ends="2026-12-30")
     statuses = [row["status"] for row in plan["assignments"]]
     assert statuses == ["filled"] * 6 + ["unfilled"]
-    last = _explain(cli, on_date="2026-12-30")["seats"][0]
+    last = _explain(zone_cli, on_date="2026-12-30")["seats"][0]
     assert last["rejection_counts"]["max_hours"] == 1
 
 
-def test_consecutive_limit_inside_one_plan(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _requirement(cli, weekdays="thu,fri,sat")
-    cli.ok("schedule", "rest-set", "--max-consecutive-days", "2")
-    plan = _generate(cli, ends="2026-12-26")
+def test_consecutive_limit_inside_one_plan(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _requirement(zone_cli, weekdays="thu,fri,sat")
+    zone_cli.ok("schedule", "rest-set", "--max-consecutive-days", "2")
+    plan = _generate(zone_cli, ends="2026-12-26")
     assert [row["status"] for row in plan["assignments"]] == ["filled", "filled", "unfilled"]
-    saturday = _explain(cli, on_date="2026-12-26")["seats"][0]
+    saturday = _explain(zone_cli, on_date="2026-12-26")["seats"][0]
     assert saturday["candidates"][0]["result"] == "rest"
 
 
-def test_same_time_requirements_take_zone_order(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_zone(cli, "T-02", kind="bowl")
-    _patroller(cli, "M-01")
-    _requirement(cli, "R-02", zone="T-02")
-    _requirement(cli, "R-01", zone="T-01")
-    plan = _generate(cli)
+def test_same_time_requirements_take_zone_order(zone_cli: Cli) -> None:
+    seed_zone(zone_cli, "T-02", kind="bowl")
+    _patroller(zone_cli, "M-01")
+    _requirement(zone_cli, "R-02", zone="T-02")
+    _requirement(zone_cli, "R-01", zone="T-01")
+    plan = _generate(zone_cli)
     by_requirement = {row["requirement_code"]: row["status"] for row in plan["assignments"]}
     assert by_requirement == {"R-01": "filled", "R-02": "unfilled"}
 
 
-def test_gaps_sorted_by_priority(cli: Cli) -> None:
-    seed_zone(cli)
-    _requirement(cli, "R-LOW", priority="low")
-    _requirement(cli, "R-CRIT", priority="critical")
-    _requirement(cli, "R-MID", priority="normal")
-    plan = _generate(cli)
+def test_gaps_sorted_by_priority(zone_cli: Cli) -> None:
+    _requirement(zone_cli, "R-LOW", priority="low")
+    _requirement(zone_cli, "R-CRIT", priority="critical")
+    _requirement(zone_cli, "R-MID", priority="normal")
+    plan = _generate(zone_cli)
     assert plan["unfilled"] == 3
-    gaps = cli.json("schedule", "plan-gaps", "P-01")[1]
+    gaps = zone_cli.json("schedule", "plan-gaps", "P-01")[1]
     assert [gap["requirement_code"] for gap in gaps] == ["R-CRIT", "R-MID", "R-LOW"]
     assert all(gap["rejection_counts"]["unavailable"] == 0 for gap in gaps)
 
 
-def test_no_members_means_zero_rejection_counts(cli: Cli) -> None:
-    seed_zone(cli)
-    _requirement(cli)
-    plan = _generate(cli)
+def test_no_members_means_zero_rejection_counts(zone_cli: Cli) -> None:
+    _requirement(zone_cli)
+    plan = _generate(zone_cli)
     assert plan["unfilled"] == 1
-    seat = _explain(cli)["seats"][0]
+    seat = _explain(zone_cli)["seats"][0]
     assert seat["candidates"] == []
     assert sum(seat["rejection_counts"].values()) == 0
 
 
-def test_fairness_spread_with_uneven_windows(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _patroller(cli, "M-02")
-    _requirement(cli, "R-01", end_time="12:00")
-    _requirement(cli, "R-02", start_time="12:00", end_time="20:00")
-    cli.ok("schedule", "rest-set", "--min-rest-hours", "0")
-    plan = _generate(cli)
+def test_fairness_spread_with_uneven_windows(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _patroller(zone_cli, "M-02")
+    _requirement(zone_cli, "R-01", end_time="12:00")
+    _requirement(zone_cli, "R-02", start_time="12:00", end_time="20:00")
+    zone_cli.ok("schedule", "rest-set", "--min-rest-hours", "0")
+    plan = _generate(zone_cli)
     assert plan["filled"] == 2
-    fairness = cli.ok("schedule", "plan-fairness", "P-01")
+    fairness = zone_cli.ok("schedule", "plan-fairness", "P-01")
     assert fairness["min_minutes"] == 240
     assert fairness["max_minutes"] == 480
     assert fairness["spread_minutes"] == 240

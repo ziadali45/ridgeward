@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 import transfer_support
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_member, seed_zone, seeded_cli
 from dining_support import seed_item, seed_menu, seed_venue
 from event_support import add_event, assign_required
 from guest_support import seed_group, seed_lost
@@ -34,9 +34,8 @@ def _seed_registers(cli: Cli) -> None:
 
 @pytest.fixture()
 def registers(cli: Cli) -> Cli:
-    """The register-seeded CLI every export/import test starts from."""
-    _seed_registers(cli)
-    return cli
+    """The round-09 register-seeded CLI every export/import test starts from."""
+    return seeded_cli(cli, _seed_registers)
 
 
 _EXPECTED_EXPORTS: dict[str, dict[str, object]] = {
@@ -298,12 +297,7 @@ def test_csv_export_headers_for_every_round09_kind(registers: Cli) -> None:
             "status,notes"
         ),
     }
-    for kind, header in headers.items():
-        code, out, err = registers.run("export", kind, "--format", "csv")
-        assert code == 0, (kind, err)
-        lines = out.strip().splitlines()
-        assert lines[0] == header, kind
-        assert len(lines) == 2, kind
+    transfer_support.assert_csv_headers(registers, headers)
 
 
 def test_menu_item_sets_import_as_json_lists(registers: Cli, tmp_path: Path) -> None:
@@ -398,50 +392,6 @@ def test_imported_lost_item_value_and_retention(registers: Cli, tmp_path: Path) 
     assert shown["days_past_retention"] == 0
 
 
-def test_export_and_import_kind_registries_are_exact() -> None:
-    """The shared kind lists carry every area exactly once, in order."""
-    from ridgeward import exports, transfer
-
-    export_text = (
-        "members zones equipment certifications teams patients courses materials "
-        "stations vehicles volunteers signs invoices alerts permits bulletins "
-        "requirements assets segments features debriefs actions standdowns "
-        "checkins repairs lessons exposure errors snowguns snowsources snowruns "
-        "facilities workorders contractors dogs deployments lifts instructors "
-        "lessonproducts rentalitems ticketproducts gates events venues menuitems "
-        "lostitems groups"
-    )
-    assert tuple(export_text.split()) == exports.EXPORT_KINDS
-    import_text = (
-        "members zones equipment teams courses stations vehicles volunteers "
-        "requirements assets segments features checkins standdowns actions "
-        "snowguns snowsources facilities contractors dogs gates instructors "
-        "lessonproducts lifts rentalitems ticketproducts events groups "
-        "lostitems menuitems venues"
-    )
-    assert tuple(import_text.split()) == transfer.IMPORT_KINDS
-    # Workflow outcomes export for the record but never import back:
-    # bulletins, debriefs, repairs, lessons, exposure, errors, snow
-    # runs, work orders, and deployments stay out of the import list.
-    for kind in (
-        "bulletins",
-        "debriefs",
-        "repairs",
-        "lessons",
-        "exposure",
-        "errors",
-        "snowruns",
-        "workorders",
-        "deployments",
-    ):
-        assert kind in exports.EXPORT_KINDS, kind
-        assert kind not in transfer.IMPORT_KINDS, kind
-    # Every round-09 register kind is on both sides of the contract.
-    for kind in ("events", "venues", "menuitems", "lostitems", "groups"):
-        assert kind in exports.EXPORT_KINDS, kind
-        assert kind in transfer.IMPORT_KINDS, kind
-
-
 def test_round09_export_field_tuples_are_exact() -> None:
     """Field tuples are the import contract; pin every name in order."""
     from ridgeward import exports
@@ -470,7 +420,7 @@ def test_round09_export_field_tuples_are_exact() -> None:
     }
     for name, text in texts.items():
         assert getattr(exports, name) == tuple(text.split()), name
-    assert len(exports.EXPORT_KINDS) == 47
+    assert len(exports.EXPORT_KINDS) == 52
     assert len(exports.EVENT_FIELDS) == 14
     assert len(exports.VENUE_FIELDS) == 7
     assert len(exports.MENU_ITEM_FIELDS) == 10

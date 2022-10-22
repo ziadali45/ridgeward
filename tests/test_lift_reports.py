@@ -15,12 +15,13 @@ def _run_day(cli: Cli, day: str, holds: tuple[tuple[str, str, str], ...]) -> Non
     cli.ok("lift", "close", "LIFT-01", *flags(at=f"{day}T16:00"))
 
 
-def test_downtime_and_availability_exact(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    ls.inspect(cli)
-    _run_day(cli, "2026-01-10", (("10:00", "10:45", "62"),))
-    _run_day(cli, "2026-01-11", (("09:00", "09:30", "58"), ("13:00", "13:15", "71")))
-    report = answer(cli, 1, "lift", "downtime", "--from-on", "2026-01-10", "--to-on", "2026-01-11")
+def test_downtime_and_availability_exact(lift_cli: Cli) -> None:
+    ls.inspect(lift_cli)
+    _run_day(lift_cli, "2026-01-10", (("10:00", "10:45", "62"),))
+    _run_day(lift_cli, "2026-01-11", (("09:00", "09:30", "58"), ("13:00", "13:15", "71")))
+    report = answer(
+        lift_cli, 1, "lift", "downtime", "--from-on", "2026-01-10", "--to-on", "2026-01-11"
+    )
     assert report == [
         {
             "lift_code": "LIFT-01",
@@ -39,7 +40,7 @@ def test_downtime_and_availability_exact(cli: Cli) -> None:
         }
     ]
     one_day = answer(
-        cli,
+        lift_cli,
         1,
         "lift",
         "downtime",
@@ -59,15 +60,17 @@ def test_downtime_and_availability_exact(cli: Cli) -> None:
         "availability_pct_x100": 9063,
         "holds": 2,
     }
-    quiet = answer(cli, 0, "lift", "downtime", "--from-on", "2026-02-01", "--to-on", "2026-02-28")
+    quiet = answer(
+        lift_cli, 0, "lift", "downtime", "--from-on", "2026-02-01", "--to-on", "2026-02-28"
+    )
     assert isinstance(quiet, list)
     assert ls.fields(quiet[0], "operating_minutes", "availability_pct_x100") == {
         "operating_minutes": 0,
         "availability_pct_x100": None,
     }
-    ls.lift_error(cli, "lift_not_found", "downtime", "--lift", "GHOST-01")
+    ls.lift_error(lift_cli, "lift_not_found", "downtime", "--lift", "GHOST-01")
     ls.lift_error(
-        cli,
+        lift_cli,
         "invalid_interval",
         "downtime",
         "--from-on",
@@ -78,11 +81,10 @@ def test_downtime_and_availability_exact(cli: Cli) -> None:
     )
 
 
-def test_downtime_clean_day_exits_zero(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    ls.inspect(cli)
-    _run_day(cli, "2026-01-10", ())
-    report = answer(cli, 0, "lift", "downtime")
+def test_downtime_clean_day_exits_zero(lift_cli: Cli) -> None:
+    ls.inspect(lift_cli)
+    _run_day(lift_cli, "2026-01-10", ())
+    report = answer(lift_cli, 0, "lift", "downtime")
     assert isinstance(report, list)
     assert ls.fields(report[0], "downtime_minutes", "availability_pct_x100") == {
         "downtime_minutes": 0,
@@ -90,21 +92,20 @@ def test_downtime_clean_day_exits_zero(cli: Cli) -> None:
     }
 
 
-def test_wind_holds_report(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    ls.seed_lift(cli, "LIFT-02", kind="gondola", carriers="40", wind_limit_kmh="70")
-    ls.inspect(cli)
-    ls.inspect(cli, lift="LIFT-02")
-    _run_day(cli, "2026-01-10", (("10:00", "10:45", "62"), ("14:00", "14:10", "40")))
-    ls.open_day(cli, lift="LIFT-02", day="2026-01-10")
-    cli.ok(
+def test_wind_holds_report(lift_cli: Cli) -> None:
+    ls.seed_lift(lift_cli, "LIFT-02", kind="gondola", carriers="40", wind_limit_kmh="70")
+    ls.inspect(lift_cli)
+    ls.inspect(lift_cli, lift="LIFT-02")
+    _run_day(lift_cli, "2026-01-10", (("10:00", "10:45", "62"), ("14:00", "14:10", "40")))
+    ls.open_day(lift_cli, lift="LIFT-02", day="2026-01-10")
+    lift_cli.ok(
         "lift",
         "hold",
         "LIFT-02",
         *flags(wind_kmh="75", reason="Summit gusts", at="2026-01-10T11:00"),
     )
     report = answer(
-        cli, 1, "lift", "wind-holds", "--from-on", "2026-01-10", "--to-on", "2026-01-10"
+        lift_cli, 1, "lift", "wind-holds", "--from-on", "2026-01-10", "--to-on", "2026-01-10"
     )
     assert report == [
         {
@@ -133,16 +134,17 @@ def test_wind_holds_report(cli: Cli) -> None:
         },
     ]
     assert (
-        answer(cli, 0, "lift", "wind-holds", "--from-on", "2026-03-01", "--to-on", "2026-03-31")
+        answer(
+            lift_cli, 0, "lift", "wind-holds", "--from-on", "2026-03-01", "--to-on", "2026-03-31"
+        )
         == []
     )
 
 
-def test_summary_quiet_and_attention(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    ls.inspect(cli)
-    ls.check(cli)
-    quiet = answer(cli, 0, "lift", "ops-summary", "--as-of", "2026-01-10")
+def test_summary_quiet_and_attention(lift_cli: Cli) -> None:
+    ls.inspect(lift_cli)
+    ls.check(lift_cli)
+    quiet = answer(lift_cli, 0, "lift", "ops-summary", "--as-of", "2026-01-10")
     assert quiet == {
         "as_of": "2026-01-10",
         "lifts_total": 1,
@@ -159,7 +161,7 @@ def test_summary_quiet_and_attention(cli: Cli) -> None:
         "attention": 0,
     }
     # Next day: unchecked standby lift is one attention item.
-    stale = answer(cli, 1, "lift", "ops-summary", "--as-of", "2026-01-11")
+    stale = answer(lift_cli, 1, "lift", "ops-summary", "--as-of", "2026-01-11")
     assert isinstance(stale, dict)
     assert ls.fields(stale, "lifts_not_checked_today", "attention") == {
         "lifts_not_checked_today": 1,
@@ -167,26 +169,17 @@ def test_summary_quiet_and_attention(cli: Cli) -> None:
     }
 
 
-def test_summary_counts_every_problem(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    ls.seed_lift(cli, "LIFT-02", kind="gondola", carriers="40")
-    ls.seed_lift(
-        cli,
-        "LIFT-03",
-        kind="tbar",
-        carriers="30",
-        capacity_per_hour="900",
-        length_m="600",
-        vertical_m="120",
-    )
+def test_summary_counts_every_problem(lift_cli: Cli) -> None:
+    ls.seed_lift(lift_cli, "LIFT-02", kind="gondola", carriers="40")
+    ls.seed_tbar(lift_cli, "LIFT-03")
     # LIFT-01: overdue inspection, critical defect, in maintenance.
-    ls.inspect(cli, on="2025-12-01")
-    ls.defect(cli, severity="critical")
+    ls.inspect(lift_cli, on="2025-12-01")
+    ls.defect(lift_cli, severity="critical")
     # LIFT-02: never inspected, standby, unchecked today.
     # LIFT-03: current inspection, failed check today, maintenance.
-    ls.inspect(cli, lift="LIFT-03", on="2026-01-01")
-    ls.check(cli, lift="LIFT-03", failed=("cable",))
-    summary = answer(cli, 1, "lift", "ops-summary", "--as-of", "2026-01-10")
+    ls.inspect(lift_cli, lift="LIFT-03", on="2026-01-01")
+    ls.check(lift_cli, lift="LIFT-03", failed=("cable",))
+    summary = answer(lift_cli, 1, "lift", "ops-summary", "--as-of", "2026-01-10")
     assert isinstance(summary, dict)
     assert ls.fields(
         summary,
@@ -212,19 +205,20 @@ def test_summary_counts_every_problem(cli: Cli) -> None:
     }
 
 
-def test_summary_operating_and_on_hold(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    ls.inspect(cli)
-    ls.open_day(cli)
-    cli.ok("lift", "hold", "LIFT-01", *flags(wind_kmh="62", reason="Gusts", at="2026-01-10T10:00"))
-    summary = answer(cli, 0, "lift", "ops-summary", "--as-of", "2026-01-10")
+def test_summary_operating_and_on_hold(lift_cli: Cli) -> None:
+    ls.inspect(lift_cli)
+    ls.open_day(lift_cli)
+    lift_cli.ok(
+        "lift", "hold", "LIFT-01", *flags(wind_kmh="62", reason="Gusts", at="2026-01-10T10:00")
+    )
+    summary = answer(lift_cli, 0, "lift", "ops-summary", "--as-of", "2026-01-10")
     assert isinstance(summary, dict)
     assert ls.fields(summary, "operating_now", "on_hold_now", "attention") == {
         "operating_now": 1,
         "on_hold_now": 1,
         "attention": 0,
     }
-    downtime = answer(cli, 0, "lift", "downtime", "--lift", "LIFT-01")
+    downtime = answer(lift_cli, 0, "lift", "downtime", "--lift", "LIFT-01")
     assert isinstance(downtime, list)
     assert ls.fields(downtime[0], "open_operations", "operating_minutes") == {
         "open_operations": 1,
@@ -232,12 +226,11 @@ def test_summary_operating_and_on_hold(cli: Cli) -> None:
     }
 
 
-def test_audit_trail_for_lift_mutations(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    ls.inspect(cli)
-    ls.open_day(cli)
-    cli.ok("lift", "close", "LIFT-01", *flags(at="2026-01-10T16:00"))
-    entries = cli.ok("audit", "list", "--entity", "lift")
+def test_audit_trail_for_lift_mutations(lift_cli: Cli) -> None:
+    ls.inspect(lift_cli)
+    ls.open_day(lift_cli)
+    lift_cli.ok("lift", "close", "LIFT-01", *flags(at="2026-01-10T16:00"))
+    entries = lift_cli.ok("audit", "list", "--entity", "lift")
     assert isinstance(entries, list)
     actions = [(entry["action"], entry["actor"]) for entry in entries]
     assert actions == [
@@ -258,7 +251,7 @@ def test_audit_trail_for_lift_mutations(cli: Cli) -> None:
         "to": "operating",
         "reason": "opened",
     }
-    operations = cli.ok("audit", "list", "--entity", "lift_operation")
+    operations = lift_cli.ok("audit", "list", "--entity", "lift_operation")
     assert isinstance(operations, list)
     assert [entry["action"] for entry in operations] == ["close", "open"]
     assert operations[0]["detail"] == {
@@ -268,19 +261,17 @@ def test_audit_trail_for_lift_mutations(cli: Cli) -> None:
     }
 
 
-def test_mutations_require_actor(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
+def test_mutations_require_actor(lift_cli: Cli) -> None:
     assert (
-        cli.error("lift", "lift-status", "LIFT-01", "closed", actor=None, exit_code=2)
+        lift_cli.error("lift", "lift-status", "LIFT-01", "closed", actor=None, exit_code=2)
         == "actor_required"
     )
-    code, payload, _err = cli.json("lift", "lift-list", actor=None)
+    code, payload, _err = lift_cli.json("lift", "lift-list", actor=None)
     assert code == 0
     assert isinstance(payload, list) and len(payload) == 1
 
 
-def test_text_output_smoke(cli: Cli) -> None:
-    ls.seed_lift_base(cli)
-    code, out, _err = cli.run("lift", "lift-list")
+def test_text_output_smoke(lift_cli: Cli) -> None:
+    code, out, _err = lift_cli.run("lift", "lift-list")
     assert code == 0
     assert "LIFT-01" in out and "standby" in out

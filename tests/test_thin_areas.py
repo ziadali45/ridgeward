@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import TEST_SECRET, Cli, flags, seed_zone
+from conftest import TEST_SECRET, Cli, flags
 from ridgeward import auth, exports, incidents, patients, safety, transfer, zones
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
@@ -207,14 +207,13 @@ def test_every_export_kind_answers_on_empty_database(store: Store) -> None:
     assert bad_kind.value.code == "invalid_choice"
 
 
-def test_field_list_and_show_commands(cli: Cli) -> None:
-    seed_zone(cli)
-    cli.ok("weather", "station-add", "W-01", "--name", "Summit", "--zone", "T-01")
-    assert cli.ok("weather", "station-list")[0]["code"] == "W-01"
-    assert cli.ok("weather", "station-show", "W-01")["name"] == "Summit"
-    code, payload, _ = cli.json("weather", "reading-list")
+def test_field_list_and_show_commands(zone_cli: Cli) -> None:
+    zone_cli.ok("weather", "station-add", "W-01", "--name", "Summit", "--zone", "T-01")
+    assert zone_cli.ok("weather", "station-list")[0]["code"] == "W-01"
+    assert zone_cli.ok("weather", "station-show", "W-01")["name"] == "Summit"
+    code, payload, _ = zone_cli.json("weather", "reading-list")
     assert code == 0 and payload == []
-    cli.ok(
+    zone_cli.ok(
         "snowpack",
         "pit-add",
         "PIT-01",
@@ -226,7 +225,7 @@ def test_field_list_and_show_commands(cli: Cli) -> None:
             at="2026-12-20T09:00:00",
         ),
     )
-    assert cli.ok("snowpack", "pit-list")[0]["code"] == "PIT-01"
-    assert cli.ok("snowpack", "pit-show", "PIT-01")["total_depth_cm"] == 120
-    assert cli.ok("snowpack", "layer-list", "--pit", "PIT-01") == []
-    assert cli.ok("snowpack", "test-list", "--pit", "PIT-01") == []
+    assert zone_cli.ok("snowpack", "pit-list")[0]["code"] == "PIT-01"
+    assert zone_cli.ok("snowpack", "pit-show", "PIT-01")["total_depth_cm"] == 120
+    assert zone_cli.ok("snowpack", "layer-list", "--pit", "PIT-01") == []
+    assert zone_cli.ok("snowpack", "test-list", "--pit", "PIT-01") == []

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_member
 
 
 def test_training_to_certification_eligibility(cli: Cli) -> None:
@@ -85,10 +85,9 @@ def test_training_to_certification_eligibility(cli: Cli) -> None:
     assert eligible[0]["already_certified"] is False
 
 
-def test_availability_blocks_shift_assignment(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, "M-01")
-    block = cli.ok(
+def test_availability_blocks_shift_assignment(zone_cli: Cli) -> None:
+    seed_member(zone_cli, "M-01")
+    block = zone_cli.ok(
         "availability",
         "add",
         "M-01",
@@ -101,7 +100,7 @@ def test_availability_blocks_shift_assignment(cli: Cli) -> None:
     )
     assert block["kind"] == "time_off"
     assert (
-        cli.error(
+        zone_cli.error(
             "availability",
             "add",
             "M-01",
@@ -111,26 +110,26 @@ def test_availability_blocks_shift_assignment(cli: Cli) -> None:
         )
         == "availability_overlap"
     )
-    cli.ok(
+    zone_cli.ok(
         "shift",
         "add",
         "SH-01",
         *flags(zone="T-01", starts_at="2026-12-27T08:00:00", ends_at="2026-12-27T16:00:00"),
     )
     assert (
-        cli.error("shift", "assign", "SH-01", "M-01", "--role", "patroller") == "member_unavailable"
+        zone_cli.error("shift", "assign", "SH-01", "M-01", "--role", "patroller")
+        == "member_unavailable"
     )
-    removed = cli.ok("availability", "remove", str(block["id"]))
+    removed = zone_cli.ok("availability", "remove", str(block["id"]))
     assert removed["removed"] is True
-    assigned = cli.ok("shift", "assign", "SH-01", "M-01", "--role", "patroller")
+    assigned = zone_cli.ok("shift", "assign", "SH-01", "M-01", "--role", "patroller")
     assert assigned["status"] == "assigned"
 
 
-def test_payroll_overtime_arithmetic(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, "M-01")
-    seed_member(cli, "M-02", role="patroller", certs=("patrol",))
-    cli.ok(
+def test_payroll_overtime_arithmetic(zone_cli: Cli) -> None:
+    seed_member(zone_cli, "M-01")
+    seed_member(zone_cli, "M-02", role="patroller", certs=("patrol",))
+    zone_cli.ok(
         "payroll",
         "rate-set",
         "M-01",
@@ -142,7 +141,7 @@ def test_payroll_overtime_arithmetic(cli: Cli) -> None:
     # Five 9-hour shifts in one ISO week: 45h = 40 regular + 5 overtime.
     for index, day in enumerate((21, 22, 23, 24, 25), start=1):
         code = f"SH-{index:02d}"
-        cli.ok(
+        zone_cli.ok(
             "shift",
             "add",
             code,
@@ -150,17 +149,17 @@ def test_payroll_overtime_arithmetic(cli: Cli) -> None:
                 zone="T-01", starts_at=f"2026-12-{day}T08:00:00", ends_at=f"2026-12-{day}T17:00:00"
             ),
         )
-        cli.ok("shift", "assign", code, "M-01", "--role", "patroller")
+        zone_cli.ok("shift", "assign", code, "M-01", "--role", "patroller")
     # M-02 works one shift but has no rate: reported, never silently zero.
-    cli.ok(
+    zone_cli.ok(
         "shift",
         "add",
         "SH-06",
         *flags(zone="T-01", starts_at="2026-12-26T08:00:00", ends_at="2026-12-26T16:00:00"),
     )
-    cli.ok("shift", "assign", "SH-06", "M-02", "--role", "patroller")
+    zone_cli.ok("shift", "assign", "SH-06", "M-02", "--role", "patroller")
 
-    code, rows, _ = cli.json(
+    code, rows, _ = zone_cli.json(
         "payroll", "report", "--from", "2026-12-21T00:00:00", "--to", "2026-12-28T00:00:00"
     )
     assert code == 1  # partial: one member has no rate

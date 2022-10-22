@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import Cli, briefing_payload, day_offset, flags, seed_member, seed_zone
+from conftest import Cli, briefing_payload, day_offset, flags, seed_member, seed_zone, seeded_cli
 from dining_support import seed_item, seed_menu, seed_reservation, seed_tab, seed_venue
 from event_support import add_event, assign_required, enter, open_event, start_event
 from guest_support import seed_access, seed_feedback, seed_lost
@@ -73,9 +73,8 @@ def _seed_operational(cli: Cli) -> None:
 
 @pytest.fixture()
 def hill(cli: Cli) -> Cli:
-    """The operational hill every count/briefing test starts from."""
-    _seed_operational(cli)
-    return cli
+    """The round-09 operational hill every count/briefing test starts from."""
+    return seeded_cli(cli, _seed_operational)
 
 
 def test_dashboard_counts_new_areas(hill: Cli) -> None:

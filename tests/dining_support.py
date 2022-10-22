@@ -9,7 +9,7 @@ steak 4200, salad 1500, cake 900.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flag_values, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 DAY = "2026-01-10"
 
@@ -20,24 +20,19 @@ def _seed(
     return cli.ok("dining", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-def seed_venue(cli: Cli, code: str = "SUMMIT", **overrides: str | None) -> object:
-    defaults = {"name": f"Venue {code}", "kind": "restaurant", "zone": "BASE-01", "seats": "40"}
-    return _seed(cli, "venue-add", code, defaults, overrides)
+seed_venue = coded_seed("dining", "venue-add", "SUMMIT",
+    name="Venue {code}", kind="restaurant", zone="BASE-01", seats="40",
+)
 
 
-def seed_menu(cli: Cli, code: str = "SUMMIT-DINNER", **overrides: str | None) -> object:
-    defaults = {"venue": "SUMMIT", "name": f"Menu {code}", "service": "dinner"}
-    return _seed(cli, "menu-add", code, defaults, overrides)
+seed_menu = coded_seed("dining", "menu-add", "SUMMIT-DINNER",
+    venue="SUMMIT", name="Menu {code}", service="dinner",
+)
 
 
-def seed_item(cli: Cli, code: str = "SOUP", **overrides: str | None) -> object:
-    defaults = flag_values(
-        menu="SUMMIT-DINNER",
-        name=f"Item {code}",
-        category="starter",
-        price_cents="1200",
-    )
-    return _seed(cli, "item-add", code, defaults, overrides)
+seed_item = coded_seed("dining", "item-add", "SOUP",
+    menu="SUMMIT-DINNER", name="Item {code}", category="starter", price_cents="1200",
+)
 
 
 def seed_dining_base(cli: Cli) -> None:
@@ -78,50 +73,27 @@ def seed_dining_base(cli: Cli) -> None:
     cli.ok("dining", "venue-update", "SUMMIT", "--status", "open")
 
 
-def seed_reservation(cli: Cli, code: str = "RES-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        venue="SUMMIT",
-        guest="Ana Rey",
-        party_size="4",
-        starts_at=f"{DAY}T19:00",
-    )
-    return _seed(cli, "reservation-add", code, defaults, overrides)
+seed_reservation = coded_seed("dining", "reservation-add", "RES-01",
+    venue="SUMMIT", guest="Ana Rey", party_size="4", starts_at=f"{DAY}T19:00",
+)
 
 
-def seed_tab(cli: Cli, code: str = "TAB-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        venue="SUMMIT",
-        guest="Ana Rey",
-        covers="4",
-        table="T-7",
-        opened_at=f"{DAY}T19:05",
-    )
-    return _seed(cli, "tab-open", code, defaults, overrides)
+seed_tab = coded_seed("dining", "tab-open", "TAB-01",
+    venue="SUMMIT", guest="Ana Rey", covers="4", table="T-7", opened_at=f"{DAY}T19:05",
+)
 
 
-def seed_ingredient(cli: Cli, code: str = "FLOUR", **overrides: str | None) -> object:
-    defaults = flag_values(
-        venue="SUMMIT",
-        name=f"Ingredient {code}",
-        unit="gram",
-        stock_units="5000",
-        par_units="2000",
-        cost_cents_per_unit="2",
-    )
-    return _seed(cli, "ingredient-add", code, defaults, overrides)
+seed_ingredient = coded_seed("dining", "ingredient-add", "FLOUR",
+    venue="SUMMIT", name="Ingredient {code}", unit="gram", stock_units="5000", par_units="2000",
+    cost_cents_per_unit="2",
+)
 
 
-def dining_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One dining command must fail with exactly this stable code."""
-    assert cli.error("dining", *args, exit_code=exit_code) == expected
+dining_ok, dining_error, dining_answer, _ = area_helpers("dining")
 
 
-def dining_ok(cli: Cli, leaf: str, *args: str) -> object:
-    return cli.ok("dining", leaf, *args)
 
 
-def dining_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
-    return answer(cli, expected, "dining", leaf, *args)
 
 
 def seed_roster_shift(cli: Cli, **overrides: str | None) -> object:

@@ -9,7 +9,7 @@ cents chosen so exit arithmetic lands on whole values.
 
 from __future__ import annotations
 
-from conftest import Cli, flag_values, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, coded_seed, flags, seed_member, seed_zone
 
 DAY = "2026-01-10"
 
@@ -20,20 +20,11 @@ def _seed(
     return cli.ok("parking", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-def seed_lot(cli: Cli, code: str = "LOT-A", **overrides: str | None) -> object:
-    defaults = flag_values(
-        name=f"Lot {code}",
-        zone="BASE-01",
-        capacity="10",
-        ev_spaces="2",
-        accessible_spaces="1",
-        hourly_cents="500",
-        overstay_cents_per_hour="1000",
-        lost_ticket_fee_cents="7500",
-        grace_minutes="15",
-        max_stay_minutes="480",
-    )
-    return _seed(cli, "lot-add", code, defaults, overrides)
+seed_lot = coded_seed("parking", "lot-add", "LOT-A",
+    name="Lot {code}", zone="BASE-01", capacity="10", ev_spaces="2", accessible_spaces="1",
+    hourly_cents="500", overstay_cents_per_hour="1000", lost_ticket_fee_cents="7500",
+    grace_minutes="15", max_stay_minutes="480",
+)
 
 
 def seed_parking_base(cli: Cli) -> None:
@@ -43,109 +34,67 @@ def seed_parking_base(cli: Cli) -> None:
     seed_lot(cli, name="Lot A")
 
 
-def seed_permit(cli: Cli, code: str = "PER-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        kind="season",
-        plate="AB123",
-        holder="Ana Rey",
-        valid_from="2026-01-10",
-        valid_until="2026-01-19",
-        price_cents="10000",
-        sold_on="2026-01-01",
-    )
-    return _seed(cli, "permit-add", code, defaults, overrides)
+seed_permit = coded_seed("parking", "permit-add", "PER-01",
+    kind="season", plate="AB123", holder="Ana Rey", valid_from="2026-01-10",
+    valid_until="2026-01-19", price_cents="10000", sold_on="2026-01-01",
+)
 
 
-def seed_entry(cli: Cli, code: str = "ENT-01", **overrides: str | None) -> object:
-    defaults = flag_values(lot="LOT-A", plate="XY987", entered_at=f"{DAY}T08:00")
-    return _seed(cli, "entry-add", code, defaults, overrides)
+seed_entry = coded_seed("parking", "entry-add", "ENT-01",
+    lot="LOT-A", plate="XY987", entered_at=f"{DAY}T08:00",
+)
 
 
-def seed_route(cli: Cli, code: str = "RT-01", **overrides: str | None) -> object:
-    defaults = flag_values(name=f"Route {code}", origin="Base Lodge", destination="Lot A")
-    return _seed(cli, "route-add", code, defaults, overrides)
+seed_route = coded_seed("parking", "route-add", "RT-01",
+    name="Route {code}", origin="Base Lodge", destination="Lot A",
+)
 
 
-def seed_stop(cli: Cli, code: str = "STP-01", **overrides: str | None) -> object:
-    defaults = flag_values(route="RT-01", name=f"Stop {code}", sequence="1")
-    return _seed(cli, "stop-add", code, defaults, overrides)
+seed_stop = coded_seed("parking", "stop-add", "STP-01",
+    route="RT-01", name="Stop {code}", sequence="1",
+)
 
 
-def seed_schedule(cli: Cli, code: str = "SCH-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        route="RT-01",
-        day_kind="daily",
-        first_minute="450",
-        last_minute="1050",
-        headway_minutes="30",
-    )
-    return _seed(cli, "schedule-add", code, defaults, overrides)
+seed_schedule = coded_seed("parking", "schedule-add", "SCH-01",
+    route="RT-01", day_kind="daily", first_minute="450", last_minute="1050", headway_minutes="30",
+)
 
 
-def seed_run(cli: Cli, code: str = "RUN-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        route="RT-01",
-        driver="M-01",
-        vehicle_code="BUS-01",
-        scheduled_start=f"{DAY}T08:00",
-        scheduled_end=f"{DAY}T08:40",
-        seats="40",
-    )
-    return _seed(cli, "run-add", code, defaults, overrides)
+seed_run = coded_seed("parking", "run-add", "RUN-01",
+    route="RT-01", driver="M-01", vehicle_code="BUS-01", scheduled_start=f"{DAY}T08:00",
+    scheduled_end=f"{DAY}T08:40", seats="40",
+)
 
 
-def seed_incident(cli: Cli, code: str = "INC-P1", **overrides: str | None) -> object:
-    defaults = flag_values(
-        lot="LOT-A",
-        kind="abandoned",
-        description="Car left overnight",
-        occurred_at=f"{DAY}T07:00",
-    )
-    return _seed(cli, "incident-add", code, defaults, overrides)
+seed_incident = coded_seed("parking", "incident-add", "INC-P1",
+    lot="LOT-A", kind="abandoned", description="Car left overnight", occurred_at=f"{DAY}T07:00",
+)
 
 
-def parking_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One parking command must fail with exactly this stable code."""
-    assert cli.error("parking", *args, exit_code=exit_code) == expected
+parking_ok, parking_error, parking_answer, _ = area_helpers("parking")
 
 
-def parking_ok(cli: Cli, leaf: str, *args: str) -> object:
-    return cli.ok("parking", leaf, *args)
 
 
-def parking_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
-    code, payload, err = cli.json("parking", leaf, *args)
-    assert code == expected, f"expected exit {expected}, got {code}: {err}"
-    return payload
 
 
-def finish_run(cli: Cli, code: str = "RUN-01", **overrides: str | None) -> object:
-    """Complete a run 20 minutes late with 30 boarded, 28 alighted."""
-    defaults = flag_values(
-        actual_start=f"{DAY}T08:20",
-        actual_end=f"{DAY}T09:05",
-        boarded="30",
-        alighted="28",
-    )
-    return cli.ok("parking", "run-complete", code, *flags(**{**defaults, **overrides}))
+# Complete a run 20 minutes late with 30 boarded, 28 alighted.
+finish_run = coded_seed("parking", "run-complete", "RUN-01",
+    actual_start=f"{DAY}T08:20", actual_end=f"{DAY}T09:05", boarded="30", alighted="28",
+)
 
 
-def tow_incident(cli: Cli, code: str = "INC-P1", **overrides: str | None) -> object:
-    """Tow an incident's vehicle at noon for 12500 cents."""
-    defaults = flag_values(
-        outcome="towed",
-        resolution="Removed by tow",
-        resolved_at=f"{DAY}T12:00",
-        tow_company="Summit Towing",
-        tow_fee_cents="12500",
-    )
-    return cli.ok("parking", "incident-resolve", code, *flags(**{**defaults, **overrides}))
+# Tow an incident's vehicle at noon for 12500 cents.
+tow_incident = coded_seed("parking", "incident-resolve", "INC-P1",
+    outcome="towed", resolution="Removed by tow", resolved_at=f"{DAY}T12:00",
+    tow_company="Summit Towing", tow_fee_cents="12500",
+)
 
 
-def refund_permit(cli: Cli, code: str = "PER-01", **overrides: str | None) -> object:
-    """Refund a permit on 2026-01-15, day six of the seeded window."""
-    defaults = flag_values(refund_on="2026-01-15", reason="Season cut short")
-    return cli.ok("parking", "permit-refund", code, *flags(**{**defaults, **overrides}))
+# Refund a permit on 2026-01-15, day six of the seeded window.
+refund_permit = coded_seed("parking", "permit-refund", "PER-01",
+    refund_on="2026-01-15", reason="Season cut short",
+)
 
 
 def seed_lot_b(cli: Cli) -> object:

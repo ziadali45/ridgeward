@@ -74,15 +74,14 @@ def test_summary_counts_the_day_and_flags_attention(cli: Cli) -> None:
     assert refund_day["sales_today_cents"] == 0
 
 
-def test_summary_stale_passes_need_attention(cli: Cli) -> None:
-    seed_ticket_base(cli)
-    sell_pass(cli)
-    report = ticket_answer(cli, 1, "summary", "--as-of", "2026-01-12")
+def test_summary_stale_passes_need_attention(ticket_cli: Cli) -> None:
+    sell_pass(ticket_cli)
+    report = ticket_answer(ticket_cli, 1, "summary", "--as-of", "2026-01-12")
     assert report["active_passes"] == 0
     assert report["stale_active_passes"] == 1
     assert report["attention"] == 1
-    ticket_answer(cli, 1, "pass-expire", "--as-of", "2026-01-12")
-    swept = ticket_answer(cli, 0, "summary", "--as-of", "2026-01-12")
+    ticket_answer(ticket_cli, 1, "pass-expire", "--as-of", "2026-01-12")
+    swept = ticket_answer(ticket_cli, 0, "summary", "--as-of", "2026-01-12")
     assert swept["stale_active_passes"] == 0
     assert swept["passes_by_status"]["expired"] == 1
 
@@ -199,19 +198,20 @@ def test_expiring_passes_window(cli: Cli) -> None:
     assert none == []
 
 
-def test_points_liability_by_product_and_forfeiture(cli: Cli) -> None:
-    seed_ticket_base(cli)
-    sell_pass(cli, product="POINTS20")
-    sell_pass(cli, "PASS-02", product="POINTS20")
-    ticket_ok(cli, "pass-status", "PASS-02", "suspended", "--on", "2026-01-10")
-    sell_pass(cli, "PASS-03", product="POINTS20")
-    ticket_ok(cli, "pass-status", "PASS-03", "lost", "--on", "2026-01-10")
-    sell_pass(cli, "PASS-04", product="POINTS20")
-    ticket_ok(cli, "refund", "PASS-04", "--on", "2026-01-06", "--reason", "No trip")
-    seed_product(cli, "POINTS4", kind="points", validity_days="30", points="4", price_cents="4000")
-    sell_pass(cli, "PASS-05", product="POINTS4")
-    scan_pass(cli, at="2026-01-10T09:00")
-    report = ticket_ok(cli, "points-liability", "--as-of", "2026-01-20")
+def test_points_liability_by_product_and_forfeiture(ticket_cli: Cli) -> None:
+    sell_pass(ticket_cli, product="POINTS20")
+    sell_pass(ticket_cli, "PASS-02", product="POINTS20")
+    ticket_ok(ticket_cli, "pass-status", "PASS-02", "suspended", "--on", "2026-01-10")
+    sell_pass(ticket_cli, "PASS-03", product="POINTS20")
+    ticket_ok(ticket_cli, "pass-status", "PASS-03", "lost", "--on", "2026-01-10")
+    sell_pass(ticket_cli, "PASS-04", product="POINTS20")
+    ticket_ok(ticket_cli, "refund", "PASS-04", "--on", "2026-01-06", "--reason", "No trip")
+    seed_product(
+        ticket_cli, "POINTS4", kind="points", validity_days="30", points="4", price_cents="4000"
+    )
+    sell_pass(ticket_cli, "PASS-05", product="POINTS4")
+    scan_pass(ticket_cli, at="2026-01-10T09:00")
+    report = ticket_ok(ticket_cli, "points-liability", "--as-of", "2026-01-20")
     # Active (18 left) and suspended (20) passes are owed; the lost
     # and refunded passes are not. The short pass adds four points.
     assert report["passes"] == 3
@@ -222,26 +222,25 @@ def test_points_liability_by_product_and_forfeiture(cli: Cli) -> None:
         (row["product_code"], row["passes"], row["points_outstanding"], row["liability_cents"])
         for row in report["by_product"]
     ] == [("POINTS20", 2, 38, 38000), ("POINTS4", 1, 4, 4000)]
-    later = ticket_ok(cli, "points-liability", "--as-of", "2026-02-09")
+    later = ticket_ok(ticket_cli, "points-liability", "--as-of", "2026-02-09")
     assert later["passes"] == 2
     assert later["points_outstanding"] == 38
     assert later["expired_points_forfeited"] == 4
 
 
-def test_ticketing_audit_metrics_and_health(cli: Cli) -> None:
-    seed_ticket_base(cli)
-    sell_pass(cli, product="MULTI5")
-    scan_pass(cli, at="2026-01-10T09:00")
-    sell_pass(cli, "PASS-02", product="MULTI5")
-    ticket_ok(cli, "refund", "PASS-02", "--on", "2026-01-06", "--reason", "No trip")
-    sale_entries = cli.ok("audit", "list", "--entity", "ticket_sale")
+def test_ticketing_audit_metrics_and_health(ticket_cli: Cli) -> None:
+    sell_pass(ticket_cli, product="MULTI5")
+    scan_pass(ticket_cli, at="2026-01-10T09:00")
+    sell_pass(ticket_cli, "PASS-02", product="MULTI5")
+    ticket_ok(ticket_cli, "refund", "PASS-02", "--on", "2026-01-06", "--reason", "No trip")
+    sale_entries = ticket_cli.ok("audit", "list", "--entity", "ticket_sale")
     assert [entry["action"] for entry in sale_entries] == ["refund", "create", "create"]
     assert sale_entries[0]["actor"] == "dispatch"
     assert sale_entries[0]["detail"]["refund_cents"] == 30000
-    scan_entries = cli.ok("audit", "list", "--entity", "ticket_scan")
+    scan_entries = ticket_cli.ok("audit", "list", "--entity", "ticket_scan")
     assert [entry["action"] for entry in scan_entries] == ["record"]
     assert scan_entries[0]["detail"]["reason"] == "ok"
-    metrics = cli.ok("metrics")
+    metrics = ticket_cli.ok("metrics")
     counts = metrics["table_counts"]
     assert counts["ticket_products"] == 6
     assert counts["ticket_blackouts"] == 0
@@ -249,6 +248,6 @@ def test_ticketing_audit_metrics_and_health(cli: Cli) -> None:
     assert counts["ticket_passes"] == 2
     assert counts["ticket_sales"] == 2
     assert counts["ticket_scans"] == 1
-    health = cli.ok("health")
+    health = ticket_cli.ok("health")
     assert health["schema_version"] == 38
     assert health["status"] == "ok"

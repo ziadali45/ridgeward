@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_zone
+from conftest import Cli, flags
 from test_schedule_inputs import FRI, THU, _generate, _patroller, _requirement, _scenario
 
 
-def test_plan_range_and_lookup_errors(cli: Cli) -> None:
-    seed_zone(cli)
-    too_long = cli.error(
+def test_plan_range_and_lookup_errors(zone_cli: Cli) -> None:
+    too_long = zone_cli.error(
         "schedule",
         "plan-generate",
         "P-01",
@@ -16,28 +15,30 @@ def test_plan_range_and_lookup_errors(cli: Cli) -> None:
         exit_code=2,
     )
     assert too_long == "plan_range_too_long"
-    backwards = cli.error(
+    backwards = zone_cli.error(
         "schedule", "plan-generate", "P-01", *flags(starts_on=FRI, ends_on=THU), exit_code=2
     )
     assert backwards == "date_range_invalid"
-    plan = _generate(cli)
+    plan = _generate(zone_cli)
     assert plan["slots"] == 0
-    duplicate = cli.error("schedule", "plan-generate", "P-01", "--starts-on", THU)
+    duplicate = zone_cli.error("schedule", "plan-generate", "P-01", "--starts-on", THU)
     assert duplicate == "duplicate_plan_code"
-    assert cli.error("schedule", "plan-show", "P-99") == "plan_not_found"
-    no_slot = cli.error("schedule", "plan-explain", "P-01", *flags(requirement="R-01", date=THU))
+    assert zone_cli.error("schedule", "plan-show", "P-99") == "plan_not_found"
+    no_slot = zone_cli.error(
+        "schedule", "plan-explain", "P-01", *flags(requirement="R-01", date=THU)
+    )
     assert no_slot == "requirement_not_found"
-    _requirement(cli)
-    missing_seat = cli.error(
+    _requirement(zone_cli)
+    missing_seat = zone_cli.error(
         "schedule", "plan-explain", "P-01", *flags(requirement="R-01", date=THU)
     )
     assert missing_seat == "plan_slot_not_found"
-    listed = cli.ok("schedule", "plan-list", "--status", "draft")
+    listed = zone_cli.ok("schedule", "plan-list", "--status", "draft")
     assert [row["code"] for row in listed] == ["P-01"]
-    fairness = cli.ok("schedule", "plan-fairness", "P-01")
+    fairness = zone_cli.ok("schedule", "plan-fairness", "P-01")
     assert fairness["members_assigned"] == 0
     assert fairness["spread_minutes"] == 0
-    gaps_code, gaps, _ = cli.json("schedule", "plan-gaps", "P-01")
+    gaps_code, gaps, _ = zone_cli.json("schedule", "plan-gaps", "P-01")
     assert (gaps_code, gaps) == (0, [])
 
 
@@ -90,14 +91,13 @@ def test_approve_shift_code_collision_gets_suffix(cli: Cli) -> None:
     assert approved["shifts_created"] == ["P-01-R-01-1224-2"]
 
 
-def test_approve_long_codes_use_compact_shift_code(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    _requirement(cli, "REQUIREMENT-LONG-CODE-01")
-    _generate(cli, code="PLAN-LONG-CODE-0001")
-    approved = cli.ok("schedule", "plan-approve", "PLAN-LONG-CODE-0001")
+def test_approve_long_codes_use_compact_shift_code(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    _requirement(zone_cli, "REQUIREMENT-LONG-CODE-01")
+    _generate(zone_cli, code="PLAN-LONG-CODE-0001")
+    approved = zone_cli.ok("schedule", "plan-approve", "PLAN-LONG-CODE-0001")
     assert approved["shifts_created"] == ["PL1R1D261224"]
-    shift = cli.ok("shift", "show", "PL1R1D261224")
+    shift = zone_cli.ok("shift", "show", "PL1R1D261224")
     assert shift["assigned_count"] == 1
 
 

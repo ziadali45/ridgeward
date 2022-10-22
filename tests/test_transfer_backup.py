@@ -6,7 +6,7 @@ import json
 import stat
 from pathlib import Path
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, flags, seed_member
 from ridgeward.migrations import SCHEMA_VERSION
 
 
@@ -31,8 +31,7 @@ def test_export_import_json_round_trip(cli: Cli, tmp_path: Path) -> None:
     assert [row["code"] for row in other.ok("member", "list")] == ["M-01", "M-02"]
 
 
-def test_import_partial_failure_reports_rows(cli: Cli, tmp_path: Path) -> None:
-    seed_zone(cli)
+def test_import_partial_failure_reports_rows(zone_cli: Cli, tmp_path: Path) -> None:
     records = [
         {"code": "T-02", "name": "Glacier Bowl", "kind": "bowl"},
         {"code": "T-01", "name": "Duplicate", "kind": "trail"},
@@ -42,12 +41,12 @@ def test_import_partial_failure_reports_rows(cli: Cli, tmp_path: Path) -> None:
     ]
     import_file = tmp_path / "zones.json"
     import_file.write_text(json.dumps(records), encoding="utf-8")
-    code, result, _ = cli.json("import", "zones", str(import_file))
+    code, result, _ = zone_cli.json("import", "zones", str(import_file))
     assert code == 1  # partial import
     assert result["imported"] == ["T-02", "T-05"]
     failures = {row["row"]: row["error"] for row in result["failures"]}
     assert failures == {2: "duplicate_zone_code", 3: "invalid_choice", 4: "unknown_field"}
-    zones = cli.ok("zone", "list")
+    zones = zone_cli.ok("zone", "list")
     assert [row["code"] for row in zones] == ["T-01", "T-02", "T-05"]
     assert zones[-1]["elevation_m"] == 2100
 
@@ -71,15 +70,14 @@ def test_import_csv_and_kind_mismatch(cli: Cli, tmp_path: Path) -> None:
     assert cli.error("import", "members", str(broken), exit_code=2) == "invalid_json"
 
 
-def test_export_csv(cli: Cli) -> None:
-    seed_zone(cli)
-    code, out, _ = cli.run("export", "zones", "--format", "csv")
+def test_export_csv(zone_cli: Cli) -> None:
+    code, out, _ = zone_cli.run("export", "zones", "--format", "csv")
     assert code == 0
     lines = out.strip().splitlines()
     assert lines[0] == "code,name,kind,difficulty,status,elevation_m,notes"
     assert lines[1].startswith("T-01,Zone T-01,trail")
 
-    assert cli.error("export", "equipment", "--format", "csv", exit_code=2) == "empty_export"
+    assert zone_cli.error("export", "equipment", "--format", "csv", exit_code=2) == "empty_export"
 
 
 def test_backup_and_restore(cli: Cli, tmp_path: Path) -> None:
@@ -116,21 +114,20 @@ def test_restore_rejects_garbage(cli: Cli, tmp_path: Path) -> None:
     )
 
 
-def test_export_import_teams_and_courses(cli: Cli, tmp_path: Path) -> None:
-    seed_zone(cli)
-    cli.ok("team", "add", "TEAM-01", *flags(name="Summit Rescue", kind="rescue", zone="T-01"))
-    cli.ok(
+def test_export_import_teams_and_courses(zone_cli: Cli, tmp_path: Path) -> None:
+    zone_cli.ok("team", "add", "TEAM-01", *flags(name="Summit Rescue", kind="rescue", zone="T-01"))
+    zone_cli.ok(
         "training",
         "course-add",
         "CRS-01",
         *flags(title="Rope Rescue", certification_kind="rope_rescue", duration_minutes="480"),
     )
     for kind in ("teams", "courses"):
-        code, out, _ = cli.run("export", kind)
+        code, out, _ = zone_cli.run("export", kind)
         assert code == 0
         export_file = tmp_path / f"{kind}.json"
         export_file.write_text(out, encoding="utf-8")
-        other = Cli(tmp_path / f"{kind}.db", cli.capsys)
+        other = Cli(tmp_path / f"{kind}.db", zone_cli.capsys)
         other.init_and_bootstrap()
         if kind == "teams":
             other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
@@ -138,24 +135,23 @@ def test_export_import_teams_and_courses(cli: Cli, tmp_path: Path) -> None:
         assert code == 0, result
         assert result["imported_count"] == 1
         assert result["failed_count"] == 0
-    dashboard = cli.ok("dashboard")
+    dashboard = zone_cli.ok("dashboard")
     assert dashboard["open_dispatches"] == 0
     assert dashboard["patients_under_care"] == 0
     assert dashboard["active_searches"] == 0
 
 
-def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> None:
-    seed_zone(cli)
-    cli.ok("weather", "station-add", "WS-01", "--name", "Summit", "--zone", "T-01")
-    cli.ok(
+def test_field_operations_export_import_round_trip(zone_cli: Cli, tmp_path: Path) -> None:
+    zone_cli.ok("weather", "station-add", "WS-01", "--name", "Summit", "--zone", "T-01")
+    zone_cli.ok(
         "fleet", "vehicle-add", "CAT-01", *flags(name="Cat 1", kind="snowcat", odometer_km="12000")
     )
-    cli.ok("volunteer", "add", "V-01", "--name", "Jamie Helper")
-    other = Cli(tmp_path / "other.db", cli.capsys)
+    zone_cli.ok("volunteer", "add", "V-01", "--name", "Jamie Helper")
+    other = Cli(tmp_path / "other.db", zone_cli.capsys)
     other.init_and_bootstrap()
     other.ok("zone", "add", "T-01", "--name", "Zone T-01", "--kind", "trail")
     for kind, code in (("stations", "WS-01"), ("vehicles", "CAT-01"), ("volunteers", "V-01")):
-        exit_code, out, _ = cli.run("export", kind)
+        exit_code, out, _ = zone_cli.run("export", kind)
         assert exit_code == 0
         export_file = tmp_path / f"{kind}.json"
         export_file.write_text(out, encoding="utf-8")
@@ -169,13 +165,12 @@ def test_field_operations_export_import_round_trip(cli: Cli, tmp_path: Path) -> 
     assert dashboard["open_weather_alerts"] == 0
 
 
-def test_export_file_is_owner_only(cli: Cli, tmp_path: Path) -> None:
-    seed_zone(cli)
+def test_export_file_is_owner_only(zone_cli: Cli, tmp_path: Path) -> None:
     target = tmp_path / "zones.json"
-    result = cli.ok("export", "zones", *flags(output=str(target)))
+    result = zone_cli.ok("export", "zones", *flags(output=str(target)))
     assert result["written"] == str(target)
     assert stat.S_IMODE(target.stat().st_mode) == 0o600
     # A pre-existing loose file is tightened, not just truncated.
     target.chmod(0o644)
-    cli.ok("export", "zones", *flags(output=str(target)))
+    zone_cli.ok("export", "zones", *flags(output=str(target)))
     assert stat.S_IMODE(target.stat().st_mode) == 0o600
