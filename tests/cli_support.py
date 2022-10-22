@@ -1,0 +1,305 @@
+"""Shared CLI runner and seed mechanics for every test suite.
+
+``conftest`` re-exports these names and owns the fixtures; area
+support modules state their seeds through the factories here.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from ridgeward.cli import main
+
+ACTOR = "dispatch"
+
+
+class Cli:
+    """Run the real entry point and capture exit code plus parsed JSON."""
+
+    def __init__(self, db_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        self.db_path = db_path
+        self._capsys = capsys
+
+    @property
+    def capsys(self) -> pytest.CaptureFixture[str]:
+        """The capture fixture, for building a second runner on one test."""
+        return self._capsys
+
+    def init_and_bootstrap(self) -> None:
+        """Init a fresh database and bootstrap the dispatch admin."""
+        code, _, err = self.run("init")
+        assert code == 0, err
+        code, _, err = self.run("auth", "bootstrap")
+        assert code == 0, err
+
+    def run(self, *args: str, actor: str | None = ACTOR) -> tuple[int, str, str]:
+        argv = ["--db", str(self.db_path)]
+        if actor is not None:
+            argv += ["--actor", actor]
+        argv += list(args)
+        code = main(argv)
+        captured = self._capsys.readouterr()
+        return code, captured.out, captured.err
+
+    def json(self, *args: str, actor: str | None = ACTOR) -> tuple[int, object, str]:
+        code, out, err = self.run("--json", *args, actor=actor)
+        payload = json.loads(out) if out.strip() else None
+        return code, payload, err
+
+    def ok(self, *args: str, actor: str | None = ACTOR) -> object:
+        code, payload, err = self.json(*args, actor=actor)
+        assert code == 0, f"expected success, got {code}: {err}"
+        return payload
+
+    def error(self, *args: str, exit_code: int = 1, actor: str | None = ACTOR) -> str:
+        """Run a command that must fail; return its stable error code."""
+        code, _, err = self.json(*args, actor=actor)
+        assert code == exit_code, f"expected exit {exit_code}, got {code}: {err}"
+        return str(json.loads(err)["error"])
+
+
+# The dispatch admin every CLI test authenticates as. The secret
+# travels only through the environment, exactly as in production.
+TEST_SECRET = "test-dispatch-secret-0123456789"
+
+
+
+def seed_member(
+    cli: Cli,
+    code: str = "M-01",
+    *,
+    role: str = "lead",
+    certs: tuple[str, ...] = ("patrol", "first_aid"),
+    expires_on: str = "2027-06-01",
+) -> None:
+    cli.ok(
+        "member",
+        "add",
+        code,
+        "--name",
+        f"Member {code}",
+        "--role",
+        role,
+        "--joined-on",
+        "2024-11-01",
+    )
+    for kind in certs:
+        cli.ok(
+            "cert",
+            "add",
+            "--member",
+            code,
+            "--kind",
+            kind,
+            "--issued-on",
+            "2025-01-01",
+            "--expires-on",
+            expires_on,
+        )
+
+
+def day_offset(offset: int) -> str:
+    """An ISO date offset from today (UTC), for relative-date seeds."""
+    return (datetime.now(UTC).date() + timedelta(days=offset)).isoformat()
+
+
+def write_json(tmp_path: Path, name: str, payload: object) -> Path:
+    """Write a JSON import payload under tmp_path and return its path."""
+    target = tmp_path / name
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    return target
+
+
+def seed_zone(cli: Cli, code: str = "T-01", *, kind: str = "trail") -> None:
+    cli.ok("zone", "add", code, "--name", f"Zone {code}", "--kind", kind)
+
+
+def seed_zone_and_member(cli: Cli) -> None:
+    """The common starting pair: one trail zone and one lead member."""
+    seed_zone(cli)
+    seed_member(cli)
+
+
+def seed_open_incident(cli: Cli, code: str = "INC-01") -> object:
+    """Report a minor incident in zone T-01 and return its record."""
+    return cli.ok(
+        "incident",
+        "report",
+        code,
+        *flags(title="Skier down", severity="minor", zone="T-01"),
+    )
+
+
+def answer(cli: Cli, expected: int, *args: str) -> object:
+    """Run a command whose exit code is part of the answer."""
+    code, payload, err = cli.json(*args)
+    assert code == expected, f"expected exit {expected}, got {code}: {err}"
+    return payload
+
+
+def flags(**values: str | bool | None) -> tuple[str, ...]:
+    """Build CLI flag arguments from keyword values.
+
+    ``flags(member="M-01", low_only=True)`` becomes
+    ``("--member", "M-01", "--low-only")``; None values are omitted so
+    optional flags stay absent instead of passing an empty string.
+    """
+    built: list[str] = []
+    for name, value in values.items():
+        if value is None or value is False:
+            continue
+        built.append("--" + name.replace("_", "-"))
+        if value is not True:
+            built.append(value)
+    return tuple(built)
+
+
+def flag_values(
+    overrides: dict[str, str | bool | None] | None = None,
+    **values: str | bool | None,
+) -> dict[str, str | bool | None]:
+    """Seed flag defaults as a mutable dict, overrides winning.
+
+    Support builders state their defaults once through here instead
+    of repeating the annotated dict literal at every seed site; the
+    override mapping travels positionally so a default and its
+    override never collide as duplicate keywords.
+    """
+    merged = dict(values)
+    merged.update(overrides or {})
+    return merged
+
+
+def seeded_cli(cli: Cli, seed: Callable[[Cli], None]) -> Cli:
+    """Run one area seed function and hand back the same runner."""
+    seed(cli)
+    return cli
+
+
+def area_ok(area: str) -> Callable[..., object]:
+    """The ok wrapper for one command area: ``ok(cli, leaf, *args)``."""
+
+    def ok(cli: Cli, *args: str) -> object:
+        return cli.ok(area, *args)
+
+    return ok
+
+
+def area_error(area: str) -> Callable[..., None]:
+    """The error wrapper for one area, asserting the exact code."""
+
+    def error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
+        assert cli.error(area, *args, exit_code=exit_code) == expected
+
+    return error
+
+
+def area_raw_error(area: str) -> Callable[..., str]:
+    """The raw error wrapper for one area, returning the code."""
+
+    def raw_error(cli: Cli, *args: str, exit_code: int = 1) -> str:
+        return cli.error(area, *args, exit_code=exit_code)
+
+    return raw_error
+
+
+def area_answer(area: str) -> Callable[..., object]:
+    """The answer wrapper for one area, exit code part of the answer."""
+
+    def answer_in(cli: Cli, expected: int, *args: str) -> object:
+        return answer(cli, expected, area, *args)
+
+    return answer_in
+
+
+def leaf_helpers(
+    area: str,
+) -> tuple[Callable[..., object], Callable[..., None], Callable[..., object]]:
+    """Ok/error/answer for leaves taking an optional code plus flags."""
+
+    def ok(cli: Cli, leaf: str, code: str | None = None, **overrides: str) -> object:
+        args = (code,) if code else ()
+        return cli.ok(area, leaf, *args, *flags(**overrides))
+
+    def error(
+        cli: Cli,
+        expected: str,
+        leaf: str,
+        code: str | None = None,
+        *,
+        exit_code: int = 1,
+        **overrides: str,
+    ) -> None:
+        args = (code,) if code else ()
+        assert cli.error(area, leaf, *args, *flags(**overrides), exit_code=exit_code) == expected
+
+    def answer_in(
+        cli: Cli, expected: int, leaf: str, code: str | None = None, **overrides: str | bool
+    ) -> object:
+        args = (code,) if code else ()
+        return answer(cli, expected, area, leaf, *args, *flags(**overrides))
+
+    return ok, error, answer_in
+
+
+def coded_seed(
+    area: str, leaf: str, default_code: str | None, **defaults: str | bool | None
+) -> Callable[..., object]:
+    """A register seed builder: coded leaf, exact defaults, overrides.
+
+    Support modules state each seed once as data through here
+    instead of repeating the defaults-plus-``_seed`` body per leaf.
+    A default string may carry ``{code}`` for the record code, as
+    in ``name="Lot {code}"``; overrides win and None omits a flag.
+    """
+
+    def seed(cli: Cli, code: str | None = default_code, **overrides: str | bool | None) -> object:
+        assert code is not None, f"{area} {leaf} seed needs a code"
+        values: dict[str, str | bool | None] = {
+            key: (value.format(code=code) if isinstance(value, str) else value)
+            for key, value in defaults.items()
+        }
+        values.update(overrides)
+        return cli.ok(area, leaf, code, *flags(**values))
+
+    return seed
+
+
+def area_helpers(
+    area: str,
+) -> tuple[Callable[..., object], Callable[..., None], Callable[..., object], Callable[..., str]]:
+    """Ok, error, answer, and raw-error wrappers for one area.
+
+    Support modules unpack the wrappers they expose, so each area
+    states its command prefix once instead of defining four
+    near-identical forwarding functions.
+    """
+    return area_ok(area), area_error(area), area_answer(area), area_raw_error(area)
+
+
+def flag_seed(
+    area: str, leaf: str, **defaults: str | bool | None
+) -> Callable[..., object]:
+    """A codeless seed builder: exact flag defaults, overrides win."""
+
+    def seed(cli: Cli, **overrides: str | bool | None) -> object:
+        values: dict[str, str | bool | None] = {**defaults, **overrides}
+        return cli.ok(area, leaf, *flags(**values))
+
+    return seed
+
+
+def briefing_payload(cli: Cli, expected: int, *args: str) -> dict[str, object]:
+    """The morning briefing payload, asserting its quiet/not exit code."""
+    code, payload, err = cli.json("report", "briefing", *args)
+    assert code == expected, f"briefing exit {expected}, got {code}: {err}"
+    assert isinstance(payload, dict), err
+    return payload
+
+
+SeedMember = Callable[..., None]

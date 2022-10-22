@@ -10,7 +10,7 @@ lands on exact, checkable cents.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flag_values, flags, seed_member
+from conftest import Cli, area_helpers, flag_values, flags, seed_member
 
 DAY = "2026-01-10"
 GUIDE_CERTS = ("patrol", "first_aid", "avalanche_level_1", "avalanche_level_2")
@@ -94,17 +94,11 @@ def seed_snowcat(cli: Cli) -> object:
     )
 
 
-def tour_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One tour command must fail with exactly this stable code."""
-    assert cli.error("tour", *args, exit_code=exit_code) == expected
+tour_ok, tour_error, tour_answer, _ = area_helpers("tour")
 
 
-def tour_ok(cli: Cli, leaf: str, *args: str) -> object:
-    return cli.ok("tour", leaf, *args)
 
 
-def tour_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
-    return answer(cli, expected, "tour", leaf, *args)
 
 
 def as_dict(payload: object) -> dict[str, object]:

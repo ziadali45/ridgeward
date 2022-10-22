@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from conftest import Cli, flags, seed_zone
+from conftest import Cli, flags
 
 
 def _requirement(cli: Cli, code: str, **overrides: str) -> object:
@@ -37,10 +37,9 @@ def _asset(cli: Cli, code: str, **overrides: str) -> object:
     return cli.ok("asset", "add", code, *flags(**values))
 
 
-def test_requirement_export_weekdays_and_date_range(cli: Cli) -> None:
-    seed_zone(cli)
+def test_requirement_export_weekdays_and_date_range(zone_cli: Cli) -> None:
     _requirement(
-        cli,
+        zone_cli,
         "R-WEEK",
         weekdays="fri,mon,wed",
         min_count="2",
@@ -49,7 +48,7 @@ def test_requirement_export_weekdays_and_date_range(cli: Cli) -> None:
         end_time="15:30",
         notes="Weekday cover",
     )
-    cli.ok(
+    zone_cli.ok(
         "schedule",
         "requirement-add",
         "R-RANGE",
@@ -61,8 +60,8 @@ def test_requirement_export_weekdays_and_date_range(cli: Cli) -> None:
             priority="critical",
         ),
     )
-    cli.ok("schedule", "requirement-status", "R-RANGE", "suspended")
-    records = {row["code"]: row for row in cli.ok("export", "requirements")["records"]}
+    zone_cli.ok("schedule", "requirement-status", "R-RANGE", "suspended")
+    records = {row["code"]: row for row in zone_cli.ok("export", "requirements")["records"]}
     week = records["R-WEEK"]
     assert week["zone_code"] == "T-01"
     assert week["role"] == "patroller"
@@ -85,10 +84,9 @@ def test_requirement_export_weekdays_and_date_range(cli: Cli) -> None:
     assert ranged["min_count"] == 1
 
 
-def test_requirement_export_csv_quotes_weekday_list(cli: Cli) -> None:
-    seed_zone(cli)
-    _requirement(cli, "R-01", weekdays="mon,wed")
-    code, out, err = cli.run("export", "requirements", "--format", "csv")
+def test_requirement_export_csv_quotes_weekday_list(zone_cli: Cli) -> None:
+    _requirement(zone_cli, "R-01", weekdays="mon,wed")
+    code, out, err = zone_cli.run("export", "requirements", "--format", "csv")
     assert code == 0, err
     header, row = out.strip().splitlines()
     assert header == (
@@ -99,12 +97,13 @@ def test_requirement_export_csv_quotes_weekday_list(cli: Cli) -> None:
     assert row.startswith("R-01,T-01,patroller,1,")
 
 
-def test_asset_export_register_inputs_and_status(cli: Cli) -> None:
-    seed_zone(cli)
-    cli.ok("equipment", "add", "EQ-01", "--name", "Summit AED", "--kind", "aed", "--zone", "T-01")
-    _asset(cli, "A-01", equipment="EQ-01", zone="T-01", notes="Summit cache")
+def test_asset_export_register_inputs_and_status(zone_cli: Cli) -> None:
+    zone_cli.ok(
+        "equipment", "add", "EQ-01", "--name", "Summit AED", "--kind", "aed", "--zone", "T-01"
+    )
+    _asset(zone_cli, "A-01", equipment="EQ-01", zone="T-01", notes="Summit cache")
     _asset(
-        cli,
+        zone_cli,
         "A-02",
         kind="radio",
         manufacturer="Waveform",
@@ -117,7 +116,7 @@ def test_asset_export_register_inputs_and_status(cli: Cli) -> None:
         method="declining_balance",
         warranty_months="12",
     )
-    records = {row["code"]: row for row in cli.ok("export", "assets")["records"]}
+    records = {row["code"]: row for row in zone_cli.ok("export", "assets")["records"]}
     aed = records["A-01"]
     assert aed["name"] == "Asset A-01"
     assert aed["kind"] == "aed"
@@ -161,28 +160,31 @@ def test_new_export_kinds_empty_json(cli: Cli) -> None:
         assert payload == {"kind": kind, "records": []}
 
 
-def test_dashboard_schedule_latest_draft_only(cli: Cli) -> None:
-    seed_zone(cli)
-    _requirement(cli, "R-01", min_count="2", priority="high")
+def test_dashboard_schedule_latest_draft_only(zone_cli: Cli) -> None:
+    _requirement(zone_cli, "R-01", min_count="2", priority="high")
     # No patrollers exist, so both seats of the first draft stay empty.
-    code, first, err = cli.json("schedule", "plan-generate", "P-OLD", "--starts-on", "2026-12-24")
+    code, first, err = zone_cli.json(
+        "schedule", "plan-generate", "P-OLD", "--starts-on", "2026-12-24"
+    )
     assert code in (0, 1), err
     assert first["unfilled"] == 2
-    dashboard = cli.ok("dashboard")
+    dashboard = zone_cli.ok("dashboard")
     assert dashboard["schedule_latest_draft_unfilled_seats"] == 2
     assert dashboard["schedule_latest_draft_blocking_unfilled"] == 2
     # A newer draft with one seat replaces the older draft in the count.
-    cli.ok("schedule", "requirement-status", "R-01", "suspended")
-    _requirement(cli, "R-02", role="medic", priority="low")
-    code, second, err = cli.json("schedule", "plan-generate", "P-NEW", "--starts-on", "2026-12-24")
+    zone_cli.ok("schedule", "requirement-status", "R-01", "suspended")
+    _requirement(zone_cli, "R-02", role="medic", priority="low")
+    code, second, err = zone_cli.json(
+        "schedule", "plan-generate", "P-NEW", "--starts-on", "2026-12-24"
+    )
     assert code in (0, 1), err
     assert second["unfilled"] == 1
-    dashboard = cli.ok("dashboard")
+    dashboard = zone_cli.ok("dashboard")
     assert dashboard["schedule_latest_draft_unfilled_seats"] == 1
     assert dashboard["schedule_latest_draft_blocking_unfilled"] == 0
     # Discarding the newest draft falls back to the older draft.
-    cli.ok("schedule", "plan-discard", "P-NEW")
-    dashboard = cli.ok("dashboard")
+    zone_cli.ok("schedule", "plan-discard", "P-NEW")
+    dashboard = zone_cli.ok("dashboard")
     assert dashboard["schedule_latest_draft_unfilled_seats"] == 2
     assert dashboard["schedule_latest_draft_blocking_unfilled"] == 2
 

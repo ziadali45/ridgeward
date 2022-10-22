@@ -8,7 +8,6 @@ from retail_support import (
     leaf_error,
     leaf_ok,
     seed_product,
-    seed_retail_base,
     seed_shop,
 )
 
@@ -48,9 +47,8 @@ def test_shop_opening_is_earned_by_stocked_shelf(cli: Cli) -> None:
     assert isinstance(updated, dict) and updated["status"] == "discontinued"
 
 
-def test_product_margins_and_low_stock_are_exact(cli: Cli) -> None:
-    seed_retail_base(cli)
-    products = leaf_ok(cli, "product-list", shop="SUMMIT-SHOP")
+def test_product_margins_and_low_stock_are_exact(retail_cli: Cli) -> None:
+    products = leaf_ok(retail_cli, "product-list", shop="SUMMIT-SHOP")
     assert isinstance(products, list)
     by_code = {row["code"]: row for row in products}
     ski = by_code["SKI-01"]
@@ -63,23 +61,22 @@ def test_product_margins_and_low_stock_are_exact(cli: Cli) -> None:
     assert glove["low_stock"] is True and glove["shortfall_units"] == 1
     assert glove["unit_margin_cents"] == 1833
     assert glove["margin_bps"] == 5500  # 1833*10000/3333 = 5499.55, half up
-    low = leaf_answer(cli, 1, "product-list", low_only=True)
+    low = leaf_answer(retail_cli, 1, "product-list", low_only=True)
     assert isinstance(low, list) and [row["code"] for row in low] == ["GLOVE-01"]
     # Receiving one pair clears the low flag and the exit code.
-    leaf_ok(cli, "stock-adjust", product="GLOVE-01", delta_units="1")
-    assert leaf_answer(cli, 0, "product-list", low_only=True) == []
+    leaf_ok(retail_cli, "stock-adjust", product="GLOVE-01", delta_units="1")
+    assert leaf_answer(retail_cli, 0, "product-list", low_only=True) == []
     # Repricing moves margin exactly; stock is not editable here.
-    repriced = leaf_ok(cli, "product-update", "WAX-01", price_cents="999")
+    repriced = leaf_ok(retail_cli, "product-update", "WAX-01", price_cents="999")
     assert isinstance(repriced, dict)
     assert repriced["unit_margin_cents"] == 499
     assert repriced["margin_bps"] == 4995  # 499*10000/999 = 4994.99, half up
     assert repriced["stock_units"] == 20
 
 
-def test_shop_and_product_registers_refuse_bad_input(cli: Cli) -> None:
-    seed_retail_base(cli)
+def test_shop_and_product_registers_refuse_bad_input(retail_cli: Cli) -> None:
     leaf_error(
-        cli,
+        retail_cli,
         "duplicate_shop_code",
         "shop-add",
         "SUMMIT-SHOP",
@@ -88,7 +85,7 @@ def test_shop_and_product_registers_refuse_bad_input(cli: Cli) -> None:
         zone="BASE-01",
     )
     leaf_error(
-        cli,
+        retail_cli,
         "duplicate_product_code",
         "product-add",
         "SKI-01",
@@ -97,11 +94,11 @@ def test_shop_and_product_registers_refuse_bad_input(cli: Cli) -> None:
         category="skis",
         price_cents="1",
     )
-    leaf_error(cli, "shop_not_found", "shop-show", "NOPE-01")
-    leaf_error(cli, "product_not_found", "stock-count", product="NOPE-01", counted_units="1")
+    leaf_error(retail_cli, "shop_not_found", "shop-show", "NOPE-01")
+    leaf_error(retail_cli, "product_not_found", "stock-count", product="NOPE-01", counted_units="1")
     # Out-of-range money is a validation refusal (exit 2), not a clamp.
     leaf_error(
-        cli,
+        retail_cli,
         "out_of_range",
         "product-add",
         "BIG-01",
@@ -111,12 +108,12 @@ def test_shop_and_product_registers_refuse_bad_input(cli: Cli) -> None:
         category="skis",
         price_cents="5000001",
     )
-    leaf_error(cli, "no_changes", "shop-update", "SUMMIT-SHOP", exit_code=2, status="open")
-    shown = leaf_ok(cli, "shop-show", "SUMMIT-SHOP")
+    leaf_error(retail_cli, "no_changes", "shop-update", "SUMMIT-SHOP", exit_code=2, status="open")
+    shown = leaf_ok(retail_cli, "shop-show", "SUMMIT-SHOP")
     assert isinstance(shown, dict)
     assert shown["zone_code"] == "BASE-01" and shown["kind"] == "ski_shop"
     assert [row["code"] for row in shown["low_stock"]] == ["GLOVE-01"]
     assert shown["open_sales"] == 0 and shown["open_orders"] == 0
-    shops = leaf_ok(cli, "shop-list", status="open", kind="ski_shop")
+    shops = leaf_ok(retail_cli, "shop-list", status="open", kind="ski_shop")
     assert isinstance(shops, list) and [row["code"] for row in shops] == ["SUMMIT-SHOP"]
-    assert leaf_ok(cli, "shop-list", status="seasonal") == []
+    assert leaf_ok(retail_cli, "shop-list", status="seasonal") == []

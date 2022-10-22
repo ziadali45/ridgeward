@@ -8,7 +8,7 @@ whenever the suite runs.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flag_values, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 FOUND_AT = "2026-01-01T10:00"
 RECEIVED_AT = "2026-01-10T09:00"
@@ -29,65 +29,35 @@ def seed_guest_base(cli: Cli) -> None:
     )
 
 
-def guest_ok(cli: Cli, leaf: str, *args: str) -> object:
-    return cli.ok("guest", leaf, *args)
+guest_ok, guest_error, guest_answer, _ = area_helpers("guest")
 
 
-def guest_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
-    return answer(cli, expected, "guest", leaf, *args)
 
 
-def guest_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One guest command must fail with exactly this stable code."""
-    assert cli.error("guest", *args, exit_code=exit_code) == expected
 
 
-def seed_lost(cli: Cli, code: str = "LF-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        kind="phone",
-        description="Black phone in a cracked case",
-        detail="Lock screen shows a red gondola",
-        zone="LODGE-01",
-        storage="Front desk safe",
-        found_at=FOUND_AT,
-    )
-    return cli.ok("guest", "lost-add", code, *flags(**{**defaults, **overrides}))
+seed_lost = coded_seed("guest", "lost-add", "LF-01",
+    kind="phone", description="Black phone in a cracked case",
+    detail="Lock screen shows a red gondola", zone="LODGE-01", storage="Front desk safe",
+    found_at=FOUND_AT,
+)
 
 
-def seed_feedback(cli: Cli, code: str = "FB-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        channel="email",
-        category="lifts",
-        severity="critical",
-        guest="Ana Rey",
-        summary="Chairlift stopped for forty minutes",
-        received_at=RECEIVED_AT,
-    )
-    return cli.ok("guest", "feedback-add", code, *flags(**{**defaults, **overrides}))
+seed_feedback = coded_seed("guest", "feedback-add", "FB-01",
+    channel="email", category="lifts", severity="critical", guest="Ana Rey",
+    summary="Chairlift stopped for forty minutes", received_at=RECEIVED_AT,
+)
 
 
-def seed_access(cli: Cli, code: str = "AC-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        guest="Ben Osei",
-        kind="adaptive_lesson",
-        starts_at=ACCESS_START,
-        ends_at=ACCESS_END,
-    )
-    return cli.ok("guest", "access-add", code, *flags(**{**defaults, **overrides}))
+seed_access = coded_seed("guest", "access-add", "AC-01",
+    guest="Ben Osei", kind="adaptive_lesson", starts_at=ACCESS_START, ends_at=ACCESS_END,
+)
 
 
-def seed_group(cli: Cli, code: str = "GRP-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        kind="school",
-        name="Ridgeview Primary",
-        contact="Ms Hart",
-        visit_on=VISIT_ON,
-        headcount="21",
-        chaperone_count="2",
-        lunch_per_person_cents="1200",
-        equipment_per_person_cents="800",
-    )
-    return cli.ok("guest", "group-add", code, *flags(**{**defaults, **overrides}))
+seed_group = coded_seed("guest", "group-add", "GRP-01",
+    kind="school", name="Ridgeview Primary", contact="Ms Hart", visit_on=VISIT_ON, headcount="21",
+    chaperone_count="2", lunch_per_person_cents="1200", equipment_per_person_cents="800",
+)
 
 
 def seed_glove(cli: Cli, code: str = "LF-02", **overrides: str | None) -> object:

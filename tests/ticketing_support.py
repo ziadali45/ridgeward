@@ -10,7 +10,7 @@ from 10 January, so every derived date is exact.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flag_values, flags, seed_zone
+from conftest import Cli, answer, area_helpers, coded_seed, flag_values, flags, seed_zone
 
 ADULT_BIRTH = "1990-06-15"
 YOUTH_BIRTH = "2012-01-01"
@@ -20,20 +20,14 @@ SOLD_ON = "2026-01-05"
 VALID_FROM = "2026-01-10"
 
 
-def _seed(
-    cli: Cli, leaf: str, code: str, defaults: dict[str, str], overrides: dict[str, str | None]
-) -> object:
-    return cli.ok("ticket", leaf, code, *flags(**{**defaults, **overrides}))
+seed_product = coded_seed("ticket", "product-add", "DAY-ADULT",
+    name="Product {code}", kind="day", price_cents="8000",
+)
 
 
-def seed_product(cli: Cli, code: str = "DAY-ADULT", **overrides: str | None) -> object:
-    defaults = {"name": f"Product {code}", "kind": "day", "price_cents": "8000"}
-    return _seed(cli, "product-add", code, defaults, overrides)
-
-
-def seed_gate(cli: Cli, code: str = "GATE-01", **overrides: str | None) -> object:
-    defaults = {"zone": "LIFT-01", "name": f"Gate {code}", "points_cost": "2"}
-    return _seed(cli, "gate-add", code, defaults, overrides)
+seed_gate = coded_seed("ticket", "gate-add", "GATE-01",
+    zone="LIFT-01", name="Gate {code}", points_cost="2",
+)
 
 
 def seed_ticket_base(cli: Cli) -> None:
@@ -59,15 +53,10 @@ def seed_ticket_base(cli: Cli) -> None:
     seed_gate(cli, "GATE-02", zone="BOWL-01", points_cost="3")
 
 
-def sell_pass(cli: Cli, code: str = "PASS-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        product="DAY-ADULT",
-        holder="Ana Rey",
-        birth_date=ADULT_BIRTH,
-        sold_on=SOLD_ON,
-        valid_from=VALID_FROM,
-    )
-    return _seed(cli, "sell", code, defaults, overrides)
+sell_pass = coded_seed("ticket", "sell", "PASS-01",
+    product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH, sold_on=SOLD_ON,
+    valid_from=VALID_FROM,
+)
 
 
 def scan_pass(
@@ -81,14 +70,29 @@ def scan_pass(
     return answer(cli, expected, "ticket", "scan", "--pass", pass_code, "--gate", gate, "--at", at)
 
 
-def ticket_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One ticket command must fail with exactly this stable code."""
-    assert cli.error("ticket", *args, exit_code=exit_code) == expected
+ticket_ok, ticket_error, ticket_answer, _ = area_helpers("ticket")
 
 
-def ticket_ok(cli: Cli, leaf: str, *args: str) -> object:
-    return cli.ok("ticket", leaf, *args)
 
 
-def ticket_answer(cli: Cli, expected: int, leaf: str, *args: str) -> object:
-    return answer(cli, expected, "ticket", leaf, *args)
+
+
+def sale_flags(**overrides: str | None) -> tuple[str, ...]:
+    """The default adult day-pass sale flags, for refusal cases."""
+    defaults = flag_values(
+        product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH, sold_on=SOLD_ON
+    )
+    return flags(**{**defaults, **overrides})
+
+
+def sell_partner_pass(cli: Cli, code: str) -> object:
+    """MULTI5 through Hotel Alpina: 30 percent off, 10 percent commission."""
+    return sell_pass(
+        cli,
+        code,
+        product="MULTI5",
+        channel="partner",
+        discount_pct="30",
+        commission_pct="10",
+        partner="Hotel Alpina",
+    )

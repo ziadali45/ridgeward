@@ -10,7 +10,7 @@ wax 1200 tax-free at cost 500.
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flag_values, flags, seed_zone
+from conftest import Cli, coded_seed, flags, leaf_helpers, seed_zone
 
 DAY = "2026-01-10"
 
@@ -21,30 +21,20 @@ def _seed(
     return cli.ok("retail", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-def seed_shop(cli: Cli, code: str = "SUMMIT-SHOP", **overrides: str | None) -> object:
-    defaults = {"name": f"Shop {code}", "kind": "ski_shop", "zone": "BASE-01"}
-    return _seed(cli, "shop-add", code, defaults, overrides)
+seed_shop = coded_seed("retail", "shop-add", "SUMMIT-SHOP",
+    name="Shop {code}", kind="ski_shop", zone="BASE-01",
+)
 
 
-def seed_product(cli: Cli, code: str = "SKI-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        shop="SUMMIT-SHOP",
-        name=f"Product {code}",
-        category="skis",
-        price_cents="50000",
-        cost_cents="30000",
-        stock_units="10",
-        reorder_point="2",
-    )
-    return _seed(cli, "product-add", code, defaults, overrides)
+seed_product = coded_seed("retail", "product-add", "SKI-01",
+    shop="SUMMIT-SHOP", name="Product {code}", category="skis", price_cents="50000",
+    cost_cents="30000", stock_units="10", reorder_point="2",
+)
 
 
-def seed_retail_base(cli: Cli) -> None:
-    """Zone plus Summit Shop open with skis, gloves, and wax."""
-    seed_zone(cli, "BASE-01", kind="building")
-    seed_shop(cli, name="Summit Shop")
-    seed_product(cli, name="Summit Skis")
-    seed_product(
+def seed_gloves(cli: Cli) -> object:
+    """GLOVE-01 at stock 5, reorder 5: low by exactly one shortfall."""
+    return seed_product(
         cli,
         "GLOVE-01",
         name="Summit Gloves",
@@ -54,6 +44,14 @@ def seed_retail_base(cli: Cli) -> None:
         stock_units="5",
         reorder_point="5",
     )
+
+
+def seed_retail_base(cli: Cli) -> None:
+    """Zone plus Summit Shop open with skis, gloves, and wax."""
+    seed_zone(cli, "BASE-01", kind="building")
+    seed_shop(cli, name="Summit Shop")
+    seed_product(cli, name="Summit Skis")
+    seed_gloves(cli)
     seed_product(
         cli,
         "WAX-01",
@@ -68,9 +66,9 @@ def seed_retail_base(cli: Cli) -> None:
     cli.ok("retail", "shop-update", "SUMMIT-SHOP", "--status", "open")
 
 
-def seed_sale(cli: Cli, code: str = "SALE-01", **overrides: str | None) -> object:
-    defaults = flag_values(shop="SUMMIT-SHOP", customer="Ana Rey", opened_at=f"{DAY}T10:00")
-    return _seed(cli, "sale-add", code, defaults, overrides)
+seed_sale = coded_seed("retail", "sale-add", "SALE-01",
+    shop="SUMMIT-SHOP", customer="Ana Rey", opened_at=f"{DAY}T10:00",
+)
 
 
 def ring(cli: Cli, sale: str, product: str, quantity: int = 1) -> object:
@@ -97,29 +95,8 @@ def completed_sale(cli: Cli, code: str = "SALE-01", **overrides: str | None) -> 
     return pay(cli, code, 54375)
 
 
-def leaf_ok(cli: Cli, leaf: str, code: str | None = None, **overrides: str) -> object:
-    """One retail leaf with flag overrides, optionally against a code."""
-    args = (code,) if code else ()
-    return cli.ok("retail", leaf, *args, *flags(**overrides))
+leaf_ok, leaf_error, leaf_answer = leaf_helpers("retail")
 
 
-def leaf_error(
-    cli: Cli,
-    expected: str,
-    leaf: str,
-    code: str | None = None,
-    *,
-    exit_code: int = 1,
-    **overrides: str,
-) -> None:
-    """One retail leaf with flag overrides must fail with this code."""
-    args = (code,) if code else ()
-    assert cli.error("retail", leaf, *args, *flags(**overrides), exit_code=exit_code) == expected
 
 
-def leaf_answer(
-    cli: Cli, expected: int, leaf: str, code: str | None = None, **overrides: str | bool
-) -> object:
-    """One retail leaf whose exit code is part of the answer."""
-    args = (code,) if code else ()
-    return answer(cli, expected, "retail", leaf, *args, *flags(**overrides))

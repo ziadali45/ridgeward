@@ -16,7 +16,6 @@ from tour_support import (
     seed_guide,
     seed_product,
     seed_snowcat,
-    seed_tour_base,
     tour_error,
     tour_ok,
 )
@@ -52,21 +51,20 @@ def test_product_register_update_and_retire(cli: Cli) -> None:
     assert [row["code"] for row in listed] == ["POWDER"]
 
 
-def test_departure_snapshots_and_overlap_rules(cli: Cli) -> None:
-    seed_tour_base(cli)
-    departure = as_dict(tour_ok(cli, "departure-show", "DEP-01"))
+def test_departure_snapshots_and_overlap_rules(tour_cli: Cli) -> None:
+    departure = as_dict(tour_ok(tour_cli, "departure-show", "DEP-01"))
     assert (departure["starts_at"], departure["ends_at"]) == (f"{DAY}T09:00:00", f"{DAY}T13:00:00")
     assert (departure["capacity"], departure["seats_left"], departure["is_full"]) == (8, 8, False)
     assert departure["guide_qualified"] is True
     assert departure["guide_missing_certs"] == []
     # Resizing the product does not rewrite the scheduled departure.
-    tour_ok(cli, "product-update", "POWDER", "--capacity", "20", "--duration-minutes", "60")
-    again = as_dict(tour_ok(cli, "departure-show", "DEP-01"))
+    tour_ok(tour_cli, "product-update", "POWDER", "--capacity", "20", "--duration-minutes", "60")
+    again = as_dict(tour_ok(tour_cli, "departure-show", "DEP-01"))
     assert (again["capacity"], again["duration_minutes"]) == (8, 240)
     # The same guide cannot overlap, but a touching window is fine.
     overlap = departure_flags(starts_at=f"{DAY}T12:59")
-    tour_error(cli, "departure_overlap", "departure-add", "DEP-02", *overlap)
-    touching = as_dict(seed_departure(cli, "DEP-03", starts_at=f"{DAY}T13:00"))
+    tour_error(tour_cli, "departure_overlap", "departure-add", "DEP-02", *overlap)
+    touching = as_dict(seed_departure(tour_cli, "DEP-03", starts_at=f"{DAY}T13:00"))
     # The new departure snapshots the updated 60-minute duration.
     assert touching["ends_at"] == f"{DAY}T14:00:00"
 
@@ -95,25 +93,26 @@ def test_snowcat_vehicle_rules(cli: Cli) -> None:
     assert (departure["vehicle_code"], departure["vehicle_status"]) == ("CAT-01", "in_service")
 
 
-def test_confirmation_is_earned(cli: Cli) -> None:
-    seed_tour_base(cli)
+def test_confirmation_is_earned(tour_cli: Cli) -> None:
     # No manifest yet: confirmation refused.
-    tour_error(cli, "departure_no_bookings", "departure-status", "DEP-01", "confirmed")
-    seed_booking(cli, waiver_signed=False)
-    tour_error(cli, "waiver_incomplete", "departure-status", "DEP-01", "confirmed")
-    tour_ok(cli, "booking-waiver", "BK-01", "--at", "2026-01-09T18:00")
-    confirmed = as_dict(confirm_departure(cli))
+    tour_error(tour_cli, "departure_no_bookings", "departure-status", "DEP-01", "confirmed")
+    seed_booking(tour_cli, waiver_signed=False)
+    tour_error(tour_cli, "waiver_incomplete", "departure-status", "DEP-01", "confirmed")
+    tour_ok(tour_cli, "booking-waiver", "BK-01", "--at", "2026-01-09T18:00")
+    confirmed = as_dict(confirm_departure(tour_cli))
     assert confirmed["status"] == "confirmed"
     # Weather hold needs a reason and returns through scheduled.
-    tour_error(cli, "reason_required", "departure-status", "DEP-01", "weather_hold", exit_code=2)
+    tour_error(
+        tour_cli, "reason_required", "departure-status", "DEP-01", "weather_hold", exit_code=2
+    )
     held = as_dict(
-        tour_ok(cli, "departure-status", "DEP-01", "weather_hold", "--reason", "wind 90 km/h")
+        tour_ok(tour_cli, "departure-status", "DEP-01", "weather_hold", "--reason", "wind 90 km/h")
     )
     assert (held["status"], held["status_reason"]) == ("weather_hold", "wind 90 km/h")
-    tour_error(cli, "invalid_state_transition", "departure-status", "DEP-01", "confirmed")
-    resumed = as_dict(tour_ok(cli, "departure-status", "DEP-01", "scheduled"))
+    tour_error(tour_cli, "invalid_state_transition", "departure-status", "DEP-01", "confirmed")
+    resumed = as_dict(tour_ok(tour_cli, "departure-status", "DEP-01", "scheduled"))
     assert resumed["status"] == "scheduled"
-    confirm_departure(cli)
+    confirm_departure(tour_cli)
 
 
 def test_unqualified_and_expired_guides_cannot_confirm(cli: Cli) -> None:
@@ -133,36 +132,36 @@ def test_unqualified_and_expired_guides_cannot_confirm(cli: Cli) -> None:
     assert expiring["guide_missing_certs"] == ["patrol", "first_aid", "avalanche_level_2"]
 
 
-def test_departure_cancel_refunds_every_live_booking(cli: Cli) -> None:
-    seed_tour_base(cli)
-    seed_booking(cli, party_size="6")  # 150000 gross, 5% off, 142500 total
-    seed_booking(cli, "BK-02", guest="Bo Lind", party_size="2", waiver_signed=False)
+def test_departure_cancel_refunds_every_live_booking(tour_cli: Cli) -> None:
+    seed_booking(tour_cli, party_size="6")  # 150000 gross, 5% off, 142500 total
+    seed_booking(tour_cli, "BK-02", guest="Bo Lind", party_size="2", waiver_signed=False)
     cancelled = as_dict(
-        tour_ok(cli, "departure-status", "DEP-01", "cancelled", "--reason", "avalanche danger high")
+        tour_ok(
+            tour_cli, "departure-status", "DEP-01", "cancelled", "--reason", "avalanche danger high"
+        )
     )
     assert cancelled["status"] == "cancelled"
     assert cancelled["refund_cents"] == 142500 + 50000
-    bookings = as_list(tour_ok(cli, "booking-list", "--departure", "DEP-01"))
+    bookings = as_list(tour_ok(tour_cli, "booking-list", "--departure", "DEP-01"))
     assert [
         (b["code"], b["status"], b["refund_cents"], b["cancellation_fee_cents"]) for b in bookings
     ] == [("BK-01", "cancelled", 142500, 0), ("BK-02", "cancelled", 50000, 0)]
     cy = booking_flags(guest="Cy", party_size="1", ability_level="expert", youngest_age="30")
-    tour_error(cli, "departure_not_bookable", "booking-add", "BK-03", *cy)
+    tour_error(tour_cli, "departure_not_bookable", "booking-add", "BK-03", *cy)
 
 
-def test_depart_and_complete_need_checked_in_manifest(cli: Cli) -> None:
-    seed_tour_base(cli)
-    seed_snowcat(cli)
-    seed_booking(cli)
-    confirm_departure(cli)
-    tour_error(cli, "manifest_not_checked_in", "departure-status", "DEP-01", "departed")
-    check_in_guest(cli)
-    departed = as_dict(tour_ok(cli, "departure-status", "DEP-01", "departed"))
+def test_depart_and_complete_need_checked_in_manifest(tour_cli: Cli) -> None:
+    seed_snowcat(tour_cli)
+    seed_booking(tour_cli)
+    confirm_departure(tour_cli)
+    tour_error(tour_cli, "manifest_not_checked_in", "departure-status", "DEP-01", "departed")
+    check_in_guest(tour_cli)
+    departed = as_dict(tour_ok(tour_cli, "departure-status", "DEP-01", "departed"))
     assert departed["checked_in_guests"] == 2
-    completed = as_dict(tour_ok(cli, "departure-status", "DEP-01", "completed"))
+    completed = as_dict(tour_ok(tour_cli, "departure-status", "DEP-01", "completed"))
     assert completed["status"] == "completed"
     tour_error(
-        cli,
+        tour_cli,
         "invalid_state_transition",
         "departure-status",
         "DEP-01",

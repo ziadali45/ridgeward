@@ -15,75 +15,71 @@ from event_support import (
     raced_field,
     record,
     result_error,
-    seed_event_base,
     start_event,
 )
 
 
-def test_ranking_ties_gaps_and_non_finishers(cli: Cli) -> None:
-    seed_event_base(cli)
-    raced_field(cli)
-    record(cli, "ENT-01", "finished", "61234")
-    record(cli, "ENT-02", "finished", "60000")
-    record(cli, "ENT-03", "finished", "61234")
-    dns = record(cli, "ENT-04", "dns")
+def test_ranking_ties_gaps_and_non_finishers(event_cli: Cli) -> None:
+    raced_field(event_cli)
+    record(event_cli, "ENT-01", "finished", "61234")
+    record(event_cli, "ENT-02", "finished", "60000")
+    record(event_cli, "ENT-03", "finished", "61234")
+    dns = record(event_cli, "ENT-04", "dns")
     assert dns["finish_time_ms"] is None
-    rows = event_ok(cli, "result-list", "--event", "RACE-01")
+    rows = event_ok(event_cli, "result-list", "--event", "RACE-01")
     assert [(row["entry_code"], row["rank"], row["gap_ms"]) for row in rows] == [
         ("ENT-02", 1, 0),
         ("ENT-01", 2, 1234),
         ("ENT-03", 2, 1234),
         ("ENT-04", None, None),
     ]
-    women = event_ok(cli, "result-list", "--event", "RACE-01", "--category", "senior_female")
+    women = event_ok(event_cli, "result-list", "--event", "RACE-01", "--category", "senior_female")
     assert [(row["entry_code"], row["rank"]) for row in women] == [
         ("ENT-01", 1),
         ("ENT-03", 1),
         ("ENT-04", None),
     ]
-    result_error(cli, "duplicate_result", "ENT-01", "finished", "59000")
-    completed = event_ok(cli, "status", "RACE-01", "completed")
+    result_error(event_cli, "duplicate_result", "ENT-01", "finished", "59000")
+    completed = event_ok(event_cli, "status", "RACE-01", "completed")
     assert completed["status"] == "completed"
     assert completed["resulted_entries"] == 4
 
 
-def test_result_shape_and_entry_state_refusals(cli: Cli) -> None:
-    seed_event_base(cli)
-    open_event(cli, capacity="4")
-    enter_seniors(cli, 2)
-    check_in(cli, "ENT-01", "11")
-    result_error(cli, "event_not_running", "ENT-01", "finished", "60000")
-    start_event(cli)
-    result_error(cli, "finish_time_not_allowed", "ENT-01", "dnf", "60000", exit_code=2)
-    result_error(cli, "entry_not_checked_in", "ENT-02", "finished", "60000")
-    result_error(cli, "entry_not_dns", "ENT-01", "dns")
-    dnf = record(cli, "ENT-01", "dnf")
+def test_result_shape_and_entry_state_refusals(event_cli: Cli) -> None:
+    open_event(event_cli, capacity="4")
+    enter_seniors(event_cli, 2)
+    check_in(event_cli, "ENT-01", "11")
+    result_error(event_cli, "event_not_running", "ENT-01", "finished", "60000")
+    start_event(event_cli)
+    result_error(event_cli, "finish_time_not_allowed", "ENT-01", "dnf", "60000", exit_code=2)
+    result_error(event_cli, "entry_not_checked_in", "ENT-02", "finished", "60000")
+    result_error(event_cli, "entry_not_dns", "ENT-01", "dns")
+    dnf = record(event_cli, "ENT-01", "dnf")
     assert (dnf["outcome"], dnf["finish_time_ms"], dnf["amendments"]) == ("dnf", None, 0)
-    event_error(cli, "entries_unresulted", "status", "RACE-01", "completed")
-    record(cli, "ENT-02", "dns")
-    assert event_ok(cli, "status", "RACE-01", "completed")["status"] == "completed"
+    event_error(event_cli, "entries_unresulted", "status", "RACE-01", "completed")
+    record(event_cli, "ENT-02", "dns")
+    assert event_ok(event_cli, "status", "RACE-01", "completed")["status"] == "completed"
 
 
-def test_start_refunds_waitlist_and_podium_ties(cli: Cli) -> None:
-    seed_event_base(cli)
-    open_event(cli, capacity="3")
-    enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female")
-    enter(cli, "ENT-02", "Bea Senior", "1991-05-01", "female")
-    enter(cli, "ENT-03", "Cid Senior", "1992-05-01", "female")
-    enter(cli, "ENT-04", "Dee Senior", "1993-05-01", "female")
+def test_start_refunds_waitlist_and_podium_ties(event_cli: Cli) -> None:
+    open_event(event_cli, capacity="3")
+    enter(event_cli, "ENT-01", "Ana Senior", "1990-05-01", "female")
+    enter(event_cli, "ENT-02", "Bea Senior", "1991-05-01", "female")
+    enter(event_cli, "ENT-03", "Cid Senior", "1992-05-01", "female")
+    enter(event_cli, "ENT-04", "Dee Senior", "1993-05-01", "female")
     for code, bib in (("ENT-01", "11"), ("ENT-02", "12"), ("ENT-03", "13")):
-        check_in(cli, code, bib)
-    started = start_event(cli)
+        check_in(event_cli, code, bib)
+    started = start_event(event_cli)
     assert (started["refunded_count"], started["refunded_cents_this_move"]) == (1, 2500)
-    waitlisted = event_ok(cli, "entry-show", "ENT-04")
+    waitlisted = event_ok(event_cli, "entry-show", "ENT-04")
     assert (waitlisted["status"], waitlisted["refund_reason"]) == (
         "refunded",
         "waitlist_not_promoted",
     )
-    record(cli, "ENT-01", "finished", "60000")
-    record(cli, "ENT-02", "finished", "61000")
-    record(cli, "ENT-03", "finished", "61000")
-    podium = event_ok(cli, "podium", "--event", "RACE-01")
+    record(event_cli, "ENT-01", "finished", "60000")
+    record(event_cli, "ENT-02", "finished", "61000")
+    record(event_cli, "ENT-03", "finished", "61000")
+    podium = event_ok(event_cli, "podium", "--event", "RACE-01")
     assert podium["podium_places"] == 3
     category = podium["categories"][0]
     assert category["category"] == "senior_female"
@@ -94,15 +90,14 @@ def test_start_refunds_waitlist_and_podium_ties(cli: Cli) -> None:
     ]
 
 
-def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
-    seed_event_base(cli)
-    raced_field(cli)
-    record(cli, "ENT-01", "finished", "61234")
-    record(cli, "ENT-02", "dq")
-    record(cli, "ENT-03", "finished", "62000")
-    record(cli, "ENT-04", "dns")
+def test_protest_window_amendment_and_rejection(event_cli: Cli) -> None:
+    raced_field(event_cli)
+    record(event_cli, "ENT-01", "finished", "61234")
+    record(event_cli, "ENT-02", "dq")
+    record(event_cli, "ENT-03", "finished", "62000")
+    record(event_cli, "ENT-04", "dns")
     protest_error(
-        cli,
+        event_cli,
         "protest_window_closed",
         "PR-01",
         "ENT-02",
@@ -111,11 +106,11 @@ def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
         "2026-02-14T12:31:00",
     )
     filed = file_protest(
-        cli, "PR-01", "ENT-02", "Ben Senior", "Gate judge error", "2026-02-14T12:30:00"
+        event_cli, "PR-01", "ENT-02", "Ben Senior", "Gate judge error", "2026-02-14T12:30:00"
     )
     assert filed["status"] == "filed"
     protest_error(
-        cli,
+        event_cli,
         "duplicate_open_protest",
         "PR-02",
         "ENT-02",
@@ -123,9 +118,9 @@ def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
         "Again",
         "2026-02-14T12:30:00",
     )
-    event_error(cli, "open_protests", "status", "RACE-01", "completed")
+    event_error(event_cli, "open_protests", "status", "RACE-01", "completed")
     event_error(
-        cli,
+        event_cli,
         "amendment_no_change",
         "protest-decide",
         "PR-01",
@@ -136,7 +131,7 @@ def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
         exit_code=2,
     )
     decided = event_ok(
-        cli,
+        event_cli,
         "protest-decide",
         "PR-01",
         "--decision",
@@ -153,22 +148,22 @@ def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
     assert decided["status"] == "upheld"
     assert (decided["amended_outcome"], decided["amended_finish_time_ms"]) == ("finished", 60500)
     assert decided["result"]["amendments"] == 1
-    rows = event_ok(cli, "result-list", "--event", "RACE-01")
+    rows = event_ok(event_cli, "result-list", "--event", "RACE-01")
     assert [(row["entry_code"], row["rank"]) for row in rows[:2]] == [
         ("ENT-02", 1),
         ("ENT-01", 2),
     ]
     event_error(
-        cli,
+        event_cli,
         "protest_already_decided",
         "protest-decide",
         "PR-01",
         "--decision",
         "rejected",
     )
-    file_protest(cli, "PR-02", "ENT-01", "Ana Senior", "Timing drift", "2026-02-14T12:20:00")
+    file_protest(event_cli, "PR-02", "ENT-01", "Ana Senior", "Timing drift", "2026-02-14T12:20:00")
     rejected = event_ok(
-        cli,
+        event_cli,
         "protest-decide",
         "PR-02",
         "--decision",
@@ -178,19 +173,20 @@ def test_protest_window_amendment_and_rejection(cli: Cli) -> None:
     )
     assert rejected["result"]["finish_time_ms"] == 61234
     assert rejected["result"]["amendments"] == 0
-    assert [row["code"] for row in event_ok(cli, "protest-list", "--status", "upheld")] == ["PR-01"]
-    assert event_ok(cli, "status", "RACE-01", "completed")["status"] == "completed"
-    audit = cli.ok("audit", "list", "--entity", "event_result")
+    assert [row["code"] for row in event_ok(event_cli, "protest-list", "--status", "upheld")] == [
+        "PR-01"
+    ]
+    assert event_ok(event_cli, "status", "RACE-01", "completed")["status"] == "completed"
+    audit = event_cli.ok("audit", "list", "--entity", "event_result")
     assert audit[0]["action"] == "amend"
     assert audit[0]["detail"]["from_outcome"] == "dq"
     assert audit[0]["detail"]["to_finish_time_ms"] == 60500
 
 
-def test_reports_exact_and_negative(cli: Cli) -> None:
-    seed_event_base(cli)
-    raced_field(cli)
-    record(cli, "ENT-01", "finished", "60000")
-    summary = answer(cli, 1, "event", "summary", "--as-of", "2026-02-14")
+def test_reports_exact_and_negative(event_cli: Cli) -> None:
+    raced_field(event_cli)
+    record(event_cli, "ENT-01", "finished", "60000")
+    summary = answer(event_cli, 1, "event", "summary", "--as-of", "2026-02-14")
     assert summary["events_starting"] == 1
     assert summary["events_running"] == 1
     assert (summary["confirmed_entries"], summary["checked_in_entries"]) == (4, 3)
@@ -202,18 +198,18 @@ def test_reports_exact_and_negative(cli: Cli) -> None:
         0,
         10000,
     )
-    entries = answer(cli, 1, "event", "entries-report", "--event", "RACE-01")
+    entries = answer(event_cli, 1, "event", "entries-report", "--event", "RACE-01")
     assert entries["entries_total"] == 4
     assert entries["attention"] == 1
     by_category = {row["category"]: row for row in entries["rows"]}
     assert by_category["senior_female"]["entries"] == 3
     assert by_category["senior_male"]["net_cents"] == 2500
-    results = answer(cli, 1, "event", "results-report", "--event", "RACE-01")
+    results = answer(event_cli, 1, "event", "results-report", "--event", "RACE-01")
     assert results["finishers_total"] == 1
     assert results["events"][0]["fastest_ms"] == 60000
     assert results["events"][0]["unresulted"] == 3
     assert results["attention"] == 3
-    revenue = event_ok(cli, "revenue", "--by", "kind")
+    revenue = event_ok(event_cli, "revenue", "--by", "kind")
     assert revenue["rows"] == [
         {
             "group": "race",
@@ -224,9 +220,9 @@ def test_reports_exact_and_negative(cli: Cli) -> None:
         }
     ]
     by_day = event_ok(
-        cli, "revenue", "--by", "day", "--from-on", "2026-02-01", "--to-on", "2026-02-01"
+        event_cli, "revenue", "--by", "day", "--from-on", "2026-02-01", "--to-on", "2026-02-01"
     )
     assert by_day["totals"]["net_cents"] == 10000
-    empty = event_ok(cli, "revenue", "--by", "event", "--from-on", "2026-03-01")
+    empty = event_ok(event_cli, "revenue", "--by", "event", "--from-on", "2026-03-01")
     assert empty["rows"] == []
     assert empty["totals"]["entries"] == 0

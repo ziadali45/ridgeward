@@ -10,7 +10,7 @@ passing pre-operation check.
 
 from __future__ import annotations
 
-from conftest import Cli, flag_values, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 ITEMS = (
     "cable",
@@ -41,19 +41,40 @@ def _seed(
     return cli.ok("lift", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-def seed_lift(cli: Cli, code: str = "LIFT-01", **overrides: str | None) -> object:
-    defaults = flag_values(
-        zone="T-01",
-        name=f"Lift {code}",
-        kind="chairlift",
-        capacity_per_hour="2400",
-        length_m="1800",
-        vertical_m="450",
-        carriers="90",
-        wind_limit_kmh="55",
-        installed_on="2015-06-01",
+seed_lift = coded_seed("lift", "lift-add", "LIFT-01",
+    zone="T-01", name="Lift {code}", kind="chairlift", capacity_per_hour="2400", length_m="1800",
+    vertical_m="450", carriers="90", wind_limit_kmh="55", installed_on="2015-06-01",
+)
+
+
+# The exact LIFT-01 register fields every lift scenario starts from;
+# show/export tests extend this with their own derived fields.
+LIFT_REGISTER: dict[str, object] = {
+    "code": "LIFT-01",
+    "zone_code": "T-01",
+    "name": "Lift LIFT-01",
+    "kind": "chairlift",
+    "status": "standby",
+    "capacity_per_hour": 2400,
+    "length_m": 1800,
+    "vertical_m": 450,
+    "carriers": 90,
+    "wind_limit_kmh": 55,
+    "installed_on": "2015-06-01",
+}
+
+
+def seed_tbar(cli: Cli, code: str) -> object:
+    """The small idle T-bar: 30 carriers, 900/hour, 600 m, 120 m vertical."""
+    return seed_lift(
+        cli,
+        code,
+        kind="tbar",
+        carriers="30",
+        capacity_per_hour="900",
+        length_m="600",
+        vertical_m="120",
     )
-    return _seed(cli, "lift-add", code, defaults, overrides)
 
 
 def seed_lift_base(cli: Cli) -> None:
@@ -144,6 +165,11 @@ def lift_show(cli: Cli, code: str = "LIFT-01") -> dict[str, object]:
     return payload
 
 
-def lift_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One lift command must fail with exactly this stable code."""
-    assert cli.error("lift", *args, exit_code=exit_code) == expected
+_, lift_error, _, _ = area_helpers("lift")
+
+
+def cannot_open(
+    cli: Cli, expected: str = "lift_cannot_open", at: str = "2026-01-10T08:00", **extra: str
+) -> None:
+    """Opening LIFT-01 at that time refuses with exactly this code."""
+    lift_error(cli, expected, "open", "LIFT-01", *flags(operator="M-01", at=at, **extra))
