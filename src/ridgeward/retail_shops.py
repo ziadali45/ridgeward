@@ -151,15 +151,12 @@ def update_shop(
     while sales sit unfinished at the till is refused: those
     customers are mid-transaction, not a rounding error.
     """
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = clean_name(name)
-    if kind is not None:
-        updates["kind"] = validation.require_choice(kind, "kind", SHOP_KINDS)
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", SHOP_STATUSES)
-    if notes is not None:
-        updates["notes"] = clean_notes(notes)
+    updates = validation.collect_updates(
+        ("name", name, clean_name),
+        ("kind", kind, validation.choice("kind", SHOP_KINDS)),
+        ("status", status, validation.choice("status", SHOP_STATUSES)),
+        ("notes", notes, clean_notes),
+    )
     with store.write_transaction():
         shop = get_shop(store.conn, code)
         target = updates.get("status")

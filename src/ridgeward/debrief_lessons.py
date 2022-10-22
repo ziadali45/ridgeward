@@ -23,17 +23,11 @@ _LESSON_SELECT = (
     "JOIN incidents i ON i.id = d.incident_id "
     "JOIN members r ON r.id = l.recorded_by_id "
 )
-_LESSON_FIELDS = (
-    "id",
-    "debrief_code",
-    "incident_code",
-    "incident_severity",
-    "category",
-    "severity",
-    "text",
-    "recorded_by_code",
-    "created_at",
+_LESSON_FIELDS_TEXT = (
+    "id debrief_code incident_code incident_severity category severity text "
+    "recorded_by_code created_at"
 )
+_LESSON_FIELDS: tuple[str, ...] = tuple(_LESSON_FIELDS_TEXT.split())
 
 
 def _debrief_pk(conn: sqlite3.Connection, debrief_code: str | None) -> int | None:

@@ -62,12 +62,7 @@ def assign_team(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        incident = incidents.get_incident(store.conn, incident_code)
-        if incident["status"] in ("resolved", "cancelled"):
-            raise ConflictError(
-                f"incident {incident['code']} is {incident['status']} and takes no dispatch",
-                code="incident_terminal",
-            )
+        incident = incidents.require_open_incident(store.conn, incident_code, "dispatch")
         if when < timeutil.parse_stored_datetime(str(incident["reported_at"])):
             raise ValidationError(
                 "assigned_at must not precede the incident report", code="date_before_report"

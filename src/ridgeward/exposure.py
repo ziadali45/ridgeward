@@ -22,17 +22,11 @@ _EXPOSURE_SELECT = (
     "FROM exposure_logs e JOIN members m ON m.id = e.member_id "
     "LEFT JOIN zones z ON z.id = e.zone_id "
 )
-_EXPOSURE_FIELDS = (
-    "id",
-    "member_code",
-    "zone_code",
-    "kind",
-    "started_at",
-    "ended_at",
-    "altitude_m",
-    "temperature_c_x10",
-    "notes",
+_EXPOSURE_FIELDS_TEXT = (
+    "id member_code zone_code kind started_at ended_at altitude_m "
+    "temperature_c_x10 notes"
 )
+_EXPOSURE_FIELDS: tuple[str, ...] = tuple(_EXPOSURE_FIELDS_TEXT.split())
 
 
 def _exposure_dict(row: sqlite3.Row) -> dict[str, object]:

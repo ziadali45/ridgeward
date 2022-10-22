@@ -17,17 +17,11 @@ from ridgeward.store import Store
 _CLAIM_SELECT = (
     "SELECT w.*, a.code AS asset_code FROM warranty_claims w JOIN assets a ON a.id = w.asset_id "
 )
-_CLAIM_FIELDS = (
-    "id",
-    "code",
-    "asset_code",
-    "claimed_on",
-    "description",
-    "status",
-    "cost_covered_cents",
-    "resolution_note",
-    "resolved_on",
+_CLAIM_FIELDS_TEXT = (
+    "id code asset_code claimed_on description status cost_covered_cents "
+    "resolution_note resolved_on"
 )
+_CLAIM_FIELDS: tuple[str, ...] = tuple(_CLAIM_FIELDS_TEXT.split())
 
 get_claim = records.code_getter(
     _CLAIM_SELECT + "WHERE w.code = ?", _CLAIM_FIELDS, "warranty claim", "warranty_not_found"

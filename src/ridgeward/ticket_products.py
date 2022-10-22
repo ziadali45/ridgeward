@@ -213,17 +213,12 @@ def update_product(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct a product or retire/reactivate it; sold passes keep terms."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    if price_cents is not None:
-        updates["price_cents"] = validation.require_int(
-            price_cents, "price_cents", minimum=0, maximum=vocab.MAX_PRICE_CENTS
-        )
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", vocab.PRODUCT_STATUSES)
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        ("price_cents", price_cents, validation.bounded("price_cents", vocab.MAX_PRICE_CENTS)),
+        ("status", status, validation.choice("status", vocab.PRODUCT_STATUSES)),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         product = get_product(store.conn, code)
         terrain_common.apply_updates(

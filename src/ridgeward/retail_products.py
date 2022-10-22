@@ -172,27 +172,16 @@ def update_product(
     is refused: the open sign would be lying. Stock is absent on
     purpose -- counts and adjustments own it, with a movement row.
     """
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = clean_name(name)
-    if category is not None:
-        updates["category"] = validation.require_choice(category, "category", PRODUCT_CATEGORIES)
-    if price_cents is not None:
-        updates["price_cents"] = _money(price_cents, "price_cents", MAX_PRICE_CENTS)
-    if cost_cents is not None:
-        updates["cost_cents"] = _money(cost_cents, "cost_cents", MAX_COST_CENTS)
-    if tax_bps is not None:
-        updates["tax_bps"] = validation.require_int(
-            tax_bps, "tax_bps", minimum=0, maximum=MAX_TAX_BPS
-        )
-    if reorder_point is not None:
-        updates["reorder_point"] = validation.require_int(
-            reorder_point, "reorder_point", minimum=0, maximum=MAX_STOCK_UNITS
-        )
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", PRODUCT_STATUSES)
-    if notes is not None:
-        updates["notes"] = clean_notes(notes)
+    updates = validation.collect_updates(
+        ("name", name, clean_name),
+        ("category", category, validation.choice("category", PRODUCT_CATEGORIES)),
+        ("price_cents", price_cents, validation.bounded("price_cents", MAX_PRICE_CENTS)),
+        ("cost_cents", cost_cents, validation.bounded("cost_cents", MAX_COST_CENTS)),
+        ("tax_bps", tax_bps, validation.bounded("tax_bps", MAX_TAX_BPS)),
+        ("reorder_point", reorder_point, validation.bounded("reorder_point", MAX_STOCK_UNITS)),
+        ("status", status, validation.choice("status", PRODUCT_STATUSES)),
+        ("notes", notes, clean_notes),
+    )
     with store.write_transaction():
         product = get_product(store.conn, code)
         if updates.get("status") == "discontinued" and product["status"] == "active":

@@ -13,17 +13,11 @@ from ridgeward import avalanche, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
-_STOCK_FIELDS = (
-    "id",
-    "code",
-    "kind",
-    "name",
-    "unit",
-    "quantity_on_hand",
-    "storage_location",
-    "low_threshold",
-    "low_stock",
+_STOCK_FIELDS_TEXT = (
+    "id code kind name unit quantity_on_hand storage_location low_threshold "
+    "low_stock"
 )
+_STOCK_FIELDS: tuple[str, ...] = tuple(_STOCK_FIELDS_TEXT.split())
 _STOCK_SELECT = "SELECT *, (quantity_on_hand <= low_threshold) AS low_stock FROM material_stock "
 
 

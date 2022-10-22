@@ -34,6 +34,11 @@ def _bounded(field: str, value: int | None) -> int:
     return validation.require_int(value, field, minimum=low, maximum=high)
 
 
+def _int_cleaner(field: str) -> validation.Cleaner:
+    low, high = _INT_BOUNDS[field]
+    return validation.bounded(field, high, low)
+
+
 def create_lift(
     store: Store,
     actor: str,
@@ -161,18 +166,13 @@ def update_lift(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct register facts; retired is frozen, operating keeps its limits."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    for field, value in (
-        ("capacity_per_hour", capacity_per_hour),
-        ("carriers", carriers),
-        ("wind_limit_kmh", wind_limit_kmh),
-    ):
-        if value is not None:
-            updates[field] = _bounded(field, value)
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        ("capacity_per_hour", capacity_per_hour, _int_cleaner("capacity_per_hour")),
+        ("carriers", carriers, _int_cleaner("carriers")),
+        ("wind_limit_kmh", wind_limit_kmh, _int_cleaner("wind_limit_kmh")),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         lift = get_lift(store.conn, code)
         lifts_common.require_not_retired(lift, "be corrected")

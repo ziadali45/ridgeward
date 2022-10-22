@@ -22,17 +22,11 @@ _SYSTEM_SELECT = (
     " WHERE sv.system_id = s.id AND sv.result = 'passed') AS last_serviced_on "
     "FROM building_systems s JOIN facilities f ON f.id = s.facility_id "
 )
-_SYSTEM_FIELDS = (
-    "id",
-    "code",
-    "facility_code",
-    "kind",
-    "installed_on",
-    "service_interval_days",
-    "status",
-    "last_serviced_on",
-    "notes",
+_SYSTEM_FIELDS_TEXT = (
+    "id code facility_code kind installed_on service_interval_days status "
+    "last_serviced_on notes"
 )
+_SYSTEM_FIELDS: tuple[str, ...] = tuple(_SYSTEM_FIELDS_TEXT.split())
 
 
 def _enrich_system(system: dict[str, object], as_of: date) -> dict[str, object]:

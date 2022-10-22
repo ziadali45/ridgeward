@@ -17,22 +17,11 @@ from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 
-REQUIREMENT_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "zone_id",
-    "role",
-    "min_count",
-    "weekdays",
-    "starts_on",
-    "ends_on",
-    "start_time",
-    "end_time",
-    "priority",
-    "status",
-    "notes",
+_REQUIREMENT_FIELDS_TEXT = (
+    "id code zone_code zone_id role min_count weekdays starts_on ends_on "
+    "start_time end_time priority status notes"
 )
+REQUIREMENT_FIELDS: tuple[str, ...] = tuple(_REQUIREMENT_FIELDS_TEXT.split())
 AVAILABILITY_FIELDS = ("id", "member_code", "on_date", "kind", "start_time", "end_time", "notes")
 _WEEKDAY_ALIASES = {
     "monday": "mon",
@@ -225,20 +214,9 @@ def set_requirement_status(store: Store, actor: str, code: str, status: str) -> 
     clean_status = validation.require_choice(status, "status", vocab.REQUIREMENT_STATUSES)
     with store.write_transaction():
         current = show_requirement(store.conn, code)
-        if current["status"] == clean_status:
-            raise ValidationError(
-                f"requirement {current['code']} is already {clean_status}", code="no_changes"
-            )
-        store.conn.execute(
-            "UPDATE coverage_requirements SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), current["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "coverage_requirement",
-            records.record_id(current),
-            {"code": current["code"], "from": current["status"], "to": clean_status},
+        records.require_status_change(current, clean_status, "requirement")
+        records.apply_status(
+            store, actor, "coverage_requirements", "coverage_requirement", current, clean_status
         )
     return show_requirement(store.conn, code)
 

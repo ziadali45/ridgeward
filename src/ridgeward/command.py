@@ -21,35 +21,35 @@ _POST_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM command_posts p "
     "JOIN incidents i ON i.id = p.incident_id "
 )
-_POST_FIELDS = (
-    "id",
-    "code",
-    "incident_code",
-    "name",
-    "location",
-    "status",
-    "established_at",
-    "demobilized_at",
-    "notes",
+_POST_FIELDS_TEXT = (
+    "id code incident_code name location status established_at demobilized_at "
+    "notes"
 )
+_POST_FIELDS: tuple[str, ...] = tuple(_POST_FIELDS_TEXT.split())
 _ROLE_SELECT = (
     "SELECT r.*, p.code AS post_code, m.code AS member_code FROM command_roles r "
     "JOIN command_posts p ON p.id = r.post_id LEFT JOIN members m ON m.id = r.member_id "
 )
-_ROLE_FIELDS = (
-    "id",
-    "post_code",
-    "role",
-    "member_code",
-    "agency",
-    "assigned_at",
-    "relieved_at",
-    "notes",
-)
+_ROLE_FIELDS_TEXT = "id post_code role member_code agency assigned_at relieved_at notes"
+_ROLE_FIELDS: tuple[str, ...] = tuple(_ROLE_FIELDS_TEXT.split())
 
 get_post = records.code_getter(
     _POST_SELECT + "WHERE p.code = ?", _POST_FIELDS, "command post", "command_post_not_found"
 )
+
+
+def require_active_post(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+    """A command post still taking work, or the demobilized refusal.
+
+    Roles, periods, and resource orders all hang off an active
+    post; a demobilized one refuses each the same way.
+    """
+    post = get_post(conn, code)
+    if post["status"] == "demobilized":
+        raise ConflictError(
+            f"command post {post['code']} is demobilized", code="command_post_demobilized"
+        )
+    return post
 
 
 def create_post(
@@ -68,12 +68,7 @@ def create_post(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        incident = incidents.get_incident(store.conn, incident_code)
-        if incident["status"] in ("resolved", "cancelled"):
-            raise ConflictError(
-                f"incident {incident['code']} is {incident['status']} and takes no command post",
-                code="incident_terminal",
-            )
+        incident = incidents.require_open_incident(store.conn, incident_code, "command post")
         records.ensure_code_available(
             store.conn,
             "command_posts",
@@ -198,11 +193,7 @@ def assign_role(
         )
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        post = get_post(store.conn, post_code)
-        if post["status"] == "demobilized":
-            raise ConflictError(
-                f"command post {post['code']} is demobilized", code="command_post_demobilized"
-            )
+        post = require_active_post(store.conn, post_code)
         holder = store.conn.execute(
             "SELECT id FROM command_roles WHERE post_id = ? AND role = ? AND relieved_at IS NULL",
             (post["id"], clean_role),

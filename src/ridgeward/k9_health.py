@@ -20,17 +20,8 @@ _VET_SELECT = (
     "SELECT v.*, d.code AS dog_code, d.status AS dog_status "
     "FROM k9_vet_visits v JOIN k9_dogs d ON d.id = v.dog_id "
 )
-_VET_FIELDS = (
-    "id",
-    "dog_code",
-    "dog_status",
-    "on_date",
-    "kind",
-    "vet_name",
-    "next_due_on",
-    "cleared",
-    "notes",
-)
+_VET_FIELDS_TEXT = "id dog_code dog_status on_date kind vet_name next_due_on cleared notes"
+_VET_FIELDS: tuple[str, ...] = tuple(_VET_FIELDS_TEXT.split())
 _WEIGHT_SELECT = (
     "SELECT w.*, d.code AS dog_code FROM k9_weight_logs w JOIN k9_dogs d ON d.id = w.dog_id "
 )

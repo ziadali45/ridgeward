@@ -106,15 +106,11 @@ _SUMMARY_FIELDS_TEXT = (
     "incidents_on_day serious_incidents_on_day turnarounds_on_day "
     "guides_on_day"
 )
-_MONEY_FIELDS = (
-    "gross_cents",
-    "discount_cents",
-    "total_cents",
-    "refund_cents",
-    "fee_cents",
-    "net_cents",
-    "loss_fee_cents",
+_MONEY_FIELDS_TEXT = (
+    "gross_cents discount_cents total_cents refund_cents fee_cents net_cents "
+    "loss_fee_cents"
 )
+_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:

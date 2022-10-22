@@ -38,23 +38,12 @@ _VENUE_SELECT = (
     "(SELECT COUNT(*) FROM dining_roster_shifts s WHERE s.venue_id = v.id) "
     "AS roster_shifts FROM dining_venues v JOIN zones z ON z.id = v.zone_id "
 )
-_VENUE_FIELDS = (
-    "id",
-    "code",
-    "name",
-    "kind",
-    "zone_code",
-    "seats",
-    "status",
-    "menus_count",
-    "items_count",
-    "available_items",
-    "open_tabs",
-    "live_reservations",
-    "low_stock_items",
-    "roster_shifts",
-    "notes",
+_VENUE_FIELDS_TEXT = (
+    "id code name kind zone_code seats status menus_count items_count "
+    "available_items open_tabs live_reservations low_stock_items "
+    "roster_shifts notes"
 )
+_VENUE_FIELDS: tuple[str, ...] = tuple(_VENUE_FIELDS_TEXT.split())
 
 
 get_venue = records.code_getter(
@@ -185,17 +174,13 @@ def update_venue(
     shrinking seats below a party already promised a table (or a
     tab already seated) is refused instead of overbooking quietly.
     """
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = clean_name(name)
-    if kind is not None:
-        updates["kind"] = validation.require_choice(kind, "kind", VENUE_KINDS)
-    if seats is not None:
-        updates["seats"] = validation.require_int(seats, "seats", minimum=1, maximum=MAX_SEATS)
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", VENUE_STATUSES)
-    if notes is not None:
-        updates["notes"] = clean_notes(notes)
+    updates = validation.collect_updates(
+        ("name", name, clean_name),
+        ("kind", kind, validation.choice("kind", VENUE_KINDS)),
+        ("seats", seats, validation.bounded("seats", MAX_SEATS, 1)),
+        ("status", status, validation.choice("status", VENUE_STATUSES)),
+        ("notes", notes, clean_notes),
+    )
     with store.write_transaction():
         venue = get_venue(store.conn, code)
         if updates.get("status") == "open" and venue["status"] != "open":

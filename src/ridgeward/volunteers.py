@@ -14,33 +14,18 @@ from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
-_VOLUNTEER_FIELDS = (
-    "id",
-    "code",
-    "name",
-    "email",
-    "phone",
-    "status",
-    "joined_on",
-    "orientation_on",
-    "waiver_on",
-    "emergency_contact",
-    "notes",
+_VOLUNTEER_FIELDS_TEXT = (
+    "id code name email phone status joined_on orientation_on waiver_on "
+    "emergency_contact notes"
 )
+_VOLUNTEER_FIELDS: tuple[str, ...] = tuple(_VOLUNTEER_FIELDS_TEXT.split())
 _HOURS_SELECT = (
     "SELECT h.*, v.code AS volunteer_code, z.code AS zone_code FROM volunteer_hours h "
     "JOIN volunteers v ON v.id = h.volunteer_id "
     "LEFT JOIN zones z ON z.id = h.zone_id "
 )
-_HOURS_FIELDS = (
-    "id",
-    "volunteer_code",
-    "zone_code",
-    "worked_on",
-    "minutes",
-    "activity",
-    "notes",
-)
+_HOURS_FIELDS_TEXT = "id volunteer_code zone_code worked_on minutes activity notes"
+_HOURS_FIELDS: tuple[str, ...] = tuple(_HOURS_FIELDS_TEXT.split())
 MAX_DAILY_MINUTES = 16 * 60
 
 
@@ -151,10 +136,7 @@ def set_volunteer_status(store: Store, actor: str, code: str, status: str) -> di
     clean_status = validation.require_choice(status, "status", vocab.VOLUNTEER_STATUSES)
     with store.write_transaction():
         volunteer = get_volunteer(store.conn, code)
-        if volunteer["status"] == clean_status:
-            raise ValidationError(
-                f"volunteer {volunteer['code']} is already {clean_status}", code="no_changes"
-            )
+        records.require_status_change(volunteer, clean_status, "volunteer")
         if clean_status == "active":
             missing = [
                 field
@@ -166,17 +148,7 @@ def set_volunteer_status(store: Store, actor: str, code: str, status: str) -> di
                     f"volunteer {volunteer['code']} cannot go active; missing {', '.join(missing)}",
                     code="volunteer_onboarding_incomplete",
                 )
-        store.conn.execute(
-            "UPDATE volunteers SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), volunteer["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "volunteer",
-            records.record_id(volunteer),
-            {"code": volunteer["code"], "from": volunteer["status"], "to": clean_status},
-        )
+        records.apply_status(store, actor, "volunteers", "volunteer", volunteer, clean_status)
     return get_volunteer(store.conn, code)
 
 

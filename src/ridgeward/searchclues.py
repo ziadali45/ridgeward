@@ -15,18 +15,11 @@ _CLUE_SELECT = (
     "LEFT JOIN search_areas a ON a.id = c.area_id "
     "LEFT JOIN members m ON m.id = c.reported_by_member_id "
 )
-_CLUE_FIELDS = (
-    "id",
-    "operation_code",
-    "area_code",
-    "kind",
-    "significance",
-    "found_at",
-    "location",
-    "description",
-    "reported_by_member_code",
-    "verified",
+_CLUE_FIELDS_TEXT = (
+    "id operation_code area_code kind significance found_at location "
+    "description reported_by_member_code verified"
 )
+_CLUE_FIELDS: tuple[str, ...] = tuple(_CLUE_FIELDS_TEXT.split())
 
 
 def _clue_dict(row: sqlite3.Row) -> dict[str, object]:

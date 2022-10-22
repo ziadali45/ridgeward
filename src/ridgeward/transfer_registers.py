@@ -46,39 +46,7 @@ from ridgeward import (
     volunteers,
     zones,
 )
-from ridgeward.export_fields import (
-    ASSET_FIELDS,
-    CONTRACTOR_FIELDS,
-    COURSE_FIELDS,
-    DOG_FIELDS,
-    EQUIPMENT_FIELDS,
-    EVENT_FIELDS,
-    FACILITY_FIELDS,
-    GATE_FIELDS,
-    GROUP_FIELDS,
-    INSTRUCTOR_FIELDS,
-    LESSON_PRODUCT_FIELDS,
-    LIFT_FIELDS,
-    LOST_ITEM_FIELDS,
-    LOT_FIELDS,
-    MEMBER_FIELDS,
-    MENU_ITEM_FIELDS,
-    RENTAL_ITEM_FIELDS,
-    REQUIREMENT_FIELDS,
-    RETAIL_PRODUCT_FIELDS,
-    ROUTE_FIELDS,
-    SHOP_FIELDS,
-    SNOWGUN_FIELDS,
-    SNOWSOURCE_FIELDS,
-    STATION_FIELDS,
-    TEAM_FIELDS,
-    TICKET_PRODUCT_FIELDS,
-    TOUR_PRODUCT_FIELDS,
-    VEHICLE_FIELDS,
-    VENUE_FIELDS,
-    VOLUNTEER_FIELDS,
-    ZONE_FIELDS,
-)
+from ridgeward import export_fields as ef
 from ridgeward.store import Store
 from ridgeward.transfer_fields import (
     _earned_gate,
@@ -138,7 +106,7 @@ def _create_menu_item(
 
 
 def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
-    validation.reject_unknown_fields(record, REQUIREMENT_FIELDS, "requirement record")
+    validation.reject_unknown_fields(record, ef.REQUIREMENT_FIELDS, "requirement record")
     status = validation.require_choice(
         _text_field(record, "status", "active") or "active",
         "status",
@@ -186,56 +154,56 @@ def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
 # occupancy, sales, or bookings behind them.
 _IMPORTERS: dict[str, _Importer] = {
     "members": _register_importer(
-        MEMBER_FIELDS,
+        ef.MEMBER_FIELDS,
         "member record",
         members.create_member,
         "code name role status=active phone email joined_on? notes",
     ),
     "zones": _register_importer(
-        ZONE_FIELDS,
+        ef.ZONE_FIELDS,
         "zone record",
         zones.create_zone,
         "code name kind difficulty=unrated status=open elevation_m~ notes",
     ),
     "equipment": _register_importer(
-        EQUIPMENT_FIELDS,
+        ef.EQUIPMENT_FIELDS,
         "equipment record",
         equipment.create_equipment,
         "code name kind zone_code? serial last_checked_on?",
     ),
     "teams": _register_importer(
-        TEAM_FIELDS,
+        ef.TEAM_FIELDS,
         "team record",
         teams.create_team,
         "code name kind status=standby zone_code? notes",
     ),
     "courses": _register_importer(
-        COURSE_FIELDS,
+        ef.COURSE_FIELDS,
         "course record",
         training.create_course,
         "code title certification_kind duration_minutes! provider",
     ),
     "stations": _register_importer(
-        STATION_FIELDS,
+        ef.STATION_FIELDS,
         "station record",
         telemetry.create_station,
         "code name zone_code? elevation_m~ status=active installed_on? notes",
     ),
     "vehicles": _register_importer(
-        VEHICLE_FIELDS,
+        ef.VEHICLE_FIELDS,
         "vehicle record",
         fleet.create_vehicle,
         "code name kind status=in_service odometer_km~0 engine_hours~0 acquired_on? notes",
     ),
     "volunteers": _register_importer(
-        VOLUNTEER_FIELDS,
+        ef.VOLUNTEER_FIELDS,
         "volunteer record",
         volunteers.create_volunteer,
         "code name email phone joined_on? orientation_on? waiver_on? emergency_contact notes",
     ),
     "requirements": _import_requirement,
     "assets": _register_importer(
-        ASSET_FIELDS,
+        ef.ASSET_FIELDS,
         "asset record",
         assets.create_asset,
         "code name kind? manufacturer model serial_number acquired_on "
@@ -247,20 +215,20 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "snowguns": _register_importer(
-        SNOWGUN_FIELDS,
+        ef.SNOWGUN_FIELDS,
         "snow gun record",
         snow_guns.create_gun,
         "code name zone_code kind rated_flow_lpm! installed_on? notes",
         gate=_earned_gate("snow gun", ("ready",), "snowgun_status_not_importable", "ready guns"),
     ),
     "snowsources": _register_importer(
-        SNOWSOURCE_FIELDS,
+        ef.SNOWSOURCE_FIELDS,
         "snow source record",
         snow_sources.create_source,
         "code name capacity_litres! level_litres! refill_lpm~0 low_level_pct~20 notes",
     ),
     "facilities": _register_importer(
-        FACILITY_FIELDS,
+        ef.FACILITY_FIELDS,
         "facility record",
         facilities.create_facility,
         "code name kind zone_code? capacity~0 opened_on? notes",
@@ -269,13 +237,13 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "contractors": _register_importer(
-        CONTRACTOR_FIELDS,
+        ef.CONTRACTOR_FIELDS,
         "contractor record",
         facility_contractors.create_contractor,
         "code name trade insurance_expires_on email phone status=active notes",
     ),
     "dogs": _register_importer(
-        DOG_FIELDS,
+        ef.DOG_FIELDS,
         "dog record",
         k9_dogs.create_dog,
         "code name breed born_on sex handler_code status=training notes",
@@ -284,7 +252,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "lifts": _register_importer(
-        LIFT_FIELDS,
+        ef.LIFT_FIELDS,
         "lift record",
         lift_register.create_lift,
         "code zone_code name kind capacity_per_hour! length_m! vertical_m! "
@@ -292,7 +260,7 @@ _IMPORTERS: dict[str, _Importer] = {
         gate=_earned_gate("lift", ("standby",), "lift_status_not_importable", "standby lifts"),
     ),
     "instructors": _register_importer(
-        INSTRUCTOR_FIELDS,
+        ef.INSTRUCTOR_FIELDS,
         "instructor record",
         school_instructors.create_instructor,
         "code member_code cert_level languages disciplines notes",
@@ -304,7 +272,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "lessonproducts": _register_importer(
-        LESSON_PRODUCT_FIELDS,
+        ef.LESSON_PRODUCT_FIELDS,
         "lesson product record",
         school_products.create_product,
         "code name kind discipline duration_minutes! max_students! "
@@ -317,7 +285,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "rentalitems": _register_importer(
-        RENTAL_ITEM_FIELDS,
+        ef.RENTAL_ITEM_FIELDS,
         "rental item record",
         school_rentals.create_item,
         "code kind size daily_rate_cents! notes",
@@ -329,7 +297,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "ticketproducts": _register_importer(
-        TICKET_PRODUCT_FIELDS,
+        ef.TICKET_PRODUCT_FIELDS,
         "ticket product record",
         ticket_products.create_product,
         "code name kind validity_days~ points~ price_cents! age_band=adult "
@@ -342,13 +310,13 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "gates": _register_importer(
-        GATE_FIELDS,
+        ef.GATE_FIELDS,
         "gate record",
         ticket_gates.create_gate,
         "code zone_code name points_cost~1 duplicate_window_minutes~5 status=open notes",
     ),
     "events": _register_importer(
-        EVENT_FIELDS,
+        ef.EVENT_FIELDS,
         "event record",
         event_register.create_event,
         "code name kind zone_code starts_at ends_at entry_fee_cents! capacity! "
@@ -356,7 +324,7 @@ _IMPORTERS: dict[str, _Importer] = {
         gate=_earned_gate("event", ("draft",), "event_status_not_importable", "draft events"),
     ),
     "venues": _register_importer(
-        VENUE_FIELDS,
+        ef.VENUE_FIELDS,
         "venue record",
         dining_venues.create_venue,
         "code name kind zone_code seats! status=closed notes",
@@ -368,14 +336,14 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "menuitems": _register_importer(
-        MENU_ITEM_FIELDS,
+        ef.MENU_ITEM_FIELDS,
         "menu item record",
         _create_menu_item,
         "code menu_code name category price_cents! allergens* dietary* "
         "available#true prep_minutes~0 notes",
     ),
     "lostitems": _register_importer(
-        LOST_ITEM_FIELDS,
+        ef.LOST_ITEM_FIELDS,
         "lost item record",
         guest_lost.register_item,
         "code kind description distinguishing_detail zone_code found_at? finder_name "
@@ -385,7 +353,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "groups": _register_importer(
-        GROUP_FIELDS,
+        ef.GROUP_FIELDS,
         "group record",
         guest_groups.create_group,
         "code kind name contact_name visit_on duration_hours~4 headcount! "
@@ -393,7 +361,7 @@ _IMPORTERS: dict[str, _Importer] = {
         gate=_earned_gate("group", ("booked",), "group_status_not_importable", "booked groups"),
     ),
     "lots": _register_importer(
-        LOT_FIELDS,
+        ef.LOT_FIELDS,
         "parking lot record",
         parking_lots.create_lot,
         "code name zone_code capacity! ev_spaces~0 accessible_spaces~0 "
@@ -401,13 +369,13 @@ _IMPORTERS: dict[str, _Importer] = {
         "lost_ticket_fee_cents~0 grace_minutes~0 max_stay_minutes~0 notes",
     ),
     "routes": _register_importer(
-        ROUTE_FIELDS,
+        ef.ROUTE_FIELDS,
         "shuttle route record",
         parking_shuttle.create_route,
         "code name origin destination status=active notes",
     ),
     "shops": _register_importer(
-        SHOP_FIELDS,
+        ef.SHOP_FIELDS,
         "retail shop record",
         retail_shops.create_shop,
         "code name kind zone_code status=closed notes",
@@ -416,7 +384,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "retailproducts": _register_importer(
-        RETAIL_PRODUCT_FIELDS,
+        ef.RETAIL_PRODUCT_FIELDS,
         "retail product record",
         retail_products.create_product,
         "code shop_code name category price_cents! cost_cents~0 "
@@ -435,7 +403,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ),
     ),
     "tourproducts": _register_importer(
-        TOUR_PRODUCT_FIELDS,
+        ef.TOUR_PRODUCT_FIELDS,
         "tour product record",
         tour_products.create_product,
         "code name kind duration_minutes! capacity! price_cents! "

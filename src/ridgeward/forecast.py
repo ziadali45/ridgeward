@@ -30,28 +30,13 @@ _BULLETIN_SELECT = (
     "LEFT JOIN forecast_bulletins old ON old.id = b.supersedes_id "
     "LEFT JOIN forecast_bulletins new ON new.id = b.superseded_by_id "
 )
-_BULLETIN_FIELDS = (
-    "id",
-    "code",
-    "region_code",
-    "region_name",
-    "region_status",
-    "region_id",
-    "author_id",
-    "author_code",
-    "reviewer_code",
-    "valid_from",
-    "valid_until",
-    "status",
-    "headline",
-    "summary",
-    "no_problem_statement",
-    "supersedes_code",
-    "superseded_by_code",
-    "published_at",
-    "overall_danger",
-    "notes",
+_BULLETIN_FIELDS_TEXT = (
+    "id code region_code region_name region_status region_id author_id "
+    "author_code reviewer_code valid_from valid_until status headline summary "
+    "no_problem_statement supersedes_code superseded_by_code published_at "
+    "overall_danger notes"
 )
+_BULLETIN_FIELDS: tuple[str, ...] = tuple(_BULLETIN_FIELDS_TEXT.split())
 
 _fetch_bulletin = records.code_getter(
     _BULLETIN_SELECT + "WHERE b.code = ?", _BULLETIN_FIELDS, "bulletin", "bulletin_not_found"
@@ -341,16 +326,8 @@ def advance_bulletin(store: Store, actor: str, code: str, status: str) -> dict[s
             "bulletin",
             str(bulletin["code"]),
         )
-        store.conn.execute(
-            "UPDATE forecast_bulletins SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), bulletin["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "forecast_bulletin",
-            records.record_id(bulletin),
-            {"code": bulletin["code"], "from": bulletin["status"], "to": clean_status},
+        records.apply_status(
+            store, actor, "forecast_bulletins", "forecast_bulletin", bulletin, clean_status
         )
     return get_bulletin(store.conn, code)
 

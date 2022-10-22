@@ -9,28 +9,15 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation, vocab, zones
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 
 _TRAILHEAD_SELECT = (
     "SELECT t.*, z.code AS zone_code FROM trailheads t LEFT JOIN zones z ON z.id = t.zone_id "
 )
-_TRAILHEAD_FIELDS = ("id", "code", "zone_code", "name", "status", "capacity_parties", "notes")
 
-
-_TRAILHEAD_SELECT = (
-    "SELECT t.*, z.code AS zone_code FROM trailheads t LEFT JOIN zones z ON z.id = t.zone_id "
-)
-
-_TRAILHEAD_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "name",
-    "status",
-    "capacity_parties",
-    "notes",
-)
+_TRAILHEAD_FIELDS_TEXT = "id code zone_code name status capacity_parties notes"
+_TRAILHEAD_FIELDS: tuple[str, ...] = tuple(_TRAILHEAD_FIELDS_TEXT.split())
 
 
 get_trailhead = records.code_getter(
@@ -80,10 +67,7 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
     clean_status = validation.require_choice(status, "status", vocab.TRAILHEAD_STATUSES)
     with store.write_transaction():
         trailhead = get_trailhead(store.conn, code)
-        if trailhead["status"] == clean_status:
-            raise ValidationError(
-                f"trailhead {trailhead['code']} is already {clean_status}", code="no_changes"
-            )
+        records.require_status_change(trailhead, clean_status, "trailhead")
         if clean_status == "closed":
             out = store.conn.execute(
                 "SELECT COUNT(*) AS n FROM backcountry_permits WHERE trailhead_id = ? "

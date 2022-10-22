@@ -57,14 +57,11 @@ _SUMMARY_FIELDS_TEXT = (
     "expiring_within_7_days"
 )
 _REVENUE_KEYS = {"product": "p.code", "channel": "s.channel"}
-_MONEY_FIELDS = (
-    "list_price_cents",
-    "discount_cents",
-    "paid_cents",
-    "commission_cents",
-    "refund_cents",
-    "commission_clawback_cents",
+_MONEY_FIELDS_TEXT = (
+    "list_price_cents discount_cents paid_cents commission_cents refund_cents "
+    "commission_clawback_cents"
 )
+_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
