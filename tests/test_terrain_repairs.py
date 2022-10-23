@@ -5,7 +5,6 @@ from __future__ import annotations
 from conftest import (
     Cli,
     answer,
-    check,
     flags,
     inspect_feature,
     seed_feature,
@@ -14,6 +13,7 @@ from conftest import (
     seed_terrain_base,
     terrain_error,
 )
+from conftest import check_segment as check
 
 
 def _done_refused(cli: Cli) -> None:
