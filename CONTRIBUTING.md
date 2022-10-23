@@ -3,9 +3,11 @@
 ## Setup
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
+pip install -e '.[dev]'
 ```
+
+This is the same locked environment CI and the Dockerfile use; do not
+install the dev extra with pip, which would drift from `uv.lock`.
 
 The runtime has no third-party dependencies; the dev extra pins pytest,
 ruff, mypy, and coverage.
