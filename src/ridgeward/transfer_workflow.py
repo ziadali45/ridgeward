@@ -16,7 +16,7 @@ from ridgeward import terrain_features as _features
 from ridgeward import validation
 from ridgeward import wellness as _wellness
 from ridgeward.errors import ValidationError
-from ridgeward.exports import (
+from ridgeward.export_fields import (
     ACTION_FIELDS,
     CHECKIN_FIELDS,
     FEATURE_FIELDS,

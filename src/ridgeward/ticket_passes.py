@@ -82,12 +82,9 @@ def list_passes(
     clean_band = validation.optional_choice(age_band, "age_band", vocab.AGE_BANDS)
     clean_channel = validation.optional_choice(channel, "channel", vocab.CHANNELS)
     pattern = validation.search_pattern(search)
-    product_filter = (
-        validation.require_code(product_code, "product code") if product_code else None
-    )
+    product_filter = validation.require_code(product_code, "product code") if product_code else None
     rows = conn.execute(
-        _PASS_SELECT
-        + "WHERE (? IS NULL OR pa.status = ?) AND (? IS NULL OR p.code = ?) "
+        _PASS_SELECT + "WHERE (? IS NULL OR pa.status = ?) AND (? IS NULL OR p.code = ?) "
         "AND (? IS NULL OR p.kind = ?) AND (? IS NULL OR p.age_band = ?) "
         "AND (? IS NULL OR s.channel = ?) "
         "AND (? IS NULL OR pa.code LIKE ? ESCAPE '\\' OR pa.holder_name LIKE ? ESCAPE '\\') "
@@ -152,9 +149,7 @@ def set_pass_status(
             "UPDATE ticket_passes SET status = ?, updated_at = ? WHERE id = ?",
             (clean_status, timeutil.now_stamp(), holder_pass["id"]),
         )
-        audit_status(
-            store, actor, holder_pass, clean_status, on=timeutil.format_date(effective)
-        )
+        audit_status(store, actor, holder_pass, clean_status, on=timeutil.format_date(effective))
     return get_pass(store.conn, code)
 
 

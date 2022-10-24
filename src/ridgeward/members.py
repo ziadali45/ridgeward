@@ -110,19 +110,14 @@ def update_member(
     email: str | None = None,
     notes: str | None = None,
 ) -> dict[str, object]:
-    updates: dict[str, str] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=120)
-    if role is not None:
-        updates["role"] = validation.require_choice(role, "role", vocab.MEMBER_ROLES)
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", vocab.MEMBER_STATUSES)
-    if phone is not None:
-        updates["phone"] = validation.optional_text(phone, "phone", max_length=40)
-    if email is not None:
-        updates["email"] = validation.require_email(email)
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name", 120)),
+        ("role", role, validation.choice("role", vocab.MEMBER_ROLES)),
+        ("status", status, validation.choice("status", vocab.MEMBER_STATUSES)),
+        ("phone", phone, validation.optional("phone", 40)),
+        ("email", email, validation.require_email),
+        ("notes", notes, validation.optional("notes")),
+    )
     if not updates:
         raise ValidationError("nothing to update: pass at least one field", code="no_changes")
     with store.write_transaction():

@@ -309,25 +309,17 @@ def update_item(
         raise ValidationError(
             "pass only one of --available and --unavailable", code="conflicting_flags"
         )
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = clean_name(name)
-    if category is not None:
-        updates["category"] = validation.require_choice(category, "category", ITEM_CATEGORIES)
-    if price_cents is not None:
-        updates["price_cents"] = validation.require_int(
-            price_cents, "price_cents", minimum=0, maximum=MAX_ITEM_PRICE_CENTS
-        )
-    if prep_minutes is not None:
-        updates["prep_minutes"] = validation.require_int(
-            prep_minutes, "prep_minutes", minimum=0, maximum=MAX_PREP_MINUTES
-        )
+    updates = validation.collect_updates(
+        ("name", name, clean_name),
+        ("category", category, validation.choice("category", ITEM_CATEGORIES)),
+        ("price_cents", price_cents, validation.bounded("price_cents", MAX_ITEM_PRICE_CENTS)),
+        ("prep_minutes", prep_minutes, validation.bounded("prep_minutes", MAX_PREP_MINUTES)),
+        ("notes", notes, clean_notes),
+    )
     if allergens:
         updates["allergens"] = clean_set(allergens, "allergens", ALLERGENS)
     if dietary:
         updates["dietary"] = clean_set(dietary, "dietary", DIETARY_FLAGS)
-    if notes is not None:
-        updates["notes"] = clean_notes(notes)
     with store.write_transaction():
         item = get_item(store.conn, code)
         if available or unavailable:

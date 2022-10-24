@@ -94,12 +94,8 @@ def certification_eligibility(
     conn: sqlite3.Connection, *, certification_kind: str | None = None, as_of: str | None = None
 ) -> list[dict[str, object]]:
     """Members with recent attendance plus a passing sign-off, per kind."""
-    clean_kind = (
-        validation.require_choice(
-            certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS
-        )
-        if certification_kind
-        else None
+    clean_kind = validation.optional_choice(
+        certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS
     )
     base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     window_start = base - timedelta(days=ELIGIBILITY_WINDOW_DAYS)

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, seed_member
 from ridgeward import __version__
 from ridgeward.cli import build_parser, main
 
@@ -30,11 +30,10 @@ def test_mutation_requires_actor(cli: Cli) -> None:
     assert payload == []
 
 
-def test_audit_trail_records_mutations(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, certs=())
-    cli.ok("zone", "status", "T-01", "hold")
-    entries = cli.ok("audit", "list")
+def test_audit_trail_records_mutations(zone_cli: Cli) -> None:
+    seed_member(zone_cli, certs=())
+    zone_cli.ok("zone", "status", "T-01", "hold")
+    entries = zone_cli.ok("audit", "list")
     actions = [(entry["entity"], entry["action"], entry["actor"]) for entry in entries]
     assert actions == [
         ("zone", "status", "dispatch"),
@@ -42,7 +41,7 @@ def test_audit_trail_records_mutations(cli: Cli) -> None:
         ("zone", "create", "dispatch"),
         ("actor_credential", "create", "dispatch"),
     ]
-    zone_entries = cli.ok("audit", "list", "--entity", "zone")
+    zone_entries = zone_cli.ok("audit", "list", "--entity", "zone")
     assert len(zone_entries) == 2
     assert zone_entries[0]["detail"] == {"code": "T-01", "from": "open", "to": "hold"}
 
@@ -59,13 +58,12 @@ def test_database_file_permissions(cli: Cli) -> None:
     assert mode == 0o600
 
 
-def test_text_output_tables(cli: Cli) -> None:
-    seed_zone(cli)
-    code, out, _ = cli.run("zone", "list")
+def test_text_output_tables(zone_cli: Cli) -> None:
+    code, out, _ = zone_cli.run("zone", "list")
     assert code == 0
     assert "code" in out
     assert "T-01" in out
-    code, out, _ = cli.run("member", "list")
+    code, out, _ = zone_cli.run("member", "list")
     assert code == 0
     assert out.strip() == "(no records)"
 
@@ -99,7 +97,7 @@ def test_leaf_command_count() -> None:
                 walk(sub_parser, f"{prefix} {name}".strip())
 
     walk(parser, "")
-    assert len(leaves) == 600
+    assert len(leaves) == 674
     assert "shift assign" in leaves
     assert "report coverage" in leaves
     assert "terrain readiness" in leaves
@@ -115,6 +113,9 @@ def test_leaf_command_count() -> None:
     assert "event summary" in leaves
     assert "guest summary" in leaves
     assert "dining summary" in leaves
+    assert "parking summary" in leaves
+    assert "retail summary" in leaves
+    assert "tour summary" in leaves
 
 
 def test_module_entry_point_subprocess(tmp_path: Path) -> None:

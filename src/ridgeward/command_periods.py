@@ -33,11 +33,7 @@ def add_period(
         raise ValidationError("an operational period is at most 24 hours", code="period_too_long")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        post = command.get_post(store.conn, post_code)
-        if post["status"] == "demobilized":
-            raise ConflictError(
-                f"command post {post['code']} is demobilized", code="command_post_demobilized"
-            )
+        post = command.require_active_post(store.conn, post_code)
         overlap = store.conn.execute(
             "SELECT number FROM operational_periods WHERE post_id = ? "
             "AND starts_at < ? AND ends_at > ? ORDER BY number LIMIT 1",

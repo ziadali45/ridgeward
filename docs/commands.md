@@ -138,7 +138,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, and dining (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, dining, parking, retail, and tours (exit 1 when not quiet) |
 
 ## Facilities and work orders
 
@@ -182,7 +182,7 @@ expiry date and lapses the day after.
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, or `groups` |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, or `tourproducts` |
 | `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, or `groups`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
@@ -209,7 +209,15 @@ item), a `stored` lost item, and a `booked` group import back,
 because open, full, running, claimed, returned, disposed, and
 confirmed states are earned through their own commands. A menu
 item has no earned state and imports available or 86'd exactly as
-recorded, allergen and dietary sets as comma lists.
+recorded, allergen and dietary sets as comma lists. The round-10
+registers follow the same rule: only a `closed` or `seasonal` shop
+(open is earned by a stocked active product), an `active` retail
+product carrying zero stock (stock arrives through movements and
+receipts, never through import), and an `active` tour product
+(retirement is terminal) import back. A lot and a shuttle route
+have no earned status and import exactly as recorded -- with no
+vehicles inside, no sales at the till, and no bookings behind
+them, because live work never travels with a register row.
 
 ## Health, metrics, logging
 
@@ -1157,3 +1165,229 @@ after, and exact-cent cost; stock never goes below zero
 `bartender`, `host`, `manager`, `barista`; only active members,
 and one member cannot hold overlapping shifts at any venue
 (`roster_overlap`).
+
+## Parking and shuttle transport
+
+| Command | Purpose |
+|---|---|
+| `parking lot-add CODE --name N --zone Z --capacity N [--ev-spaces N] [--accessible-spaces N] [--status S] [--hourly-cents N] [--overstay-cents-per-hour N] [--lost-ticket-fee-cents N] [--grace-minutes N] [--max-stay-minutes N] [--notes T]` | Register a lot; EV/accessible spaces are subsets of capacity |
+| `parking lot-list [--status S] [--zone Z] [--full-only] [--search T]` | Lots with live occupancy and free spaces; `--full-only` exits 1 when any |
+| `parking lot-show CODE` | One lot with its permits, vehicles inside, and open incidents |
+| `parking lot-update CODE [--name N] [--capacity N] [--ev-spaces N] [--accessible-spaces N] [--status S] [--hourly-cents N] [--overstay-cents-per-hour N] [--lost-ticket-fee-cents N] [--grace-minutes N] [--max-stay-minutes N] [--notes T]` | Correct, resize, reprice, or close a lot; never below occupancy |
+| `parking permit-add CODE --kind K --plate P --holder N --valid-from D --valid-until D --price-cents N [--lot L] [--sold-on D] [--notes T]` | Sell a season, day, or employee permit for one plate |
+| `parking permit-list [--kind K] [--status S] [--lot L] [--plate P] [--active-only] [--as-of D] [--search T]` | Permits with derived activity on a date |
+| `parking permit-refund CODE [--refund-on D] [--reason T]` | Refund unused validity pro-rata; reason required |
+| `parking entry-add CODE --lot L --plate P [--space-kind K] [--entered-at T] [--notes T]` | Scan a plate in; full lots and duplicate plates refused |
+| `parking entry-list [--lot L] [--status S] [--plate P] [--from-on D] [--to-on D] [--search T]` | Entry scans with permit coverage and settled charges |
+| `parking entry-exit CODE [--exited-at T] [--lost-ticket]` | Scan out and settle hourly, overstay, or lost-ticket cents |
+| `parking route-add CODE --name N --origin T --destination T [--status S] [--notes T]` | Register a shuttle route |
+| `parking route-list [--status S] [--search T]` | Routes with stop, schedule, run, and passenger counts |
+| `parking stop-add CODE --route R --name N --sequence N [--minute-offset N] [--lot L] [--notes T]` | Add a sequenced stop; offsets rise with sequence |
+| `parking stop-list [--route R] [--lot L] [--search T]` | Stops in route sequence |
+| `parking schedule-add CODE --route R --day-kind K --first-minute N --last-minute N --headway-minutes N [--notes T]` | Add a headway schedule window for a day kind |
+| `parking run-add CODE --route R --driver M --vehicle-code V --scheduled-start T --scheduled-end T --seats N [--notes T]` | Schedule a run with an active driver and a vehicle |
+| `parking run-list [--route R] [--driver M] [--status S] [--from-on D] [--to-on D]` | Runs with actual minutes and signed delay |
+| `parking run-complete CODE [--actual-start T] [--actual-end T] [--boarded N] [--alighted N] [--cancelled]` | Finish a run with passengers and delay, or cancel it |
+| `parking incident-add CODE --lot L --kind K --description T [--plate P] [--severity S] [--occurred-at T] [--notes T]` | Log a lot incident |
+| `parking incident-list [--lot L] [--status S] [--kind K] [--severity S] [--from-on D] [--to-on D] [--search T]` | Lot incidents with tow company, fee, and resolution |
+| `parking incident-resolve CODE --outcome O [--resolution T] [--resolved-at T] [--tow-company T] [--tow-fee-cents N]` | Resolve an incident or tow its vehicle, closing its entry |
+| `parking summary [--as-of D]` | Day counts, occupancy, money, runs; exits 1 on problems |
+| `parking occupancy [--lot L]` | Live occupancy per lot; exits 1 when any lot is full |
+| `parking revenue [--by lot\|day] [--from-on D] [--to-on D]` | Permit, exit, and tow cents, refunds netted |
+| `parking shuttle-report [--route R] [--from-on D] [--to-on D]` | Runs, passengers, load, and delay per route; exits 1 on problems |
+
+Lot statuses: `open`, `closed`, `maintenance`. Closing stops new
+entries; vehicles inside may always leave. Occupancy is counted
+from entry scans still inside, so `is_full` is earned by vehicles
+present and an exit frees the space at once (`lot_full`,
+`standard_spaces_full`, `ev_spaces_full`, `accessible_spaces_full`).
+Capacity and space counts never shrink below the vehicles inside
+(`capacity_below_occupancy`). Money is exact integer cents: hourly
+base per started hour past the grace minutes, overstay per started
+hour past the max stay (zero max stay means no limit), and a flat
+lost-ticket fee that replaces the base while a proven overstay
+still stands.
+
+Permit kinds: `season`, `day` (exactly one day), `employee`. A
+permit binds one plate, optionally one lot (no lot means every
+lot), and is active only inside its validity window and while
+unrefunded. One plate may not hold overlapping permits that could
+cover the same lot (`permit_overlap`). The covering permit binds at
+entry scan, so a later refund cannot rewrite a stay under way, and
+it covers the hourly base but never an overstay. Refunding returns
+the pro-rata share of the days after the refund day, rounded half
+up, or every cent before the window opens; a reason is required.
+
+Shuttle routes are `active` or `suspended` (suspended takes no new
+runs). Stop sequences are unique per route and minute offsets rise
+with sequence (`duplicate_stop_sequence`,
+`stop_offset_out_of_order`). Schedules carry a headway in exact
+minutes over a minute-of-day window for `daily`, `weekday`, or
+`weekend`; windows that could govern the same morning may not
+overlap (`schedule_overlap`), and departures count whole headways
+inside the window. Runs bind an active member as driver and a
+vehicle code; neither may hold overlapping runs (`run_overlap`).
+Finishing records boarded/alighted passengers (nobody alights who
+never boarded) and a signed delay in whole minutes, negative when
+early; cancelling keeps the run as history with no passengers.
+
+Incident kinds: `abandoned`, `blocked`, `break_in`, `collision`,
+`spill`, `violation`; severities `minor`, `major`, `critical`.
+Resolving states what was done; towing names the company and exact
+fee and closes the matching inside entry in the same transaction,
+so occupancy never counts a car already on the truck. Revenue by
+lot carries all-lots permits under `ALL`; refunds net on the day
+paid back. Occupancy and load percentages are exact tenths
+(`occupancy_pct_x10`, `load_pct_x10`), never floats.
+## Retail shops
+
+| Command | Purpose |
+|---|---|
+| `retail shop-add CODE --name N --kind K --zone Z [--status S] [--notes T]` | Register a shop; `open` is refused until a product is stocked |
+| `retail shop-list [--status S] [--kind K] [--zone Z] [--search T]` | Shops with product, stock, and low-stock counts |
+| `retail shop-show CODE` | One shop with products, low stock, open sales, and orders |
+| `retail shop-update CODE [--name N] [--kind K] [--status S] [--notes T]` | Correct a shop or open/close it; open sales block closing |
+| `retail product-add CODE --shop S --name N --category C --price-cents N [--cost-cents N] [--tax-bps N] [--stock-units N] [--reorder-point N] [--status S] [--notes T]` | Add a SKU with exact-cent price/cost, tax, stock, reorder point |
+| `retail product-list [--shop S] [--category C] [--status S] [--low-only] [--search T]` | Products with margin and shortfalls; `--low-only` exits 1 when any |
+| `retail product-update CODE [--name N] [--category C] [--price-cents N] [--cost-cents N] [--tax-bps N] [--reorder-point N] [--status S] [--notes T]` | Reprice a SKU or discontinue it; stock moves only by movement |
+| `retail sale-add CODE --shop S [--customer N] [--discount-pct N] [--discount-reason T] [--opened-at T] [--notes T]` | Open a sale at an open shop; discount capped at 50 percent |
+| `retail sale-line-add --sale S --product P [--quantity N] [--at T]` | Ring a product at shelf price; stock leaves the shelf now |
+| `retail sale-list [--shop S] [--status S] [--from-on D] [--to-on D] [--search T]` | Sales with exact gross, discount, tax, total, paid, balance |
+| `retail sale-show CODE` | One sale as a receipt with lines, payments, and returns |
+| `retail sale-pay CODE --amount-cents N [--method M] [--reference T] [--paid-at T]` | Pay toward a sale; `completed` is earned when payments cover it |
+| `retail sale-void CODE [--reason T] [--at T]` | Void an open unpaid sale (reason required); stock goes back |
+| `retail return-add CODE --sale S --product P --quantity N [--condition C] [--method M] [--reason T] [--exchange-product P] [--exchange-quantity N] [--returned-at T] [--notes T]` | Return or exchange within 30 days; exact refund, restock or damaged |
+| `retail stock-count --product P --counted-units N [--reason T] [--at T]` | Count the shelf; exact variance, shortfall is shrinkage |
+| `retail stock-adjust --product P --delta-units N [--kind K] [--reason T] [--at T]` | Receive, damage, shrink, correct, or transfer stock |
+| `retail supplier-add CODE --name N [--contact T] [--lead-days N] [--status S] [--notes T]` | Register a supplier with lead days |
+| `retail po-add CODE --supplier S --shop S [--expected-on D] [--notes T]` | Raise a purchase order against an active supplier |
+| `retail po-line-add --order O --product P --quantity N --unit-cost-cents N` | Add an expected-cost line to an open order |
+| `retail po-list [--shop S] [--supplier S] [--status S] [--search T]` | Orders with outstanding units and cost variance |
+| `retail po-show CODE` | One purchase order with its lines |
+| `retail po-receive CODE --product P --quantity N [--actual-unit-cost-cents N] [--at T]` | Receive in part or full; actual cost variance is exact |
+| `retail summary [--as-of D]` | Day counts, revenue, margin, low stock; exits 1 on problems |
+| `retail revenue [--by shop\|category\|day] [--from-on D] [--to-on D]` | Completed-sale revenue and margin, refunds alongside |
+| `retail shrinkage-report [--shop S] [--from-on D] [--to-on D]` | Damage, shrinkage, count losses by shop/kind; exits 1 on any |
+
+Shop kinds: `ski_shop`, `souvenir`, `apparel`, `grocery`,
+`demo_center`. Shop statuses: `open`, `closed`, `seasonal`.
+Opening is earned: a shop opens only with at least one stocked
+active product (`shop_no_stocked_products`), discontinuing the
+last stocked product of an open shop is refused
+(`shop_last_stocked_product`), and closing over open sales is
+refused (`shop_has_open_sales`). Product categories: `skis`,
+`boots`, `apparel`, `accessories`, `souvenirs`, `food`, `demo`.
+Money is exact integer cents and tax is exact basis points per
+product (default 875, rounded half up per sale line); at or
+below the reorder point is low stock with an exact shortfall.
+Stock never goes negative (`insufficient_stock`) and moves only
+through sales, returns, counts, adjustments, and receipts, each
+leaving a movement row.
+
+Sale statuses: `open`, `completed`, `voided`. Discounts are
+whole percents capped at 50, with a reason required past the
+10 percent staff rate; discount comes off before tax. Lines
+snapshot price, cost, and tax, and take stock as they are rung
+up. `completed` is earned only when payments cover the total;
+cash may overpay with change recorded, other methods may not
+exceed the balance (`payment_exceeds_balance`). Payment
+methods: `cash`, `card`, `gift_card`, `room_charge`. A void
+requires a reason, restores stock, and is refused once paid
+(`sale_has_payments`). Returns land within 30 whole days of
+completion (`return_window_expired`), never past units sold
+less units already returned (`return_exceeds_sold`), and refund
+the exact cumulative pro-rata share of the line total, discount
+and tax included. Restockable units return to the shelf;
+damaged units book as shrinkage at cost. An exchange rings the
+replacement at shelf price plus tax and nets against the
+refund. Stock movements: `receive`, `damage`, `shrinkage`,
+`correction`, `transfer_in`, `transfer_out`, plus sale, void,
+return, count, exchange, and receipt kinds; the loss family
+requires a reason. Purchase orders move `open` to `partial` to
+`received` only as units land, over-receiving is refused
+(`receive_exceeds_ordered`), and cost variance is actual less
+expected in exact cents.
+## Guided tours and snowcat tours
+
+| Command | Purpose |
+|---|---|
+| `tour product-add CODE --name N --kind K --duration-minutes N --capacity N --price-cents N [--min-age N] [--ability-level L] [--notes T]` | Register a tour product; price is exact cents per guest |
+| `tour product-list [--kind K] [--status S] [--search T]` | Products with departure, live guest, and net revenue counts |
+| `tour product-show CODE` | One product with its departures |
+| `tour product-update CODE [--name N] [--duration-minutes N] [--capacity N] [--price-cents N] [--min-age N] [--ability-level L] [--status S] [--notes T]` | Reprice, resize, or retire a product; kind is identity |
+| `tour departure-add CODE --product P --guide M --starts-at T [--vehicle V] [--notes T]` | Schedule a departure; capacity and duration snapshot from the product |
+| `tour departure-list [--product P] [--guide M] [--kind K] [--status S] [--from-on D] [--to-on D] [--search T]` | Departures with manifest, seats left, derived full, guide qualification |
+| `tour departure-show CODE` | One departure with bookings, equipment, and incidents |
+| `tour departure-status CODE STATUS [--reason T]` | Confirm (earned), weather-hold, resume, depart, complete, or cancel with full refunds |
+| `tour booking-add CODE --departure D --guest N --party-size N --ability-level L --youngest-age N [--waiver-signed] [--contact T] [--notes T]` | Book a party; ability and age attested, group discount exact cents |
+| `tour booking-list [--departure D] [--status S] [--from-on D] [--to-on D] [--search T]` | Bookings with exact money, waiver state, and guest no-show history |
+| `tour booking-show CODE` | One booking with its equipment issue |
+| `tour booking-cancel CODE [--reason T] [--at T]` | Cancel on the exact notice tier; reason required |
+| `tour booking-waiver CODE [--at T]` | Record a party's signed waiver |
+| `tour booking-check-in CODE [--at T]` | Check in a waivered party on a confirmed departure |
+| `tour booking-no-show CODE [--reason T] [--at T]` | Mark a party no-show; the whole total stays as the fee |
+| `tour equipment-issue --booking B [--beacon N] [--shovel N] [--probe N] [--at T] [--notes T]` | Issue avalanche kit counts to a checked-in party, once per booking |
+| `tour equipment-return --booking B [--beacon-returned N] [--shovel-returned N] [--probe-returned N] [--beacon-lost N] [--shovel-lost N] [--probe-lost N] [--at T]` | Record returned and lost kit; loss fees exact cents |
+| `tour equipment-list [--departure D] [--status S] [--outstanding-only]` | Kit issues with outstanding counts; `--outstanding-only` exits 1 when any |
+| `tour incident-add CODE --departure D --kind K --severity S --description T [--occurred-at T] [--guests-affected N] [--turnaround-minutes N] [--notes T]` | Log an incident or turnaround against a departure |
+| `tour incident-list [--departure D] [--kind K] [--severity S] [--from-on D] [--to-on D]` | Incident and turnaround log; exits 1 on serious or critical entries |
+| `tour summary [--as-of D]` | Day counts, revenue, holds, waivers, kit, incidents; exits 1 on problems |
+| `tour revenue [--by product\|kind\|day] [--from-on D] [--to-on D]` | Booking revenue with refunds and fees shown; exits 1 on any refund |
+| `tour occupancy [--from-on D] [--to-on D]` | Per-departure fullness; exits 1 on weather holds or unsigned waivers |
+| `tour guide-load [--from-on D] [--to-on D]` | Tour minutes per guide per day; exits 1 when a guide is overloaded |
+
+Product kinds: `snowcat`, `guided_ski`, `snowshoe`, `night`, with
+exact duration minutes, capacity, per-guest price in cents, minimum
+age, and required ability level (`first_time`, `beginner`,
+`intermediate`, `advanced`, `expert`). Retiring a product stops new
+departures; scheduled departures keep their snapshotted capacity
+and duration, and bookings keep their snapshotted price. Only
+snowcat departures take a vehicle, and it must be a snowcat in
+service (`vehicle_required`, `vehicle_not_snowcat`,
+`vehicle_not_in_service`, `vehicle_not_applicable`). A guide or
+vehicle cannot hold overlapping departures (`departure_overlap`);
+windows that merely touch are fine.
+
+Departure statuses: `scheduled`, `confirmed`, `weather_hold`,
+`departed`, `completed`, `cancelled`. Confirmation is earned: the
+guide must hold the certifications the kind requires, valid on the
+departure date (snowcat `patrol`+`first_aid`, guided ski adds
+`avalanche_level_2`, snowshoe `patrol`+`avalanche_level_1`, night
+adds `first_aid`), at least one live booking must be on the
+manifest, and every live booking must have a signed waiver
+(`guide_not_qualified`, `departure_no_bookings`,
+`waiver_incomplete`). A weather hold requires `--reason` and
+returns through `scheduled`, so confirmation is re-earned.
+Departing requires a checked-in manifest with nobody merely booked
+(`manifest_not_checked_in`). Cancelling requires `--reason` and
+refunds every live booking in full in the same transaction.
+`is_full`, `seats_left`, and `occupancy_pct_x10` are derived from
+live guests against snapshotted capacity, never stored.
+
+Booking statuses: `booked`, `checked_in`, `no_show`, `cancelled`.
+Parties attest ability at or above the product requirement
+(`ability_below_required`) and a youngest age at or above its
+minimum (`below_min_age`); a party that would overfill the
+departure is refused with the seats left (`capacity_exceeded`).
+Money is exact integer cents: gross is price times party size, the
+group discount is 5 percent from five guests and 10 percent from
+eight, rounded half up, and total is gross minus discount. A
+booking on an already-confirmed departure must arrive with
+`--waiver-signed` (`waiver_required`), and check-in requires a
+signed waiver on a confirmed departure. Guest cancellation tiers
+by whole hours before the start: free at 72 or more, 25 percent
+kept from 24, 50 percent inside the last day, refused at or after
+the start (`cancellation_after_start`); fee plus refund always
+equals the total. A no-show keeps the whole total as its fee and
+follows the guest name on later bookings.
+
+Equipment issues once per checked-in booking, at most one of each
+kind per guest; returns accumulate, no kind may account for more
+than was issued (`return_exceeds_issued`), and lost units price at
+exact replacement cents (beacon 25000, shovel 8000, probe 12000).
+An issue is `returned` only when nothing is outstanding. Incident
+kinds: `incident`, `turnaround`, `weather`, `medical`,
+`mechanical`, `wildlife`, `other`, with severities `minor`,
+`moderate`, `serious`, `critical`; a turnaround states the exact
+minutes it cost. A guide over 600 tour minutes in a day is
+overloaded in `tour guide-load`.

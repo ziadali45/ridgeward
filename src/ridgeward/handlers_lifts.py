@@ -28,14 +28,11 @@ cmd_lift_add = hc.write(
     fields=(
         "code",
         hc.ZONE,
-        "name kind capacity_per_hour length_m vertical_m carriers wind_limit_kmh "
-        "installed_on",
+        "name kind capacity_per_hour length_m vertical_m carriers wind_limit_kmh installed_on",
         hc.NOTES,
     ),
 )
-cmd_lift_list = hc.read(
-    lift_register.list_lifts, fields=("status kind", hc.ZONE, "search as_of")
-)
+cmd_lift_list = hc.read(lift_register.list_lifts, fields=("status kind", hc.ZONE, "search as_of"))
 cmd_lift_status = hc.write(lift_register.set_lift_status, positional=("code", "status"))
 cmd_lift_update = hc.write(
     lift_register.update_lift,
@@ -115,9 +112,7 @@ cmd_open = hc.write(
     fields=(("operator_code", "operator"), "at wind_kmh", hc.NOTES),
 )
 cmd_close = hc.write(lift_operations.close_lift, positional=("code",), fields=("at reason",))
-cmd_hold = hc.write(
-    lift_operations.hold_lift, positional=("code",), fields=("wind_kmh reason at",)
-)
+cmd_hold = hc.write(lift_operations.hold_lift, positional=("code",), fields=("wind_kmh reason at",))
 cmd_resume = hc.write(lift_operations.resume_lift, positional=("code",), fields=("at",))
 cmd_log_list = hc.read(
     lift_operations.list_operations,
@@ -132,8 +127,7 @@ cmd_ops_summary = hc.read(
 def _downtime_negative(payload: object, _args: argparse.Namespace) -> bool:
     """Downtime is negative when any lift lost running minutes."""
     return isinstance(payload, list) and any(
-        isinstance(row, dict) and int(str(row.get("downtime_minutes", 0))) > 0
-        for row in payload
+        isinstance(row, dict) and int(str(row.get("downtime_minutes", 0))) > 0 for row in payload
     )
 
 

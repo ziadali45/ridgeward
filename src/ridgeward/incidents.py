@@ -42,6 +42,24 @@ def get_incident(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return _incident_dict(row)
 
 
+def require_open_incident(
+    conn: sqlite3.Connection, code: str, takes: str
+) -> dict[str, object]:
+    """An incident still taking work, or the terminal refusal.
+
+    Command posts, dispatch, mutual aid, and patients all hang off
+    an open incident; a resolved or cancelled one refuses each
+    with the same wording and ``incident_terminal`` code.
+    """
+    incident = get_incident(conn, code)
+    if incident["status"] in ("resolved", "cancelled"):
+        raise ConflictError(
+            f"incident {incident['code']} is {incident['status']} and takes no {takes}",
+            code="incident_terminal",
+        )
+    return incident
+
+
 def incident_id(conn: sqlite3.Connection, code: str | None) -> int | None:
     """The incident id for an optional code, refusing unknown codes."""
     if not code:

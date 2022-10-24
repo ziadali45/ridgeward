@@ -34,27 +34,13 @@ _DEBRIEF_SELECT = (
     "FROM debriefs d JOIN incidents i ON i.id = d.incident_id "
     "JOIN members f ON f.id = d.facilitator_id "
 )
-_DEBRIEF_FIELDS = (
-    "id",
-    "code",
-    "incident_code",
-    "incident_severity",
-    "incident_status",
-    "facilitator_code",
-    "scheduled_at",
-    "status",
-    "summary",
-    "no_lessons_statement",
-    "held_at",
-    "closed_at",
-    "cancelled_at",
-    "cancel_reason",
-    "attendee_count",
-    "attended_count",
-    "lesson_count",
-    "action_count",
-    "open_action_count",
+_DEBRIEF_FIELDS_TEXT = (
+    "id code incident_code incident_severity incident_status facilitator_code "
+    "scheduled_at status summary no_lessons_statement held_at closed_at "
+    "cancelled_at cancel_reason attendee_count attended_count lesson_count "
+    "action_count open_action_count"
 )
+_DEBRIEF_FIELDS: tuple[str, ...] = tuple(_DEBRIEF_FIELDS_TEXT.split())
 _ATTENDEE_SELECT = (
     "SELECT a.id, d.code AS debrief_code, m.code AS member_code, "
     "m.name AS member_name, a.role, a.attended "

@@ -5,6 +5,78 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
+### Added
+
+- Parking, retail, and tour integration: `lots`, `routes`,
+  `shops`, `retailproducts`, and `tourproducts` export and import
+  as registers behind earned-status gates (a shop imports closed
+  or seasonal, a retail product active with zero stock, a tour
+  product active; lots and routes import as recorded, with no
+  live occupancy, sales, or bookings), dashboard counts and
+  metrics gauges for the three areas, and morning-briefing
+  attention for full lots, open lot incidents, low stock, overdue
+  purchase orders, weather holds, and unsigned waivers. Export
+  field tuples moved to `export_fields` and register importer
+  declarations to `transfer_registers` at those seams.
+
+- Parking and shuttle transport (schema 36): lots in zones whose EV
+  and accessible spaces are subsets of capacity, with exact-cent
+  hourly, overstay, and lost-ticket rates, grace and max-stay
+  minutes, and occupancy derived from live entry scans so `full` is
+  earned and an exit un-fills at once; season, day, and employee
+  permits bound to one plate and optionally one lot, active only
+  inside validity, with pro-rata refunds of the days after the
+  refund day; entry scans that bind the covering permit, refuse
+  duplicate plates and full space kinds, and settle hourly base,
+  per-started-hour overstay, or the flat lost-ticket fee at exit;
+  shuttle routes with sequenced stops whose offsets rise with
+  sequence, headway schedules per day kind, and driver-linked runs
+  with passenger counts and signed delay; lot incidents whose tow
+  outcome closes the matching entry in one transaction; and
+  summary, occupancy, revenue, and shuttle reports under `parking`
+  (25 leaves), problem reports exiting 1.
+- Retail shops (schema 37): shops by kind and zone whose `open`
+  status is earned by at least one stocked active product
+  (discontinuing the last one is refused, closing over open
+  sales is refused), products with exact-cent price and cost,
+  per-product tax in basis points, exact stock, and reorder
+  points with low-stock shortfalls; sales with price, cost, and
+  tax snapshotted per line, whole-percent discounts capped at
+  50 with a reason past the staff rate, discount before tax and
+  both rounded half up per line, stock taken as lines are rung
+  up so it never goes negative, and `completed` earned only
+  when payments cover the total with cash change recorded and
+  other methods capped at the balance; voids that restore stock
+  and refuse once paid; returns and exchanges inside a 30-day
+  window refunding the exact cumulative pro-rata share of the
+  line total, restockable units back on the shelf and damaged
+  units booked as shrinkage; stock counts with exact variance
+  and a signed movement log; suppliers and purchase orders
+  received in part at exact cost variance with earned
+  `partial`/`received` status; and summary, revenue-and-margin
+  by shop/category/day, and shrinkage reports under `retail`
+  (25 leaves). Problem reports exit 1.
+- Guided tours and snowcat tours (schema 38): tour products by kind
+  (snowcat, guided ski, snowshoe, night) with exact duration
+  minutes, capacity, per-guest price in cents, minimum age, and
+  required ability level; departures snapshotting capacity and
+  duration with a member-linked guide and, for snowcat tours, an
+  in-service snowcat vehicle, guide and vehicle overlaps refused;
+  confirmation earned only with a guide holding the kind's
+  certifications valid on the departure date, a live manifest, and
+  signed waivers on every live booking, weather holds returning
+  through scheduled so confirmation is re-earned, and departure
+  cancellation refunding every live booking in full; bookings with
+  ability and youngest-age attestation, exact-cent group discounts,
+  tiered cancellation fees, check-in and no-show settlement;
+  per-booking avalanche equipment issues tracking beacon, shovel,
+  and probe counts issued, returned, and lost at exact replacement
+  cents; an incident and turnaround log; and summary, revenue,
+  occupancy, and guide-load reports under `tour` (24 leaves).
+  `full` is derived from capacity, and problem reports exit 1.
+
 ## [0.9.0] - 2026-12-24
 
 ### Added

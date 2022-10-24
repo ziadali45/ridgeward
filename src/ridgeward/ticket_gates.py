@@ -112,8 +112,7 @@ def list_gates(
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     pattern = validation.search_pattern(search)
     rows = conn.execute(
-        _GATE_SELECT
-        + "WHERE (? IS NULL OR g.status = ?) AND (? IS NULL OR g.zone_id = ?) "
+        _GATE_SELECT + "WHERE (? IS NULL OR g.status = ?) AND (? IS NULL OR g.zone_id = ?) "
         "AND (? IS NULL OR g.code LIKE ? ESCAPE '\\' OR g.name LIKE ? ESCAPE '\\') "
         "ORDER BY g.code",
         (clean_status,) * 2 + (zone_pk,) * 2 + (pattern,) * 3,
@@ -133,17 +132,13 @@ def update_gate(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct a gate, reprice its points cost, or open/close it."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    if points_cost is not None:
-        updates["points_cost"] = _points_cost(points_cost)
-    if duplicate_window_minutes is not None:
-        updates["duplicate_window_minutes"] = _duplicate_window(duplicate_window_minutes)
-    if status is not None:
-        updates["status"] = validation.require_choice(status, "status", vocab.GATE_STATUSES)
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        ("points_cost", points_cost, _points_cost),
+        ("duplicate_window_minutes", duplicate_window_minutes, _duplicate_window),
+        ("status", status, validation.choice("status", vocab.GATE_STATUSES)),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         gate = get_gate(store.conn, code)
         terrain_common.apply_updates(

@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import TEST_SECRET, Cli, seed_zone
+from conftest import TEST_SECRET, Cli
 from ridgeward import __version__, auth, members, patients, safety, transfer, zones
 from ridgeward.cli import build_parser, main
 from ridgeward.errors import NotFoundError, RidgewardError, ValidationError
@@ -272,8 +272,7 @@ def test_readme_quickstart_runs_end_to_end(
     assert exit_codes == [0, 0, 0, 0, 0, 0, 0, 0, 1, 0]
 
 
-def test_runbook_morning_commands_run_on_fresh_database(cli: Cli) -> None:
-    seed_zone(cli)
+def test_runbook_morning_commands_run_on_fresh_database(zone_cli: Cli) -> None:
     for argv in (
         ("dashboard",),
         ("report", "equipment", "--within-days", "7"),
@@ -281,7 +280,7 @@ def test_runbook_morning_commands_run_on_fresh_database(cli: Cli) -> None:
         ("observation", "list", "--kind", "avalanche", "--limit", "5"),
         ("closure", "list", "--status", "active"),
     ):
-        code, _, err = cli.run(*argv)
+        code, _, err = zone_cli.run(*argv)
         assert code == 0, f"{argv}: {err}"
 
 

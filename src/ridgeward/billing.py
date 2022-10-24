@@ -19,26 +19,16 @@ _INVOICE_SELECT = (
     "SELECT i.*, inc.code AS incident_code FROM invoices i "
     "LEFT JOIN incidents inc ON inc.id = i.incident_id "
 )
-_INVOICE_FIELDS = (
-    "id",
-    "code",
-    "incident_code",
-    "payer_name",
-    "payer_email",
-    "status",
-    "issued_on",
-    "due_on",
-    "notes",
+_INVOICE_FIELDS_TEXT = (
+    "id code incident_code payer_name payer_email status issued_on due_on "
+    "notes"
 )
-_LINE_FIELDS = (
-    "id",
-    "invoice_code",
-    "service",
-    "description",
-    "quantity",
-    "unit_rate_cents",
-    "amount_cents",
+_INVOICE_FIELDS: tuple[str, ...] = tuple(_INVOICE_FIELDS_TEXT.split())
+_LINE_FIELDS_TEXT = (
+    "id invoice_code service description quantity unit_rate_cents "
+    "amount_cents"
 )
+_LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
 
 
 def _invoice_totals(conn: sqlite3.Connection, invoice_pk: int) -> tuple[int, int]:

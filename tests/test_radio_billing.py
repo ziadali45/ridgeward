@@ -8,9 +8,22 @@ from conftest import (
     flags,
     seed_member,
     seed_open_incident,
-    seed_zone,
-    seed_zone_and_member,
 )
+
+
+def _message_flags(message: str, **extra: str) -> tuple[str, ...]:
+    """One Summit-to-Base radio log entry on CH-01."""
+    return flags(channel="CH-01", from_call="Summit", to_call="Base", message=message, **extra)
+
+
+def _seed_rescue_rate(cli: Cli) -> None:
+    """RATE-RES: rescue at 15000 cents an hour from 2026-01-01."""
+    cli.ok(
+        "billing",
+        "rate-add",
+        "RATE-RES",
+        *flags(service="rescue", unit="hour", rate_cents="15000", effective_from="2026-01-01"),
+    )
 
 
 def seed_incident(cli: Cli, code: str = "INC-01") -> None:
@@ -51,7 +64,7 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         cli.error(
             "radio",
             "log-add",
-            *flags(channel="CH-01", from_call="Summit", to_call="Base", message="Routine check"),
+            *_message_flags("Routine check"),
         )
         == "channel_restricted"
     )
@@ -59,41 +72,30 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         cli.error(
             "radio",
             "log-add",
-            *flags(
-                channel="CH-01",
-                from_call="Summit",
-                to_call="Base",
-                message="Mayday",
-                kind="emergency",
-            ),
+            *_message_flags("Mayday", kind="emergency"),
             exit_code=2,
         )
         == "incident_required"
     )
 
 
-def test_emergency_traffic_and_radio_checks(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    seed_incident(cli)
-    cli.ok("radio", "channel-add", "CH-01", "--name", "Patrol main", "--frequency", "146.520")
-    code, entry, _ = cli.json(
+def test_emergency_traffic_and_radio_checks(zone_member_cli: Cli) -> None:
+    seed_incident(zone_member_cli)
+    zone_member_cli.ok(
+        "radio", "channel-add", "CH-01", "--name", "Patrol main", "--frequency", "146.520"
+    )
+    code, entry, _ = zone_member_cli.json(
         "radio",
         "log-add",
-        *flags(
-            channel="CH-01",
-            from_call="Summit",
-            to_call="Base",
-            message="Toboggan needed",
-            kind="emergency",
-            incident="INC-01",
-            at="2026-01-10T10:05",
+        *_message_flags(
+            "Toboggan needed", kind="emergency", incident="INC-01", at="2026-01-10T10:05"
         ),
     )
     assert code == 1
     assert isinstance(entry, dict) and entry["incident_code"] == "INC-01"
-    entries = cli.ok("radio", "log-list", "--incident", "INC-01")
+    entries = zone_member_cli.ok("radio", "log-list", "--incident", "INC-01")
     assert isinstance(entries, list) and len(entries) == 1
-    code, check, _ = cli.json(
+    code, check, _ = zone_member_cli.json(
         "radio",
         "check-add",
         *flags(
@@ -106,33 +108,27 @@ def test_emergency_traffic_and_radio_checks(cli: Cli) -> None:
     )
     assert code == 1
     assert isinstance(check, dict) and check["result"] == "unreachable"
-    code, summary, _ = cli.json("radio", "summary")
+    code, summary, _ = zone_member_cli.json("radio", "summary")
     assert code == 1
     assert isinstance(summary, dict)
     assert summary["traffic_by_kind"] == {"emergency": 1}
     assert summary["unreachable_members"][0]["member_code"] == "M-01"
 
 
-def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_incident(cli)
-    cli.ok(
-        "billing",
-        "rate-add",
-        "RATE-RES",
-        *flags(service="rescue", unit="hour", rate_cents="15000", effective_from="2026-01-01"),
-    )
-    current = cli.ok("billing", "rate-current", "--service", "rescue", "--on", "2026-01-10")
+def test_invoice_lifecycle_exact_cents(zone_cli: Cli) -> None:
+    seed_incident(zone_cli)
+    _seed_rescue_rate(zone_cli)
+    current = zone_cli.ok("billing", "rate-current", "--service", "rescue", "--on", "2026-01-10")
     assert isinstance(current, dict) and current["rate_cents"] == 15000
-    invoice = cli.ok(
+    invoice = zone_cli.ok(
         "billing",
         "invoice-add",
         "INV-01",
         *flags(payer="Alex Skier", incident="INC-01", payer_email="alex@example.com"),
     )
     assert isinstance(invoice, dict) and invoice["balance_cents"] == 0
-    assert cli.error("billing", "invoice-issue", "INV-01", exit_code=2) == "invoice_empty"
-    line = cli.ok(
+    assert zone_cli.error("billing", "invoice-issue", "INV-01", exit_code=2) == "invoice_empty"
+    line = zone_cli.ok(
         "billing",
         "line-add",
         *flags(
@@ -144,7 +140,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         ),
     )
     assert isinstance(line, dict) and line["amount_cents"] == 30000
-    cli.ok(
+    zone_cli.ok(
         "billing",
         "line-add",
         *flags(
@@ -154,14 +150,14 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
             unit_rate_cents="7500",
         ),
     )
-    issued = cli.ok(
+    issued = zone_cli.ok(
         "billing", "invoice-issue", "INV-01", "--issued-on", "2026-01-12", "--due-days", "30"
     )
     assert isinstance(issued, dict)
     assert issued["total_cents"] == 37500
     assert issued["due_on"] == "2026-02-11"
     assert (
-        cli.error(
+        zone_cli.error(
             "billing",
             "line-add",
             *flags(
@@ -171,7 +167,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         == "invoice_not_draft"
     )
     assert (
-        cli.error(
+        zone_cli.error(
             "billing",
             "invoice-pay",
             *flags(invoice="INV-01", amount_cents="37501", method="card"),
@@ -179,7 +175,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
         )
         == "payment_exceeds_balance"
     )
-    payment = cli.ok(
+    payment = zone_cli.ok(
         "billing",
         "invoice-pay",
         *flags(
@@ -193,14 +189,14 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
     assert isinstance(payment, dict)
     assert payment["invoice_status"] == "partially_paid"
     assert payment["balance_cents"] == 17500
-    assert cli.error("billing", "invoice-void", "INV-01") == "invalid_state_transition"
-    final = cli.ok(
+    assert zone_cli.error("billing", "invoice-void", "INV-01") == "invalid_state_transition"
+    final = zone_cli.ok(
         "billing",
         "invoice-pay",
         *flags(invoice="INV-01", amount_cents="17500", method="card", paid_at="2026-01-25"),
     )
     assert isinstance(final, dict) and final["invoice_status"] == "paid"
-    summary = cli.ok("billing", "summary")
+    summary = zone_cli.ok("billing", "summary")
     assert isinstance(summary, dict)
     assert summary["billed_cents"] == 37500
     assert summary["collected_cents"] == 37500
@@ -208,12 +204,7 @@ def test_invoice_lifecycle_exact_cents(cli: Cli) -> None:
 
 
 def test_rate_card_mismatch_and_void(cli: Cli) -> None:
-    cli.ok(
-        "billing",
-        "rate-add",
-        "RATE-RES",
-        *flags(service="rescue", unit="hour", rate_cents="15000", effective_from="2026-01-01"),
-    )
+    _seed_rescue_rate(cli)
     cli.ok("billing", "invoice-add", "INV-02", "--payer", "Sam")
     assert (
         cli.error(
@@ -282,25 +273,24 @@ def test_channel_status_filters_and_no_changes(cli: Cli) -> None:
     assert retired["status"] == "retired"
 
 
-def test_retired_and_restricted_channel_traffic(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_open_incident(cli)
-    _channel(cli, "CH-01", status="restricted", purpose="emergency")
-    _channel(cli, "CH-02", frequency="147.100")
-    cli.ok("radio", "channel-status", "CH-02", "retired")
-    routine = _message_refusal(cli, exit_code=1, message="Routine check")
+def test_retired_and_restricted_channel_traffic(zone_cli: Cli) -> None:
+    seed_open_incident(zone_cli)
+    _channel(zone_cli, "CH-01", status="restricted", purpose="emergency")
+    _channel(zone_cli, "CH-02", frequency="147.100")
+    zone_cli.ok("radio", "channel-status", "CH-02", "retired")
+    routine = _message_refusal(zone_cli, exit_code=1, message="Routine check")
     assert routine == "channel_restricted"
     emergency = _message(
-        cli, exit_code=1, kind="emergency", incident="INC-01", message="Need a toboggan"
+        zone_cli, exit_code=1, kind="emergency", incident="INC-01", message="Need a toboggan"
     )
     assert emergency["kind"] == "emergency"
     assert emergency["incident_code"] == "INC-01"
     retired_log = _message_refusal(
-        cli, exit_code=1, channel="CH-02", message="Anyone there", at="2026-01-10T09:05:00"
+        zone_cli, exit_code=1, channel="CH-02", message="Anyone there", at="2026-01-10T09:05:00"
     )
     assert retired_log == "channel_retired"
-    seed_member(cli, "M-01", certs=())
-    retired_check = cli.error(
+    seed_member(zone_cli, "M-01", certs=())
+    retired_check = zone_cli.error(
         "radio",
         "check-add",
         *flags(channel="CH-02", member="M-01", result="clear", at="2026-01-10T09:10:00"),
@@ -316,32 +306,31 @@ def test_radio_log_validation(cli: Cli) -> None:
     assert cli.ok("radio", "log-list", "--channel", "CH-01") == []
 
 
-def test_radio_log_and_check_filters(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, "M-01", certs=())
-    seed_member(cli, "M-02", certs=())
-    seed_open_incident(cli)
-    _channel(cli, "CH-01")
-    _channel(cli, "CH-02", frequency="147.100", purpose="dispatch")
-    _message(cli, message="First routine")
-    _message(cli, channel="CH-02", message="Dispatch copy", at="2026-01-10T09:05:00")
+def test_radio_log_and_check_filters(zone_cli: Cli) -> None:
+    seed_member(zone_cli, "M-01", certs=())
+    seed_member(zone_cli, "M-02", certs=())
+    seed_open_incident(zone_cli)
+    _channel(zone_cli, "CH-01")
+    _channel(zone_cli, "CH-02", frequency="147.100", purpose="dispatch")
+    _message(zone_cli, message="First routine")
+    _message(zone_cli, channel="CH-02", message="Dispatch copy", at="2026-01-10T09:05:00")
     _message(
-        cli,
+        zone_cli,
         exit_code=1,
         kind="emergency",
         incident="INC-01",
         message="Need help",
         at="2026-01-10T09:10:00",
     )
-    by_channel = cli.ok("radio", "log-list", "--channel", "CH-02")
+    by_channel = zone_cli.ok("radio", "log-list", "--channel", "CH-02")
     assert [row["message"] for row in by_channel] == ["Dispatch copy"]
-    by_incident = cli.ok("radio", "log-list", "--incident", "INC-01")
+    by_incident = zone_cli.ok("radio", "log-list", "--incident", "INC-01")
     assert [row["message"] for row in by_incident] == ["Need help"]
-    by_kind = cli.ok("radio", "log-list", "--kind", "routine")
+    by_kind = zone_cli.ok("radio", "log-list", "--kind", "routine")
     assert [row["message"] for row in by_kind] == ["First routine", "Dispatch copy"]
-    limited = cli.ok("radio", "log-list", "--limit", "2")
+    limited = zone_cli.ok("radio", "log-list", "--limit", "2")
     assert [row["message"] for row in limited] == ["First routine", "Dispatch copy"]
-    cli.ok(
+    zone_cli.ok(
         "radio",
         "check-add",
         *flags(
@@ -352,7 +341,7 @@ def test_radio_log_and_check_filters(cli: Cli) -> None:
             at="2026-01-10T08:00:00",
         ),
     )
-    cli.ok(
+    zone_cli.ok(
         "radio",
         "check-add",
         *flags(
@@ -363,13 +352,13 @@ def test_radio_log_and_check_filters(cli: Cli) -> None:
             at="2026-01-10T08:30:00",
         ),
     )
-    mine = cli.ok("radio", "check-list", "--member", "M-01")
+    mine = zone_cli.ok("radio", "check-list", "--member", "M-01")
     assert len(mine) == 1
     assert mine[0]["result"] == "clear"
     assert mine[0]["location"] == "Summit"
-    weak = cli.ok("radio", "check-list", "--result", "weak")
+    weak = zone_cli.ok("radio", "check-list", "--result", "weak")
     assert [row["member_code"] for row in weak] == ["M-02"]
-    future_check = cli.error(
+    future_check = zone_cli.error(
         "radio",
         "check-add",
         *flags(channel="CH-01", member="M-01", result="clear", at="2999-01-10T08:00:00"),

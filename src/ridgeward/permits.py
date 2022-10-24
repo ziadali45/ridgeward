@@ -19,23 +19,12 @@ _PERMIT_SELECT = (
     "SELECT p.*, t.code AS trailhead_code FROM backcountry_permits p "
     "JOIN trailheads t ON t.id = p.trailhead_id "
 )
-_PERMIT_FIELDS = (
-    "id",
-    "code",
-    "trailhead_code",
-    "leader_name",
-    "contact",
-    "party_size",
-    "members_returned",
-    "route",
-    "starts_on",
-    "expected_return_at",
-    "status",
-    "vehicle_plate",
-    "checked_in_at",
-    "returned_at",
-    "notes",
+_PERMIT_FIELDS_TEXT = (
+    "id code trailhead_code leader_name contact party_size members_returned "
+    "route starts_on expected_return_at status vehicle_plate checked_in_at "
+    "returned_at notes"
 )
+_PERMIT_FIELDS: tuple[str, ...] = tuple(_PERMIT_FIELDS_TEXT.split())
 
 
 get_permit = records.code_getter(

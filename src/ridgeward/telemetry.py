@@ -16,29 +16,13 @@ from ridgeward.store import Store
 _STATION_SELECT = (
     "SELECT s.*, z.code AS zone_code FROM weather_stations s LEFT JOIN zones z ON z.id = s.zone_id "
 )
-_STATION_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "name",
-    "elevation_m",
-    "status",
-    "installed_on",
-    "notes",
+_STATION_FIELDS_TEXT = "id code zone_code name elevation_m status installed_on notes"
+_STATION_FIELDS: tuple[str, ...] = tuple(_STATION_FIELDS_TEXT.split())
+_READING_FIELDS_TEXT = (
+    "id station_code recorded_at temperature_c wind_kph gust_kph humidity_pct "
+    "pressure_hpa snow_depth_cm new_snow_cm battery_pct"
 )
-_READING_FIELDS = (
-    "id",
-    "station_code",
-    "recorded_at",
-    "temperature_c",
-    "wind_kph",
-    "gust_kph",
-    "humidity_pct",
-    "pressure_hpa",
-    "snow_depth_cm",
-    "new_snow_cm",
-    "battery_pct",
-)
+_READING_FIELDS: tuple[str, ...] = tuple(_READING_FIELDS_TEXT.split())
 _READING_SELECT = (
     "SELECT r.*, s.code AS station_code FROM weather_readings r "
     "JOIN weather_stations s ON s.id = r.station_id "
@@ -104,20 +88,9 @@ def set_station_status(store: Store, actor: str, code: str, status: str) -> dict
     clean_status = validation.require_choice(status, "status", vocab.STATION_STATUSES)
     with store.write_transaction():
         station = get_station(store.conn, code)
-        if station["status"] == clean_status:
-            raise ValidationError(
-                f"station {station['code']} is already {clean_status}", code="no_changes"
-            )
-        store.conn.execute(
-            "UPDATE weather_stations SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), station["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "weather_station",
-            records.record_id(station),
-            {"code": station["code"], "from": station["status"], "to": clean_status},
+        records.require_status_change(station, clean_status, "station")
+        records.apply_status(
+            store, actor, "weather_stations", "weather_station", station, clean_status
         )
     return get_station(store.conn, code)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, flags, seed_zone, seed_zone_and_member
+from conftest import Cli, flags
 
 
 def _report(cli: Cli, **extra: str) -> object:
@@ -30,9 +30,8 @@ def _report(cli: Cli, **extra: str) -> object:
     return cli.ok(*args)
 
 
-def test_incident_full_lifecycle(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    incident = _report(cli, lead="M-01")
+def test_incident_full_lifecycle(zone_member_cli: Cli) -> None:
+    incident = _report(zone_member_cli, lead="M-01")
     assert incident["status"] == "reported"
     assert incident["lead_member_code"] == "M-01"
 
@@ -42,43 +41,42 @@ def test_incident_full_lifecycle(cli: Cli) -> None:
         ("transporting", "2026-01-10T10:45"),
         ("resolved", "2026-01-10T11:30"),
     ]:
-        moved = cli.ok("incident", "advance", "INC-01", status, "--at", at)
+        moved = zone_member_cli.ok("incident", "advance", "INC-01", status, "--at", at)
         assert moved["status"] == status
     assert moved["resolved_at"] == "2026-01-10T11:30:00"
 
-    shown = cli.ok("incident", "show", "INC-01")
+    shown = zone_member_cli.ok("incident", "show", "INC-01")
     kinds = [event["kind"] for event in shown["timeline"]]
     assert kinds == ["reported", "dispatched", "on_scene", "transporting", "resolved"]
 
 
-def test_incident_illegal_transitions(cli: Cli) -> None:
-    seed_zone(cli)
-    _report(cli)
-    code, _, err = cli.json("incident", "advance", "INC-01", "resolved")
+def test_incident_illegal_transitions(zone_cli: Cli) -> None:
+    _report(zone_cli)
+    code, _, err = zone_cli.json("incident", "advance", "INC-01", "resolved")
     assert code == 1
     payload = json.loads(err)
     assert payload["error"] == "invalid_state_transition"
     assert "dispatched" in payload["message"]
 
-    cli.ok("incident", "advance", "INC-01", "cancelled")
-    code, _, err = cli.json("incident", "advance", "INC-01", "dispatched")
+    zone_cli.ok("incident", "advance", "INC-01", "cancelled")
+    code, _, err = zone_cli.json("incident", "advance", "INC-01", "dispatched")
     assert code == 1
     assert "terminal" in json.loads(err)["message"]
 
 
-def test_dispatch_requires_lead(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    _report(cli)
-    assert cli.error("incident", "advance", "INC-01", "dispatched") == "lead_required"
+def test_dispatch_requires_lead(zone_member_cli: Cli) -> None:
+    _report(zone_member_cli)
+    assert zone_member_cli.error("incident", "advance", "INC-01", "dispatched") == "lead_required"
 
-    cli.ok("incident", "lead", "INC-01", "M-01")
-    assert cli.ok("incident", "advance", "INC-01", "dispatched")["status"] == "dispatched"
-
-
-def test_incident_validation(cli: Cli) -> None:
-    seed_zone(cli)
+    zone_member_cli.ok("incident", "lead", "INC-01", "M-01")
     assert (
-        cli.error(
+        zone_member_cli.ok("incident", "advance", "INC-01", "dispatched")["status"] == "dispatched"
+    )
+
+
+def test_incident_validation(zone_cli: Cli) -> None:
+    assert (
+        zone_cli.error(
             "incident",
             "report",
             "INC-02",
@@ -89,7 +87,7 @@ def test_incident_validation(cli: Cli) -> None:
     )
 
     assert (
-        cli.error(
+        zone_cli.error(
             "incident",
             "report",
             "INC-03",
@@ -99,25 +97,24 @@ def test_incident_validation(cli: Cli) -> None:
         == "out_of_range"
     )
 
-    _report(cli)
+    _report(zone_cli)
     assert (
-        cli.error(
+        zone_cli.error(
             "incident", "advance", "INC-01", "cancelled", "--at", "2026-01-10T09:00", exit_code=2
         )
         == "date_before_report"
     )
 
 
-def test_incident_notes_and_list_filters(cli: Cli) -> None:
-    seed_zone(cli)
-    _report(cli)
-    cli.ok("incident", "note", "INC-01", "Second patroller requested")
-    shown = cli.ok("incident", "show", "INC-01")
+def test_incident_notes_and_list_filters(zone_cli: Cli) -> None:
+    _report(zone_cli)
+    zone_cli.ok("incident", "note", "INC-01", "Second patroller requested")
+    shown = zone_cli.ok("incident", "show", "INC-01")
     assert shown["timeline"][-1]["kind"] == "note"
     assert shown["timeline"][-1]["note"] == "Second patroller requested"
 
-    assert [row["code"] for row in cli.ok("incident", "list", "--severity", "serious")] == [
+    assert [row["code"] for row in zone_cli.ok("incident", "list", "--severity", "serious")] == [
         "INC-01"
     ]
-    assert cli.ok("incident", "list", "--severity", "minor") == []
-    assert [row["code"] for row in cli.ok("incident", "list", "--zone", "T-01")] == ["INC-01"]
+    assert zone_cli.ok("incident", "list", "--severity", "minor") == []
+    assert [row["code"] for row in zone_cli.ok("incident", "list", "--zone", "T-01")] == ["INC-01"]

@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, flags, seed_member, seed_zone
+
+_ok, _, _, _err = area_helpers("wellness")
 
 
-def _ok(cli: Cli, *args: str) -> object:
-    return cli.ok("wellness", *args)
-
-
-def _err(cli: Cli, *args: str, exit_code: int = 1) -> str:
-    return cli.error("wellness", *args, exit_code=exit_code)
 
 
 def _span(start: str, end: str) -> tuple[str, ...]:

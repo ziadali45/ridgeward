@@ -11,8 +11,9 @@ from __future__ import annotations
 import re
 import sqlite3
 from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING
 
-from ridgeward import validation
+from ridgeward import timeutil, validation
 from ridgeward.errors import (
     DuplicateError,
     EnvironmentError_,
@@ -21,9 +22,30 @@ from ridgeward.errors import (
     ValidationError,
 )
 
+if TYPE_CHECKING:
+    from ridgeward.store import Store
+
 # Column identifiers interpolated into filtered_rows SQL must be plain
 # (optionally table-qualified) names from literal call sites.
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
+
+# Coded tables of the newest areas, named once: the metrics
+# allowlist in observability splices these same tuples instead of
+# restating every table name a second time.
+DINING_CODE_TABLES = (
+    "dining_venues",
+    "dining_menus",
+    "dining_items",
+    "dining_reservations",
+    "dining_tabs",
+    "dining_ingredients",
+)
+TOUR_CODE_TABLES = (
+    "tour_products",
+    "tour_departures",
+    "tour_bookings",
+    "tour_incidents",
+)
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -113,6 +135,22 @@ CODE_TABLES = frozenset(
         "dining_reservations",
         "dining_tabs",
         "dining_ingredients",
+        "parking_lots",
+        "parking_permits",
+        "parking_entries",
+        "shuttle_routes",
+        "shuttle_stops",
+        "shuttle_schedules",
+        "shuttle_runs",
+        "parking_incidents",
+        "retail_shops",
+        "retail_products",
+        "retail_sales",
+        "retail_returns",
+        "retail_suppliers",
+        "retail_purchase_orders",
+        *DINING_CODE_TABLES,
+        *TOUR_CODE_TABLES,
     }
 )
 
@@ -250,3 +288,47 @@ def int_dict(value: object, label: str) -> dict[str, int]:
     if not isinstance(value, dict):
         raise EnvironmentError_(f"internal record shape broken: {label} is not a mapping")
     return {str(key): int(str(item)) for key, item in value.items()}
+
+
+def require_status_change(record: Mapping[str, object], status: str, label: str) -> None:
+    """Refuse a status command that would change nothing.
+
+    Every register status command states the same refusal -- the
+    record is already in the requested status -- so the wording and
+    the ``no_changes`` code live here once.
+    """
+    if record["status"] == status:
+        raise ValidationError(
+            f"{label} {record['code']} is already {status}", code="no_changes"
+        )
+
+
+def apply_status(
+    store: Store,
+    actor: str,
+    table: str,
+    entity: str,
+    record: Mapping[str, object],
+    status: str,
+) -> None:
+    """Move one coded row to ``status`` and audit the move.
+
+    The table name comes only from literal call sites and is
+    checked as a plain identifier; every value travels as a bound
+    parameter. The audit detail is the shape every status command
+    already wrote: code, from, and to. Runs inside the caller's
+    write transaction.
+    """
+    if not _IDENTIFIER.fullmatch(table):
+        raise ValidationError(f"invalid table identifier {table!r}", code="invalid_table")
+    store.conn.execute(
+        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",
+        (status, timeutil.now_stamp(), record["id"]),
+    )
+    store.audit(
+        actor,
+        "status",
+        entity,
+        record_id(record),
+        {"code": record["code"], "from": record["status"], "to": status},
+    )

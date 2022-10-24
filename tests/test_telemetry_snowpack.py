@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_zone, seed_zone_and_member
+from conftest import Cli, flags
 
 
 def seed_station(cli: Cli, code: str = "WS-01") -> None:
     cli.ok("weather", "station-add", code, "--name", "Summit station", "--zone", "T-01")
 
 
-def test_reading_raises_threshold_alerts_and_lifecycle(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_station(cli)
-    code, payload, _ = cli.json(
+def test_reading_raises_threshold_alerts_and_lifecycle(zone_cli: Cli) -> None:
+    seed_station(zone_cli)
+    code, payload, _ = zone_cli.json(
         "weather",
         "reading-add",
         *flags(
@@ -34,26 +33,28 @@ def test_reading_raises_threshold_alerts_and_lifecycle(cli: Cli) -> None:
         ("low_battery", "watch"),
         ("heavy_snowfall", "warning"),
     ]
-    code, alerts, _ = cli.json("weather", "alert-list", "--status", "open")
+    code, alerts, _ = zone_cli.json("weather", "alert-list", "--status", "open")
     assert code == 1
     assert isinstance(alerts, list) and len(alerts) == 4
     first = alerts[-1]["id"]
-    acked = cli.ok("weather", "alert-ack", str(first))
+    acked = zone_cli.ok("weather", "alert-ack", str(first))
     assert isinstance(acked, dict) and acked["status"] == "acknowledged"
     assert acked["acknowledged_by"] == "dispatch"
     # acknowledged cannot go back to open; resolved is terminal
-    resolved = cli.ok("weather", "alert-resolve", str(first))
+    resolved = zone_cli.ok("weather", "alert-resolve", str(first))
     assert isinstance(resolved, dict) and resolved["status"] == "resolved"
-    assert cli.error("weather", "alert-ack", str(first)) == "invalid_state_transition"
-    assert cli.error("weather", "alert-resolve", "999") == "alert_not_found"
+    assert zone_cli.error("weather", "alert-ack", str(first)) == "invalid_state_transition"
+    assert zone_cli.error("weather", "alert-resolve", "999") == "alert_not_found"
 
 
-def test_reading_validation_and_duplicates(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_station(cli)
-    assert cli.error("weather", "reading-add", "--station", "WS-01", exit_code=2) == "reading_empty"
+def test_reading_validation_and_duplicates(zone_cli: Cli) -> None:
+    seed_station(zone_cli)
     assert (
-        cli.error(
+        zone_cli.error("weather", "reading-add", "--station", "WS-01", exit_code=2)
+        == "reading_empty"
+    )
+    assert (
+        zone_cli.error(
             "weather",
             "reading-add",
             *flags(station="WS-01", wind_kph="50", gust_kph="40"),
@@ -61,32 +62,52 @@ def test_reading_validation_and_duplicates(cli: Cli) -> None:
         )
         == "gust_below_wind"
     )
-    cli.ok(
+    zone_cli.ok(
         "weather", "reading-add", *flags(station="WS-01", at="2026-01-10T06:00", temperature_c="-5")
     )
     assert (
-        cli.error(
+        zone_cli.error(
             "weather",
             "reading-add",
             *flags(station="WS-01", at="2026-01-10T06:00", temperature_c="-6"),
         )
         == "duplicate_reading"
     )
-    cli.ok("weather", "station-status", "WS-01", "retired")
+    zone_cli.ok("weather", "station-status", "WS-01", "retired")
     assert (
-        cli.error("weather", "reading-add", "--station", "WS-01", "--temperature-c", "-6")
+        zone_cli.error("weather", "reading-add", "--station", "WS-01", "--temperature-c", "-6")
         == "station_retired"
     )
-    latest = cli.ok("weather", "reading-latest")
+    latest = zone_cli.ok("weather", "reading-latest")
     assert isinstance(latest, list) and latest[0]["temperature_c"] == -5
-    summary = cli.ok("weather", "summary")
+    summary = zone_cli.ok("weather", "summary")
     assert isinstance(summary, dict)
     assert summary["stations_by_status"] == {"retired": 1}
 
 
-def test_snow_pit_layers_must_tile_the_profile(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    pit = cli.ok(
+def layer_error(
+    cli: Cli, expected: str, depth_top_cm: str, hardness: str, grain_type: str, exit_code: int = 1
+) -> None:
+    """One snowpack layer-add must fail with exactly this stable code."""
+    assert (
+        cli.error(
+            "snowpack",
+            "layer-add",
+            *flags(
+                pit="PIT-01",
+                depth_top_cm=depth_top_cm,
+                thickness_cm="20",
+                hardness=hardness,
+                grain_type=grain_type,
+            ),
+            exit_code=exit_code,
+        )
+        == expected
+    )
+
+
+def test_snow_pit_layers_must_tile_the_profile(zone_member_cli: Cli) -> None:
+    pit = zone_member_cli.ok(
         "snowpack",
         "pit-add",
         "PIT-01",
@@ -100,7 +121,7 @@ def test_snow_pit_layers_must_tile_the_profile(cli: Cli) -> None:
         ),
     )
     assert isinstance(pit, dict) and pit["observer_code"] == "M-01"
-    cli.ok(
+    zone_member_cli.ok(
         "snowpack",
         "layer-add",
         *flags(
@@ -111,7 +132,7 @@ def test_snow_pit_layers_must_tile_the_profile(cli: Cli) -> None:
             grain_type="new_snow",
         ),
     )
-    cli.ok(
+    zone_member_cli.ok(
         "snowpack",
         "layer-add",
         *flags(
@@ -122,36 +143,9 @@ def test_snow_pit_layers_must_tile_the_profile(cli: Cli) -> None:
             grain_type="faceted",
         ),
     )
-    assert (
-        cli.error(
-            "snowpack",
-            "layer-add",
-            *flags(
-                pit="PIT-01",
-                depth_top_cm="50",
-                thickness_cm="20",
-                hardness="pencil",
-                grain_type="rounded",
-            ),
-        )
-        == "layer_overlap"
-    )
-    assert (
-        cli.error(
-            "snowpack",
-            "layer-add",
-            *flags(
-                pit="PIT-01",
-                depth_top_cm="170",
-                thickness_cm="20",
-                hardness="knife",
-                grain_type="ice",
-            ),
-            exit_code=2,
-        )
-        == "layer_below_pit"
-    )
-    summary = cli.ok("snowpack", "summary", "--pit", "PIT-01")
+    layer_error(zone_member_cli, "layer_overlap", "50", "pencil", "rounded")
+    layer_error(zone_member_cli, "layer_below_pit", "170", "knife", "ice", exit_code=2)
+    summary = zone_member_cli.ok("snowpack", "summary", "--pit", "PIT-01")
     assert isinstance(summary, dict)
     assert summary["covered_cm"] == 60
     assert summary["coverage_percent"] == 33

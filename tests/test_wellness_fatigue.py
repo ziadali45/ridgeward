@@ -2,21 +2,16 @@
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, flags, seed_member, seed_zone
 
 ON = "2026-12-20"
 
 
-def _ok(cli: Cli, *leaf: str) -> object:
-    return cli.ok("wellness", *leaf)
+_ok, _, _ans, _err = area_helpers("wellness")
 
 
-def _err(cli: Cli, *leaf: str, exit_code: int = 1) -> str:
-    return cli.error("wellness", *leaf, exit_code=exit_code)
 
 
-def _ans(cli: Cli, code: int, *leaf: str) -> object:
-    return answer(cli, code, "wellness", *leaf)
 
 
 def _checkin(cli: Cli, member: str, on: str, sleep: str, fatigue: str, **kw: str | bool) -> None:
@@ -107,10 +102,9 @@ def test_compliance_exact_numbers(cli: Cli) -> None:
     assert [row["member_code"] for row in single] == ["M-01"]
 
 
-def test_compliance_counts_shift_assignments(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli)
-    cli.ok(
+def test_compliance_counts_shift_assignments(zone_cli: Cli) -> None:
+    seed_member(zone_cli)
+    zone_cli.ok(
         "shift",
         "add",
         "S-01",
@@ -121,10 +115,10 @@ def test_compliance_counts_shift_assignments(cli: Cli) -> None:
         "--ends-at",
         "2026-12-20T16:00",
     )
-    cli.ok("shift", "assign", "S-01", "M-01", *flags(role="lead"))
+    zone_cli.ok("shift", "assign", "S-01", "M-01", *flags(role="lead"))
     # Overlapping exposure merges with the shift instead of double-counting.
-    _exposure(cli, "M-01", ON, "10:00", "18:00")
-    rows = _ans(cli, 0, "compliance", *flags(on_date=ON, member="M-01"))
+    _exposure(zone_cli, "M-01", ON, "10:00", "18:00")
+    rows = _ans(zone_cli, 0, "compliance", *flags(on_date=ON, member="M-01"))
     assert rows[0]["minutes_7d"] == 600
     assert rows[0]["shift_minutes_7d"] == 480
     assert rows[0]["exposure_minutes_7d"] == 480

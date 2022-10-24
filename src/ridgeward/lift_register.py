@@ -34,11 +34,26 @@ def _bounded(field: str, value: int | None) -> int:
     return validation.require_int(value, field, minimum=low, maximum=high)
 
 
+def _int_cleaner(field: str) -> validation.Cleaner:
+    low, high = _INT_BOUNDS[field]
+    return validation.bounded(field, high, low)
+
+
 def create_lift(
-    store: Store, actor: str, *, code: str, name: str, zone_code: str, kind: str,
-    capacity_per_hour: int, length_m: int, vertical_m: int, carriers: int,
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    name: str,
+    zone_code: str,
+    kind: str,
+    capacity_per_hour: int,
+    length_m: int,
+    vertical_m: int,
+    carriers: int,
     wind_limit_kmh: int = vocab.DEFAULT_WIND_LIMIT_KMH,
-    installed_on: str | None = None, notes: str = "",
+    installed_on: str | None = None,
+    notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "lift code")
     clean_name = validation.require_text(name, "name", max_length=160)
@@ -89,8 +104,13 @@ def create_lift(
 
 
 def list_lifts(
-    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None,
-    zone_code: str | None = None, search: str | None = None, as_of: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    status: str | None = None,
+    kind: str | None = None,
+    zone_code: str | None = None,
+    search: str | None = None,
+    as_of: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.LIFT_STATUSES)
     clean_kind = validation.optional_choice(kind, "kind", vocab.LIFT_KINDS)
@@ -135,23 +155,24 @@ def set_lift_status(store: Store, actor: str, code: str, status: str) -> dict[st
 
 
 def update_lift(
-    store: Store, actor: str, code: str, *, name: str | None = None,
-    capacity_per_hour: int | None = None, carriers: int | None = None,
-    wind_limit_kmh: int | None = None, notes: str | None = None,
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    name: str | None = None,
+    capacity_per_hour: int | None = None,
+    carriers: int | None = None,
+    wind_limit_kmh: int | None = None,
+    notes: str | None = None,
 ) -> dict[str, object]:
     """Correct register facts; retired is frozen, operating keeps its limits."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    for field, value in (
-        ("capacity_per_hour", capacity_per_hour),
-        ("carriers", carriers),
-        ("wind_limit_kmh", wind_limit_kmh),
-    ):
-        if value is not None:
-            updates[field] = _bounded(field, value)
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        ("capacity_per_hour", capacity_per_hour, _int_cleaner("capacity_per_hour")),
+        ("carriers", carriers, _int_cleaner("carriers")),
+        ("wind_limit_kmh", wind_limit_kmh, _int_cleaner("wind_limit_kmh")),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         lift = get_lift(store.conn, code)
         lifts_common.require_not_retired(lift, "be corrected")

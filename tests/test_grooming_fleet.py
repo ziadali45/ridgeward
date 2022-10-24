@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_zone, seed_zone_and_member
+from conftest import Cli, answer, flags, seed_zone
 
 
 def seed_cat(cli: Cli, code: str = "CAT-01", odometer: int = 12000) -> None:
@@ -14,34 +14,37 @@ def seed_cat(cli: Cli, code: str = "CAT-01", odometer: int = 12000) -> None:
     )
 
 
-def test_grooming_run_lifecycle_and_overlap(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    seed_cat(cli)
-    run = cli.ok(
+def test_grooming_run_lifecycle_and_overlap(zone_member_cli: Cli) -> None:
+    seed_cat(zone_member_cli)
+    run = zone_member_cli.ok(
         "grooming",
         "run-add",
         "GR-01",
         *flags(zone="T-01", planned_start="2026-01-10T18:00", vehicle="CAT-01", operator="M-01"),
     )
     assert isinstance(run, dict) and run["status"] == "planned"
-    cli.ok(
+    zone_member_cli.ok(
         "grooming",
         "run-add",
         "GR-02",
         *flags(zone="T-01", planned_start="2026-01-10T20:00", vehicle="CAT-01"),
     )
-    cli.ok("grooming", "run-advance", "GR-01", "in_progress", "--at", "2026-01-10T18:05")
+    zone_member_cli.ok(
+        "grooming", "run-advance", "GR-01", "in_progress", "--at", "2026-01-10T18:05"
+    )
     assert (
-        cli.error("grooming", "run-advance", "GR-02", "in_progress", "--at", "2026-01-10T18:30")
+        zone_member_cli.error(
+            "grooming", "run-advance", "GR-02", "in_progress", "--at", "2026-01-10T18:30"
+        )
         == "grooming_overlap"
     )
     assert (
-        cli.error(
+        zone_member_cli.error(
             "grooming", "run-advance", "GR-01", "completed", "--at", "2026-01-10T21:00", exit_code=2
         )
         == "pass_count_required"
     )
-    done = cli.ok(
+    done = zone_member_cli.ok(
         "grooming",
         "run-advance",
         "GR-01",
@@ -50,9 +53,10 @@ def test_grooming_run_lifecycle_and_overlap(cli: Cli) -> None:
     )
     assert isinstance(done, dict) and done["pass_count"] == 3
     assert (
-        cli.error("grooming", "run-advance", "GR-01", "in_progress") == "invalid_state_transition"
+        zone_member_cli.error("grooming", "run-advance", "GR-01", "in_progress")
+        == "invalid_state_transition"
     )
-    code, summary, _ = cli.json("grooming", "summary")
+    code, summary, _ = zone_member_cli.json("grooming", "summary")
     assert code == 1  # the January run is stale against the real clock
     assert isinstance(summary, dict) and summary["completed_passes"] == 3
 

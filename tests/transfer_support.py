@@ -116,6 +116,16 @@ def assert_empty_exports(cli: Cli, kinds: Iterable[str]) -> None:
         assert cli.ok("export", kind) == {"kind": kind, "records": []}, kind
 
 
+def assert_csv_headers(cli: Cli, headers: dict[str, str]) -> None:
+    """Each kind's CSV export is its header plus the one seeded row."""
+    for kind, header in headers.items():
+        code, out, err = cli.run("export", kind, "--format", "csv")
+        assert code == 0, (kind, err)
+        lines = out.strip().splitlines()
+        assert lines[0] == header, kind
+        assert len(lines) == 2, kind
+
+
 def assert_round_trips(
     cli: Cli,
     tmp_path: Path,

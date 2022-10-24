@@ -12,28 +12,28 @@ from test_forecast_bulletins import (
     publish,
     published_bulletin,
     rate,
-    seed_forecast,
 )
 
 
-def test_current_stale_and_public_summary(cli: Cli) -> None:
-    seed_forecast(cli)
-    code, payload, _ = cli.json("forecast", "current", "--region", "FR-01", "--at", AT)
+def test_current_stale_and_public_summary(forecast_cli: Cli) -> None:
+    code, payload, _ = forecast_cli.json("forecast", "current", "--region", "FR-01", "--at", AT)
     assert code == 1
     assert payload["stale"] is True
     assert payload["current"] is None
     assert payload["last_published"] is None
-    code, public, _ = cli.json("forecast", "current", "--region", "FR-01", "--at", AT, "--public")
+    code, public, _ = forecast_cli.json(
+        "forecast", "current", "--region", "FR-01", "--at", AT, "--public"
+    )
     assert code == 1
     assert public["headline"].startswith("No current avalanche bulletin for North Alps")
-    published_bulletin(cli)
-    rate_note = cli.ok("forecast", "show", "B-01")
+    published_bulletin(forecast_cli)
+    rate_note = forecast_cli.ok("forecast", "show", "B-01")
     assert rate_note["ratings"][0]["trend"] == "rising"
-    answer = cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
+    answer = forecast_cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
     assert answer["stale"] is False
     assert answer["current"]["code"] == "B-01"
     assert answer["current"]["problems"][0]["problem_type"] == "wind_slab"
-    public = cli.ok("forecast", "current", "--region", "FR-01", "--at", AT, "--public")
+    public = forecast_cli.ok("forecast", "current", "--region", "FR-01", "--at", AT, "--public")
     assert public["headline"] == (
         "North Alps: Considerable (3/5) avalanche danger until "
         "2027-01-11T06:00:00. Wind slab building on lee aspects"
@@ -45,31 +45,32 @@ def test_current_stale_and_public_summary(cli: Cli) -> None:
     assert public["evidence_count"] == 1
     assert (public["author"], public["reviewer"]) == ("M-01", "M-02")
     # The window includes its first moment and excludes its last.
-    at_start = cli.ok("forecast", "current", "--region", "FR-01", "--at", "2027-01-10T06:00:00")
+    at_start = forecast_cli.ok(
+        "forecast", "current", "--region", "FR-01", "--at", "2027-01-10T06:00:00"
+    )
     assert at_start["current"]["code"] == "B-01"
-    code, after, _ = cli.json(
+    code, after, _ = forecast_cli.json(
         "forecast", "current", "--region", "FR-01", "--at", "2027-01-11T06:00:00"
     )
     assert code == 1
     assert after["last_published"]["code"] == "B-01"
-    assert cli.error("forecast", "current", "--region", "FR-99") == "region_not_found"
+    assert forecast_cli.error("forecast", "current", "--region", "FR-99") == "region_not_found"
 
 
-def test_danger_matrix_and_stale_regions(cli: Cli) -> None:
-    seed_forecast(cli)
-    cli.ok("forecast", "region-add", "FR-02", "--name", "South Bowls")
-    cli.ok("forecast", "region-add", "FR-03", "--name", "Far East")
-    cli.ok("forecast", "region-status", "FR-03", "suspended")
-    published_bulletin(cli, "B-01")
+def test_danger_matrix_and_stale_regions(forecast_cli: Cli) -> None:
+    forecast_cli.ok("forecast", "region-add", "FR-02", "--name", "South Bowls")
+    forecast_cli.ok("forecast", "region-add", "FR-03", "--name", "Far East")
+    forecast_cli.ok("forecast", "region-status", "FR-03", "suspended")
+    published_bulletin(forecast_cli, "B-01")
     # B-01 rates only alpine; add the other bands through a second region.
-    draft(cli, "B-02", region="FR-02")
-    rate(cli, "B-02", band="alpine", level=2)
-    rate(cli, "B-02", band="treeline", level=3)
-    rate(cli, "B-02", band="below_treeline", level=2)
-    add_problem(cli, "B-02", type="storm_slab")
-    add_evidence(cli, "B-02")
-    publish(cli, "B-02")
-    matrix = cli.ok("forecast", "matrix", "--at", AT)
+    draft(forecast_cli, "B-02", region="FR-02")
+    rate(forecast_cli, "B-02", band="alpine", level=2)
+    rate(forecast_cli, "B-02", band="treeline", level=3)
+    rate(forecast_cli, "B-02", band="below_treeline", level=2)
+    add_problem(forecast_cli, "B-02", type="storm_slab")
+    add_evidence(forecast_cli, "B-02")
+    publish(forecast_cli, "B-02")
+    matrix = forecast_cli.ok("forecast", "matrix", "--at", AT)
     rows = {row["region"]: row for row in matrix["regions"]}
     assert rows["FR-01"]["bands"] == {"alpine": 3, "treeline": None, "below_treeline": None}
     assert rows["FR-02"]["bands"] == {"alpine": 2, "treeline": 3, "below_treeline": 2}
@@ -80,7 +81,7 @@ def test_danger_matrix_and_stale_regions(cli: Cli) -> None:
     assert rows["FR-03"]["bulletin"] is None
     # Suspended regions are gaps in the matrix but not stale alarms.
     assert matrix["stale_active_regions"] == []
-    code, stale, _ = cli.json("forecast", "stale", "--at", AT)
+    code, stale, _ = forecast_cli.json("forecast", "stale", "--at", AT)
     assert code == 0
     assert stale["stale_regions"] == [] and stale["count"] == 0
     coverage = {row["region"]: row for row in stale["coverage"]}
@@ -88,23 +89,22 @@ def test_danger_matrix_and_stale_regions(cli: Cli) -> None:
     assert coverage["FR-01"]["uncovered_hours_next_72"] == 54.0
     assert coverage["FR-02"]["next_published_from"] is None
     later = "2027-01-12T12:00:00"
-    code, stale, _ = cli.json("forecast", "stale", "--at", later)
+    code, stale, _ = forecast_cli.json("forecast", "stale", "--at", later)
     assert code == 1
     assert [row["region"] for row in stale["stale_regions"]] == ["FR-01", "FR-02"]
     assert stale["stale_regions"][0]["last_published"]["valid_until"] == "2027-01-11T06:00:00"
-    matrix = cli.ok("forecast", "matrix", "--at", later)
+    matrix = forecast_cli.ok("forecast", "matrix", "--at", later)
     assert matrix["stale_active_regions"] == ["FR-01", "FR-02"]
 
 
-def test_problem_summary_across_regions(cli: Cli) -> None:
-    seed_forecast(cli)
-    cli.ok("forecast", "region-add", "FR-02", "--name", "South Bowls")
-    published_bulletin(cli, "B-01")
-    draft(cli, "B-02", region="FR-02")
-    rate(cli, "B-02", level=2)
-    add_problem(cli, "B-02", size="3")
+def test_problem_summary_across_regions(forecast_cli: Cli) -> None:
+    forecast_cli.ok("forecast", "region-add", "FR-02", "--name", "South Bowls")
+    published_bulletin(forecast_cli, "B-01")
+    draft(forecast_cli, "B-02", region="FR-02")
+    rate(forecast_cli, "B-02", level=2)
+    add_problem(forecast_cli, "B-02", size="3")
     add_problem(
-        cli,
+        forecast_cli,
         "B-02",
         type="wet_snow",
         aspects="S,SW",
@@ -113,9 +113,9 @@ def test_problem_summary_across_regions(cli: Cli) -> None:
         elevation_max_m="2200",
         advice="Be off sunlit slopes by midday.",
     )
-    add_evidence(cli, "B-02")
-    publish(cli, "B-02")
-    summary = cli.ok("forecast", "problem-summary", "--at", AT)
+    add_evidence(forecast_cli, "B-02")
+    publish(forecast_cli, "B-02")
+    summary = forecast_cli.ok("forecast", "problem-summary", "--at", AT)
     assert summary["live_bulletins"] == 2
     assert summary["regions_covered"] == 2
     assert summary["total_problems"] == 3
@@ -128,32 +128,30 @@ def test_problem_summary_across_regions(cli: Cli) -> None:
     assert summary["by_likelihood"] == {"likely": 2, "possible": 1}
     assert summary["by_aspect"] == {"N": 2, "NE": 2, "E": 2, "S": 1, "SW": 1}
     assert summary["elevation_span_m"] == {"min_m": 1500, "max_m": 3200}
-    empty = cli.ok("forecast", "problem-summary", "--at", "2027-02-01T00:00:00")
+    empty = forecast_cli.ok("forecast", "problem-summary", "--at", "2027-02-01T00:00:00")
     assert empty["live_bulletins"] == 0
     assert empty["by_type"] == {}
 
 
-def test_bulletin_list_history_and_filters(cli: Cli) -> None:
-    seed_forecast(cli)
-    cli.ok("forecast", "region-add", "FR-02", "--name", "South Bowls")
-    published_bulletin(cli, "B-01")
-    draft(cli, "B-02", valid_from="2027-01-11T06:00:00", valid_until="2027-01-12T06:00:00")
-    draft(cli, "B-03", region="FR-02")
-    history = cli.ok("forecast", "list", "--region", "FR-01")
+def test_bulletin_list_history_and_filters(forecast_cli: Cli) -> None:
+    forecast_cli.ok("forecast", "region-add", "FR-02", "--name", "South Bowls")
+    published_bulletin(forecast_cli, "B-01")
+    draft(forecast_cli, "B-02", valid_from="2027-01-11T06:00:00", valid_until="2027-01-12T06:00:00")
+    draft(forecast_cli, "B-03", region="FR-02")
+    history = forecast_cli.ok("forecast", "list", "--region", "FR-01")
     assert [row["code"] for row in history] == ["B-02", "B-01"]  # newest window first
     assert history[1]["overall_danger"] == 3
     assert history[1]["danger_label"] == "considerable"
     assert history[0]["overall_danger"] is None
-    drafts = cli.ok("forecast", "list", "--status", "draft")
+    drafts = forecast_cli.ok("forecast", "list", "--status", "draft")
     assert sorted(row["code"] for row in drafts) == ["B-02", "B-03"]
-    assert cli.error("forecast", "list", "--region", "FR-99") == "region_not_found"
-    assert cli.error("forecast", "show", "B-99") == "bulletin_not_found"
+    assert forecast_cli.error("forecast", "list", "--region", "FR-99") == "region_not_found"
+    assert forecast_cli.error("forecast", "show", "B-99") == "bulletin_not_found"
 
 
-def test_forecast_audit_trail(cli: Cli) -> None:
-    seed_forecast(cli)
-    published_bulletin(cli)
-    entries = cli.ok("audit", "list", "--entity", "forecast_bulletin")
+def test_forecast_audit_trail(forecast_cli: Cli) -> None:
+    published_bulletin(forecast_cli)
+    entries = forecast_cli.ok("audit", "list", "--entity", "forecast_bulletin")
     actions = [entry["action"] for entry in entries]
     assert actions == [
         "publish",
@@ -166,28 +164,28 @@ def test_forecast_audit_trail(cli: Cli) -> None:
     publish_entry = entries[0]
     assert publish_entry["detail"]["reviewer"] == "M-02"
     assert publish_entry["detail"]["overall_danger"] == 3
-    region_entries = cli.ok("audit", "list", "--entity", "forecast_region")
+    region_entries = forecast_cli.ok("audit", "list", "--entity", "forecast_region")
     assert [entry["action"] for entry in region_entries] == ["create"]
 
 
-def test_forecast_text_output(cli: Cli) -> None:
-    seed_forecast(cli)
-    published_bulletin(cli)
-    code, out, _ = cli.run("forecast", "list")
+def test_forecast_text_output(forecast_cli: Cli) -> None:
+    published_bulletin(forecast_cli)
+    code, out, _ = forecast_cli.run("forecast", "list")
     assert code == 0
     assert "B-01" in out
     assert "considerable" in out
-    code, out, _ = cli.run("forecast", "current", "--region", "FR-01", "--at", AT, "--public")
+    code, out, _ = forecast_cli.run(
+        "forecast", "current", "--region", "FR-01", "--at", AT, "--public"
+    )
     assert code == 0
     assert "Considerable (3/5)" in out
-    code, out, _ = cli.run("forecast", "stale", "--at", "2027-01-12T12:00:00")
+    code, out, _ = forecast_cli.run("forecast", "stale", "--at", "2027-01-12T12:00:00")
     assert code == 1
     assert "FR-01" in out
 
 
-def test_coverage_merges_adjacent_bulletins(cli: Cli) -> None:
-    seed_forecast(cli)
-    code, stale, _ = cli.json("forecast", "stale", "--at", AT)
+def test_coverage_merges_adjacent_bulletins(forecast_cli: Cli) -> None:
+    code, stale, _ = forecast_cli.json("forecast", "stale", "--at", AT)
     assert code == 1
     assert stale["coverage"] == [
         {
@@ -197,9 +195,9 @@ def test_coverage_merges_adjacent_bulletins(cli: Cli) -> None:
             "next_published_from": None,
         }
     ]
-    published_bulletin(cli, "B-01")
-    adjacent_bulletin(cli)
-    stale = cli.ok("forecast", "stale", "--at", AT)
+    published_bulletin(forecast_cli, "B-01")
+    adjacent_bulletin(forecast_cli)
+    stale = forecast_cli.ok("forecast", "stale", "--at", AT)
     coverage = stale["coverage"][0]
     # Adjacent windows read as one continuous cover to Jan 12 06:00.
     assert coverage["covered_until"] == "2027-01-12T06:00:00"
@@ -207,27 +205,26 @@ def test_coverage_merges_adjacent_bulletins(cli: Cli) -> None:
     assert coverage["next_published_from"] == "2027-01-11T06:00:00"
 
 
-def test_bulletin_diff_for_handover(cli: Cli) -> None:
-    seed_forecast(cli)
-    published_bulletin(cli, "B-01")
+def test_bulletin_diff_for_handover(forecast_cli: Cli) -> None:
+    published_bulletin(forecast_cli, "B-01")
     draft(
-        cli,
+        forecast_cli,
         "B-02",
         author="M-02",
         valid_from="2027-01-10T18:00:00",
         valid_until="2027-01-11T18:00:00",
         headline="Danger rising faster than expected",
     )
-    rate(cli, "B-02", level=4)
-    cli.ok(
+    rate(forecast_cli, "B-02", level=4)
+    forecast_cli.ok(
         "forecast",
         "rating-set",
         "B-02",
         *flags(band="treeline", level="3", trend="steady"),
     )
-    add_problem(cli, "B-02", type="persistent_slab", aspects="N,NE", size="3")
-    add_evidence(cli, "B-02", observed="2027-01-10T16:00:00")
-    diff = cli.ok("forecast", "diff", "B-01", "B-02")
+    add_problem(forecast_cli, "B-02", type="persistent_slab", aspects="N,NE", size="3")
+    add_evidence(forecast_cli, "B-02", observed="2027-01-10T16:00:00")
+    diff = forecast_cli.ok("forecast", "diff", "B-01", "B-02")
     assert diff["same_region"] is True
     assert (diff["overall_from"], diff["overall_to"], diff["overall_delta"]) == (3, 4, 1)
     assert diff["band_changes"]["alpine"] == {
@@ -243,22 +240,21 @@ def test_bulletin_diff_for_handover(cli: Cli) -> None:
     assert diff["summary_changed"] is False
     assert diff["window_shift_hours"] == 12.0
     assert (diff["author_from"], diff["author_to"]) == ("M-01", "M-02")
-    assert cli.error("forecast", "diff", "B-01", "B-99") == "bulletin_not_found"
+    assert forecast_cli.error("forecast", "diff", "B-01", "B-99") == "bulletin_not_found"
 
 
-def test_detail_derivations(cli: Cli) -> None:
-    seed_forecast(cli)
-    draft(cli)
-    rate(cli, band="alpine", level=3)
-    cli.ok(
+def test_detail_derivations(forecast_cli: Cli) -> None:
+    draft(forecast_cli)
+    rate(forecast_cli, band="alpine", level=3)
+    forecast_cli.ok(
         "forecast",
         "rating-set",
         "B-01",
         *flags(band="treeline", level="2", trend="falling"),
     )
-    add_problem(cli, size="3")
+    add_problem(forecast_cli, size="3")
     add_problem(
-        cli,
+        forecast_cli,
         type="wet_snow",
         aspects="S,SW",
         elevation_min_m="1500",
@@ -266,8 +262,8 @@ def test_detail_derivations(cli: Cli) -> None:
         likelihood="possible",
         advice="Be off sunlit slopes by midday.",
     )
-    add_evidence(cli)
-    cli.ok(
+    add_evidence(forecast_cli)
+    forecast_cli.ok(
         "forecast",
         "evidence-add",
         "B-01",
@@ -278,7 +274,7 @@ def test_detail_derivations(cli: Cli) -> None:
             source="summit station",
         ),
     )
-    show = cli.ok("forecast", "show", "B-01")
+    show = forecast_cli.ok("forecast", "show", "B-01")
     assert show["unrated_bands"] == ["below_treeline"]
     assert show["falling_bands"] == ["treeline"]
     assert show["aspects_covered"] == ["N", "NE", "E", "S", "SW"]
@@ -287,20 +283,19 @@ def test_detail_derivations(cli: Cli) -> None:
     assert show["newest_evidence_at"] == "2027-01-10T05:00:00"
 
 
-def test_current_reports_coverage_and_next_scheduled(cli: Cli) -> None:
-    seed_forecast(cli)
-    published_bulletin(cli, "B-01")
-    draft(cli, "B-02", valid_from="2027-01-11T06:00:00", valid_until="2027-01-12T06:00:00")
-    answer = cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
+def test_current_reports_coverage_and_next_scheduled(forecast_cli: Cli) -> None:
+    published_bulletin(forecast_cli, "B-01")
+    draft(forecast_cli, "B-02", valid_from="2027-01-11T06:00:00", valid_until="2027-01-12T06:00:00")
+    answer = forecast_cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
     assert answer["coverage"]["covered_until"] == "2027-01-11T06:00:00"
     assert answer["next_scheduled"] == {
         "code": "B-02",
         "status": "draft",
         "valid_from": "2027-01-11T06:00:00",
     }
-    matrix = cli.ok("forecast", "matrix", "--at", AT)
+    matrix = forecast_cli.ok("forecast", "matrix", "--at", AT)
     assert matrix["regions"][0]["next_scheduled"]["code"] == "B-02"
     # Once the draft is withdrawn it no longer counts as scheduled cover.
-    cli.ok("forecast", "advance", "B-02", "withdrawn")
-    answer = cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
+    forecast_cli.ok("forecast", "advance", "B-02", "withdrawn")
+    answer = forecast_cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
     assert answer["next_scheduled"] is None

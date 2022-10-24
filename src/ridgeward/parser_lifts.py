@@ -75,8 +75,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "defect-list",
         "defects by severity; open-only exits 1 when any are open",
         h.cmd_defect_list,
-        "--lift --status:DEFECT_STATUSES --severity:DEFECT_SEVERITIES "
-        "--open-only:flag --search",
+        "--lift --status:DEFECT_STATUSES --severity:DEFECT_SEVERITIES --open-only:flag --search",
     ),
     ("defect-show", "one defect", h.cmd_defect_show, "code"),
     (

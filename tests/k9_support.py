@@ -10,7 +10,7 @@ sets so each test states only what makes its case different.
 
 from __future__ import annotations
 
-from conftest import Cli, flag_values, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 
 def seed_k9_people(cli: Cli) -> None:
@@ -20,16 +20,9 @@ def seed_k9_people(cli: Cli) -> None:
     seed_member(cli, "M-ALT", role="patroller", certs=())
 
 
-def add_dog(cli: Cli, code: str = "K9-01", **overrides: str | None) -> object:
-    values = flag_values(
-        overrides,
-        name="Bora",
-        breed="Border Collie",
-        born_on="2022-01-15",
-        sex="female",
-        handler="M-HAN",
-    )
-    return cli.ok("k9", "dog-add", code, *flags(**values))
+add_dog = coded_seed("k9", "dog-add", "K9-01",
+    name="Bora", breed="Border Collie", born_on="2022-01-15", sex="female", handler="M-HAN",
+)
 
 
 def seed_dog(cli: Cli, code: str = "K9-01", **overrides: str | None) -> object:
@@ -82,9 +75,7 @@ def seed_deployable(cli: Cli) -> None:
     open_incident(cli)
 
 
-def k9_error(cli: Cli, expected: str, *args: str, exit_code: int = 1) -> None:
-    """One K9 command must fail with exactly this stable code."""
-    assert cli.error("k9", *args, exit_code=exit_code) == expected
+_, k9_error, _, _ = area_helpers("k9")
 
 
 def dog_add_error(

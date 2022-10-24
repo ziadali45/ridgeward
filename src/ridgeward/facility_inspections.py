@@ -23,18 +23,11 @@ _SELECT = (
     "JOIN facilities f ON f.id = i.facility_id "
     "JOIN members m ON m.id = i.inspector_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "facility_code",
-    "inspector_code",
-    "on_date",
-    "kind",
-    "result",
-    "findings_count",
-    "next_due_on",
-    "notes",
+__FIELDS_TEXT = (
+    "id code facility_code inspector_code on_date kind result findings_count "
+    "next_due_on notes"
 )
+_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 
 def _enrich(inspection: dict[str, object], as_of: date) -> dict[str, object]:

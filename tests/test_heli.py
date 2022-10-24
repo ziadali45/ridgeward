@@ -198,16 +198,15 @@ def test_landing_zone_close_blocked_by_open_flight(cli: Cli) -> None:
     assert reopened["status"] == "restricted"
 
 
-def test_flight_terminal_incident_and_medevac_patients(cli: Cli) -> None:
-    seed_zone(cli)
-    _landing_zone(cli, zone="T-01")
-    seed_open_incident(cli)
-    cli.ok("incident", "advance", "INC-01", "cancelled")
-    terminal = cli.error(
+def test_flight_terminal_incident_and_medevac_patients(zone_cli: Cli) -> None:
+    _landing_zone(zone_cli, zone="T-01")
+    seed_open_incident(zone_cli)
+    zone_cli.ok("incident", "advance", "INC-01", "cancelled")
+    terminal = zone_cli.error(
         "heli", "flight-add", "FL-01", *flags(kind="rescue", incident="INC-01", pickup_lz="LZ-01")
     )
     assert terminal == "incident_terminal"
-    no_patient = cli.error(
+    no_patient = zone_cli.error(
         "heli",
         "flight-add",
         "FL-02",
@@ -215,7 +214,7 @@ def test_flight_terminal_incident_and_medevac_patients(cli: Cli) -> None:
         exit_code=2,
     )
     assert no_patient == "patient_count_required"
-    assert cli.ok("heli", "flight-list") == []
+    assert zone_cli.ok("heli", "flight-list") == []
 
 
 def test_flight_overweight_at_dropoff_only(cli: Cli) -> None:

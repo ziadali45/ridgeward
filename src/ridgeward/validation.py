@@ -7,12 +7,23 @@ Nothing here clamps, truncates, or substitutes a default for bad input.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
 
 from ridgeward.errors import UnknownFieldError, ValidationError
 
 CODE_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,31}$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _checked_length(text: str, field: str, max_length: int) -> str:
+    """One length rule for required and optional text alike."""
+    if len(text) > max_length:
+        raise ValidationError(
+            f"{field} must be at most {max_length} characters, got {len(text)}",
+            code="field_too_long",
+        )
+    return text
 
 
 def require_text(value: str | None, field: str, *, max_length: int = 200) -> str:
@@ -21,24 +32,13 @@ def require_text(value: str | None, field: str, *, max_length: int = 200) -> str
     text = value.strip()
     if not text:
         raise ValidationError(f"{field} must not be blank", code="blank_field")
-    if len(text) > max_length:
-        raise ValidationError(
-            f"{field} must be at most {max_length} characters, got {len(text)}",
-            code="field_too_long",
-        )
-    return text
+    return _checked_length(text, field, max_length)
 
 
 def optional_text(value: str | None, field: str, *, max_length: int = 500) -> str:
     if value is None:
         return ""
-    text = value.strip()
-    if len(text) > max_length:
-        raise ValidationError(
-            f"{field} must be at most {max_length} characters, got {len(text)}",
-            code="field_too_long",
-        )
-    return text
+    return _checked_length(value.strip(), field, max_length)
 
 
 def require_code(value: str | None, field: str = "code") -> str:
@@ -123,3 +123,42 @@ def search_pattern(search: str | None) -> str | None:
     if search is None or not search.strip():
         return None
     return f"%{escape_like(search.strip())}%"
+
+
+# Cleaner factories for table-driven field collection: an update
+# function states each field once -- name, raw value, and the
+# cleaner its create path uses -- instead of repeating the
+# ``if value is not None: updates[field] = clean(value)`` shape
+# per field. The factories bind the field name and bounds the
+# direct calls spelled out, so error codes and messages match.
+Cleaner = Callable[[Any], object]
+
+
+def choice(field: str, choices: Iterable[str]) -> Callable[[str], str]:
+    """A cleaner requiring one of ``choices`` for ``field``."""
+    return lambda value: require_choice(value, field, choices)
+
+
+def bounded(field: str, maximum: int, minimum: int = 0) -> Callable[[int], int]:
+    """A cleaner requiring an integer inside ``[minimum, maximum]``."""
+    return lambda value: require_int(value, field, minimum=minimum, maximum=maximum)
+
+
+def text(field: str, max_length: int = 160) -> Callable[[str], str]:
+    """A cleaner requiring trimmed text for ``field``."""
+    return lambda value: require_text(value, field, max_length=max_length)
+
+
+def optional(field: str, max_length: int = 500) -> Callable[[str], str]:
+    """A cleaner for optional text: trimmed, length-checked, blank ok."""
+    return lambda value: optional_text(value, field, max_length=max_length)
+
+
+def collect_updates(*fields: tuple[str, object, Cleaner]) -> dict[str, object]:
+    """Validated updates from ``(field, value, cleaner)`` rows.
+
+    A ``None`` value means the caller did not pass the field, so
+    the row is skipped and its cleaner never runs; every other
+    value is cleaned exactly as the direct call would clean it.
+    """
+    return {name: clean(value) for name, value, clean in fields if value is not None}
