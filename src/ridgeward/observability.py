@@ -19,6 +19,7 @@ from ridgeward import __version__, timeutil
 from ridgeward.config import LOG_LEVELS
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
+from ridgeward.records import DINING_CODE_TABLES, TOUR_CODE_TABLES
 
 # Tables counted by the metrics command. A closed allowlist: table names
 # are identifiers and cannot be bound parameters, so they never come from
@@ -122,17 +123,35 @@ METRIC_TABLES = (
     "guest_feedback",
     "guest_access_requests",
     "guest_groups",
-    "dining_venues",
-    "dining_menus",
-    "dining_items",
-    "dining_reservations",
-    "dining_tabs",
+    # Every coded dining/tour table is counted; the tuples live in
+    # records so the names are stated once, and the uncoded child
+    # tables ride along beside them here.
+    *DINING_CODE_TABLES,
     "dining_tab_lines",
     "dining_tab_adjustments",
     "dining_tab_payments",
-    "dining_ingredients",
     "dining_stock_movements",
     "dining_roster_shifts",
+    "parking_incidents",
+    "shuttle_runs",
+    "shuttle_schedules",
+    "shuttle_stops",
+    "shuttle_routes",
+    "parking_entries",
+    "parking_permits",
+    "parking_lots",
+    "retail_shops",
+    "retail_products",
+    "retail_sales",
+    "retail_sale_lines",
+    "retail_sale_payments",
+    "retail_returns",
+    "retail_stock_movements",
+    "retail_suppliers",
+    "retail_purchase_orders",
+    "retail_po_lines",
+    *TOUR_CODE_TABLES,
+    "tour_equipment_issues",
 )
 
 
@@ -246,7 +265,13 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM events WHERE status = 'running') AS events_running, "
         "(SELECT COUNT(*) FROM dining_venues WHERE status = 'open') AS venues_open, "
         "(SELECT COUNT(*) FROM guest_feedback WHERE kind = 'complaint' "
-        "  AND status != 'closed') AS complaints_open",
+        "  AND status != 'closed') AS complaints_open, "
+        "(SELECT COUNT(*) FROM parking_incidents WHERE status = 'open') "
+        "  AS parking_incidents_open, "
+        "(SELECT COUNT(*) FROM retail_products WHERE status = 'active' "
+        "  AND stock_units <= reorder_point) AS low_stock_products, "
+        "(SELECT COUNT(*) FROM tour_departures WHERE date(starts_at) = :today "
+        "  AND status = 'weather_hold') AS tour_weather_holds_today",
         {
             "moment": timeutil.now_stamp(),
             "today": timeutil.format_date(timeutil.today_utc()),
@@ -278,6 +303,9 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "events_running",
                 "venues_open",
                 "complaints_open",
+                "parking_incidents_open",
+                "low_stock_products",
+                "tour_weather_holds_today",
             )
         },
     }

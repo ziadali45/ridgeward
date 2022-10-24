@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from conftest import Cli, flags, seed_member, seed_zone
-from lift_support import seed_lift
+from lift_support import LIFT_REGISTER, seed_lift
 from school_support import seed_instructor, seed_item
 from school_support import seed_product as seed_lesson_product
 from ticketing_support import seed_gate
@@ -43,20 +43,7 @@ def _seed(cli: Cli) -> None:
 
 
 _EXPECTED_EXPORTS: dict[str, dict[str, object]] = {
-    "lifts": {
-        "code": "LIFT-01",
-        "zone_code": "T-01",
-        "name": "Lift LIFT-01",
-        "kind": "chairlift",
-        "status": "standby",
-        "capacity_per_hour": 2400,
-        "length_m": 1800,
-        "vertical_m": 450,
-        "carriers": 90,
-        "wind_limit_kmh": 55,
-        "installed_on": "2015-06-01",
-        "notes": "",
-    },
+    "lifts": {**LIFT_REGISTER, "notes": ""},
     "instructors": {
         "code": "INS-01",
         "member_code": "M-01",

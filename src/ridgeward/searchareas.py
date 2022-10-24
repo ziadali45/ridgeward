@@ -15,20 +15,11 @@ _AREA_SELECT = (
     "LEFT JOIN zones z ON z.id = a.zone_id "
     "LEFT JOIN teams t ON t.id = a.assigned_team_id "
 )
-_AREA_FIELDS = (
-    "id",
-    "code",
-    "operation_code",
-    "zone_code",
-    "name",
-    "method",
-    "status",
-    "priority",
-    "probability_percent",
-    "coverage_percent",
-    "assigned_team_code",
-    "notes",
+_AREA_FIELDS_TEXT = (
+    "id code operation_code zone_code name method status priority "
+    "probability_percent coverage_percent assigned_team_code notes"
 )
+_AREA_FIELDS: tuple[str, ...] = tuple(_AREA_FIELDS_TEXT.split())
 
 
 get_area = records.code_getter(

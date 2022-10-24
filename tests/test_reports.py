@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member, seed_zone, seed_zone_and_member
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def _roster(cli: Cli) -> None:
@@ -90,9 +90,8 @@ def test_certification_reports(cli: Cli) -> None:
     assert rows == []
 
 
-def test_incident_summary_report(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    cli.ok(
+def test_incident_summary_report(zone_member_cli: Cli) -> None:
+    zone_member_cli.ok(
         "incident",
         "report",
         "INC-01",
@@ -105,10 +104,10 @@ def test_incident_summary_report(cli: Cli) -> None:
             lead="M-01",
         ),
     )
-    cli.ok("incident", "advance", "INC-01", "dispatched", "--at", "2026-01-10T10:05")
-    cli.ok("incident", "advance", "INC-01", "on_scene", "--at", "2026-01-10T10:20")
-    cli.ok("incident", "advance", "INC-01", "resolved", "--at", "2026-01-10T11:00")
-    cli.ok(
+    zone_member_cli.ok("incident", "advance", "INC-01", "dispatched", "--at", "2026-01-10T10:05")
+    zone_member_cli.ok("incident", "advance", "INC-01", "on_scene", "--at", "2026-01-10T10:20")
+    zone_member_cli.ok("incident", "advance", "INC-01", "resolved", "--at", "2026-01-10T11:00")
+    zone_member_cli.ok(
         "incident",
         "report",
         "INC-02",
@@ -119,7 +118,7 @@ def test_incident_summary_report(cli: Cli) -> None:
             patient_count="1",
         ),
     )
-    summary = cli.ok("report", "incidents")
+    summary = zone_member_cli.ok("report", "incidents")
     assert summary["incidents"] == 2
     assert summary["patients"] == 3
     assert summary["open_incidents"] == 1
@@ -153,14 +152,13 @@ def test_equipment_due_report(cli: Cli) -> None:
     assert rows[0]["days_left"] == -5
 
 
-def test_dashboard_counts(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_zone(cli, "L-01", kind="lift")
-    cli.ok("zone", "status", "L-01", "closed")
-    seed_member(cli)
-    cli.ok("equipment", "add", "EQ-01", "--name", "AED", "--kind", "aed")
-    assert cli.json("equipment", "check", "EQ-01", "fail")[0] == 1
-    dashboard = cli.ok("dashboard")
+def test_dashboard_counts(zone_cli: Cli) -> None:
+    seed_zone(zone_cli, "L-01", kind="lift")
+    zone_cli.ok("zone", "status", "L-01", "closed")
+    seed_member(zone_cli)
+    zone_cli.ok("equipment", "add", "EQ-01", "--name", "AED", "--kind", "aed")
+    assert zone_cli.json("equipment", "check", "EQ-01", "fail")[0] == 1
+    dashboard = zone_cli.ok("dashboard")
     assert dashboard["active_members"] == 1
     assert dashboard["open_zones"] == 1
     assert dashboard["closed_zones"] == 1

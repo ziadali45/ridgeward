@@ -28,8 +28,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "product-list",
         "pass products with sales, active passes, and blackout counts",
         h.cmd_product_list,
-        "--status:PRODUCT_STATUSES --kind:PRODUCT_KINDS --age-band:AGE_BANDS "
-        "--zone --search",
+        "--status:PRODUCT_STATUSES --kind:PRODUCT_KINDS --age-band:AGE_BANDS --zone --search",
     ),
     ("product-show", "one pass product with its blackout dates", h.cmd_product_show, "code"),
     (

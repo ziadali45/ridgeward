@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_zone
+from conftest import Cli, flags
 
 
 def seed_asset(cli: Cli, code: str = "A-01", **overrides: str | None) -> object:
@@ -57,16 +57,17 @@ def seed_recall_fleet(cli: Cli) -> None:
     seed_asset(cli, "A-04", serial_number="ZZ-100", manufacturer="OtherMaker")
 
 
-def test_register_linked_to_equipment_and_zone(cli: Cli) -> None:
-    seed_zone(cli)
-    cli.ok("equipment", "add", "EQ-01", "--name", "Summit AED", "--kind", "aed", "--zone", "T-01")
-    asset = seed_asset(cli, kind=None, equipment="EQ-01", zone="T-01")
+def test_register_linked_to_equipment_and_zone(zone_cli: Cli) -> None:
+    zone_cli.ok(
+        "equipment", "add", "EQ-01", "--name", "Summit AED", "--kind", "aed", "--zone", "T-01"
+    )
+    asset = seed_asset(zone_cli, kind=None, equipment="EQ-01", zone="T-01")
     assert asset["kind"] == "aed"  # inherited from the linked equipment
     assert asset["equipment_code"] == "EQ-01"
     assert asset["zone_code"] == "T-01"
     assert asset["status"] == "in_service"
     assert asset["warranty_expires_on"] == "2027-01-15"
-    shown = cli.ok("asset", "show", "A-01", "--as-of", "2025-01-15")
+    shown = zone_cli.ok("asset", "show", "A-01", "--as-of", "2025-01-15")
     assert shown["book_value_cents"] == 120000
     assert shown["accumulated_depreciation_cents"] == 0
     assert shown["months_elapsed"] == 0
@@ -180,22 +181,21 @@ def test_book_value_as_of_anniversaries(cli: Cli) -> None:
     assert early == "date_before_acquisition"
 
 
-def test_list_filters_and_fully_depreciated(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_asset(cli, "A-01", zone="T-01")
-    seed_radio(cli)
-    everything = cli.ok("asset", "list", "--as-of", "2025-11-15")
+def test_list_filters_and_fully_depreciated(zone_cli: Cli) -> None:
+    seed_asset(zone_cli, "A-01", zone="T-01")
+    seed_radio(zone_cli)
+    everything = zone_cli.ok("asset", "list", "--as-of", "2025-11-15")
     assert [row["code"] for row in everything] == ["A-01", "A-02"]
-    radios = cli.ok("asset", "list", "--kind", "radio", "--as-of", "2025-11-15")
+    radios = zone_cli.ok("asset", "list", "--kind", "radio", "--as-of", "2025-11-15")
     assert [row["code"] for row in radios] == ["A-02"]
     assert radios[0]["book_value_cents"] == 58000
-    zoned = cli.ok("asset", "list", "--zone", "T-01", "--as-of", "2025-11-15")
+    zoned = zone_cli.ok("asset", "list", "--zone", "T-01", "--as-of", "2025-11-15")
     assert [row["code"] for row in zoned] == ["A-01"]
-    done = cli.ok("asset", "list", "--fully-depreciated", "--as-of", "2025-11-15")
+    done = zone_cli.ok("asset", "list", "--fully-depreciated", "--as-of", "2025-11-15")
     assert [row["code"] for row in done] == ["A-01"]
-    not_yet = cli.ok("asset", "list", "--fully-depreciated", "--as-of", "2025-06-01")
+    not_yet = zone_cli.ok("asset", "list", "--fully-depreciated", "--as-of", "2025-06-01")
     assert not_yet == []
-    in_service = cli.ok("asset", "list", "--status", "in_service", "--as-of", "2025-11-15")
+    in_service = zone_cli.ok("asset", "list", "--status", "in_service", "--as-of", "2025-11-15")
     assert len(in_service) == 2
 
 

@@ -23,16 +23,8 @@ _CERT_SELECT = (
     "a.code AS assessor_code FROM k9_certifications c "
     "JOIN k9_dogs d ON d.id = c.dog_id JOIN members a ON a.id = c.assessor_id "
 )
-_CERT_FIELDS = (
-    "id",
-    "dog_code",
-    "dog_status",
-    "kind",
-    "issued_on",
-    "expires_on",
-    "assessor_code",
-    "notes",
-)
+_CERT_FIELDS_TEXT = "id dog_code dog_status kind issued_on expires_on assessor_code notes"
+_CERT_FIELDS: tuple[str, ...] = tuple(_CERT_FIELDS_TEXT.split())
 
 
 def _cert_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
@@ -179,13 +171,11 @@ def update_dog(
     handler_code: str | None = None,
     notes: str | None = None,
 ) -> dict[str, object]:
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=80)
-    if breed is not None:
-        updates["breed"] = validation.require_text(breed, "breed", max_length=80)
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name", 80)),
+        ("breed", breed, validation.text("breed", 80)),
+        ("notes", notes, validation.optional("notes")),
+    )
     if not updates and handler_code is None:
         raise ValidationError("nothing to update: pass at least one field", code="no_changes")
     with store.write_transaction():

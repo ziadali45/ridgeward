@@ -10,7 +10,6 @@ from k9_support import (
     deploy_error,
     k9_error,
     seed_deployable,
-    seed_dog,
     training_session,
     vet_error,
     vet_visit,
@@ -26,9 +25,8 @@ def _ready_dog(cli: Cli) -> None:
     deploy_dog(cli, returned_at="2026-01-12T11:00", outcome="find", area_searched_m2="9000")
 
 
-def test_vet_visit_record_and_due_dates(cli: Cli) -> None:
-    seed_dog(cli)
-    visit = vet_visit(cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
+def test_vet_visit_record_and_due_dates(dog_cli: Cli) -> None:
+    visit = vet_visit(dog_cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
     assert visit == {
         "id": 1,
         "dog_code": "K9-01",
@@ -41,35 +39,36 @@ def test_vet_visit_record_and_due_dates(cli: Cli) -> None:
         "notes": "",
         "effective_due_on": "2027-01-05",
     }
-    vaccination = vet_visit(cli, "K9-01", "2026-01-06", "vaccination")
+    vaccination = vet_visit(dog_cli, "K9-01", "2026-01-06", "vaccination")
     assert vaccination["effective_due_on"] == "2027-01-06"  # visit + 365 days
-    vet_error(cli, "vet_due_window_invalid", exit_code=2, next_due_on="2026-01-07")
-    vet_error(cli, "clearance_on_injury", exit_code=2, kind="injury", cleared=True)
-    listed = cli.ok("k9", "vet-list", "--dog", "K9-01", "--kind", "vaccination")
+    vet_error(dog_cli, "vet_due_window_invalid", exit_code=2, next_due_on="2026-01-07")
+    vet_error(dog_cli, "clearance_on_injury", exit_code=2, kind="injury", cleared=True)
+    listed = dog_cli.ok("k9", "vet-list", "--dog", "K9-01", "--kind", "vaccination")
     assert [row["id"] for row in listed] == [2]
 
 
-def test_injury_blocks_deployment_until_cleared(cli: Cli) -> None:
-    seed_deployable(cli)
-    vet_visit(cli, "K9-01", "2026-01-13", "injury", notes="Cut pad")
-    assert cli.ok("k9", "dog-show", "K9-01", "--as-of", "2026-01-14")["injury_blocked"] is True
-    deploy_error(cli, "dog_injury_blocked", deployed_at="2026-01-14T09:00")
-    vet_visit(cli, "K9-01", "2026-01-14", "checkup")  # no clearance, still blocked
-    deploy_error(cli, "dog_injury_blocked", deployed_at="2026-01-15T09:00")
-    vet_visit(cli, "K9-01", "2026-01-15", "checkup", cleared=True, notes="Pad healed")
-    assert deploy_dog(cli, deployed_at="2026-01-15T10:00")["open"] is True
-    shown = cli.ok("k9", "dog-show", "K9-01", "--as-of", "2026-01-15")
+def test_injury_blocks_deployment_until_cleared(deployable_cli: Cli) -> None:
+    vet_visit(deployable_cli, "K9-01", "2026-01-13", "injury", notes="Cut pad")
+    assert (
+        deployable_cli.ok("k9", "dog-show", "K9-01", "--as-of", "2026-01-14")["injury_blocked"]
+        is True
+    )
+    deploy_error(deployable_cli, "dog_injury_blocked", deployed_at="2026-01-14T09:00")
+    vet_visit(deployable_cli, "K9-01", "2026-01-14", "checkup")  # no clearance, still blocked
+    deploy_error(deployable_cli, "dog_injury_blocked", deployed_at="2026-01-15T09:00")
+    vet_visit(deployable_cli, "K9-01", "2026-01-15", "checkup", cleared=True, notes="Pad healed")
+    assert deploy_dog(deployable_cli, deployed_at="2026-01-15T10:00")["open"] is True
+    shown = deployable_cli.ok("k9", "dog-show", "K9-01", "--as-of", "2026-01-15")
     assert shown["injury_blocked"] is False
     assert [row["kind"] for row in shown["vet_visits"]] == ["injury", "checkup", "checkup"]
 
 
-def test_vet_overdue_report(cli: Cli) -> None:
-    seed_dog(cli)
-    add_dog(cli, "K9-02", name="Rex", breed="Labrador", sex="male", handler="M-ALT")
-    add_dog(cli, "K9-03", name="Old", breed="Labrador", sex="male", handler="M-ALT")
-    cli.ok("k9", "dog-status", "K9-03", "retired", "--on-date", "2026-01-05")
-    vet_visit(cli, "K9-01", "2025-01-10", "checkup")  # due 2026-01-10 by default
-    assert answer(cli, 1, "k9", "vet-overdue", "--as-of", "2026-01-15") == [
+def test_vet_overdue_report(dog_cli: Cli) -> None:
+    add_dog(dog_cli, "K9-02", name="Rex", breed="Labrador", sex="male", handler="M-ALT")
+    add_dog(dog_cli, "K9-03", name="Old", breed="Labrador", sex="male", handler="M-ALT")
+    dog_cli.ok("k9", "dog-status", "K9-03", "retired", "--on-date", "2026-01-05")
+    vet_visit(dog_cli, "K9-01", "2025-01-10", "checkup")  # due 2026-01-10 by default
+    assert answer(dog_cli, 1, "k9", "vet-overdue", "--as-of", "2026-01-15") == [
         {
             "dog_code": "K9-02",
             "dog_status": "training",
@@ -91,14 +90,13 @@ def test_vet_overdue_report(cli: Cli) -> None:
             "reason": "overdue",
         },
     ]
-    vet_visit(cli, "K9-01", "2026-01-15", "checkup", next_due_on="2027-01-15")
-    vet_visit(cli, "K9-02", "2026-01-15", "vaccination", next_due_on="2027-01-15")
-    assert answer(cli, 0, "k9", "vet-overdue", "--as-of", "2026-01-15") == []
+    vet_visit(dog_cli, "K9-01", "2026-01-15", "checkup", next_due_on="2027-01-15")
+    vet_visit(dog_cli, "K9-02", "2026-01-15", "vaccination", next_due_on="2027-01-15")
+    assert answer(dog_cli, 0, "k9", "vet-overdue", "--as-of", "2026-01-15") == []
 
 
-def test_weight_logs_exact_tenths(cli: Cli) -> None:
-    seed_dog(cli)
-    first = add_weight(cli, "2026-01-05", "245")
+def test_weight_logs_exact_tenths(dog_cli: Cli) -> None:
+    first = add_weight(dog_cli, "2026-01-05", "245")
     assert first == {
         "id": 1,
         "dog_code": "K9-01",
@@ -107,10 +105,10 @@ def test_weight_logs_exact_tenths(cli: Cli) -> None:
         "notes": "",
         "change_kg_x10": None,
     }
-    second = add_weight(cli, "2026-02-05", "238")
+    second = add_weight(dog_cli, "2026-02-05", "238")
     assert second["change_kg_x10"] == -7
     k9_error(
-        cli,
+        dog_cli,
         "out_of_range",
         "weight-add",
         "--dog",
@@ -121,7 +119,7 @@ def test_weight_logs_exact_tenths(cli: Cli) -> None:
         "2450",
         exit_code=2,
     )
-    shown = cli.ok("k9", "dog-show", "K9-01", "--as-of", "2026-02-06")
+    shown = dog_cli.ok("k9", "dog-show", "K9-01", "--as-of", "2026-02-06")
     assert shown["latest_weight_kg_x10"] == 238
     assert [row["change_kg_x10"] for row in shown["weights"]] == [None, -7]
 
@@ -156,14 +154,17 @@ def test_readiness_blockers_and_rest(cli: Cli) -> None:
     assert {r["dog_code"]: r["blockers"] for r in strict}["K9-01"] == ["rest_insufficient"]
 
 
-def test_readiness_currently_deployed_and_injury(cli: Cli) -> None:
-    seed_deployable(cli)
-    vet_visit(cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
-    deploy_dog(cli)
-    report = answer(cli, 1, "k9", "readiness", "--at", "2026-01-12T12:00", "--target-minutes", "1")
+def test_readiness_currently_deployed_and_injury(deployable_cli: Cli) -> None:
+    vet_visit(deployable_cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
+    deploy_dog(deployable_cli)
+    report = answer(
+        deployable_cli, 1, "k9", "readiness", "--at", "2026-01-12T12:00", "--target-minutes", "1"
+    )
     assert report[0]["blockers"] == ["training_below_target", "currently_deployed"]
-    vet_visit(cli, "K9-01", "2026-01-13", "injury")
-    hurt = answer(cli, 1, "k9", "readiness", "--at", "2026-01-13T12:00", "--target-minutes", "1")
+    vet_visit(deployable_cli, "K9-01", "2026-01-13", "injury")
+    hurt = answer(
+        deployable_cli, 1, "k9", "readiness", "--at", "2026-01-13T12:00", "--target-minutes", "1"
+    )
     assert "injury_blocked" in hurt[0]["blockers"]
 
 
@@ -216,46 +217,45 @@ def test_summary_and_handler_workload_exact(cli: Cli) -> None:
     ]
 
 
-def test_weight_list_and_quiet_summary(cli: Cli) -> None:
-    seed_deployable(cli)
-    vet_visit(cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
-    add_weight(cli, "2026-01-05", "245")
-    add_weight(cli, "2026-01-12", "250")
-    history = cli.ok("k9", "weight-list", "K9-01")
+def test_weight_list_and_quiet_summary(deployable_cli: Cli) -> None:
+    vet_visit(deployable_cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
+    add_weight(deployable_cli, "2026-01-05", "245")
+    add_weight(deployable_cli, "2026-01-12", "250")
+    history = deployable_cli.ok("k9", "weight-list", "K9-01")
     assert [(row["on_date"], row["kg_x10"], row["change_kg_x10"]) for row in history] == [
         ("2026-01-05", 245, None),
         ("2026-01-12", 250, 5),
     ]
-    k9_error(cli, "dog_not_found", "weight-list", "K9-99")
+    k9_error(deployable_cli, "dog_not_found", "weight-list", "K9-99")
     for on_date in ("2026-01-12", "2026-01-14", "2026-01-16"):
-        training_session(cli, "K9-01", on_date, "60")
-    summary = answer(cli, 0, "k9", "summary", "--as-of", "2026-01-15")
+        training_session(deployable_cli, "K9-01", on_date, "60")
+    summary = answer(deployable_cli, 0, "k9", "summary", "--as-of", "2026-01-15")
     assert summary["problems"] == 0
     assert summary["ready_dogs"] == ["K9-01"]
     assert summary["training_minutes_week"] == 120
-    workload = cli.ok("k9", "handler-workload", "--as-of", "2026-01-15", "--days", "7")
+    workload = deployable_cli.ok("k9", "handler-workload", "--as-of", "2026-01-15", "--days", "7")
     assert workload[0]["from_on"] == "2026-01-09"
     assert workload[0]["training_minutes"] == 120
 
 
-def test_readiness_vet_overdue_blocker(cli: Cli) -> None:
-    seed_deployable(cli)
-    vet_visit(cli, "K9-01", "2025-01-10", "checkup")  # due 2026-01-10
-    training_session(cli, "K9-01", "2026-01-12", "180")
-    report = answer(cli, 1, "k9", "readiness", "--at", "2026-01-15T12:00")
+def test_readiness_vet_overdue_blocker(deployable_cli: Cli) -> None:
+    vet_visit(deployable_cli, "K9-01", "2025-01-10", "checkup")  # due 2026-01-10
+    training_session(deployable_cli, "K9-01", "2026-01-12", "180")
+    report = answer(deployable_cli, 1, "k9", "readiness", "--at", "2026-01-15T12:00")
     assert report[0]["blockers"] == ["vet_overdue"]
     assert report[0]["vet_due_on"] == "2026-01-10"
 
 
-def test_readiness_single_dog_filter(cli: Cli) -> None:
-    seed_deployable(cli)
-    vet_visit(cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
-    add_dog(cli, "K9-02", name="Pup", breed="Labrador", sex="male", handler="M-ALT")
-    training_session(cli, "K9-01", "2026-01-12", "180")
-    single = answer(cli, 0, "k9", "readiness", "--at", "2026-01-15T12:00", "--dog", "K9-01")
+def test_readiness_single_dog_filter(deployable_cli: Cli) -> None:
+    vet_visit(deployable_cli, "K9-01", "2026-01-05", "checkup", next_due_on="2027-01-05")
+    add_dog(deployable_cli, "K9-02", name="Pup", breed="Labrador", sex="male", handler="M-ALT")
+    training_session(deployable_cli, "K9-01", "2026-01-12", "180")
+    single = answer(
+        deployable_cli, 0, "k9", "readiness", "--at", "2026-01-15T12:00", "--dog", "K9-01"
+    )
     assert [row["dog_code"] for row in single] == ["K9-01"]
     assert single[0]["ready"] is True
     assert single[0]["blockers"] == []
     assert single[0]["training_minutes"] == 180
     assert single[0]["cert_valid"] is True
-    k9_error(cli, "dog_not_found", "readiness", "--dog", "K9-99")
+    k9_error(deployable_cli, "dog_not_found", "readiness", "--dog", "K9-99")

@@ -11,26 +11,18 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import command, records, timeutil, validation, vocab
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 _ORDER_SELECT = (
     "SELECT o.*, p.code AS post_code FROM resource_orders o "
     "JOIN command_posts p ON p.id = o.post_id "
 )
-_ORDER_FIELDS = (
-    "id",
-    "code",
-    "post_code",
-    "kind",
-    "description",
-    "quantity",
-    "priority",
-    "status",
-    "needed_by",
-    "filled_at",
-    "notes",
+_ORDER_FIELDS_TEXT = (
+    "id code post_code kind description quantity priority status needed_by "
+    "filled_at notes"
 )
+_ORDER_FIELDS: tuple[str, ...] = tuple(_ORDER_FIELDS_TEXT.split())
 
 
 get_order = records.code_getter(
@@ -65,11 +57,7 @@ def create_order(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        post = command.get_post(store.conn, post_code)
-        if post["status"] == "demobilized":
-            raise ConflictError(
-                f"command post {post['code']} is demobilized", code="command_post_demobilized"
-            )
+        post = command.require_active_post(store.conn, post_code)
         records.ensure_code_available(
             store.conn,
             "resource_orders",

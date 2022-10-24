@@ -17,7 +17,6 @@ from ridgeward.errors import (
     ConflictError,
     DuplicateError,
     NotFoundError,
-    ValidationError,
 )
 from ridgeward.store import Store
 
@@ -80,10 +79,7 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
     clean_status = validation.require_choice(status, "status", vocab.TEAM_STATUSES)
     with store.write_transaction():
         team = get_team(store.conn, code)
-        if team["status"] == clean_status:
-            raise ValidationError(
-                f"team {team['code']} is already {clean_status}", code="no_changes"
-            )
+        records.require_status_change(team, clean_status, "team")
         if clean_status in ("off_duty", "disbanded"):
             open_dispatch = store.conn.execute(
                 "SELECT code FROM dispatch_assignments WHERE team_id = ? "
@@ -96,17 +92,7 @@ def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[st
                     f"and cannot go {clean_status}",
                     code="team_dispatched",
                 )
-        store.conn.execute(
-            "UPDATE teams SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), team["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "team",
-            records.record_id(team),
-            {"code": team["code"], "from": team["status"], "to": clean_status},
-        )
+        records.apply_status(store, actor, "teams", "team", team, clean_status)
     return get_team(store.conn, code)
 
 

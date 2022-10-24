@@ -15,51 +15,52 @@ from snowmaking_support import (
 )
 
 
-def test_critical_service_holds_gun_until_last_closes(cli: Cli) -> None:
-    seed_snow_base(cli)
-    first = seed_service(cli, priority="critical", title="Cracked nozzle ring")
+def test_critical_service_holds_gun_until_last_closes(snow_cli: Cli) -> None:
+    first = seed_service(snow_cli, priority="critical", title="Cracked nozzle ring")
     assert first["status"] == "open"
     assert first["gun_status"] == "maintenance"
-    assert cli.ok("snowmaking", "gun-show", "GUN-01")["status"] == "maintenance"
-    second = seed_service(cli, "SVC-02", priority="critical", title="Burst hose")
+    assert snow_cli.ok("snowmaking", "gun-show", "GUN-01")["status"] == "maintenance"
+    second = seed_service(snow_cli, "SVC-02", priority="critical", title="Burst hose")
     assert second["gun_status"] == "maintenance"
-    snow_error(cli, "gun_held_by_critical_service", "gun-status", "GUN-01", "ready")
-    done_first = cli.ok("snowmaking", "service-advance", "SVC-01", "done", "--on", "2026-01-15")
+    snow_error(snow_cli, "gun_held_by_critical_service", "gun-status", "GUN-01", "ready")
+    done_first = snow_cli.ok(
+        "snowmaking", "service-advance", "SVC-01", "done", "--on", "2026-01-15"
+    )
     assert done_first["status"] == "done"
     assert done_first["completed_on"] == "2026-01-15"
     assert done_first["gun_status"] == "maintenance"
     assert done_first["held_by_critical_service"] is True
-    cli.ok("snowmaking", "service-advance", "SVC-02", "in_progress")
-    done_second = cli.ok("snowmaking", "service-advance", "SVC-02", "done", "--on", "2026-01-16")
+    snow_cli.ok("snowmaking", "service-advance", "SVC-02", "in_progress")
+    done_second = snow_cli.ok(
+        "snowmaking", "service-advance", "SVC-02", "done", "--on", "2026-01-16"
+    )
     assert done_second["gun_status"] == "ready"
     assert done_second["held_by_critical_service"] is False
-    gun = cli.ok("snowmaking", "gun-show", "GUN-01")
+    gun = snow_cli.ok("snowmaking", "gun-show", "GUN-01")
     assert gun["status"] == "ready"
     assert gun["open_critical_service"] == 0
     assert [row["code"] for row in gun["service_tasks"]] == ["SVC-01", "SVC-02"]
 
 
-def test_normal_service_does_not_hold_gun(cli: Cli) -> None:
-    seed_snow_base(cli)
-    task = seed_service(cli, assigned="M-01")
+def test_normal_service_does_not_hold_gun(snow_cli: Cli) -> None:
+    task = seed_service(snow_cli, assigned="M-01")
     assert task["gun_status"] == "ready"
     assert task["assigned_member_code"] == "M-01"
-    listed = cli.ok("snowmaking", "service-list", "--as-of", "2026-01-12")
+    listed = snow_cli.ok("snowmaking", "service-list", "--as-of", "2026-01-12")
     assert listed[0]["overdue"] is False
-    cancelled = cli.ok("snowmaking", "service-advance", "SVC-01", "cancelled")
+    cancelled = snow_cli.ok("snowmaking", "service-advance", "SVC-01", "cancelled")
     assert cancelled["status"] == "cancelled"
     assert cancelled["completed_on"] is None
     assert cancelled["gun_status"] == "ready"
-    snow_error(cli, "invalid_state_transition", "service-advance", "SVC-01", "done")
+    snow_error(snow_cli, "invalid_state_transition", "service-advance", "SVC-01", "done")
 
 
-def test_critical_service_during_run_drops_gun_after_completion(cli: Cli) -> None:
-    seed_snow_base(cli)
-    plan_run(cli)
-    cli.ok("snowmaking", "run-start", "RUN-01")
-    task = seed_service(cli, priority="critical", title="Oil leak at pump")
+def test_critical_service_during_run_drops_gun_after_completion(snow_cli: Cli) -> None:
+    plan_run(snow_cli)
+    snow_cli.ok("snowmaking", "run-start", "RUN-01")
+    task = seed_service(snow_cli, priority="critical", title="Oil leak at pump")
     assert task["gun_status"] == "running"
-    completed = cli.ok(
+    completed = snow_cli.ok(
         "snowmaking",
         "run-complete",
         "RUN-01",
@@ -72,57 +73,63 @@ def test_critical_service_during_run_drops_gun_after_completion(cli: Cli) -> Non
         ),
     )
     assert completed["gun_status"] == "maintenance"
-    assert cli.ok("snowmaking", "gun-show", "GUN-01")["status"] == "maintenance"
+    assert snow_cli.ok("snowmaking", "gun-show", "GUN-01")["status"] == "maintenance"
 
 
-def test_service_overdue_and_list_filters(cli: Cli) -> None:
-    seed_snow_base(cli)
-    seed_service(cli, due_on="2026-01-08", priority="high")
-    seed_service(cli, "SVC-02", due_on="2026-01-25", priority="low")
-    seed_service(cli, "SVC-03", due_on="2026-01-09", priority="critical")
-    assert answer(cli, 0, "snowmaking", "service-overdue", "--as-of", "2026-01-08") == []
-    overdue = answer(cli, 1, "snowmaking", "service-overdue", "--as-of", "2026-01-12")
+def test_service_overdue_and_list_filters(snow_cli: Cli) -> None:
+    seed_service(snow_cli, due_on="2026-01-08", priority="high")
+    seed_service(snow_cli, "SVC-02", due_on="2026-01-25", priority="low")
+    seed_service(snow_cli, "SVC-03", due_on="2026-01-09", priority="critical")
+    assert answer(snow_cli, 0, "snowmaking", "service-overdue", "--as-of", "2026-01-08") == []
+    overdue = answer(snow_cli, 1, "snowmaking", "service-overdue", "--as-of", "2026-01-12")
     assert [(row["code"], row["overdue_days"]) for row in overdue] == [
         ("SVC-03", 3),
         ("SVC-01", 4),
     ]
-    listed = answer(cli, 1, "snowmaking", "service-list", "--overdue-only", "--as-of", "2026-01-12")
+    listed = answer(
+        snow_cli, 1, "snowmaking", "service-list", "--overdue-only", "--as-of", "2026-01-12"
+    )
     assert [row["code"] for row in listed] == ["SVC-03", "SVC-01"]
-    highs = cli.ok("snowmaking", "service-list", "--priority", "high", "--as-of", "2026-01-12")
+    highs = snow_cli.ok("snowmaking", "service-list", "--priority", "high", "--as-of", "2026-01-12")
     assert [row["code"] for row in highs] == ["SVC-01"]
     assert highs[0]["overdue"] is True
-    cli.ok("snowmaking", "service-advance", "SVC-03", "done", "--on", "2026-01-12")
-    still = answer(cli, 1, "snowmaking", "service-overdue", "--as-of", "2026-01-12")
+    snow_cli.ok("snowmaking", "service-advance", "SVC-03", "done", "--on", "2026-01-12")
+    still = answer(snow_cli, 1, "snowmaking", "service-overdue", "--as-of", "2026-01-12")
     assert [row["code"] for row in still] == ["SVC-01"]
 
 
-def test_service_create_and_advance_refusals(cli: Cli) -> None:
-    seed_snow_base(cli)
-    seed_member(cli, "M-02", certs=())
-    cli.ok("member", "update", "M-02", "--status", "inactive")
+def test_service_create_and_advance_refusals(snow_cli: Cli) -> None:
+    seed_member(snow_cli, "M-02", certs=())
+    snow_cli.ok("member", "update", "M-02", "--status", "inactive")
     inactive = flags(gun="GUN-01", title="Filter swap", due_on="2026-01-20", assigned="M-02")
-    snow_error(cli, "member_not_active", "service-add", "SVC-01", *inactive)
+    snow_error(snow_cli, "member_not_active", "service-add", "SVC-01", *inactive)
     backwards = flags(
         gun="GUN-01", title="Filter swap", opened_on="2026-01-10", due_on="2026-01-09"
     )
-    snow_error(cli, "due_before_opened", "service-add", "SVC-01", *backwards, exit_code=2)
-    seed_service(cli)
+    snow_error(snow_cli, "due_before_opened", "service-add", "SVC-01", *backwards, exit_code=2)
+    seed_service(snow_cli)
     dupe = flags(gun="GUN-01", title="Again", due_on="2026-01-20")
-    snow_error(cli, "duplicate_service_code", "service-add", "SVC-01", *dupe)
+    snow_error(snow_cli, "duplicate_service_code", "service-add", "SVC-01", *dupe)
     early = flags(on="2026-01-04")
     snow_error(
-        cli, "completed_before_opened", "service-advance", "SVC-01", "done", *early, exit_code=2
+        snow_cli,
+        "completed_before_opened",
+        "service-advance",
+        "SVC-01",
+        "done",
+        *early,
+        exit_code=2,
     )
     snow_error(
-        cli,
+        snow_cli,
         "gun_not_found",
         "service-add",
         "SVC-09",
         *flags(gun="GUN-99", title="Lost", due_on="2026-01-20"),
     )
-    cli.ok("snowmaking", "gun-status", "GUN-01", "retired")
+    snow_cli.ok("snowmaking", "gun-status", "GUN-01", "retired")
     snow_error(
-        cli,
+        snow_cli,
         "gun_retired",
         "service-add",
         "SVC-09",

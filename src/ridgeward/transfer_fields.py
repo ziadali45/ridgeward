@@ -145,6 +145,7 @@ def _register_importer(
     create: Callable[..., _Record],
     spec: str,
     gate: _Gate | None = None,
+    refuse: Callable[[_Record], None] | None = None,
 ) -> _Importer:
     """One register importer from its declaration.
 
@@ -161,6 +162,8 @@ def _register_importer(
             status = _text_field(record, "status", default) or default
             if status not in allowed:
                 raise ValidationError(message(status), code=code)
+        if refuse is not None:
+            refuse(record)
         return create(store, actor, **_build_kwargs(spec, record))
 
     return importer
@@ -183,3 +186,24 @@ def _earned_gate(label: str, allowed: tuple[str, ...], code: str, allowed_text: 
             "their own commands"
         ),
     )
+
+
+def _zero_gate(field: str, label: str, code: str, earned_text: str) -> Callable[[_Record], None]:
+    """Refuse a non-zero live count import must not fabricate.
+
+    Some registers carry a count that is earned by work -- shelf
+    stock by movements and receipts, for one -- so the export shows
+    it and the import refuses it: the row lands empty and earns
+    the count through its own commands.
+    """
+
+    def refuse(record: _Record) -> None:
+        value = _optional_int_field(record, field)
+        if value:
+            raise ValidationError(
+                f"{label} {field} {value} cannot be imported; only zero "
+                f"imports, and {earned_text}",
+                code=code,
+            )
+
+    return refuse

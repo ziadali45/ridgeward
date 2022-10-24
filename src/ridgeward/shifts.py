@@ -110,21 +110,8 @@ def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[s
             raise ConflictError(
                 f"shift {shift['code']} is cancelled and cannot be reopened", code="shift_cancelled"
             )
-        if shift["status"] == clean_status:
-            raise ValidationError(
-                f"shift {shift['code']} is already {clean_status}", code="no_changes"
-            )
-        store.conn.execute(
-            "UPDATE shifts SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), shift["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "shift",
-            records.record_id(shift),
-            {"code": shift["code"], "from": shift["status"], "to": clean_status},
-        )
+        records.require_status_change(shift, clean_status, "shift")
+        records.apply_status(store, actor, "shifts", "shift", shift, clean_status)
     return get_shift(store.conn, code)
 
 

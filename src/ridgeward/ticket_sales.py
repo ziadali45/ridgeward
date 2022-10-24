@@ -58,9 +58,7 @@ def _sale_dict(row: sqlite3.Row) -> dict[str, object]:
 
 def get_sale(conn: sqlite3.Connection, pass_code: str) -> dict[str, object]:
     holder_pass = ticket_passes.get_pass(conn, pass_code)
-    row = conn.execute(
-        _SALE_SELECT + "WHERE s.pass_id = ?", (holder_pass["id"],)
-    ).fetchone()
+    row = conn.execute(_SALE_SELECT + "WHERE s.pass_id = ?", (holder_pass["id"],)).fetchone()
     if row is None:
         raise ConflictError(
             f"ticket pass {holder_pass['code']} has no sale record", code="sale_missing"
@@ -79,13 +77,10 @@ def list_sales(
 ) -> list[dict[str, object]]:
     clean_channel = validation.optional_choice(channel, "channel", vocab.CHANNELS)
     start, end = snowmaking_common.date_range(from_on, to_on)
-    product_filter = (
-        validation.require_code(product_code, "product code") if product_code else None
-    )
+    product_filter = validation.require_code(product_code, "product code") if product_code else None
     pattern = validation.search_pattern(search)
     rows = conn.execute(
-        _SALE_SELECT
-        + "WHERE (? IS NULL OR s.channel = ?) AND (? IS NULL OR p.code = ?) "
+        _SALE_SELECT + "WHERE (? IS NULL OR s.channel = ?) AND (? IS NULL OR p.code = ?) "
         "AND (? IS NULL OR s.sold_on >= ?) AND (? IS NULL OR s.sold_on <= ?) "
         "AND (? IS NULL OR pa.code LIKE ? ESCAPE '\\' "
         "OR pa.holder_name LIKE ? ESCAPE '\\' OR s.partner_name LIKE ? ESCAPE '\\') "
@@ -276,9 +271,10 @@ def refund_pass(
                 code="refund_cutoff_passed",
             )
         last_accepted = holder_pass["last_accepted_scan_at"]
-        if last_accepted is not None and refund_day < timeutil.parse_stored_datetime(
-            str(last_accepted)
-        ).date():
+        if (
+            last_accepted is not None
+            and refund_day < timeutil.parse_stored_datetime(str(last_accepted)).date()
+        ):
             raise ConflictError(
                 f"ticket pass {holder_pass['code']} was scanned on "
                 f"{str(last_accepted)[:10]}, after the refund date",

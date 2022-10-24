@@ -75,6 +75,10 @@ def _bounded(value: int, field: str, maximum: int, minimum: int = 0) -> int:
     return validation.require_int(value, field, minimum=minimum, maximum=maximum)
 
 
+def _clean_visit_on(value: str) -> str:
+    return timeutil.format_date(timeutil.parse_date(value, "visit_on"))
+
+
 def create_group(
     store: Store,
     actor: str,
@@ -218,18 +222,18 @@ def update_group(
             "equipment_per_person_cents": equipment,
             **_pricing(str(group["kind"]), guests, lunch, equipment),
         }
-        if chaperone_count is not None:
-            updates["chaperone_count"] = _bounded(
-                chaperone_count, "chaperone_count", vocab.MAX_CHAPERONES
+        updates.update(
+            validation.collect_updates(
+                (
+                    "chaperone_count",
+                    chaperone_count,
+                    validation.bounded("chaperone_count", vocab.MAX_CHAPERONES),
+                ),
+                ("visit_on", visit_on, _clean_visit_on),
+                ("contact_name", contact_name, validation.text("contact_name")),
+                ("notes", notes, validation.optional("notes")),
             )
-        if visit_on is not None:
-            updates["visit_on"] = timeutil.format_date(timeutil.parse_date(visit_on, "visit_on"))
-        if contact_name is not None:
-            updates["contact_name"] = validation.require_text(
-                contact_name, "contact_name", max_length=160
-            )
-        if notes is not None:
-            updates["notes"] = validation.optional_text(notes, "notes")
+        )
         changed = {key: value for key, value in updates.items() if group[key] != value}
         if not changed:
             raise ValidationError("nothing to update", code="no_changes")

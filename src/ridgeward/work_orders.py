@@ -26,26 +26,13 @@ _SELECT = (
     "LEFT JOIN members a ON a.id = w.assigned_member_id "
     "LEFT JOIN contractors c ON c.id = w.contractor_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "facility_code",
-    "title",
-    "category",
-    "priority",
-    "status",
-    "requested_by_code",
-    "assigned_member_code",
-    "contractor_code",
-    "opened_on",
-    "due_on",
-    "estimated_cost_cents",
-    "actual_cost_cents",
-    "blocked_reason",
-    "completion_note",
-    "completed_on",
-    "notes",
+__FIELDS_TEXT = (
+    "id code facility_code title category priority status requested_by_code "
+    "assigned_member_code contractor_code opened_on due_on "
+    "estimated_cost_cents actual_cost_cents blocked_reason completion_note "
+    "completed_on notes"
 )
+_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 
 def variance_basis_points(estimated: int, actual: int) -> int | None:

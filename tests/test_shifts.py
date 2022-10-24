@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Cli, flags, seed_member, seed_zone, seed_zone_and_member
+from conftest import Cli, flags, seed_member, seed_zone
 
 
 def _shift(
@@ -22,13 +22,12 @@ def _shift(
     )
 
 
-def test_shift_creation_and_roster(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    shift = _shift(cli)
+def test_shift_creation_and_roster(zone_member_cli: Cli) -> None:
+    shift = _shift(zone_member_cli)
     assert shift["assigned_count"] == 0
     assert shift["starts_at"] == "2026-12-25T08:00:00"
 
-    assignment = cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
+    assignment = zone_member_cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
     assert assignment == {
         "id": 1,
         "shift_code": "S-01",
@@ -36,15 +35,14 @@ def test_shift_creation_and_roster(cli: Cli) -> None:
         "assignment_role": "lead",
         "status": "assigned",
     }
-    shown = cli.ok("shift", "show", "S-01")
+    shown = zone_member_cli.ok("shift", "show", "S-01")
     assert shown["assigned_count"] == 1
     assert shown["roster"][0]["member_name"] == "Member M-01"
 
 
-def test_shift_window_validation(cli: Cli) -> None:
-    seed_zone(cli)
+def test_shift_window_validation(zone_cli: Cli) -> None:
     assert (
-        cli.error(
+        zone_cli.error(
             "shift",
             "add",
             "S-01",
@@ -55,7 +53,7 @@ def test_shift_window_validation(cli: Cli) -> None:
     )
 
     assert (
-        cli.error(
+        zone_cli.error(
             "shift",
             "add",
             "S-02",
@@ -66,7 +64,7 @@ def test_shift_window_validation(cli: Cli) -> None:
     )
 
     assert (
-        cli.error(
+        zone_cli.error(
             "shift",
             "add",
             "S-03",
@@ -76,74 +74,86 @@ def test_shift_window_validation(cli: Cli) -> None:
     )
 
 
-def test_assignment_requires_valid_certification(cli: Cli) -> None:
-    seed_zone(cli)
+def test_assignment_requires_valid_certification(zone_cli: Cli) -> None:
     # Patrol cert only: enough for patroller, not for lead or medic.
-    seed_member(cli, certs=("patrol",))
-    _shift(cli)
-    code, _, err = cli.json("shift", "assign", "S-01", "M-01", "--role", "lead")
+    seed_member(zone_cli, certs=("patrol",))
+    _shift(zone_cli)
+    code, _, err = zone_cli.json("shift", "assign", "S-01", "M-01", "--role", "lead")
     assert code == 1
     payload = json.loads(err)
     assert payload["error"] == "certification_not_valid"
     assert "first_aid" in payload["message"]
-    assert cli.ok("shift", "assign", "S-01", "M-01", "--role", "patroller")["status"] == "assigned"
-
-
-def test_assignment_rejects_expired_certification(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_member(cli, expires_on="2026-12-24")  # lapses the day before the shift
-    _shift(cli)
     assert (
-        cli.error("shift", "assign", "S-01", "M-01", "--role", "patroller")
+        zone_cli.ok("shift", "assign", "S-01", "M-01", "--role", "patroller")["status"]
+        == "assigned"
+    )
+
+
+def test_assignment_rejects_expired_certification(zone_cli: Cli) -> None:
+    seed_member(zone_cli, expires_on="2026-12-24")  # lapses the day before the shift
+    _shift(zone_cli)
+    assert (
+        zone_cli.error("shift", "assign", "S-01", "M-01", "--role", "patroller")
         == "certification_not_valid"
     )
 
 
-def test_assignment_overlap_conflict(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    _shift(cli, "S-01")
-    _shift(cli, "S-02", starts="2026-12-25T12:00", ends="2026-12-25T20:00")
-    _shift(cli, "S-03", starts="2026-12-25T16:00", ends="2026-12-25T20:00")
-    cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
+def test_assignment_overlap_conflict(zone_member_cli: Cli) -> None:
+    _shift(zone_member_cli, "S-01")
+    _shift(zone_member_cli, "S-02", starts="2026-12-25T12:00", ends="2026-12-25T20:00")
+    _shift(zone_member_cli, "S-03", starts="2026-12-25T16:00", ends="2026-12-25T20:00")
+    zone_member_cli.ok("shift", "assign", "S-01", "M-01", "--role", "lead")
 
-    assert cli.error("shift", "assign", "S-02", "M-01", "--role", "lead") == "schedule_conflict"
+    assert (
+        zone_member_cli.error("shift", "assign", "S-02", "M-01", "--role", "lead")
+        == "schedule_conflict"
+    )
 
     # Back-to-back shifts touch but do not overlap.
-    assert cli.ok("shift", "assign", "S-03", "M-01", "--role", "lead")["status"] == "assigned"
+    assert (
+        zone_member_cli.ok("shift", "assign", "S-03", "M-01", "--role", "lead")["status"]
+        == "assigned"
+    )
 
     # Declining the first assignment frees the overlapping window.
-    cli.ok("shift", "assignment-status", "S-01", "M-01", "declined")
-    cli.ok("shift", "assignment-status", "S-03", "M-01", "declined")
-    assert cli.ok("shift", "assign", "S-02", "M-01", "--role", "lead")["status"] == "assigned"
-
-
-def test_assignment_inactive_member_and_cancelled_shift(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    _shift(cli)
-    cli.ok("member", "update", "M-01", "--status", "leave")
-    assert cli.error("shift", "assign", "S-01", "M-01", "--role", "lead") == "member_not_active"
-
-    cli.ok("member", "update", "M-01", "--status", "active")
-    cli.ok("shift", "status", "S-01", "cancelled")
-    assert cli.error("shift", "assign", "S-01", "M-01", "--role", "lead") == "shift_not_assignable"
-
-    assert cli.error("shift", "status", "S-01", "planned") == "shift_cancelled"
-
-
-def test_assignment_status_not_found(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    _shift(cli)
+    zone_member_cli.ok("shift", "assignment-status", "S-01", "M-01", "declined")
+    zone_member_cli.ok("shift", "assignment-status", "S-03", "M-01", "declined")
     assert (
-        cli.error("shift", "assignment-status", "S-01", "M-01", "confirmed")
+        zone_member_cli.ok("shift", "assign", "S-02", "M-01", "--role", "lead")["status"]
+        == "assigned"
+    )
+
+
+def test_assignment_inactive_member_and_cancelled_shift(zone_member_cli: Cli) -> None:
+    _shift(zone_member_cli)
+    zone_member_cli.ok("member", "update", "M-01", "--status", "leave")
+    assert (
+        zone_member_cli.error("shift", "assign", "S-01", "M-01", "--role", "lead")
+        == "member_not_active"
+    )
+
+    zone_member_cli.ok("member", "update", "M-01", "--status", "active")
+    zone_member_cli.ok("shift", "status", "S-01", "cancelled")
+    assert (
+        zone_member_cli.error("shift", "assign", "S-01", "M-01", "--role", "lead")
+        == "shift_not_assignable"
+    )
+
+    assert zone_member_cli.error("shift", "status", "S-01", "planned") == "shift_cancelled"
+
+
+def test_assignment_status_not_found(zone_member_cli: Cli) -> None:
+    _shift(zone_member_cli)
+    assert (
+        zone_member_cli.error("shift", "assignment-status", "S-01", "M-01", "confirmed")
         == "assignment_not_found"
     )
 
 
-def test_shift_list_window(cli: Cli) -> None:
-    seed_zone(cli)
-    _shift(cli, "S-01")
-    _shift(cli, "S-02", starts="2026-12-26T08:00", ends="2026-12-26T16:00")
-    rows = cli.ok("shift", "list", "--from", "2026-12-26T00:00", "--to", "2026-12-27T00:00")
+def test_shift_list_window(zone_cli: Cli) -> None:
+    _shift(zone_cli, "S-01")
+    _shift(zone_cli, "S-02", starts="2026-12-26T08:00", ends="2026-12-26T16:00")
+    rows = zone_cli.ok("shift", "list", "--from", "2026-12-26T00:00", "--to", "2026-12-27T00:00")
     assert [row["code"] for row in rows] == ["S-02"]
 
 

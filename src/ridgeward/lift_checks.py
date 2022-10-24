@@ -21,8 +21,7 @@ _CHECK_SELECT = (
     "JOIN members m ON m.id = c.checker_id "
 )
 _CHECK_FIELDS_TEXT = (
-    "id lift_code checker_code checked_at result critical_failures "
-    "failed_items notes"
+    "id lift_code checker_code checked_at result critical_failures failed_items notes"
 )
 _CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 _ITEM_FIELDS = ("item", "critical", "result")
@@ -30,8 +29,7 @@ _ITEM_FIELDS = ("item", "critical", "result")
 
 def _items(conn: sqlite3.Connection, check_id: int) -> list[dict[str, object]]:
     rows = conn.execute(
-        "SELECT item, critical, result FROM lift_check_items "
-        "WHERE check_id = ? ORDER BY id",
+        "SELECT item, critical, result FROM lift_check_items WHERE check_id = ? ORDER BY id",
         (check_id,),
     ).fetchall()
     items = []
@@ -53,8 +51,14 @@ def get_check(conn: sqlite3.Connection, check_id: int) -> dict[str, object]:
 
 
 def record_check(
-    store: Store, actor: str, *, lift_code: str, checker_code: str, results: str,
-    checked_at: str | None = None, notes: str = "",
+    store: Store,
+    actor: str,
+    *,
+    lift_code: str,
+    checker_code: str,
+    results: str,
+    checked_at: str | None = None,
+    notes: str = "",
 ) -> dict[str, object]:
     answers = lifts_common.parse_check_results(results)
     when = lifts_common.event_datetime(checked_at, "checked_at")
@@ -98,22 +102,23 @@ def record_check(
 
 
 def list_checks(
-    conn: sqlite3.Connection, *, lift_code: str | None = None,
-    result: str | None = None, from_on: str | None = None, to_on: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    lift_code: str | None = None,
+    result: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     start, end = lifts_common.period_params(from_on, to_on)
     lift_pk = lifts_common.lift_pk(conn, lift_code)
     clean_result = validation.optional_choice(result, "result", ("pass", "fail"))
     return records.list_rows(
         conn,
-        _CHECK_SELECT
-        + "WHERE (? IS NULL OR c.lift_id = ?) AND (? IS NULL OR c.result = ?) "
+        _CHECK_SELECT + "WHERE (? IS NULL OR c.lift_id = ?) AND (? IS NULL OR c.result = ?) "
         "AND (? IS NULL OR date(c.checked_at) >= ?) "
         "AND (? IS NULL OR date(c.checked_at) <= ?) "
         "ORDER BY c.checked_at DESC, c.id DESC",
-        (lift_pk,) * 2
-        + (clean_result,) * 2
-        + (start,) * 2 + (end,) * 2,
+        (lift_pk,) * 2 + (clean_result,) * 2 + (start,) * 2 + (end,) * 2,
         _CHECK_FIELDS,
     )
 
@@ -128,8 +133,7 @@ def checks_missing(
     """
     on_day = lifts_common.as_of_date(as_of)
     rows = conn.execute(
-        lifts_common.LIFT_SELECT
-        + "WHERE l.status IN ('standby', 'operating') AND NOT EXISTS ("
+        lifts_common.LIFT_SELECT + "WHERE l.status IN ('standby', 'operating') AND NOT EXISTS ("
         "SELECT 1 FROM lift_checks c WHERE c.lift_id = l.id "
         "AND date(c.checked_at) = ?) ORDER BY l.code",
         (on_day.isoformat(),),

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_zone
+from conftest import Cli, flags
 from test_asset_register import seed_asset
 
 
@@ -102,11 +102,10 @@ def test_purchase_order_refusals(cli: Cli) -> None:
     assert cli.error("asset", "order-show", "PO-99") == "purchase_order_not_found"
 
 
-def test_receiving_serials_registers_assets(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_order(cli)
-    cli.ok("asset", "order-advance", "PO-01", "sent", "--on", "2025-10-02")
-    received = cli.ok(
+def test_receiving_serials_registers_assets(zone_cli: Cli) -> None:
+    seed_order(zone_cli)
+    zone_cli.ok("asset", "order-advance", "PO-01", "sent", "--on", "2025-10-02")
+    received = zone_cli.ok(
         *receive_args(
             quantity="2",
             received_on="2025-10-20",
@@ -122,16 +121,16 @@ def test_receiving_serials_registers_assets(cli: Cli) -> None:
     )
     assert received["assets_created"] == ["AED-001", "AED-002"]
     assert received["status"] == "partially_received"
-    first = cli.ok("asset", "show", "AED-001", "--as-of", "2025-10-20")
+    first = zone_cli.ok("asset", "show", "AED-001", "--as-of", "2025-10-20")
     assert first["serial_number"] == "CP-100"
     assert first["purchase_cost_cents"] == 120000  # the line's unit cost
     assert first["acquired_on"] == "2025-10-20"
     assert first["zone_code"] == "T-01"
     assert first["warranty_expires_on"] == "2027-10-20"
-    second = cli.ok("asset", "show", "AED-002", "--as-of", "2025-11-20")
+    second = zone_cli.ok("asset", "show", "AED-002", "--as-of", "2025-11-20")
     assert second["book_value_cents"] == 110000
     # A later receipt under the same prefix continues the numbering.
-    more = cli.ok(
+    more = zone_cli.ok(
         *receive_args(
             quantity="1",
             received_on="2025-10-22",

@@ -144,9 +144,7 @@ def parse_check_results(text: str | None) -> list[tuple[str, bool, str]]:
                 code="invalid_check_results",
             )
         if item in answers:
-            raise ValidationError(
-                f"results answer {item} twice", code="invalid_check_results"
-            )
+            raise ValidationError(f"results answer {item} twice", code="invalid_check_results")
         answers[item] = result
     missing = [name for name in vocab.CHECK_ITEM_NAMES if name not in answers]
     if missing:
@@ -255,9 +253,7 @@ def lift_pk(conn: sqlite3.Connection, lift_code: str | None) -> int | None:
     return records.record_id(get_lift(conn, lift_code))
 
 
-def period_params(
-    from_on: str | None, to_on: str | None
-) -> tuple[str | None, str | None]:
+def period_params(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
     """An optional report period as ISO day strings for SQL bounds."""
     from_day, to_day = date_range(from_on, to_on)
     return (

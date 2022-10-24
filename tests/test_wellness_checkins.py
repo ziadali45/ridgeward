@@ -2,19 +2,13 @@
 
 from __future__ import annotations
 
-from conftest import Cli, answer, flags, seed_member, seed_zone
+from conftest import Cli, area_helpers, flags, seed_member, seed_zone
+
+_ok, _, _ans, _err = area_helpers("wellness")
 
 
-def _ok(cli: Cli, *args: str) -> object:
-    return cli.ok("wellness", *args)
 
 
-def _err(cli: Cli, *args: str, exit_code: int = 1) -> str:
-    return cli.error("wellness", *args, exit_code=exit_code)
-
-
-def _ans(cli: Cli, expected: int, *args: str) -> object:
-    return answer(cli, expected, "wellness", *args)
 
 
 def _window(start: str, end: str) -> tuple[str, ...]:

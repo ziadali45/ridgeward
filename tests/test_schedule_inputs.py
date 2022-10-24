@@ -64,41 +64,42 @@ def _existing_shift(cli: Cli, code: str, starts: str, ends: str, member: str = "
     cli.ok("shift", "assign", code, member, "--role", "patroller")
 
 
-def test_requirement_crud_and_filters(cli: Cli) -> None:
-    seed_zone(cli)
-    seed_zone(cli, "T-02", kind="lift")
-    created = _requirement(cli, min_count="2", priority="high", weekdays="fri,thu")
+def test_requirement_crud_and_filters(zone_cli: Cli) -> None:
+    seed_zone(zone_cli, "T-02", kind="lift")
+    created = _requirement(zone_cli, min_count="2", priority="high", weekdays="fri,thu")
     assert created["weekdays"] == ["thu", "fri"]
     assert created["min_count"] == 2
     assert created["status"] == "active"
     assert created["starts_on"] is None
-    _requirement(cli, "R-02", zone="T-02", role="medic", weekdays="sat")
-    assert [row["code"] for row in cli.ok("schedule", "requirement-list")] == ["R-01", "R-02"]
-    by_zone = cli.ok("schedule", "requirement-list", "--zone", "T-02")
+    _requirement(zone_cli, "R-02", zone="T-02", role="medic", weekdays="sat")
+    assert [row["code"] for row in zone_cli.ok("schedule", "requirement-list")] == ["R-01", "R-02"]
+    by_zone = zone_cli.ok("schedule", "requirement-list", "--zone", "T-02")
     assert [row["code"] for row in by_zone] == ["R-02"]
-    by_role = cli.ok("schedule", "requirement-list", "--role", "patroller", "--priority", "high")
-    assert [row["code"] for row in by_role] == ["R-01"]
-    shown = cli.ok("schedule", "requirement-show", "R-02")
-    assert shown["zone_code"] == "T-02"
-    suspended = cli.ok("schedule", "requirement-status", "R-02", "suspended")
-    assert suspended["status"] == "suspended"
-    active = cli.ok("schedule", "requirement-list", "--status", "active")
-    assert [row["code"] for row in active] == ["R-01"]
-    assert cli.ok("schedule", "requirement-status", "R-02", "active")["status"] == "active"
-    assert (
-        cli.error("schedule", "requirement-status", "R-02", "active", exit_code=2) == "no_changes"
+    by_role = zone_cli.ok(
+        "schedule", "requirement-list", "--role", "patroller", "--priority", "high"
     )
-    assert cli.error("schedule", "requirement-show", "R-99") == "requirement_not_found"
+    assert [row["code"] for row in by_role] == ["R-01"]
+    shown = zone_cli.ok("schedule", "requirement-show", "R-02")
+    assert shown["zone_code"] == "T-02"
+    suspended = zone_cli.ok("schedule", "requirement-status", "R-02", "suspended")
+    assert suspended["status"] == "suspended"
+    active = zone_cli.ok("schedule", "requirement-list", "--status", "active")
+    assert [row["code"] for row in active] == ["R-01"]
+    assert zone_cli.ok("schedule", "requirement-status", "R-02", "active")["status"] == "active"
     assert (
-        cli.error(
+        zone_cli.error("schedule", "requirement-status", "R-02", "active", exit_code=2)
+        == "no_changes"
+    )
+    assert zone_cli.error("schedule", "requirement-show", "R-99") == "requirement_not_found"
+    assert (
+        zone_cli.error(
             "schedule", "requirement-add", "R-01", *flags(zone="T-01", role="medic", weekdays="mon")
         )
         == "duplicate_requirement_code"
     )
 
 
-def test_requirement_validation(cli: Cli) -> None:
-    seed_zone(cli)
+def test_requirement_validation(zone_cli: Cli) -> None:
     cases = [
         ({"weekdays": "thu", "starts_on": THU, "ends_on": FRI}, "requirement_schedule_ambiguous"),
         ({"weekdays": ""}, "requirement_schedule_missing"),
@@ -117,55 +118,55 @@ def test_requirement_validation(cli: Cli) -> None:
     for index, (overrides, expected) in enumerate(cases):
         values: dict[str, str] = {"zone": "T-01", "role": "patroller"}
         values.update({key: value for key, value in overrides.items() if value})
-        error = cli.error(
+        error = zone_cli.error(
             "schedule", "requirement-add", f"R-{index:02d}", *flags(**values), exit_code=2
         )
         assert error == expected, overrides
-    missing_zone = cli.error(
+    missing_zone = zone_cli.error(
         "schedule", "requirement-add", "R-99", *flags(zone="T-99", role="medic", weekdays="mon")
     )
     assert missing_zone == "zone_not_found"
 
 
-def test_availability_declarations_and_conflicts(cli: Cli) -> None:
-    seed_zone(cli)
-    _patroller(cli, "M-01")
-    morning = _declare(cli, "M-01", "available", start_time="06:00", end_time="12:00")
+def test_availability_declarations_and_conflicts(zone_cli: Cli) -> None:
+    _patroller(zone_cli, "M-01")
+    morning = _declare(zone_cli, "M-01", "available", start_time="06:00", end_time="12:00")
     assert morning["start_time"] == "06:00"
-    afternoon = _declare(cli, "M-01", "preferred", start_time="12:00", end_time="18:00")
+    afternoon = _declare(zone_cli, "M-01", "preferred", start_time="12:00", end_time="18:00")
     assert afternoon["kind"] == "preferred"
-    overlap = cli.error(
+    overlap = zone_cli.error(
         "schedule",
         "availability-add",
         *flags(member="M-01", date=THU, kind="unavailable", start_time="11:00", end_time="13:00"),
     )
     assert overlap == "availability_conflict"
-    all_day = cli.error(
+    all_day = zone_cli.error(
         "schedule", "availability-add", *flags(member="M-01", date=THU, kind="unavailable")
     )
     assert all_day == "availability_conflict"
-    rows = cli.ok("schedule", "availability-list", "--member", "M-01", "--date", THU)
+    rows = zone_cli.ok("schedule", "availability-list", "--member", "M-01", "--date", THU)
     assert [row["kind"] for row in rows] == ["available", "preferred"]
-    removed = cli.ok("schedule", "availability-remove", str(morning["id"]))
+    removed = zone_cli.ok("schedule", "availability-remove", str(morning["id"]))
     assert removed == {"id": morning["id"], "member_code": "M-01", "removed": True}
     assert (
-        cli.error("schedule", "availability-remove", str(morning["id"])) == "availability_not_found"
+        zone_cli.error("schedule", "availability-remove", str(morning["id"]))
+        == "availability_not_found"
     )
-    incomplete = cli.error(
+    incomplete = zone_cli.error(
         "schedule",
         "availability-add",
         *flags(member="M-01", date=FRI, kind="available", start_time="06:00"),
         exit_code=2,
     )
     assert incomplete == "availability_window_incomplete"
-    backwards = cli.error(
+    backwards = zone_cli.error(
         "schedule",
         "availability-add",
         *flags(member="M-01", date=FRI, kind="available", start_time="12:00", end_time="06:00"),
         exit_code=2,
     )
     assert backwards == "availability_window_invalid"
-    unknown = cli.error(
+    unknown = zone_cli.error(
         "schedule", "availability-add", *flags(member="M-99", date=FRI, kind="available")
     )
     assert unknown == "member_not_found"
@@ -206,21 +207,19 @@ def test_rest_rules_seeded_partial_and_role_override(cli: Cli) -> None:
     )
 
 
-def test_schedule_text_output(cli: Cli) -> None:
-    seed_zone(cli)
-    _requirement(cli)
-    code, out, _ = cli.run("schedule", "requirement-list")
+def test_schedule_text_output(zone_cli: Cli) -> None:
+    _requirement(zone_cli)
+    code, out, _ = zone_cli.run("schedule", "requirement-list")
     assert code == 0
     assert "R-01" in out
-    code, out, _ = cli.run("schedule", "rest-list")
+    code, out, _ = zone_cli.run("schedule", "rest-list")
     assert code == 0
     assert "global" in out
 
 
-def test_full_weekday_names_and_notes_stored(cli: Cli) -> None:
-    seed_zone(cli)
+def test_full_weekday_names_and_notes_stored(zone_cli: Cli) -> None:
     created = _requirement(
-        cli, weekdays="Thursday,Monday", notes="holiday cover", priority="critical"
+        zone_cli, weekdays="Thursday,Monday", notes="holiday cover", priority="critical"
     )
     assert created["weekdays"] == ["mon", "thu"]
     assert created["notes"] == "holiday cover"
@@ -229,9 +228,8 @@ def test_full_weekday_names_and_notes_stored(cli: Cli) -> None:
     assert created["end_time"] == "16:00"
 
 
-def test_mutations_require_actor(cli: Cli) -> None:
-    seed_zone(cli)
-    error = cli.error(
+def test_mutations_require_actor(zone_cli: Cli) -> None:
+    error = zone_cli.error(
         "schedule",
         "requirement-add",
         "R-01",
@@ -240,16 +238,15 @@ def test_mutations_require_actor(cli: Cli) -> None:
         exit_code=2,
     )
     assert error == "actor_required"
-    code, payload, _ = cli.json("schedule", "rest-list", actor=None)
+    code, payload, _ = zone_cli.json("schedule", "rest-list", actor=None)
     assert code == 0
     assert payload[0]["role"] == "global"
 
 
-def test_requirement_window_sixteen_hour_boundary(cli: Cli) -> None:
-    seed_zone(cli)
-    created = _requirement(cli, start_time="00:00", end_time="16:00")
+def test_requirement_window_sixteen_hour_boundary(zone_cli: Cli) -> None:
+    created = _requirement(zone_cli, start_time="00:00", end_time="16:00")
     assert created["end_time"] == "16:00"
-    too_long = cli.error(
+    too_long = zone_cli.error(
         "schedule",
         "requirement-add",
         "R-02",

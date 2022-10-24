@@ -21,21 +21,11 @@ _RUN_SELECT = (
     "LEFT JOIN vehicles v ON v.id = g.vehicle_id "
     "LEFT JOIN members m ON m.id = g.operator_member_id "
 )
-_RUN_FIELDS = (
-    "id",
-    "code",
-    "zone_code",
-    "vehicle_code",
-    "operator_code",
-    "status",
-    "pattern",
-    "planned_start",
-    "started_at",
-    "ended_at",
-    "pass_count",
-    "fuel_litres_tenths",
-    "notes",
+_RUN_FIELDS_TEXT = (
+    "id code zone_code vehicle_code operator_code status pattern "
+    "planned_start started_at ended_at pass_count fuel_litres_tenths notes"
 )
+_RUN_FIELDS: tuple[str, ...] = tuple(_RUN_FIELDS_TEXT.split())
 _PLAN_FIELDS = ("id", "zone_code", "weekday", "target_time", "pattern", "priority", "active")
 
 
@@ -177,17 +167,7 @@ def advance_run(
                 ),
             )
         else:
-            store.conn.execute(
-                "UPDATE grooming_runs SET status = ?, updated_at = ? WHERE id = ?",
-                (clean_status, timeutil.now_stamp(), run["id"]),
-            )
-        store.audit(
-            actor,
-            "status",
-            "grooming_run",
-            records.record_id(run),
-            {"code": run["code"], "from": run["status"], "to": clean_status},
-        )
+            records.apply_status(store, actor, "grooming_runs", "grooming_run", run, clean_status)
     return get_run(store.conn, code)
 
 

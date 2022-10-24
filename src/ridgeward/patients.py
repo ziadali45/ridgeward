@@ -17,17 +17,8 @@ from ridgeward.store import Store
 _PATIENT_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM patients p JOIN incidents i ON i.id = p.incident_id "
 )
-_PATIENT_FIELDS = (
-    "id",
-    "code",
-    "incident_code",
-    "age_band",
-    "triage",
-    "status",
-    "complaint",
-    "allergies",
-    "notes",
-)
+_PATIENT_FIELDS_TEXT = "id code incident_code age_band triage status complaint allergies notes"
+_PATIENT_FIELDS: tuple[str, ...] = tuple(_PATIENT_FIELDS_TEXT.split())
 
 
 def _patient_dict(row: sqlite3.Row) -> dict[str, object]:
@@ -61,12 +52,7 @@ def create_patient(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        incident = incidents.get_incident(store.conn, incident_code)
-        if incident["status"] in ("resolved", "cancelled"):
-            raise ConflictError(
-                f"incident {incident['code']} is {incident['status']} and takes no patients",
-                code="incident_terminal",
-            )
+        incident = incidents.require_open_incident(store.conn, incident_code, "patients")
         records.ensure_code_available(
             store.conn, "patients", clean_code, "patient", "duplicate_patient_code"
         )

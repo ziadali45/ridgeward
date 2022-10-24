@@ -1,0 +1,425 @@
+"""Register importer declarations: one row per importable register.
+
+Each declaration states the export field tuple, the record label,
+the area create function, and the field specification the DSL in
+``transfer_fields`` reads, with an earned-status gate wherever a
+status is earned through a workflow. Parsing, per-row savepoints,
+and the partial-import result live in ``transfer``; workflow
+importers (terrain, wellness, debrief) live in
+``transfer_workflow``.
+"""
+
+from __future__ import annotations
+
+from ridgeward import (
+    assets,
+    dining_menus,
+    dining_venues,
+    equipment,
+    event_register,
+    facilities,
+    facility_contractors,
+    fleet,
+    guest_groups,
+    guest_lost,
+    k9_dogs,
+    lift_register,
+    members,
+    parking_lots,
+    parking_shuttle,
+    retail_products,
+    retail_shops,
+    scheduling,
+    school_instructors,
+    school_products,
+    school_rentals,
+    snow_guns,
+    snow_sources,
+    teams,
+    telemetry,
+    ticket_gates,
+    ticket_products,
+    tour_products,
+    training,
+    validation,
+    vocab,
+    volunteers,
+    zones,
+)
+from ridgeward import export_fields as ef
+from ridgeward.store import Store
+from ridgeward.transfer_fields import (
+    _earned_gate,
+    _Importer,
+    _optional_int_field,
+    _optional_text_field,
+    _Record,
+    _register_importer,
+    _text_field,
+    _weekdays_field,
+    _zero_gate,
+)
+from ridgeward.transfer_workflow import (
+    _import_action,
+    _import_checkin,
+    _import_feature,
+    _import_segment,
+    _import_standdown,
+)
+
+
+def _create_menu_item(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    menu_code: str,
+    name: str,
+    category: str,
+    price_cents: int,
+    allergens: tuple[str, ...] = (),
+    dietary: tuple[str, ...] = (),
+    available: bool = True,
+    prep_minutes: int = 0,
+    notes: str = "",
+) -> _Record:
+    """Menu items import with availability exactly as recorded.
+
+    The register create spells the same fact from the other side
+    (``unavailable``), so the importer adapter flips it once here
+    rather than making the export field lie about its name.
+    """
+    return dining_menus.create_item(
+        store,
+        actor,
+        menu_code=menu_code,
+        code=code,
+        name=name,
+        category=category,
+        price_cents=price_cents,
+        allergens=allergens,
+        dietary=dietary,
+        prep_minutes=prep_minutes,
+        unavailable=not available,
+        notes=notes,
+    )
+
+
+def _import_requirement(store: Store, actor: str, record: _Record) -> _Record:
+    validation.reject_unknown_fields(record, ef.REQUIREMENT_FIELDS, "requirement record")
+    status = validation.require_choice(
+        _text_field(record, "status", "active") or "active",
+        "status",
+        vocab.REQUIREMENT_STATUSES,
+    )
+    min_count = _optional_int_field(record, "min_count")
+    created = scheduling.create_requirement(
+        store,
+        actor,
+        code=_text_field(record, "code"),
+        zone_code=_text_field(record, "zone_code"),
+        role=_text_field(record, "role"),
+        min_count=1 if min_count is None else min_count,
+        weekdays=_weekdays_field(record),
+        starts_on=_optional_text_field(record, "starts_on"),
+        ends_on=_optional_text_field(record, "ends_on"),
+        start_time=_text_field(record, "start_time", "08:00") or "08:00",
+        end_time=_text_field(record, "end_time", "16:00") or "16:00",
+        priority=_text_field(record, "priority", "normal") or "normal",
+        notes=_text_field(record, "notes"),
+    )
+    if status != "active":
+        return scheduling.set_requirement_status(store, actor, str(created["code"]), status)
+    return created
+
+
+# Register import declarations. A gate stands wherever a status is
+# earned through a workflow -- asset quarantine/retirement/disposal,
+# a gun running or held in maintenance, a facility safety hold, a
+# dog operational or retired, a lift operating, held in maintenance,
+# closed, or retired, an instructor or product stood down or
+# retired, a rental item out on a rental -- because import must not
+# fabricate it. An instructor additionally lands only on an existing
+# active member, which the create function itself enforces; a gate
+# has no earned state and imports open or closed as recorded.
+# Spec defaults match the create functions' own: snow-source low
+# level 20, lift wind limit 60, lesson cancel fee 50, gate points
+# cost 1 and duplicate window 5. Round 09 adds the same rule for an
+# event past draft, a venue open without an available item, a lost
+# item past stored, and a group past booked; a menu item has no
+# earned state and imports available or 86'd as recorded. Round 10
+# adds a shop open without a stocked shelf, a retail product
+# discontinued or carrying stock no movement earned, and a tour
+# product retired; a lot and a route import as recorded, with no
+# occupancy, sales, or bookings behind them.
+_IMPORTERS: dict[str, _Importer] = {
+    "members": _register_importer(
+        ef.MEMBER_FIELDS,
+        "member record",
+        members.create_member,
+        "code name role status=active phone email joined_on? notes",
+    ),
+    "zones": _register_importer(
+        ef.ZONE_FIELDS,
+        "zone record",
+        zones.create_zone,
+        "code name kind difficulty=unrated status=open elevation_m~ notes",
+    ),
+    "equipment": _register_importer(
+        ef.EQUIPMENT_FIELDS,
+        "equipment record",
+        equipment.create_equipment,
+        "code name kind zone_code? serial last_checked_on?",
+    ),
+    "teams": _register_importer(
+        ef.TEAM_FIELDS,
+        "team record",
+        teams.create_team,
+        "code name kind status=standby zone_code? notes",
+    ),
+    "courses": _register_importer(
+        ef.COURSE_FIELDS,
+        "course record",
+        training.create_course,
+        "code title certification_kind duration_minutes! provider",
+    ),
+    "stations": _register_importer(
+        ef.STATION_FIELDS,
+        "station record",
+        telemetry.create_station,
+        "code name zone_code? elevation_m~ status=active installed_on? notes",
+    ),
+    "vehicles": _register_importer(
+        ef.VEHICLE_FIELDS,
+        "vehicle record",
+        fleet.create_vehicle,
+        "code name kind status=in_service odometer_km~0 engine_hours~0 acquired_on? notes",
+    ),
+    "volunteers": _register_importer(
+        ef.VOLUNTEER_FIELDS,
+        "volunteer record",
+        volunteers.create_volunteer,
+        "code name email phone joined_on? orientation_on? waiver_on? emergency_contact notes",
+    ),
+    "requirements": _import_requirement,
+    "assets": _register_importer(
+        ef.ASSET_FIELDS,
+        "asset record",
+        assets.create_asset,
+        "code name kind? manufacturer model serial_number acquired_on "
+        "purchase_cost_cents! salvage_cents~0 useful_life_months! "
+        "depreciation_method=straight_line warranty_months~12 "
+        "equipment_code? zone_code? notes",
+        gate=_earned_gate(
+            "asset", ("in_service",), "asset_status_not_importable", "in_service assets"
+        ),
+    ),
+    "snowguns": _register_importer(
+        ef.SNOWGUN_FIELDS,
+        "snow gun record",
+        snow_guns.create_gun,
+        "code name zone_code kind rated_flow_lpm! installed_on? notes",
+        gate=_earned_gate("snow gun", ("ready",), "snowgun_status_not_importable", "ready guns"),
+    ),
+    "snowsources": _register_importer(
+        ef.SNOWSOURCE_FIELDS,
+        "snow source record",
+        snow_sources.create_source,
+        "code name capacity_litres! level_litres! refill_lpm~0 low_level_pct~20 notes",
+    ),
+    "facilities": _register_importer(
+        ef.FACILITY_FIELDS,
+        "facility record",
+        facilities.create_facility,
+        "code name kind zone_code? capacity~0 opened_on? notes",
+        gate=_earned_gate(
+            "facility", ("open",), "facility_status_not_importable", "open facilities"
+        ),
+    ),
+    "contractors": _register_importer(
+        ef.CONTRACTOR_FIELDS,
+        "contractor record",
+        facility_contractors.create_contractor,
+        "code name trade insurance_expires_on email phone status=active notes",
+    ),
+    "dogs": _register_importer(
+        ef.DOG_FIELDS,
+        "dog record",
+        k9_dogs.create_dog,
+        "code name breed born_on sex handler_code status=training notes",
+        gate=_earned_gate(
+            "dog", ("training", "rest"), "dog_status_not_importable", "training or resting dogs"
+        ),
+    ),
+    "lifts": _register_importer(
+        ef.LIFT_FIELDS,
+        "lift record",
+        lift_register.create_lift,
+        "code zone_code name kind capacity_per_hour! length_m! vertical_m! "
+        "carriers! wind_limit_kmh~60 installed_on? notes",
+        gate=_earned_gate("lift", ("standby",), "lift_status_not_importable", "standby lifts"),
+    ),
+    "instructors": _register_importer(
+        ef.INSTRUCTOR_FIELDS,
+        "instructor record",
+        school_instructors.create_instructor,
+        "code member_code cert_level languages disciplines notes",
+        gate=_earned_gate(
+            "instructor",
+            ("active",),
+            "instructor_status_not_importable",
+            "active instructors",
+        ),
+    ),
+    "lessonproducts": _register_importer(
+        ef.LESSON_PRODUCT_FIELDS,
+        "lesson product record",
+        school_products.create_product,
+        "code name kind discipline duration_minutes! max_students! "
+        "price_cents! cancel_fee_pct~50 notes",
+        gate=_earned_gate(
+            "lesson product",
+            ("active",),
+            "lesson_product_status_not_importable",
+            "active lesson products",
+        ),
+    ),
+    "rentalitems": _register_importer(
+        ef.RENTAL_ITEM_FIELDS,
+        "rental item record",
+        school_rentals.create_item,
+        "code kind size daily_rate_cents! notes",
+        gate=_earned_gate(
+            "rental item",
+            ("available",),
+            "rental_item_status_not_importable",
+            "available rental items",
+        ),
+    ),
+    "ticketproducts": _register_importer(
+        ef.TICKET_PRODUCT_FIELDS,
+        "ticket product record",
+        ticket_products.create_product,
+        "code name kind validity_days~ points~ price_cents! age_band=adult "
+        "min_age~ max_age~ zone_code? refund_cutoff_on? notes",
+        gate=_earned_gate(
+            "ticket product",
+            ("active",),
+            "ticket_product_status_not_importable",
+            "active ticket products",
+        ),
+    ),
+    "gates": _register_importer(
+        ef.GATE_FIELDS,
+        "gate record",
+        ticket_gates.create_gate,
+        "code zone_code name points_cost~1 duplicate_window_minutes~5 status=open notes",
+    ),
+    "events": _register_importer(
+        ef.EVENT_FIELDS,
+        "event record",
+        event_register.create_event,
+        "code name kind zone_code starts_at ends_at entry_fee_cents! capacity! "
+        "course_name? course_length_m~ course_vertical_m~ protest_window_minutes~30 notes",
+        gate=_earned_gate("event", ("draft",), "event_status_not_importable", "draft events"),
+    ),
+    "venues": _register_importer(
+        ef.VENUE_FIELDS,
+        "venue record",
+        dining_venues.create_venue,
+        "code name kind zone_code seats! status=closed notes",
+        gate=_earned_gate(
+            "venue",
+            ("closed", "seasonal"),
+            "venue_status_not_importable",
+            "closed or seasonal venues",
+        ),
+    ),
+    "menuitems": _register_importer(
+        ef.MENU_ITEM_FIELDS,
+        "menu item record",
+        _create_menu_item,
+        "code menu_code name category price_cents! allergens* dietary* "
+        "available#true prep_minutes~0 notes",
+    ),
+    "lostitems": _register_importer(
+        ef.LOST_ITEM_FIELDS,
+        "lost item record",
+        guest_lost.register_item,
+        "code kind description distinguishing_detail zone_code found_at? finder_name "
+        "storage_location estimated_value_cents~ retention_days~ notes",
+        gate=_earned_gate(
+            "lost item", ("stored",), "lost_item_status_not_importable", "stored lost items"
+        ),
+    ),
+    "groups": _register_importer(
+        ef.GROUP_FIELDS,
+        "group record",
+        guest_groups.create_group,
+        "code kind name contact_name visit_on duration_hours~4 headcount! "
+        "chaperone_count~0 lunch_per_person_cents~0 equipment_per_person_cents~0 notes",
+        gate=_earned_gate("group", ("booked",), "group_status_not_importable", "booked groups"),
+    ),
+    "lots": _register_importer(
+        ef.LOT_FIELDS,
+        "parking lot record",
+        parking_lots.create_lot,
+        "code name zone_code capacity! ev_spaces~0 accessible_spaces~0 "
+        "status=open hourly_cents~0 overstay_cents_per_hour~0 "
+        "lost_ticket_fee_cents~0 grace_minutes~0 max_stay_minutes~0 notes",
+    ),
+    "routes": _register_importer(
+        ef.ROUTE_FIELDS,
+        "shuttle route record",
+        parking_shuttle.create_route,
+        "code name origin destination status=active notes",
+    ),
+    "shops": _register_importer(
+        ef.SHOP_FIELDS,
+        "retail shop record",
+        retail_shops.create_shop,
+        "code name kind zone_code status=closed notes",
+        gate=_earned_gate(
+            "shop", ("closed", "seasonal"), "shop_status_not_importable", "closed or seasonal shops"
+        ),
+    ),
+    "retailproducts": _register_importer(
+        ef.RETAIL_PRODUCT_FIELDS,
+        "retail product record",
+        retail_products.create_product,
+        "code shop_code name category price_cents! cost_cents~0 "
+        "tax_bps~875 stock_units~0 reorder_point~0 notes",
+        gate=_earned_gate(
+            "retail product",
+            ("active",),
+            "retail_product_status_not_importable",
+            "active retail products",
+        ),
+        refuse=_zero_gate(
+            "stock_units",
+            "retail product",
+            "retail_product_stock_not_importable",
+            "stock arrives through movements and receipts",
+        ),
+    ),
+    "tourproducts": _register_importer(
+        ef.TOUR_PRODUCT_FIELDS,
+        "tour product record",
+        tour_products.create_product,
+        "code name kind duration_minutes! capacity! price_cents! "
+        "min_age~0 ability_level=first_time notes",
+        gate=_earned_gate(
+            "tour product",
+            ("active",),
+            "tour_product_status_not_importable",
+            "active tour products",
+        ),
+    ),
+    "segments": _import_segment,
+    "features": _import_feature,
+    "checkins": _import_checkin,
+    "standdowns": _import_standdown,
+    "actions": _import_action,
+}
+
+

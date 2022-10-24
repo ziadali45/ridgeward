@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_zone, seed_zone_and_member
+from conftest import Cli, flags
 
 
-def test_equipment_check_cycle(cli: Cli) -> None:
-    seed_zone_and_member(cli)
-    item = cli.ok(
+def test_equipment_check_cycle(zone_member_cli: Cli) -> None:
+    item = zone_member_cli.ok(
         "equipment",
         "add",
         "EQ-01",
@@ -19,7 +18,7 @@ def test_equipment_check_cycle(cli: Cli) -> None:
     assert item["next_due_on"] == "2026-01-31"
     assert item["status"] == "in_service"
 
-    code, payload, _ = cli.json(
+    code, payload, _ = zone_member_cli.json(
         "equipment",
         "check",
         "EQ-01",
@@ -29,14 +28,14 @@ def test_equipment_check_cycle(cli: Cli) -> None:
     assert code == 1  # a failed check is a negative answer
     assert payload["status"] == "out_of_service"
 
-    code, payload, _ = cli.json(
+    code, payload, _ = zone_member_cli.json(
         "equipment", "check", "EQ-01", "pass", "--checked-on", "2026-01-22", "--checker", "M-01"
     )
     assert code == 0
     assert payload["status"] == "in_service"
     assert payload["next_due_on"] == "2026-02-21"
 
-    shown = cli.ok("equipment", "show", "EQ-01")
+    shown = zone_member_cli.ok("equipment", "show", "EQ-01")
     assert [check["result"] for check in shown["checks"]] == ["pass", "fail"]
 
 
@@ -48,10 +47,9 @@ def test_equipment_retire_blocks_checks(cli: Cli) -> None:
     assert cli.error("equipment", "retire", "EQ-02", exit_code=2) == "no_changes"
 
 
-def test_observation_rules(cli: Cli) -> None:
-    seed_zone(cli)
+def test_observation_rules(zone_cli: Cli) -> None:
     assert (
-        cli.error(
+        zone_cli.error(
             "observation",
             "add",
             *flags(kind="avalanche", summary="Wind slab", observer="M-01"),
@@ -61,7 +59,7 @@ def test_observation_rules(cli: Cli) -> None:
     )
 
     assert (
-        cli.error(
+        zone_cli.error(
             "observation",
             "add",
             *flags(kind="weather", summary="Calm", observer="M-01"),
@@ -71,7 +69,7 @@ def test_observation_rules(cli: Cli) -> None:
     )
 
     assert (
-        cli.error(
+        zone_cli.error(
             "observation",
             "add",
             *flags(kind="avalanche", summary="Extreme", observer="M-01", danger_level="9"),
@@ -80,7 +78,7 @@ def test_observation_rules(cli: Cli) -> None:
         == "out_of_range"
     )
 
-    observation = cli.ok(
+    observation = zone_cli.ok(
         "observation",
         "add",
         *flags(
@@ -97,14 +95,13 @@ def test_observation_rules(cli: Cli) -> None:
     )
     assert observation["danger_level"] == 3
     assert observation["zone_code"] == "T-01"
-    listed = cli.ok("observation", "list", "--kind", "avalanche")
+    listed = zone_cli.ok("observation", "list", "--kind", "avalanche")
     assert len(listed) == 1
     assert listed[0]["summary"] == "Wind slab on lee slopes"
 
 
-def test_closure_drives_zone_status(cli: Cli) -> None:
-    seed_zone(cli)
-    closure = cli.ok(
+def test_closure_drives_zone_status(zone_cli: Cli) -> None:
+    closure = zone_cli.ok(
         "closure",
         "add",
         *flags(
@@ -115,22 +112,22 @@ def test_closure_drives_zone_status(cli: Cli) -> None:
         ),
     )
     assert closure["status"] == "active"
-    assert cli.ok("zone", "show", "T-01")["status"] == "closed"
+    assert zone_cli.ok("zone", "show", "T-01")["status"] == "closed"
 
     assert (
-        cli.error(
+        zone_cli.error(
             "closure", "add", *flags(zone="T-01", reason="weather", starts_at="2026-01-10T08:00")
         )
         == "closure_overlap"
     )
 
-    lifted = cli.ok("closure", "lift", str(closure["id"]))
+    lifted = zone_cli.ok("closure", "lift", str(closure["id"]))
     assert lifted["status"] == "lifted"
-    assert cli.ok("zone", "show", "T-01")["status"] == "open"
+    assert zone_cli.ok("zone", "show", "T-01")["status"] == "open"
 
-    assert cli.error("closure", "lift", str(closure["id"]), exit_code=2) == "no_changes"
+    assert zone_cli.error("closure", "lift", str(closure["id"]), exit_code=2) == "no_changes"
 
-    assert cli.error("closure", "lift", "999") == "closure_not_found"
+    assert zone_cli.error("closure", "lift", "999") == "closure_not_found"
 
-    active = cli.ok("closure", "list", "--status", "active")
+    active = zone_cli.ok("closure", "list", "--status", "active")
     assert active == []

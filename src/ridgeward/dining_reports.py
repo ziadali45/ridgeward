@@ -18,7 +18,14 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_venues, records, timeutil, validation
-from ridgeward.dining_common import as_of_date, date_range, num, ratio_round, tab_money
+from ridgeward.dining_common import (
+    date_range,
+    day_summary,
+    num,
+    ratio_round,
+    status_counts,
+    tab_money,
+)
 from ridgeward.vocab_dining import RESERVATION_STATUSES, REVENUE_GROUPINGS, WASTE_KINDS
 
 _SUMMARY_SQL = (
@@ -77,15 +84,11 @@ _SUMMARY_FIELDS_TEXT = (
     "low_stock_shortfall_units waste_events_on_day waste_units_on_day "
     "waste_cents_on_day roster_shifts_on_day roster_members_on_day"
 )
-_MONEY_FIELDS = (
-    "subtotal_cents",
-    "comp_cents",
-    "tax_cents",
-    "tip_cents",
-    "total_cents",
-    "paid_cents",
-    "change_cents",
+_MONEY_FIELDS_TEXT = (
+    "subtotal_cents comp_cents tax_cents tip_cents total_cents paid_cents "
+    "change_cents"
 )
+_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def _paid_tab_money(
@@ -136,23 +139,17 @@ def _paid_tab_money(
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    day = as_of_date(as_of)
-    day_text = timeutil.format_date(day)
-    row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
-    report: dict[str, object] = {"as_of": day_text}
-    for field in _SUMMARY_FIELDS_TEXT.split():
-        report[field] = int(row[field])
+    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
     day_tabs = _paid_tab_money(conn, day_text, day_text)
     for field in _MONEY_FIELDS:
         report[f"{field}_on_day"] = sum(num(tab, field) for tab in day_tabs)
-    by_status = dict.fromkeys(RESERVATION_STATUSES, 0)
-    for status_row in conn.execute(
+    report["reservations_by_status_on_day"] = status_counts(
+        conn,
         "SELECT status, COUNT(*) AS n FROM dining_reservations "
         "WHERE date(starts_at) = ? GROUP BY status",
-        (day_text,),
-    ).fetchall():
-        by_status[str(status_row["status"])] = int(status_row["n"])
-    report["reservations_by_status_on_day"] = by_status
+        day_text,
+        RESERVATION_STATUSES,
+    )
     covers = num(report, "covers_on_day")
     total = num(report, "total_cents_on_day")
     report["revenue_per_cover_cents_on_day"] = ratio_round(total, covers) if covers else 0

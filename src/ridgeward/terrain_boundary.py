@@ -164,22 +164,22 @@ def update_segment(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct segment facts; a shorter interval pulls the due date in."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    if length_m is not None:
-        updates["length_m"] = validation.require_int(
-            length_m, "length_m", minimum=1, maximum=vocab_terrain.MAX_SEGMENT_LENGTH_M
-        )
-    if check_interval_days is not None:
-        updates["check_interval_days"] = validation.require_int(
-            check_interval_days,
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        (
+            "length_m",
+            length_m,
+            validation.bounded("length_m", vocab_terrain.MAX_SEGMENT_LENGTH_M, 1),
+        ),
+        (
             "check_interval_days",
-            minimum=1,
-            maximum=vocab_terrain.MAX_CHECK_INTERVAL_DAYS,
-        )
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+            check_interval_days,
+            validation.bounded(
+                "check_interval_days", vocab_terrain.MAX_CHECK_INTERVAL_DAYS, 1
+            ),
+        ),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         segment = get_segment(store.conn, code)
         if "check_interval_days" in updates and segment["last_checked_on"]:

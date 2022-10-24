@@ -168,17 +168,7 @@ def set_gun_status(store: Store, actor: str, code: str, status: str) -> dict[str
                     "cancel them before retiring",
                     code="gun_has_open_runs",
                 )
-        store.conn.execute(
-            "UPDATE snow_guns SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), gun["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "snow_gun",
-            records.record_id(gun),
-            {"code": gun["code"], "from": gun["status"], "to": clean_status},
-        )
+        records.apply_status(store, actor, "snow_guns", "snow_gun", gun, clean_status)
     return get_gun(store.conn, code)
 
 
@@ -192,18 +182,19 @@ def update_gun(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct gun facts; retired guns are frozen, running keeps its rating."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    if rated_flow_lpm is not None:
-        updates["rated_flow_lpm"] = validation.require_int(
-            rated_flow_lpm,
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        (
             "rated_flow_lpm",
-            minimum=vocab_snowmaking.MIN_RATED_FLOW_LPM,
-            maximum=vocab_snowmaking.MAX_RATED_FLOW_LPM,
-        )
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+            rated_flow_lpm,
+            validation.bounded(
+                "rated_flow_lpm",
+                vocab_snowmaking.MAX_RATED_FLOW_LPM,
+                vocab_snowmaking.MIN_RATED_FLOW_LPM,
+            ),
+        ),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         gun = get_gun(store.conn, code)
         if gun["status"] == "retired":

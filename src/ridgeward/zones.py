@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, timeutil, validation, vocab
-from ridgeward.errors import ValidationError
+from ridgeward import records, validation, vocab
 from ridgeward.store import Store
 
 ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
@@ -72,21 +71,8 @@ def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[st
     clean_status = validation.require_choice(status, "status", vocab.ZONE_STATUSES)
     with store.write_transaction():
         zone = get_zone(store.conn, code)
-        if zone["status"] == clean_status:
-            raise ValidationError(
-                f"zone {zone['code']} is already {clean_status}", code="no_changes"
-            )
-        store.conn.execute(
-            "UPDATE zones SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), zone["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "zone",
-            records.record_id(zone),
-            {"code": zone["code"], "from": zone["status"], "to": clean_status},
-        )
+        records.require_status_change(zone, clean_status, "zone")
+        records.apply_status(store, actor, "zones", "zone", zone, clean_status)
     return get_zone(store.conn, code)
 
 

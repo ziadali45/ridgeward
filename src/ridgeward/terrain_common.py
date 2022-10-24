@@ -44,7 +44,6 @@ def event_datetime(value: str | None, field: str) -> datetime:
 def apply_updates(
     store: Store,
     actor: str,
-    *,
     table: str,
     entity: str,
     record: dict[str, object],

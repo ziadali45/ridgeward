@@ -14,33 +14,17 @@ from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 
-_VEHICLE_FIELDS = (
-    "id",
-    "code",
-    "name",
-    "kind",
-    "status",
-    "odometer_km",
-    "engine_hours",
-    "acquired_on",
-    "notes",
-)
+_VEHICLE_FIELDS_TEXT = "id code name kind status odometer_km engine_hours acquired_on notes"
+_VEHICLE_FIELDS: tuple[str, ...] = tuple(_VEHICLE_FIELDS_TEXT.split())
 _MAINTENANCE_SELECT = (
     "SELECT m.*, v.code AS vehicle_code FROM maintenance_records m "
     "JOIN vehicles v ON v.id = m.vehicle_id "
 )
-_MAINTENANCE_FIELDS = (
-    "id",
-    "vehicle_code",
-    "kind",
-    "status",
-    "due_on",
-    "due_odometer_km",
-    "completed_on",
-    "cost_cents",
-    "vendor",
-    "notes",
+_MAINTENANCE_FIELDS_TEXT = (
+    "id vehicle_code kind status due_on due_odometer_km completed_on "
+    "cost_cents vendor notes"
 )
+_MAINTENANCE_FIELDS: tuple[str, ...] = tuple(_MAINTENANCE_FIELDS_TEXT.split())
 _FUEL_FIELDS = ("id", "vehicle_code", "logged_at", "litres_tenths", "odometer_km", "cost_cents")
 
 
@@ -113,21 +97,8 @@ def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict
                 f"vehicle {vehicle['code']} is retired and cannot return to service",
                 code="vehicle_retired",
             )
-        if vehicle["status"] == clean_status:
-            raise ValidationError(
-                f"vehicle {vehicle['code']} is already {clean_status}", code="no_changes"
-            )
-        store.conn.execute(
-            "UPDATE vehicles SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), vehicle["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "vehicle",
-            records.record_id(vehicle),
-            {"code": vehicle["code"], "from": vehicle["status"], "to": clean_status},
-        )
+        records.require_status_change(vehicle, clean_status, "vehicle")
+        records.apply_status(store, actor, "vehicles", "vehicle", vehicle, clean_status)
     return get_vehicle(store.conn, code)
 
 

@@ -21,16 +21,8 @@ _LOG_SELECT = (
     "JOIN radio_channels c ON c.id = l.channel_id "
     "LEFT JOIN incidents i ON i.id = l.incident_id "
 )
-_LOG_FIELDS = (
-    "id",
-    "channel_code",
-    "incident_code",
-    "logged_at",
-    "from_call",
-    "to_call",
-    "kind",
-    "message",
-)
+_LOG_FIELDS_TEXT = "id channel_code incident_code logged_at from_call to_call kind message"
+_LOG_FIELDS: tuple[str, ...] = tuple(_LOG_FIELDS_TEXT.split())
 _CHECK_FIELDS = ("id", "channel_code", "member_code", "checked_at", "result", "location")
 # VHF/UHF style frequency in MHz with up to four decimals, e.g. 146.520.
 FREQUENCY_PATTERN = re.compile(r"^\d{2,3}\.\d{1,4}$")
@@ -104,21 +96,8 @@ def set_channel_status(store: Store, actor: str, code: str, status: str) -> dict
     clean_status = validation.require_choice(status, "status", vocab.CHANNEL_STATUSES)
     with store.write_transaction():
         channel = get_channel(store.conn, code)
-        if channel["status"] == clean_status:
-            raise ValidationError(
-                f"channel {channel['code']} is already {clean_status}", code="no_changes"
-            )
-        store.conn.execute(
-            "UPDATE radio_channels SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), channel["id"]),
-        )
-        store.audit(
-            actor,
-            "status",
-            "radio_channel",
-            records.record_id(channel),
-            {"code": channel["code"], "from": channel["status"], "to": clean_status},
-        )
+        records.require_status_change(channel, clean_status, "channel")
+        records.apply_status(store, actor, "radio_channels", "radio_channel", channel, clean_status)
     return get_channel(store.conn, code)
 
 

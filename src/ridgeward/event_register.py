@@ -250,19 +250,16 @@ def update_event(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct an event; the fee locks once entries can be sold."""
-    updates: dict[str, object] = {}
-    if name is not None:
-        updates["name"] = validation.require_text(name, "name", max_length=160)
-    if entry_fee_cents is not None:
-        updates["entry_fee_cents"] = validation.require_int(
-            entry_fee_cents, "entry_fee_cents", minimum=0, maximum=vocab.MAX_ENTRY_FEE_CENTS
-        )
-    if capacity is not None:
-        updates["capacity"] = validation.require_int(
-            capacity, "capacity", minimum=1, maximum=vocab.MAX_CAPACITY
-        )
-    if notes is not None:
-        updates["notes"] = validation.optional_text(notes, "notes")
+    updates = validation.collect_updates(
+        ("name", name, validation.text("name")),
+        (
+            "entry_fee_cents",
+            entry_fee_cents,
+            validation.bounded("entry_fee_cents", vocab.MAX_ENTRY_FEE_CENTS),
+        ),
+        ("capacity", capacity, validation.bounded("capacity", vocab.MAX_CAPACITY, 1)),
+        ("notes", notes, validation.optional("notes")),
+    )
     with store.write_transaction():
         event = get_event(store.conn, code)
         status = str(event["status"])
