@@ -43,6 +43,8 @@ require_reason = dining_common.require_reason
 create_coded = dining_common.create_coded
 moment = dining_common.moment
 window_rows = _tour.window_rows
+audit_status = _tour.audit_status
+mapped_getter = dining_common.mapped_getter
 
 
 def age_months(birth: date, on: date) -> int:
