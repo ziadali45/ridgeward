@@ -12,12 +12,21 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import records, timeutil
-from ridgeward.errors import ConflictError
-from ridgeward.kids_common import clean_notes, moment, present_children, require_ratio
-from ridgeward.kids_enrolments import get_enrolment
-from ridgeward.kids_rooms import require_open_room
+from ridgeward import records, timeutil, validation
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.kids_common import (
+    clean_notes,
+    clean_person,
+    late_terms,
+    moment,
+    present_children,
+    require_ratio,
+    window_rows,
+)
+from ridgeward.kids_enrolments import authorised_pickup, get_enrolment
+from ridgeward.kids_rooms import get_room, require_open_room
 from ridgeward.store import Store
+from ridgeward.vocab_kids import ATTENDANCE_STATUSES
 
 _ATTENDANCE_SELECT = (
     "SELECT a.*, e.code AS enrolment_code, e.child_name AS child_name, "
@@ -109,3 +118,118 @@ def check_in(
             {"enrolment": enrolment["code"], "room": room["code"]},
         )
     return _get_attendance(store.conn, new_id)
+
+
+def check_out(
+    store: Store,
+    actor: str,
+    enrolment_code: str,
+    *,
+    pickup_name: str,
+    at: str | None = None,
+) -> dict[str, object]:
+    """Release a child only to an authorised pickup, fee exact.
+
+    The collector must be the guardian or hold an active pickup
+    entry; a removed or unknown name is refused and the child
+    stays present. Minutes present run check-in to check-out,
+    and every started 15 minutes past the snapshotted session
+    end settles at the snapshotted late rate.
+    """
+    collector = clean_person(pickup_name, "pickup_name")
+    checked_out = moment(at, "at")
+    with store.write_transaction():
+        enrolment = get_enrolment(store.conn, enrolment_code)
+        row = _attendance_for(store.conn, int(str(enrolment["id"])))
+        if row is None:
+            raise ConflictError(
+                f"enrolment {enrolment['code']} has not checked in",
+                code="not_checked_in",
+            )
+        if row["status"] != "present":
+            raise ConflictError(
+                f"enrolment {enrolment['code']} has already checked out",
+                code="already_checked_out",
+            )
+        authorised = authorised_pickup(store.conn, enrolment, collector)
+        if authorised is None:
+            raise ConflictError(
+                f"{collector} is not authorised to collect {enrolment['child_name']} "
+                f"on enrolment {enrolment['code']}",
+                code="pickup_not_authorised",
+            )
+        checked_in = timeutil.parse_stored_datetime(str(row["checked_in_at"]))
+        if checked_out < checked_in:
+            raise ValidationError(
+                "check-out time is before the check-in time", code="check_out_before_check_in"
+            )
+        if timeutil.format_date(checked_out.date()) != enrolment["session_date"]:
+            raise ConflictError(
+                f"check-out must fall on session {enrolment['session_date']}",
+                code="session_date_mismatch",
+            )
+        minutes = int((checked_out - checked_in).total_seconds()) // 60
+        terms = late_terms(
+            int(str(enrolment["end_minute"])),
+            int(str(enrolment["late_fee_cents"])),
+            checked_out,
+        )
+        store.conn.execute(
+            "UPDATE kids_attendance SET status = 'checked_out', checked_out_at = ?, "
+            "pickup_name = ?, minutes_present = ?, late_minutes = ?, "
+            "late_blocks = ?, late_fee_cents = ?, updated_at = ? WHERE id = ?",
+            (
+                timeutil.format_datetime(checked_out),
+                authorised,
+                minutes,
+                terms["late_minutes"],
+                terms["late_blocks"],
+                terms["late_fee_cents"],
+                timeutil.now_stamp(),
+                row["id"],
+            ),
+        )
+        store.audit(
+            actor,
+            "status",
+            "kids_attendance",
+            int(row["id"]),
+            {
+                "enrolment": enrolment["code"],
+                "from": "present",
+                "to": "checked_out",
+                "pickup_name": authorised,
+                "minutes_present": minutes,
+                **terms,
+            },
+        )
+        attendance_pk = int(row["id"])
+    return _get_attendance(store.conn, attendance_pk)
+
+
+def list_attendance(
+    conn: sqlite3.Connection,
+    *,
+    room_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
+) -> list[dict[str, object]]:
+    """Attendance rows in a session window, present or collected."""
+    room_filter = int(str(get_room(conn, room_code)["id"])) if room_code else None
+    rows = window_rows(
+        conn,
+        _ATTENDANCE_SELECT,
+        equals=(
+            ("a.room_id", room_filter),
+            ("a.status", validation.optional_choice(status, "status", ATTENDANCE_STATUSES)),
+        ),
+        date_column="e.session_date",
+        from_on=from_on,
+        to_on=to_on,
+        order_by="e.session_date, a.checked_in_at, e.code",
+        search=search,
+        search_columns=("e.code", "e.child_name", "a.pickup_name"),
+    )
+    return [records.row_dict(row, _ATTENDANCE_FIELDS) for row in rows]
