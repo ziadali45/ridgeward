@@ -26,6 +26,7 @@ AGE_BANDS: dict[str, tuple[int, int, int, int]] = {
     "preschool": (36, 71, 8, 24),
     "junior": (72, 143, 12, 36),
 }
+AGE_BAND_NAMES = tuple(AGE_BANDS)
 ROOM_STATUSES = ("closed", "open", "maintenance")
 # Opening is earned (ratio-satisfying carers present, see
 # kids_rooms); maintenance and closing are plain moves, except
