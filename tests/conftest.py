@@ -94,7 +94,6 @@ def cli(
     return runner
 
 
-
 @pytest.fixture()
 def people(cli: Cli) -> Cli:
     """Debrief cast and zone, with no incident yet (debrief_support)."""
@@ -275,3 +274,11 @@ def forecast_cli(cli: Cli) -> Cli:
     from test_forecast_bulletins import seed_forecast
 
     return seeded_cli(cli, seed_forecast)
+
+
+@pytest.fixture()
+def kids_cli(cli: Cli) -> Cli:
+    """The kids club base (kids_support)."""
+    from kids_support import seed_kids_base
+
+    return seeded_cli(cli, seed_kids_base)
