@@ -11,7 +11,7 @@ bounds, with sibling and late arithmetic on round cents.
 
 from __future__ import annotations
 
-from conftest import Cli, area_helpers, flag_values, flags, seed_member
+from conftest import Cli, flag_values, flags, leaf_helpers, seed_member
 
 DAY = "2026-01-10"
 LEAD_CERTS = ("first_aid", "advanced_medical")
@@ -117,7 +117,7 @@ def seed_incident(cli: Cli, code: str = "KINC-01", **overrides: str | bool | Non
     return cli.ok("kids", "incident-add", code, *flags(**{**defaults, **overrides}))
 
 
-kids_ok, kids_error, kids_answer, _ = area_helpers("kids")
+kids_ok, kids_error, kids_answer = leaf_helpers("kids")
 
 
 def as_dict(payload: object) -> dict[str, object]:

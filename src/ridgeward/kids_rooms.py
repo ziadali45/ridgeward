@@ -35,7 +35,7 @@ _ROOM_SELECT = (
     "(SELECT COUNT(*) FROM kids_attendance a "
     "WHERE a.room_id = r.id AND a.status = 'present') AS present_children, "
     "(SELECT COUNT(*) FROM kids_enrolments e WHERE e.room_id = r.id "
-    "AND e.status = 'enrolled' AND e.session_date >= date('now')) AS live_enrolments "
+    "AND e.status = 'enrolled') AS live_enrolments "
     "FROM kids_rooms r JOIN zones z ON z.id = r.zone_id "
 )
 _ROOM_FIELDS_TEXT = (
