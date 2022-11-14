@@ -5,14 +5,17 @@ from __future__ import annotations
 from conftest import Cli, seed_member
 from kids_support import (
     DAY,
+    add_pickup,
     as_dict,
     as_list,
     assign_carer,
+    carer_error,
     check_in,
     kids_answer,
     kids_error,
     kids_ok,
     open_room,
+    remove_pickup,
     seed_enrolment,
     seed_programme,
     seed_room,
@@ -21,30 +24,12 @@ from kids_support import (
 
 def test_carer_qualifications_by_role(kids_cli: Cli) -> None:
     # Assistant holds first aid only: lead duty is refused.
-    kids_error(
-        kids_cli,
-        "carer_not_qualified",
-        "carer-assign",
-        room="CUBS",
-        member="M-02",
-        role="lead",
-        duty_date=DAY,
-        at=f"{DAY}T08:30",
-    )
+    carer_error(kids_cli, "carer_not_qualified", "M-02", "lead")
     assistant = as_dict(assign_carer(kids_cli, "M-02", role="assistant"))
     assert assistant["required_certifications"] == ["first_aid"]
     # No certifications at all: even assistant duty is refused.
     seed_member(kids_cli, "M-03", certs=())
-    kids_error(
-        kids_cli,
-        "carer_not_qualified",
-        "carer-assign",
-        room="CUBS",
-        member="M-03",
-        role="assistant",
-        duty_date=DAY,
-        at=f"{DAY}T08:30",
-    )
+    carer_error(kids_cli, "carer_not_qualified", "M-03", "assistant")
     # A lead whose tickets expired the day before cannot sign in.
     seed_member(
         kids_cli,
@@ -52,30 +37,12 @@ def test_carer_qualifications_by_role(kids_cli: Cli) -> None:
         certs=("first_aid", "advanced_medical"),
         expires_on="2026-01-09",
     )
-    kids_error(
-        kids_cli,
-        "carer_not_qualified",
-        "carer-assign",
-        room="CUBS",
-        member="M-04",
-        role="lead",
-        duty_date=DAY,
-        at=f"{DAY}T08:30",
-    )
+    carer_error(kids_cli, "carer_not_qualified", "M-04", "lead")
     lead = as_dict(assign_carer(kids_cli, "M-01", role="lead"))
     assert lead["required_certifications"] == ["first_aid", "advanced_medical"]
     # Present in Cubs, the lead cannot also be present elsewhere.
     seed_room(kids_cli, "TOTS", name="Tots", age_band="toddler", capacity="12")
-    kids_error(
-        kids_cli,
-        "carer_double_booked",
-        "carer-assign",
-        room="TOTS",
-        member="M-01",
-        role="lead",
-        duty_date=DAY,
-        at=f"{DAY}T08:35",
-    )
+    carer_error(kids_cli, "carer_double_booked", "M-01", "lead", room="TOTS")
     carers = as_list(kids_ok(kids_cli, "carer-list", room="CUBS", status="present"))
     assert [row["member_code"] for row in carers] == ["M-01", "M-02"]
 
@@ -143,20 +110,8 @@ def test_check_out_only_to_authorised_pickup(kids_cli: Cli) -> None:
     seed_enrolment(kids_cli)
     open_room(kids_cli)
     check_in(kids_cli)
-    kids_ok(
-        kids_cli,
-        "pickup-add",
-        enrolment="ENR-01",
-        name="Gran Rey",
-        relationship="grandparent",
-    )
-    kids_ok(
-        kids_cli,
-        "pickup-remove",
-        enrolment="ENR-01",
-        name="Gran Rey",
-        reason="moved away",
-    )
+    add_pickup(kids_cli, relationship="grandparent")
+    remove_pickup(kids_cli)
     # Unknown and removed collectors are both refused; child stays.
     for collector in ("Stranger", "Gran Rey"):
         kids_error(

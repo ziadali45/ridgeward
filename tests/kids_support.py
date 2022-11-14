@@ -12,6 +12,9 @@ bounds, with sibling and late arithmetic on round cents.
 from __future__ import annotations
 
 from conftest import Cli, flag_values, flags, leaf_helpers, seed_member
+from tour_support import as_dict, as_list
+
+__all__ = ["as_dict", "as_list"]
 
 DAY = "2026-01-10"
 LEAD_CERTS = ("first_aid", "advanced_medical")
@@ -120,12 +123,32 @@ def seed_incident(cli: Cli, code: str = "KINC-01", **overrides: str | bool | Non
 kids_ok, kids_error, kids_answer = leaf_helpers("kids")
 
 
-def as_dict(payload: object) -> dict[str, object]:
-    assert isinstance(payload, dict)
-    return payload
+def enrol_error(cli: Cli, expected: str, code: str, **overrides: str | bool | None) -> None:
+    """An enrolment-add refusal on the default flags plus overrides."""
+    assert cli.error("kids", "enrolment-add", code, *enrolment_flags(**overrides)) == expected
 
 
-def as_list(payload: object) -> list[dict[str, object]]:
-    assert isinstance(payload, list)
-    assert all(isinstance(row, dict) for row in payload)
-    return payload
+def programme_error(cli: Cli, expected: str, code: str, **overrides: str | None) -> None:
+    """A programme-add refusal (exit 2) on defaults plus overrides."""
+    error = cli.error("kids", "programme-add", code, *programme_flags(**overrides), exit_code=2)
+    assert error == expected
+
+
+def carer_error(cli: Cli, expected: str, member: str, role: str, room: str = "CUBS") -> None:
+    """A carer-assign refusal for one member, role, and room."""
+    error = cli.error(
+        "kids",
+        "carer-assign",
+        *flags(room=room, member=member, role=role, duty_date=DAY, at=f"{DAY}T08:30"),
+    )
+    assert error == expected
+
+
+def add_pickup(cli: Cli, name: str = "Gran Rey", **overrides: str) -> object:
+    values: dict[str, str] = {"enrolment": "ENR-01", "name": name}
+    values.update(overrides)
+    return kids_ok(cli, "pickup-add", **values)
+
+
+def remove_pickup(cli: Cli, name: str = "Gran Rey", reason: str = "moved away") -> object:
+    return kids_ok(cli, "pickup-remove", enrolment="ENR-01", name=name, reason=reason)

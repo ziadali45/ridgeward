@@ -10,6 +10,7 @@ from kids_support import (
     assign_carer,
     kids_error,
     kids_ok,
+    programme_error,
     seed_enrolment,
     seed_programme,
     seed_room,
@@ -135,34 +136,8 @@ def test_programme_window_must_match_kind(kids_cli: Cli) -> None:
     assert programmes[0]["duration_minutes"] == 480
     assert programmes[0]["price_cents"] == 10000
     # A 240-minute "full day" and a 480-minute "half day" both refuse.
-    kids_error(
-        kids_cli,
-        "session_window_invalid",
-        "programme-add",
-        "SHORT",
-        exit_code=2,
-        name="Short",
-        kind="full_day",
-        price_cents="5000",
-        min_age_months="36",
-        max_age_months="71",
-        start_minute="540",
-        end_minute="780",
-    )
-    kids_error(
-        kids_cli,
-        "session_window_invalid",
-        "programme-add",
-        "LONG",
-        exit_code=2,
-        name="Long",
-        kind="half_day",
-        price_cents="5000",
-        min_age_months="36",
-        max_age_months="71",
-        start_minute="540",
-        end_minute="1020",
-    )
+    programme_error(kids_cli, "session_window_invalid", "SHORT", end_minute="780")
+    programme_error(kids_cli, "session_window_invalid", "LONG", kind="half_day")
     half = as_dict(
         seed_programme(
             kids_cli,
@@ -177,19 +152,14 @@ def test_programme_window_must_match_kind(kids_cli: Cli) -> None:
 
 
 def test_programme_age_bounds_and_retirement(kids_cli: Cli) -> None:
-    kids_error(
+    programme_error(
         kids_cli,
         "age_bounds_invalid",
-        "programme-add",
         "BAD",
-        exit_code=2,
-        name="Bad",
         kind="half_day",
-        price_cents="100",
+        end_minute="780",
         min_age_months="60",
         max_age_months="36",
-        start_minute="540",
-        end_minute="780",
     )
     updated = as_dict(kids_ok(kids_cli, "programme-update", "FULL", price_cents="11000"))
     assert updated["price_cents"] == 11000

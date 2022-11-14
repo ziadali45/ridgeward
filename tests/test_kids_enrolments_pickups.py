@@ -5,10 +5,13 @@ from __future__ import annotations
 from conftest import Cli
 from kids_support import (
     DAY,
+    add_pickup,
     as_dict,
     as_list,
+    enrol_error,
     kids_error,
     kids_ok,
+    remove_pickup,
     seed_enrolment,
     seed_programme,
     seed_room,
@@ -21,16 +24,12 @@ def test_exact_age_months_at_programme_bounds(kids_cli: Cli) -> None:
     assert youngest["age_months"] == 36
     assert youngest["age_band"] == "preschool"
     # One day younger is 35 months and refused on exact bounds.
-    kids_error(
+    enrol_error(
         kids_cli,
         "age_out_of_bounds",
-        "enrolment-add",
         "ENR-X",
-        programme="FULL",
-        room="CUBS",
         child="Too Young",
         birth_date="2023-01-11",
-        session_date=DAY,
         guardian="Pat Young",
     )
     # Born 10 Feb 2020: exactly 71 months, the oldest admitted.
@@ -40,16 +39,12 @@ def test_exact_age_months_at_programme_bounds(kids_cli: Cli) -> None:
         )
     )
     assert oldest["age_months"] == 71
-    kids_error(
+    enrol_error(
         kids_cli,
         "age_out_of_bounds",
-        "enrolment-add",
         "ENR-Z",
-        programme="FULL",
-        room="CUBS",
         child="Too Old",
         birth_date="2020-01-10",
-        session_date=DAY,
         guardian="Pat Old",
     )
 
@@ -57,18 +52,7 @@ def test_exact_age_months_at_programme_bounds(kids_cli: Cli) -> None:
 def test_age_band_must_match_room(kids_cli: Cli) -> None:
     seed_room(kids_cli, "TOTS", name="Tots", age_band="toddler", capacity="12")
     # 54 months fits the programme but not the toddler room.
-    kids_error(
-        kids_cli,
-        "age_band_mismatch",
-        "enrolment-add",
-        "ENR-01",
-        programme="FULL",
-        room="TOTS",
-        child="Mia Rey",
-        birth_date="2021-06-15",
-        session_date=DAY,
-        guardian="Ana Rey",
-    )
+    enrol_error(kids_cli, "age_band_mismatch", "ENR-01", room="TOTS")
 
 
 def test_sibling_discount_exact_cents(kids_cli: Cli) -> None:
@@ -107,30 +91,8 @@ def test_sibling_discount_rounds_half_up(kids_cli: Cli) -> None:
 def test_room_full_and_duplicate_child(kids_cli: Cli) -> None:
     seed_room(kids_cli, "NOOK", name="Nook", capacity="1")
     seed_enrolment(kids_cli, "ENR-01", room="NOOK")
-    kids_error(
-        kids_cli,
-        "room_full",
-        "enrolment-add",
-        "ENR-02",
-        programme="FULL",
-        room="NOOK",
-        child="Leo Rey",
-        birth_date="2021-06-15",
-        session_date=DAY,
-        guardian="Ana Rey",
-    )
-    kids_error(
-        kids_cli,
-        "duplicate_enrolment",
-        "enrolment-add",
-        "ENR-03",
-        programme="FULL",
-        room="CUBS",
-        child="mia rey",
-        birth_date="2021-06-15",
-        session_date=DAY,
-        guardian="Ana Rey",
-    )
+    enrol_error(kids_cli, "room_full", "ENR-02", room="NOOK", child="Leo Rey")
+    enrol_error(kids_cli, "duplicate_enrolment", "ENR-03", child="mia rey")
 
 
 def test_allergies_and_medical_notes_ride_along(kids_cli: Cli) -> None:
@@ -181,16 +143,7 @@ def test_cancellation_tiers_exact(kids_cli: Cli) -> None:
 
 def test_pickup_authority_lifecycle(kids_cli: Cli) -> None:
     seed_enrolment(kids_cli)
-    pickup = as_dict(
-        kids_ok(
-            kids_cli,
-            "pickup-add",
-            enrolment="ENR-01",
-            name="Gran Rey",
-            relationship="grandparent",
-            phone="555-0101",
-        )
-    )
+    pickup = as_dict(add_pickup(kids_cli, relationship="grandparent", phone="555-0101"))
     assert pickup["status"] == "active"
     assert pickup["relationship"] == "grandparent"
     kids_error(kids_cli, "duplicate_pickup", "pickup-add", enrolment="ENR-01", name="gran rey")
@@ -203,18 +156,10 @@ def test_pickup_authority_lifecycle(kids_cli: Cli) -> None:
         enrolment="ENR-01",
         name="Gran Rey",
     )
-    removed = as_dict(
-        kids_ok(
-            kids_cli,
-            "pickup-remove",
-            enrolment="ENR-01",
-            name="Gran Rey",
-            reason="moved away",
-        )
-    )
+    removed = as_dict(remove_pickup(kids_cli))
     assert removed["status"] == "removed"
     # A removed pickup may be authorised afresh.
-    again = as_dict(kids_ok(kids_cli, "pickup-add", enrolment="ENR-01", name="Gran Rey"))
+    again = as_dict(add_pickup(kids_cli))
     assert again["status"] == "active"
     shown = as_dict(kids_ok(kids_cli, "enrolment-show", "ENR-01"))
     statuses = [row["status"] for row in as_list(shown["pickups"])]
