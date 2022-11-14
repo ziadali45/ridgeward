@@ -1391,3 +1391,69 @@ kinds: `incident`, `turnaround`, `weather`, `medical`,
 `moderate`, `serious`, `critical`; a turnaround states the exact
 minutes it cost. A guide over 600 tour minutes in a day is
 overloaded in `tour guide-load`.
+
+## Childcare and kids club
+
+| Command | Purpose |
+|---|---|
+| `kids room-add CODE --name N --zone Z --age-band B --capacity N [--notes T]` | Register a room for one age band; capacity capped by the band |
+| `kids room-list [--zone Z] [--age-band B] [--status S] [--search T]` | Rooms with present children and live enrolment counts |
+| `kids room-update CODE [--name N] [--capacity N] [--notes T]` | Rename or resize a room inside its band ceiling |
+| `kids room-status CODE STATUS [--reason T] [--on D]` | Open earned by ratio cover, close, or maintenance with reason |
+| `kids programme-add CODE --name N --kind K --price-cents N --min-age-months N --max-age-months N --start-minute N --end-minute N [--late-fee-cents N] [--notes T]` | Register a half or full day; price and late fee exact cents |
+| `kids programme-list [--kind K] [--status S] [--search T]` | Programmes with enrolment and net revenue counts |
+| `kids programme-update CODE [--name N] [--price-cents N] [--min-age-months N] [--max-age-months N] [--start-minute N] [--end-minute N] [--late-fee-cents N] [--status S] [--notes T]` | Reprice, retime, or retire a programme; kind is identity |
+| `kids enrolment-add CODE --programme P --room R --child N --birth-date D --session-date D --guardian N [--guardian-contact T] [--allergies T] [--medical-notes T] [--notes T]` | Enrol a child; exact age months, seat, sibling discount exact |
+| `kids enrolment-list [--programme P] [--room R] [--status S] [--from-on D] [--to-on D] [--search T]` | Enrolments with exact money, pickups, and attendance state |
+| `kids enrolment-show CODE` | One enrolment with pickups, attendance, and incidents |
+| `kids enrolment-cancel CODE [--reason T] [--at T]` | Cancel on the exact day tier, reason required |
+| `kids pickup-add --enrolment E --name N [--relationship R] [--phone T] [--notes T]` | Authorise one more person to collect a child |
+| `kids pickup-remove --enrolment E --name N [--reason T]` | Withdraw a pickup's authority at once, reason required |
+| `kids carer-assign --room R --member M [--role R] [--duty-date D] [--at T] [--notes T]` | Sign a qualified member in to a room for a duty day |
+| `kids carer-list [--room R] [--member M] [--role R] [--status S] [--from-on D] [--to-on D]` | Carer duty rows with required certifications |
+| `kids carer-sign-out --room R --member M [--duty-date D] [--at T]` | Sign a carer out unless children still need their cover |
+| `kids check-in CODE [--at T] [--notes T]` | Check a child in to an open, ratio-covered room |
+| `kids check-out CODE --pickup N [--at T]` | Release only to an authorised pickup; late fee exact |
+| `kids attendance-list [--room R] [--status S] [--from-on D] [--to-on D] [--search T]` | Attendance rows; `--status present` exits 1 while any child is in |
+| `kids incident-add CODE --enrolment E --kind K --severity S --description T [--occurred-at T] [--action-taken T] [--parent-notified] [--notes T]` | Log an incident or illness against an enrolment |
+| `kids incident-list [--enrolment E] [--kind K] [--severity S] [--unnotified-only] [--from-on D] [--to-on D]` | Incident log; exits 1 on serious or unnotified entries |
+| `kids incident-notify CODE [--at T]` | Mark the parent told about an incident |
+| `kids summary [--as-of D]` | Club day counts, revenue, incidents; exits 1 on problems |
+| `kids attendance-report [--from-on D] [--to-on D]` | Per-day arrivals, collections, lateness; exits 1 on problems |
+| `kids ratio-report [--as-of D]` | Per-room ratio cover for a day; exits 1 on breaches |
+| `kids revenue [--by programme\|kind\|room\|day] [--from-on D] [--to-on D]` | Enrolment revenue with discounts, refunds, late fees; exits 1 on refunds |
+
+Age bands: `infant` (6-17 months, 3 children per carer, rooms to
+9), `toddler` (18-35, 4 per carer, to 12), `preschool` (36-71, 8
+per carer, to 24), and `junior` (72-143, 12 per carer, to 36).
+Age is exact whole calendar months on the session date, checked
+against the programme bounds (`age_out_of_bounds`) and the room's
+band (`age_band_mismatch`). Programmes are `half_day` (60-300
+minutes) or `full_day` (360-720), with the session window in
+minutes after midnight; enrolling snapshots price, window, and
+late rate. The second live child of one guardian on one day earns
+10 percent off and the third 15, rounded half up to exact cents.
+A full room refuses with `room_full`; cancellation is free at
+least a day ahead and keeps half on the session day, fee plus
+refund always equalling the total.
+
+Rooms start `closed`. `open` is earned: carers signed in that day
+must ratio-cover the day's enrolled children with a lead among
+them (`ratio_not_met`), and a room with children present cannot
+close or enter maintenance (`room_occupied`). Carers are
+member-linked: every carer holds `first_aid` valid on the duty
+date and a lead also `advanced_medical` (`carer_not_qualified`),
+nobody is present in two rooms at once (`carer_double_booked`),
+and signing out is refused while it would leave present children
+below ratio or without a lead. Check-in re-gates on the same
+cover, so a child enrolled after opening cannot break the ratio.
+
+Check-out releases a child only to the guardian or an active
+authorised pickup (`pickup_not_authorised`); removing a pickup
+bites at once. Minutes present are exact, and every started 15
+minutes past the snapshotted session end settles at the
+snapshotted late rate. Incident kinds: `incident`, `illness`,
+`injury`, `behaviour`, `other`, with severities `minor`,
+`moderate`, `serious`, `critical`; parent notification is its own
+audited step, and unnotified entries keep the summary and the
+incident list answering negative until marked.
