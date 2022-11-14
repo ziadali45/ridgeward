@@ -210,8 +210,8 @@ def check_out(
 def list_attendance(
     conn: sqlite3.Connection,
     *,
-    room_code: str | None = None,
     status: str | None = None,
+    room_code: str | None = None,
     from_on: str | None = None,
     to_on: str | None = None,
     search: str | None = None,

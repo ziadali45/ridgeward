@@ -280,10 +280,10 @@ def revenue(
         entry["net_per_enrolment_cents"] = ratio_round(int(row["net_cents"]), count)
         report_rows.append(entry)
     return {
+        "rows": report_rows,
         "by": grouping,
         "from_on": start,
         "to_on": end,
-        "rows": report_rows,
         "totals": {
             **totals,
             "net_per_enrolment_cents": (

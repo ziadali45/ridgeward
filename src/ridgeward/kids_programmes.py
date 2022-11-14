@@ -15,7 +15,14 @@ import sqlite3
 
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.kids_common import apply_updates, clean_name, clean_notes, create_coded
+from ridgeward.kids_common import (
+    apply_updates,
+    bounded_cleaner,
+    bounded_int,
+    clean_name,
+    clean_notes,
+    create_coded,
+)
 from ridgeward.store import Store
 from ridgeward.vocab_kids import (
     KIND_DURATION_MINUTES,
@@ -73,13 +80,11 @@ _INT_BOUNDS = {
 
 
 def _clean_int(value: int, field: str) -> int:
-    low, high = _INT_BOUNDS[field]
-    return validation.require_int(value, field, minimum=low, maximum=high)
+    return bounded_int(_INT_BOUNDS, value, field)
 
 
 def _int_cleaner(field: str) -> validation.Cleaner:
-    low, high = _INT_BOUNDS[field]
-    return validation.bounded(field, high, low)
+    return bounded_cleaner(_INT_BOUNDS, field)
 
 
 def _check_shape(kind: str, min_age: int, max_age: int, start: int, end: int) -> None:
@@ -104,8 +109,8 @@ def create_programme(
     actor: str,
     *,
     code: str,
-    name: str,
     kind: str,
+    name: str,
     price_cents: int,
     min_age_months: int,
     max_age_months: int,
@@ -152,9 +157,9 @@ def create_programme(
 def list_programmes(
     conn: sqlite3.Connection,
     *,
-    kind: str | None = None,
     status: str | None = None,
     search: str | None = None,
+    kind: str | None = None,
 ) -> list[dict[str, object]]:
     return records.filtered_rows(
         conn,
