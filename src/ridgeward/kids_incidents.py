@@ -171,8 +171,8 @@ def list_incidents(
             ("i.parent_notified", 0 if unnotified_only else None),
         ),
         date_column="i.occurred_at",
+        order_by="i.occurred_at, i.code",
         from_on=from_on,
         to_on=to_on,
-        order_by="i.occurred_at, i.code",
     )
     return [_incident_dict(row) for row in rows]

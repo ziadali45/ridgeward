@@ -16,10 +16,26 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime
 
-from ridgeward import dining_common, members, timeutil, validation
-from ridgeward import ticketing_common as _ticketing
-from ridgeward import tour_common as _tour
+from ridgeward import members, timeutil, validation
+from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.tour_common import (
+    apply_updates,
+    as_of_date,
+    audit_status,
+    clean_name,
+    clean_notes,
+    create_coded,
+    date_range,
+    day_summary,
+    moment,
+    num,
+    pct_of_cents,
+    ratio_round,
+    require_reason,
+    status_counts,
+    window_rows,
+)
 from ridgeward.vocab_kids import (
     AGE_BANDS,
     CANCELLATION_TIERS,
@@ -29,22 +45,24 @@ from ridgeward.vocab_kids import (
     SIBLING_DISCOUNT_PCT,
 )
 
-num = _ticketing.num
-pct_of_cents = _ticketing.pct_of_cents
-ratio_round = dining_common.ratio_round
-date_range = dining_common.date_range
-apply_updates = dining_common.apply_updates
-as_of_date = dining_common.as_of_date
-day_summary = dining_common.day_summary
-status_counts = dining_common.status_counts
-clean_name = dining_common.clean_name
-clean_notes = dining_common.clean_notes
-require_reason = dining_common.require_reason
-create_coded = dining_common.create_coded
-moment = dining_common.moment
-window_rows = _tour.window_rows
-audit_status = _tour.audit_status
-mapped_getter = dining_common.mapped_getter
+__all__ = [
+    "apply_updates",
+    "as_of_date",
+    "audit_status",
+    "clean_name",
+    "clean_notes",
+    "create_coded",
+    "date_range",
+    "day_summary",
+    "mapped_getter",
+    "moment",
+    "num",
+    "pct_of_cents",
+    "ratio_round",
+    "require_reason",
+    "status_counts",
+    "window_rows",
+]
 
 
 def age_months(birth: date, on: date) -> int:
@@ -208,8 +226,18 @@ def clean_day(value: str | None, field: str) -> date:
 
 def window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
     """An optional report window as stored date text."""
-    start_day, end_day = date_range(from_on, to_on)
-    return (
-        timeutil.format_date(start_day) if start_day else None,
-        timeutil.format_date(end_day) if end_day else None,
-    )
+    days = date_range(from_on, to_on)
+    start, end = (timeutil.format_date(day) if day else None for day in days)
+    return start, end
+
+
+def bounded_int(bounds: dict[str, tuple[int, int]], value: int, field: str) -> int:
+    """One integer field cleaned against a module's bounds table."""
+    low, high = bounds[field]
+    return validation.require_int(value, field, minimum=low, maximum=high)
+
+
+def bounded_cleaner(bounds: dict[str, tuple[int, int]], field: str) -> validation.Cleaner:
+    """The update cleaner matching ``bounded_int`` for one field."""
+    low, high = bounds[field]
+    return validation.bounded(field, high, low)
