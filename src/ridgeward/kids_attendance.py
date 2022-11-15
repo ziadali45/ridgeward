@@ -51,9 +51,10 @@ def _get_attendance(conn: sqlite3.Connection, attendance_pk: int) -> dict[str, o
 
 
 def _attendance_for(conn: sqlite3.Connection, enrolment_pk: int) -> sqlite3.Row | None:
-    return conn.execute(
+    row: sqlite3.Row | None = conn.execute(
         "SELECT * FROM kids_attendance WHERE enrolment_id = ?", (enrolment_pk,)
     ).fetchone()
+    return row
 
 
 def check_in(
