@@ -5,6 +5,27 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Childcare and kids club (schema 39): rooms in zones for one age
+  band (infant, toddler, preschool, junior) with capacity capped
+  by the band and `open` earned by ratio-satisfying carers present
+  with a lead among them; half- and full-day programmes with
+  exact-cent price, exact age bounds in months, session windows
+  in minutes after midnight, and a late fee per started 15
+  minutes; enrolments checking exact age in whole calendar
+  months against programme bounds and room band, snapshotting
+  price, window, and late rate, with sibling discounts of 10 then
+  15 percent in exact cents, guardian, authorised pickups,
+  allergies, and medical notes; member-linked carers holding
+  first aid (leads also advanced medical) whose sign-out cannot
+  strand present children below ratio; check-in gated by the
+  same ratio cover and check-out only to the guardian or an
+  active authorised pickup, settling exact minutes present and
+  late fees; an incident and illness log with audited parent
+  notification; and summary, attendance, ratio, and revenue
+  reports under `kids` (26 leaves). Problem reports exit 1.
+
 ## [0.10.0] - 2026-12-24
 
 ### Added
