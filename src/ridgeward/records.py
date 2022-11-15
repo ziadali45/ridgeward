@@ -46,6 +46,12 @@ TOUR_CODE_TABLES = (
     "tour_bookings",
     "tour_incidents",
 )
+KIDS_CODE_TABLES = (
+    "kids_rooms",
+    "kids_programmes",
+    "kids_enrolments",
+    "kids_incidents",
+)
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -151,6 +157,7 @@ CODE_TABLES = frozenset(
         "retail_purchase_orders",
         *DINING_CODE_TABLES,
         *TOUR_CODE_TABLES,
+        *KIDS_CODE_TABLES,
     }
 )
 
