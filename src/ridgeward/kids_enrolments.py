@@ -299,10 +299,11 @@ _PICKUP_SELECT = (
 
 
 def _pickup_row(conn: sqlite3.Connection, enrolment_pk: int, name: str) -> sqlite3.Row | None:
-    return conn.execute(
+    row: sqlite3.Row | None = conn.execute(
         _PICKUP_SELECT + "WHERE k.enrolment_id = ? AND lower(k.name) = lower(?) ORDER BY k.id DESC",
         (enrolment_pk, name),
     ).fetchone()
+    return row
 
 
 def list_pickups(
