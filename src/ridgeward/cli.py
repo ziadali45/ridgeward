@@ -43,6 +43,7 @@ from ridgeward import (
     parser_schedule,
     parser_school,
     parser_snowmaking,
+    parser_spa,
     parser_terrain,
     parser_ticketing,
     parser_tour,
@@ -121,6 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_parking.add_parking_commands(sub)
     parser_retail.add_retail_commands(sub)
     parser_tour.add_tour_commands(sub)
+    parser_spa.add_spa_commands(sub)
     return parser
 
 
