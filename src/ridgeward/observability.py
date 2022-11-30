@@ -19,7 +19,7 @@ from ridgeward import __version__, timeutil
 from ridgeward.config import LOG_LEVELS
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
-from ridgeward.records import DINING_CODE_TABLES, TOUR_CODE_TABLES
+from ridgeward.records import DINING_CODE_TABLES, SPA_CODE_TABLES, TOUR_CODE_TABLES
 
 # Tables counted by the metrics command. A closed allowlist: table names
 # are identifiers and cannot be bound parameters, so they never come from
@@ -152,6 +152,9 @@ METRIC_TABLES = (
     "retail_po_lines",
     *TOUR_CODE_TABLES,
     "tour_equipment_issues",
+    *SPA_CODE_TABLES,
+    "spa_booking_addons",
+    "spa_water_checks",
 )
 
 
