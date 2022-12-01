@@ -1391,3 +1391,82 @@ kinds: `incident`, `turnaround`, `weather`, `medical`,
 `moderate`, `serious`, `critical`; a turnaround states the exact
 minutes it cost. A guide over 600 tour minutes in a day is
 overloaded in `tour guide-load`.
+## Spa and wellness centre
+
+| Command | Purpose |
+|---|---|
+| `spa room-add CODE --name N --zone Z --kind K --capacity N [--notes T]` | Register a room; starts closed |
+| `spa room-list [--kind K] [--zone Z] [--status S] [--search T]` | Rooms with booking, minute, and water-check counts |
+| `spa room-update CODE [--name N] [--capacity N] [--status S] [--reason T] [--at T] [--notes T]` | Open (pool earned by water check), close, maintain, retire |
+| `spa treatment-add CODE --name N --kind K --duration-minutes N --price-cents N --qualification Q [--contraindications a,b] [--notes T]` | Register a treatment; price is exact cents per guest |
+| `spa treatment-list [--kind K] [--qualification Q] [--status S] [--search T]` | Treatments with booking, revenue, and package counts |
+| `spa treatment-update CODE [--name N] [--duration-minutes N] [--price-cents N] [--qualification Q] [--contraindications a,b] [--status S] [--notes T]` | Reprice, retime, requalify, or retire; kind is identity |
+| `spa therapist-add CODE --member M [--qualifications a,b] [--turnaround-minutes N] [--notes T]` | Link a member as therapist with a turnaround buffer |
+| `spa therapist-list [--status S] [--qualification Q] [--search T]` | Therapists with shift, booking, and minute counts |
+| `spa therapist-update CODE [--qualifications a,b] [--turnaround-minutes N] [--status S] [--notes T]` | Requalify, retune buffer, leave, return, or retire |
+| `spa shift-add CODE --therapist T --starts-at T --ends-at T [--notes T]` | Schedule a shift window; overlaps refused, touching fine |
+| `spa shift-list [--therapist T] [--from-on D] [--to-on D]` | Shift windows with booking counts |
+| `spa booking-add CODE --treatment T --room R --therapist T --guest N --starts-at T [--party-size N] [--conditions a,b] [--member-discount] [--package P] [--contact T] [--notes T]` | Book a guest; qualified therapist, buffer, exact money |
+| `spa booking-list [--therapist T] [--room R] [--treatment T] [--status S] [--from-on D] [--to-on D] [--search T]` | Bookings with exact money and guest no-show history |
+| `spa booking-show CODE` | One booking with its add-on lines |
+| `spa booking-status CODE STATUS [--reason T] [--at T]` | Confirm (earned), complete, cancel on tier, or no-show |
+| `spa package-add CODE --guest N --sessions-total N --price-cents N --expires-on D [--treatment T] [--purchased-on D] [--notes T]` | Sell a session package with exact expiry |
+| `spa package-list [--status S] [--guest N] [--from-on D] [--to-on D] [--search T]` | Packages with exact sessions used and remaining |
+| `spa package-cancel CODE [--reason T]` | Cancel a package terminally, reason required |
+| `spa addon-add --booking B --name N [--kind K] [--quantity N] [--unit-price-cents N] [--notes T]` | Ring a retail add-on onto a live booking, exact cents |
+| `spa water-check-add --room R --chlorine-x10 N --ph-x10 N [--temperature-x10 N] [--at T] [--notes T]` | Record pool chemistry in tenths; out of range closes it |
+| `spa water-check-list [--room R] [--out-of-range-only] [--from-on D] [--to-on D]` | Water checks; `--out-of-range-only` exits 1 when any |
+| `spa summary [--as-of D]` | Day counts, revenue, pools, packages; exits 1 on problems |
+| `spa revenue [--by treatment\|therapist\|room\|day] [--from-on D] [--to-on D]` | Booking revenue with refunds and fees shown; exits 1 on any refund |
+| `spa utilisation [--from-on D] [--to-on D]` | Booked minutes vs room/shift capacity; exits 1 on maintenance |
+| `spa quality [--from-on D] [--to-on D]` | Pool chemistry averages, unchecked pools; exits 1 on problems |
+
+Room kinds: `treatment`, `couples`, `sauna`, `pool`, `hydro`,
+`relaxation`, in `wet`, `dry`, `quiet`, `thermal`, or `garden`
+zones, with exact guest capacity. Rooms start `closed`;
+maintenance returns through `closed`, and retiring is terminal.
+Opening a pool is earned: the latest water check on the day
+must be in range (`pool_water_check_missing`,
+`pool_water_out_of_range`). Treatment kinds: `massage`,
+`facial`, `body`, `hydro`, `manicure`, `pedicure`, `ritual`,
+each with exact duration minutes, exact-cent price, one
+required therapist qualification (`massage`, `facial`,
+`hydrotherapy`, `nail`, `body_wrap`, `aromatherapy`,
+`physiotherapy`), and contraindications a guest must not attest
+(`contraindication_present`). Hydro treatments need a pool or
+hydro room (`room_kind_mismatch`).
+
+A therapist is one active member with qualifications and an
+exact turnaround buffer in minutes (default 15) that stays
+occupied after every treatment. Shifts hold at most 960
+minutes and never overlap for one therapist (`shift_overlap`).
+A booking snapshots duration, price, and buffer; confirmation
+is earned -- therapist active and qualified
+(`therapist_not_active`, `therapist_not_qualified`), on shift
+for treatment plus buffer (`therapist_not_on_shift`), room
+open with pool chemistry in range that day, and no overlapping
+booking for therapist or room inside the buffer (`spa_overlap`;
+a start exactly at the previous buffered end is fine). Money
+is exact integer cents: gross is price times party size, the
+member discount is 10 percent rounded half up, a redeemed
+package session covers the whole gross for one guest, and
+retail add-ons add quantity times unit price on top. Guest
+cancellation tiers by whole hours before the start: free at
+48 or more, 25 percent kept from 24, 50 percent inside the
+last day, refused at or after the start
+(`cancellation_after_start`); fee plus refund always equals
+the total. A no-show keeps 75 percent. A redeemed package
+session returns only when cancelling at least 24 hours ahead;
+inside that window and on a no-show it is forfeited. Packages
+redeem only for their guest, their treatment scope, before
+expiry on the booking date, and with sessions remaining
+(`package_guest_mismatch`, `package_treatment_mismatch`,
+`package_expired`, `package_exhausted`).
+
+Water chemistry is exact integer tenths: chlorine 10 to 30
+(1.0 to 3.0 mg/L) and pH 72 to 78 (7.2 to 7.8), both
+inclusive, keep a pool open. An out-of-range check closes an
+open pool in the same transaction; an in-range check never
+opens one by itself. Utilisation divides booked minutes by
+720 operating minutes per room-day and by exact shift minutes
+per therapist, in tenths of a percent.
