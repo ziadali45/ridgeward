@@ -225,6 +225,14 @@ def tour_cli(cli: Cli) -> Cli:
 
 
 @pytest.fixture()
+def spa_cli(cli: Cli) -> Cli:
+    """The spa base centre (spa_support)."""
+    from spa_support import seed_spa_base
+
+    return seeded_cli(cli, seed_spa_base)
+
+
+@pytest.fixture()
 def retail_cli(cli: Cli) -> Cli:
     """The retail base shop (retail_support)."""
     from retail_support import seed_retail_base

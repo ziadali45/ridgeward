@@ -20,18 +20,35 @@ def _seed(
     return cli.ok("dining", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-seed_venue = coded_seed("dining", "venue-add", "SUMMIT",
-    name="Venue {code}", kind="restaurant", zone="BASE-01", seats="40",
+seed_venue = coded_seed(
+    "dining",
+    "venue-add",
+    "SUMMIT",
+    name="Venue {code}",
+    kind="restaurant",
+    zone="BASE-01",
+    seats="40",
 )
 
 
-seed_menu = coded_seed("dining", "menu-add", "SUMMIT-DINNER",
-    venue="SUMMIT", name="Menu {code}", service="dinner",
+seed_menu = coded_seed(
+    "dining",
+    "menu-add",
+    "SUMMIT-DINNER",
+    venue="SUMMIT",
+    name="Menu {code}",
+    service="dinner",
 )
 
 
-seed_item = coded_seed("dining", "item-add", "SOUP",
-    menu="SUMMIT-DINNER", name="Item {code}", category="starter", price_cents="1200",
+seed_item = coded_seed(
+    "dining",
+    "item-add",
+    "SOUP",
+    menu="SUMMIT-DINNER",
+    name="Item {code}",
+    category="starter",
+    price_cents="1200",
 )
 
 
@@ -73,27 +90,43 @@ def seed_dining_base(cli: Cli) -> None:
     cli.ok("dining", "venue-update", "SUMMIT", "--status", "open")
 
 
-seed_reservation = coded_seed("dining", "reservation-add", "RES-01",
-    venue="SUMMIT", guest="Ana Rey", party_size="4", starts_at=f"{DAY}T19:00",
+seed_reservation = coded_seed(
+    "dining",
+    "reservation-add",
+    "RES-01",
+    venue="SUMMIT",
+    guest="Ana Rey",
+    party_size="4",
+    starts_at=f"{DAY}T19:00",
 )
 
 
-seed_tab = coded_seed("dining", "tab-open", "TAB-01",
-    venue="SUMMIT", guest="Ana Rey", covers="4", table="T-7", opened_at=f"{DAY}T19:05",
+seed_tab = coded_seed(
+    "dining",
+    "tab-open",
+    "TAB-01",
+    venue="SUMMIT",
+    guest="Ana Rey",
+    covers="4",
+    table="T-7",
+    opened_at=f"{DAY}T19:05",
 )
 
 
-seed_ingredient = coded_seed("dining", "ingredient-add", "FLOUR",
-    venue="SUMMIT", name="Ingredient {code}", unit="gram", stock_units="5000", par_units="2000",
+seed_ingredient = coded_seed(
+    "dining",
+    "ingredient-add",
+    "FLOUR",
+    venue="SUMMIT",
+    name="Ingredient {code}",
+    unit="gram",
+    stock_units="5000",
+    par_units="2000",
     cost_cents_per_unit="2",
 )
 
 
 dining_ok, dining_error, dining_answer, _ = area_helpers("dining")
-
-
-
-
 
 
 def seed_roster_shift(cli: Cli, **overrides: str | None) -> object:

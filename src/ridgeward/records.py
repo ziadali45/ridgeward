@@ -52,6 +52,14 @@ KIDS_CODE_TABLES = (
     "kids_enrolments",
     "kids_incidents",
 )
+SPA_CODE_TABLES = (
+    "spa_rooms",
+    "spa_treatments",
+    "spa_therapists",
+    "spa_shifts",
+    "spa_packages",
+    "spa_bookings",
+)
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -158,6 +166,7 @@ CODE_TABLES = frozenset(
         *DINING_CODE_TABLES,
         *TOUR_CODE_TABLES,
         *KIDS_CODE_TABLES,
+        *SPA_CODE_TABLES,
     }
 )
 
@@ -305,9 +314,7 @@ def require_status_change(record: Mapping[str, object], status: str, label: str)
     the ``no_changes`` code live here once.
     """
     if record["status"] == status:
-        raise ValidationError(
-            f"{label} {record['code']} is already {status}", code="no_changes"
-        )
+        raise ValidationError(f"{label} {record['code']} is already {status}", code="no_changes")
 
 
 def apply_status(

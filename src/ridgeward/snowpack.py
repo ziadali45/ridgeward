@@ -20,14 +20,10 @@ _PIT_SELECT = (
     "LEFT JOIN members m ON m.id = p.observer_member_id "
 )
 _PIT_FIELDS_TEXT = (
-    "id code zone_code observer_code dug_at elevation_m aspect slope_degrees "
-    "total_depth_cm notes"
+    "id code zone_code observer_code dug_at elevation_m aspect slope_degrees total_depth_cm notes"
 )
 _PIT_FIELDS: tuple[str, ...] = tuple(_PIT_FIELDS_TEXT.split())
-_LAYER_FIELDS_TEXT = (
-    "id pit_code depth_top_cm thickness_cm hardness grain_type temperature_c "
-    "notes"
-)
+_LAYER_FIELDS_TEXT = "id pit_code depth_top_cm thickness_cm hardness grain_type temperature_c notes"
 _LAYER_FIELDS: tuple[str, ...] = tuple(_LAYER_FIELDS_TEXT.split())
 _TEST_FIELDS = ("id", "pit_code", "kind", "result", "score", "fracture_depth_cm", "notes")
 # Weak-layer grain types a forecaster watches; used by the summary.

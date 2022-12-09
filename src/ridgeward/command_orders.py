@@ -19,8 +19,7 @@ _ORDER_SELECT = (
     "JOIN command_posts p ON p.id = o.post_id "
 )
 _ORDER_FIELDS_TEXT = (
-    "id code post_code kind description quantity priority status needed_by "
-    "filled_at notes"
+    "id code post_code kind description quantity priority status needed_by filled_at notes"
 )
 _ORDER_FIELDS: tuple[str, ...] = tuple(_ORDER_FIELDS_TEXT.split())
 

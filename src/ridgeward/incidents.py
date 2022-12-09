@@ -42,9 +42,7 @@ def get_incident(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return _incident_dict(row)
 
 
-def require_open_incident(
-    conn: sqlite3.Connection, code: str, takes: str
-) -> dict[str, object]:
+def require_open_incident(conn: sqlite3.Connection, code: str, takes: str) -> dict[str, object]:
     """An incident still taking work, or the terminal refusal.
 
     Command posts, dispatch, mutual aid, and patients all hang off

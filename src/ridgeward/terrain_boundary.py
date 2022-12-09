@@ -174,9 +174,7 @@ def update_segment(
         (
             "check_interval_days",
             check_interval_days,
-            validation.bounded(
-                "check_interval_days", vocab_terrain.MAX_CHECK_INTERVAL_DAYS, 1
-            ),
+            validation.bounded("check_interval_days", vocab_terrain.MAX_CHECK_INTERVAL_DAYS, 1),
         ),
         ("notes", notes, validation.optional("notes")),
     )

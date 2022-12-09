@@ -7,10 +7,6 @@ from conftest import Cli, area_helpers, flags, seed_member, seed_zone
 _ok, _, _ans, _err = area_helpers("wellness")
 
 
-
-
-
-
 def _window(start: str, end: str) -> tuple[str, ...]:
     return ("--from", start, "--to", end)
 

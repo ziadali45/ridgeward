@@ -21,10 +21,7 @@ _POST_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM command_posts p "
     "JOIN incidents i ON i.id = p.incident_id "
 )
-_POST_FIELDS_TEXT = (
-    "id code incident_code name location status established_at demobilized_at "
-    "notes"
-)
+_POST_FIELDS_TEXT = "id code incident_code name location status established_at demobilized_at notes"
 _POST_FIELDS: tuple[str, ...] = tuple(_POST_FIELDS_TEXT.split())
 _ROLE_SELECT = (
     "SELECT r.*, p.code AS post_code, m.code AS member_code FROM command_roles r "

@@ -201,8 +201,7 @@ def _zero_gate(field: str, label: str, code: str, earned_text: str) -> Callable[
         value = _optional_int_field(record, field)
         if value:
             raise ValidationError(
-                f"{label} {field} {value} cannot be imported; only zero "
-                f"imports, and {earned_text}",
+                f"{label} {field} {value} cannot be imported; only zero imports, and {earned_text}",
                 code=code,
             )
 

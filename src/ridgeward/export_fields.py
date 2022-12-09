@@ -276,7 +276,6 @@ _RETAIL_PRODUCT_FIELDS_TEXT = (
 RETAIL_PRODUCT_FIELDS: tuple[str, ...] = tuple(_RETAIL_PRODUCT_FIELDS_TEXT.split())
 
 _TOUR_PRODUCT_FIELDS_TEXT = (
-    "code name kind duration_minutes capacity price_cents min_age "
-    "ability_level status notes"
+    "code name kind duration_minutes capacity price_cents min_age ability_level status notes"
 )
 TOUR_PRODUCT_FIELDS: tuple[str, ...] = tuple(_TOUR_PRODUCT_FIELDS_TEXT.split())

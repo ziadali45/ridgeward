@@ -20,29 +20,60 @@ def _seed(
     return cli.ok("school", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-seed_instructor = coded_seed("school", "instructor-add", "INS-01",
-    member="M-01", cert_level="level3", languages="en,de", disciplines="ski,snowboard",
+seed_instructor = coded_seed(
+    "school",
+    "instructor-add",
+    "INS-01",
+    member="M-01",
+    cert_level="level3",
+    languages="en,de",
+    disciplines="ski,snowboard",
 )
 
 
-seed_product = coded_seed("school", "product-add", "GRP-01",
-    name="Product {code}", kind="group", discipline="ski", duration_minutes="120", max_students="6",
-    price_cents="4500", cancel_fee_pct="50",
+seed_product = coded_seed(
+    "school",
+    "product-add",
+    "GRP-01",
+    name="Product {code}",
+    kind="group",
+    discipline="ski",
+    duration_minutes="120",
+    max_students="6",
+    price_cents="4500",
+    cancel_fee_pct="50",
 )
 
 
-seed_booking = coded_seed("school", "booking-add", "BKG-01",
-    product="GRP-01", instructor="INS-01", starts_at="2026-01-15T09:00", students_count="4",
+seed_booking = coded_seed(
+    "school",
+    "booking-add",
+    "BKG-01",
+    product="GRP-01",
+    instructor="INS-01",
+    starts_at="2026-01-15T09:00",
+    students_count="4",
 )
 
 
-seed_item = coded_seed("school", "item-add", "SKI-01",
-    kind="skis", size="170cm", daily_rate_cents="2500",
+seed_item = coded_seed(
+    "school",
+    "item-add",
+    "SKI-01",
+    kind="skis",
+    size="170cm",
+    daily_rate_cents="2500",
 )
 
 
-seed_rental = coded_seed("school", "rental-out", "RNT-01",
-    item="SKI-01", customer_name="Walk In", out_at="2026-01-15T08:00", due_at="2026-01-16T08:00",
+seed_rental = coded_seed(
+    "school",
+    "rental-out",
+    "RNT-01",
+    item="SKI-01",
+    customer_name="Walk In",
+    out_at="2026-01-15T08:00",
+    due_at="2026-01-16T08:00",
 )
 
 

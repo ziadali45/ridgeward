@@ -49,9 +49,7 @@ def _seed_operational(cli: Cli) -> None:
     parking_support.seed_entry(
         cli, "ENT-S2", lot="LOT-S", plate="BB222", entered_at=f"{today}T08:05"
     )
-    parking_support.seed_incident(
-        cli, severity="major", occurred_at=f"{today}T07:00"
-    )
+    parking_support.seed_incident(cli, severity="major", occurred_at=f"{today}T07:00")
     retail_support.seed_shop(cli, name="Summit Shop")
     retail_support.seed_product(cli, name="Summit Skis")
     retail_support.seed_gloves(cli)
@@ -76,9 +74,7 @@ def _seed_operational(cli: Cli) -> None:
     )
     tour_support.seed_product(cli, name="Powder Day")
     tour_support.seed_departure(cli, starts_at=f"{today}T09:00")
-    tour_support.seed_booking(
-        cli, guest="Bo Lind", party_size="3", waiver_signed=False
-    )
+    tour_support.seed_booking(cli, guest="Bo Lind", party_size="3", waiver_signed=False)
     tour_support.seed_departure(cli, "DEP-02", starts_at=f"{today}T13:00")
     tour_support.seed_booking(cli, "BK-02", departure="DEP-02", party_size="2")
     cli.ok("tour", "departure-status", "DEP-02", "weather_hold", "--reason", "wind 90 km/h")
@@ -140,8 +136,7 @@ def test_briefing_attention_exact(hill: Cli) -> None:
             "area": "retail",
             "item": "GLOVE-01",
             "detail": (
-                "Summit Gloves at SUMMIT-SHOP holds 5 units, "
-                "1 short of its reorder point 5"
+                "Summit Gloves at SUMMIT-SHOP holds 5 units, 1 short of its reorder point 5"
             ),
         },
         {
@@ -156,8 +151,7 @@ def test_briefing_attention_exact(hill: Cli) -> None:
             "area": "tour",
             "item": "DEP-02",
             "detail": (
-                f"Powder Day departing {today}T13:00:00 is on "
-                "weather hold with 2 guests booked"
+                f"Powder Day departing {today}T13:00:00 is on weather hold with 2 guests booked"
             ),
         },
         {
