@@ -15,8 +15,7 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
 _VOLUNTEER_FIELDS_TEXT = (
-    "id code name email phone status joined_on orientation_on waiver_on "
-    "emergency_contact notes"
+    "id code name email phone status joined_on orientation_on waiver_on emergency_contact notes"
 )
 _VOLUNTEER_FIELDS: tuple[str, ...] = tuple(_VOLUNTEER_FIELDS_TEXT.split())
 _HOURS_SELECT = (

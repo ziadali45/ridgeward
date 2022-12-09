@@ -32,31 +32,55 @@ def seed_guest_base(cli: Cli) -> None:
 guest_ok, guest_error, guest_answer, _ = area_helpers("guest")
 
 
-
-
-
-
-seed_lost = coded_seed("guest", "lost-add", "LF-01",
-    kind="phone", description="Black phone in a cracked case",
-    detail="Lock screen shows a red gondola", zone="LODGE-01", storage="Front desk safe",
+seed_lost = coded_seed(
+    "guest",
+    "lost-add",
+    "LF-01",
+    kind="phone",
+    description="Black phone in a cracked case",
+    detail="Lock screen shows a red gondola",
+    zone="LODGE-01",
+    storage="Front desk safe",
     found_at=FOUND_AT,
 )
 
 
-seed_feedback = coded_seed("guest", "feedback-add", "FB-01",
-    channel="email", category="lifts", severity="critical", guest="Ana Rey",
-    summary="Chairlift stopped for forty minutes", received_at=RECEIVED_AT,
+seed_feedback = coded_seed(
+    "guest",
+    "feedback-add",
+    "FB-01",
+    channel="email",
+    category="lifts",
+    severity="critical",
+    guest="Ana Rey",
+    summary="Chairlift stopped for forty minutes",
+    received_at=RECEIVED_AT,
 )
 
 
-seed_access = coded_seed("guest", "access-add", "AC-01",
-    guest="Ben Osei", kind="adaptive_lesson", starts_at=ACCESS_START, ends_at=ACCESS_END,
+seed_access = coded_seed(
+    "guest",
+    "access-add",
+    "AC-01",
+    guest="Ben Osei",
+    kind="adaptive_lesson",
+    starts_at=ACCESS_START,
+    ends_at=ACCESS_END,
 )
 
 
-seed_group = coded_seed("guest", "group-add", "GRP-01",
-    kind="school", name="Ridgeview Primary", contact="Ms Hart", visit_on=VISIT_ON, headcount="21",
-    chaperone_count="2", lunch_per_person_cents="1200", equipment_per_person_cents="800",
+seed_group = coded_seed(
+    "guest",
+    "group-add",
+    "GRP-01",
+    kind="school",
+    name="Ridgeview Primary",
+    contact="Ms Hart",
+    visit_on=VISIT_ON,
+    headcount="21",
+    chaperone_count="2",
+    lunch_per_person_cents="1200",
+    equipment_per_person_cents="800",
 )
 
 

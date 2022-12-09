@@ -7,8 +7,6 @@ from conftest import Cli, area_helpers, flags, seed_member, seed_zone
 _ok, _, _, _err = area_helpers("wellness")
 
 
-
-
 def _span(start: str, end: str) -> tuple[str, ...]:
     return ("--from", start, "--to", end)
 

@@ -97,10 +97,6 @@ def seed_snowcat(cli: Cli) -> object:
 tour_ok, tour_error, tour_answer, _ = area_helpers("tour")
 
 
-
-
-
-
 def as_dict(payload: object) -> dict[str, object]:
     assert isinstance(payload, dict)
     return payload

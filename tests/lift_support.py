@@ -41,9 +41,19 @@ def _seed(
     return cli.ok("lift", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-seed_lift = coded_seed("lift", "lift-add", "LIFT-01",
-    zone="T-01", name="Lift {code}", kind="chairlift", capacity_per_hour="2400", length_m="1800",
-    vertical_m="450", carriers="90", wind_limit_kmh="55", installed_on="2015-06-01",
+seed_lift = coded_seed(
+    "lift",
+    "lift-add",
+    "LIFT-01",
+    zone="T-01",
+    name="Lift {code}",
+    kind="chairlift",
+    capacity_per_hour="2400",
+    length_m="1800",
+    vertical_m="450",
+    carriers="90",
+    wind_limit_kmh="55",
+    installed_on="2015-06-01",
 )
 
 

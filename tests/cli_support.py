@@ -68,7 +68,6 @@ class Cli:
 TEST_SECRET = "test-dispatch-secret-0123456789"
 
 
-
 def seed_member(
     cli: Cli,
     code: str = "M-01",
@@ -282,9 +281,7 @@ def area_helpers(
     return area_ok(area), area_error(area), area_answer(area), area_raw_error(area)
 
 
-def flag_seed(
-    area: str, leaf: str, **defaults: str | bool | None
-) -> Callable[..., object]:
+def flag_seed(area: str, leaf: str, **defaults: str | bool | None) -> Callable[..., object]:
     """A codeless seed builder: exact flag defaults, overrides win."""
 
     def seed(cli: Cli, **overrides: str | bool | None) -> object:

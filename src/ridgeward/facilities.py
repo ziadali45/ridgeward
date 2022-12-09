@@ -22,10 +22,7 @@ from ridgeward.store import Store
 _FACILITY_SELECT = (
     "SELECT f.*, z.code AS zone_code FROM facilities f LEFT JOIN zones z ON z.id = f.zone_id "
 )
-_FACILITY_FIELDS_TEXT = (
-    "id code name kind status status_reason capacity zone_code opened_on "
-    "notes"
-)
+_FACILITY_FIELDS_TEXT = "id code name kind status status_reason capacity zone_code opened_on notes"
 _FACILITY_FIELDS: tuple[str, ...] = tuple(_FACILITY_FIELDS_TEXT.split())
 
 

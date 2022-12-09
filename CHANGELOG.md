@@ -25,6 +25,27 @@ Keep a Changelog, and versions follow semantic versioning.
   late fees; an incident and illness log with audited parent
   notification; and summary, attendance, ratio, and revenue
   reports under `kids` (26 leaves). Problem reports exit 1.
+- Spa and wellness centre (schema 39): treatment rooms by zone
+  and kind with exact capacity, starting closed, maintenance
+  returning through closed, and pool opening earned by an
+  in-range latest water check that day; treatments with exact
+  duration minutes, exact-cent price, one required therapist
+  qualification, and contraindications a guest must not attest;
+  member-linked therapists with qualifications and an exact
+  turnaround buffer, and shift windows that never overlap;
+  bookings snapshotting duration, price, and buffer, confirmed
+  only as an earned state (qualified therapist on shift for
+  treatment plus buffer, room open, pool chemistry in range,
+  no overlap inside the buffer), with exact member-discount
+  and package-redemption money, cancellation tiers at 48/24
+  hours, and a 75 percent no-show fee; session packages with
+  exact remaining counts, expiry, guest and treatment scope,
+  and sessions returned only on 24-hour notice; retail add-ons
+  moving booking totals to the cent; pool water checks in
+  exact chlorine and pH tenths, out-of-range chemistry closing
+  an open pool in the same transaction; and summary, revenue,
+  utilisation, and quality reports under `spa` (25 leaves).
+  Problem reports exit 1.
 
 ## [0.10.0] - 2023-12-24
 

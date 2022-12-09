@@ -20,8 +20,15 @@ def seed_k9_people(cli: Cli) -> None:
     seed_member(cli, "M-ALT", role="patroller", certs=())
 
 
-add_dog = coded_seed("k9", "dog-add", "K9-01",
-    name="Bora", breed="Border Collie", born_on="2022-01-15", sex="female", handler="M-HAN",
+add_dog = coded_seed(
+    "k9",
+    "dog-add",
+    "K9-01",
+    name="Bora",
+    breed="Border Collie",
+    born_on="2022-01-15",
+    sex="female",
+    handler="M-HAN",
 )
 
 

@@ -107,8 +107,7 @@ _SUMMARY_FIELDS_TEXT = (
     "guides_on_day"
 )
 _MONEY_FIELDS_TEXT = (
-    "gross_cents discount_cents total_cents refund_cents fee_cents net_cents "
-    "loss_fee_cents"
+    "gross_cents discount_cents total_cents refund_cents fee_cents net_cents loss_fee_cents"
 )
 _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 

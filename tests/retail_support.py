@@ -21,14 +21,27 @@ def _seed(
     return cli.ok("retail", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-seed_shop = coded_seed("retail", "shop-add", "SUMMIT-SHOP",
-    name="Shop {code}", kind="ski_shop", zone="BASE-01",
+seed_shop = coded_seed(
+    "retail",
+    "shop-add",
+    "SUMMIT-SHOP",
+    name="Shop {code}",
+    kind="ski_shop",
+    zone="BASE-01",
 )
 
 
-seed_product = coded_seed("retail", "product-add", "SKI-01",
-    shop="SUMMIT-SHOP", name="Product {code}", category="skis", price_cents="50000",
-    cost_cents="30000", stock_units="10", reorder_point="2",
+seed_product = coded_seed(
+    "retail",
+    "product-add",
+    "SKI-01",
+    shop="SUMMIT-SHOP",
+    name="Product {code}",
+    category="skis",
+    price_cents="50000",
+    cost_cents="30000",
+    stock_units="10",
+    reorder_point="2",
 )
 
 
@@ -66,8 +79,13 @@ def seed_retail_base(cli: Cli) -> None:
     cli.ok("retail", "shop-update", "SUMMIT-SHOP", "--status", "open")
 
 
-seed_sale = coded_seed("retail", "sale-add", "SALE-01",
-    shop="SUMMIT-SHOP", customer="Ana Rey", opened_at=f"{DAY}T10:00",
+seed_sale = coded_seed(
+    "retail",
+    "sale-add",
+    "SALE-01",
+    shop="SUMMIT-SHOP",
+    customer="Ana Rey",
+    opened_at=f"{DAY}T10:00",
 )
 
 
@@ -96,7 +114,3 @@ def completed_sale(cli: Cli, code: str = "SALE-01", **overrides: str | None) -> 
 
 
 leaf_ok, leaf_error, leaf_answer = leaf_helpers("retail")
-
-
-
-

@@ -16,17 +16,25 @@ RESULT_AT = "2026-02-14T10:30:00"
 event_ok, event_error, _, _ = area_helpers("event")
 
 
-
-
 def seed_event_base(cli: Cli) -> None:
     seed_zone(cli)
     for code in ("M-01", "M-02", "M-03"):
         seed_member(cli, code, certs=())
 
 
-add_event = coded_seed("event", "add", "RACE-01",
-    name="Event {code}", kind="race", zone="T-01", starts_at=STARTS, ends_at=ENDS,
-    entry_fee_cents="2500", capacity="3", course_name="North Face GS", course_length_m="1200",
+add_event = coded_seed(
+    "event",
+    "add",
+    "RACE-01",
+    name="Event {code}",
+    kind="race",
+    zone="T-01",
+    starts_at=STARTS,
+    ends_at=ENDS,
+    entry_fee_cents="2500",
+    capacity="3",
+    course_name="North Face GS",
+    course_length_m="1200",
     course_vertical_m="320",
 )
 
