@@ -1,0 +1,42 @@
+"""Shared seed builders for the fleet workshop test suites.
+
+The base yard has one snowcat at exactly 12,000 km and 2,000
+engine hours and one snowmobile at 3,000 km and 400 hours, plus a
+lead member who inspects and operates. Figures are round so
+interval, consumption, and wear arithmetic is checkable by hand:
+a 250-hour oil interval from 2,000 hours falls due at 2,250.
+"""
+
+from __future__ import annotations
+
+from cli_support import Cli, coded_seed, day_offset, flags, leaf_helpers, seed_member
+
+TODAY = day_offset(0)
+YESTERDAY = day_offset(-1)
+
+seed_vehicle = coded_seed(
+    "fleet",
+    "vehicle-add",
+    "CAT-01",
+    name="Vehicle {code}",
+    kind="snowcat",
+    odometer_km="12000",
+    engine_hours="2000",
+)
+
+
+def seed_fleet_base(cli: Cli) -> None:
+    """Snowcat, snowmobile, and the lead member, nothing else."""
+    seed_vehicle(cli, name="Big Cat")
+    seed_vehicle(
+        cli, "SM-01", name="Patrol Sled", kind="snowmobile",
+        odometer_km="3000", engine_hours="400",
+    )
+    seed_member(cli)
+
+
+def reading(cli: Cli, code: str = "CAT-01", **overrides: str) -> object:
+    return cli.ok("fleet", "vehicle-reading", code, *flags(**overrides))
+
+
+leaf_ok, leaf_error, leaf_answer = leaf_helpers("fleet")
