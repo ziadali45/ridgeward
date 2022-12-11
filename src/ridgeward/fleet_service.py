@@ -202,3 +202,83 @@ def list_schedules(
     if clean_state is not None:
         views = [view for view in views if view["state"] == clean_state]
     return views
+
+
+def complete_schedule(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    cost_cents: int,
+    done_on: str | None = None,
+    odometer_km: int | None = None,
+    engine_hours: int | None = None,
+    notes: str = "",
+) -> dict[str, object]:
+    """Book a completion: baseline and register meters advance together."""
+    clean_cost = validation.require_int(cost_cents, "cost_cents", minimum=0, maximum=100_000_000)
+    day = fc.clean_day(done_on, "done_on")
+    clean_notes = validation.optional_text(notes, "notes")
+    with store.write_transaction():
+        schedule = _schedule_view(store.conn, code)
+        if schedule["status"] != "active":
+            raise ConflictError(
+                f"service schedule {code} is {schedule['status']}, not active",
+                code="service_schedule_not_active",
+            )
+        vehicle = fc.workshop_vehicle(
+            store.conn, str(schedule["vehicle_code"]), "service completions"
+        )
+        clean_km, clean_hours = fc.check_readings(vehicle, odometer_km, engine_hours)
+        if clean_km < fc.num(schedule, "last_km") or clean_hours < fc.num(
+            schedule, "last_hours"
+        ):
+            raise ValidationError(
+                "completion meters sit behind the schedule baseline",
+                code="completion_behind_baseline",
+            )
+        completion_id = records.insert(
+            store.conn,
+            "INSERT INTO fleet_service_completions(schedule_id, vehicle_id, done_on, "
+            "engine_hours, odometer_km, cost_cents, notes, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                schedule["id"],
+                vehicle["id"],
+                timeutil.format_date(day),
+                clean_hours,
+                clean_km,
+                clean_cost,
+                clean_notes,
+                timeutil.now_stamp(),
+            ),
+        )
+        store.conn.execute(
+            "UPDATE fleet_service_schedules SET last_hours = ?, last_km = ?, last_on = ?, "
+            "updated_at = ? WHERE id = ?",
+            (
+                clean_hours,
+                clean_km,
+                timeutil.format_date(day),
+                timeutil.now_stamp(),
+                schedule["id"],
+            ),
+        )
+        fc.advance_readings(store, fc.num(vehicle, "id"), clean_km, clean_hours)
+        store.audit(
+            actor,
+            "service_complete",
+            "fleet_service_schedule",
+            fc.num(schedule, "id"),
+            {
+                "code": code,
+                "vehicle": vehicle["code"],
+                "completion_id": completion_id,
+                "cost_cents": clean_cost,
+            },
+        )
+    view = _schedule_view(store.conn, code)
+    view["completion_id"] = completion_id
+    view["cost_cents"] = clean_cost
+    view["done_on"] = timeutil.format_date(day)
+    return view
