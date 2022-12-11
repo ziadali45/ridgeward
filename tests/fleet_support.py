@@ -40,3 +40,12 @@ def reading(cli: Cli, code: str = "CAT-01", **overrides: str) -> object:
 
 
 leaf_ok, leaf_error, leaf_answer = leaf_helpers("fleet")
+
+seed_schedule = coded_seed(
+    "fleet",
+    "service-add",
+    "SVC-OIL",
+    vehicle="CAT-01",
+    kind="engine_oil",
+    interval_hours="250",
+)
