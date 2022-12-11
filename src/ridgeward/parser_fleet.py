@@ -24,6 +24,19 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_vehicle_reading,
         "code --odometer-km:int --engine-hours:int",
     ),
+    (
+        "service-add",
+        "recurring service by exact hours and/or kilometres",
+        h.cmd_service_add,
+        "code --vehicle! --kind!:SERVICE_KINDS --interval-hours:int "
+        "--interval-km:int --last-hours:int --last-km:int --last-on --notes",
+    ),
+    (
+        "service-list",
+        "service schedules with derived due state",
+        h.cmd_service_list,
+        "--vehicle --kind:SERVICE_KINDS --status:SERVICE_STATUSES --state",
+    ),
 )
 
 
