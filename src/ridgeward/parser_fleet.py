@@ -37,6 +37,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_service_list,
         "--vehicle --kind:SERVICE_KINDS --status:SERVICE_STATUSES --state",
     ),
+    (
+        "service-complete",
+        "complete a service; baseline and meters advance",
+        h.cmd_service_complete,
+        "code --cost-cents!:int --done-on --odometer-km:int --engine-hours:int --notes",
+    ),
 )
 
 

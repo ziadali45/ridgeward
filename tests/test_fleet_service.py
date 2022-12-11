@@ -49,3 +49,28 @@ def test_schedule_refusals(cli: Cli) -> None:
                interval_hours="100", last_hours="2001")
     leaf_error(cli, "vehicle_not_found", "service-add", "SVC-Z",
                vehicle="NOPE-01", kind="brakes", interval_hours="100")
+
+
+def test_complete_advances_baseline_and_meters(cli: Cli) -> None:
+    from fleet_support import TODAY
+
+    seed_fleet_base(cli)
+    seed_schedule(cli)
+    reading(cli, engine_hours="2240", odometer_km="12400")
+    done = leaf_ok(cli, "service-complete", "SVC-OIL", cost_cents="45000",
+                   done_on=TODAY, engine_hours="2245")
+    assert (done["last_hours"], done["next_due_hours"], done["state"]) == (2245, 2495, "ok")
+    assert (done["cost_cents"], done["done_on"]) == (45000, TODAY)
+    shown = cli.ok("fleet", "vehicle-show", "CAT-01")
+    assert (shown["odometer_km"], shown["engine_hours"]) == (12400, 2245)
+
+
+def test_complete_refusals(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_schedule(cli)
+    leaf_error(cli, "odometer_backwards", "service-complete", "SVC-OIL",
+               exit_code=2, cost_cents="100", odometer_km="11000")
+    leaf_error(cli, "service_schedule_not_found", "service-complete", "SVC-NOPE",
+               cost_cents="100")
+    leaf_error(cli, "date_in_future", "service-complete", "SVC-OIL",
+               exit_code=2, cost_cents="100", done_on="2999-01-01")

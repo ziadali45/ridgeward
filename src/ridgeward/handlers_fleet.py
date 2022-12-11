@@ -31,3 +31,9 @@ cmd_service_list = hc.read(
     fleet_service.list_schedules,
     fields=(("vehicle_code", "vehicle"), "kind status state"),
 )
+
+cmd_service_complete = hc.write(
+    fleet_service.complete_schedule,
+    positional=("code",),
+    fields=("cost_cents done_on odometer_km engine_hours", hc.NOTES),
+)
