@@ -49,3 +49,12 @@ seed_schedule = coded_seed(
     kind="engine_oil",
     interval_hours="250",
 )
+
+seed_work = coded_seed(
+    "fleet",
+    "work-add",
+    "WO-01",
+    vehicle="CAT-01",
+    fault="Hydraulic hose weeping at the blade ram",
+    priority="high",
+)
