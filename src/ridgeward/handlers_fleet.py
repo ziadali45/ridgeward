@@ -37,3 +37,9 @@ cmd_service_complete = hc.write(
     positional=("code",),
     fields=("cost_cents done_on odometer_km engine_hours", hc.NOTES),
 )
+
+cmd_service_due = hc.read(
+    fleet_service.service_due,
+    fields=(("vehicle_code", "vehicle"),),
+    negative=hc.rows_negative,
+)

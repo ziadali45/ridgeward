@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from conftest import Cli
-from fleet_support import leaf_error, leaf_ok, reading, seed_fleet_base, seed_schedule
+from fleet_support import leaf_answer, leaf_error, leaf_ok, reading, seed_fleet_base, seed_schedule
 
 
 def test_schedule_derives_next_due_from_baseline(cli: Cli) -> None:
@@ -74,3 +74,19 @@ def test_complete_refusals(cli: Cli) -> None:
                cost_cents="100")
     leaf_error(cli, "date_in_future", "service-complete", "SVC-OIL",
                exit_code=2, cost_cents="100", done_on="2999-01-01")
+
+
+def test_service_due_exits_one_only_when_attention(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_schedule(cli)
+    seed_schedule(cli, "SVC-HYD", kind="hydraulics", interval_hours="100")
+    assert leaf_answer(cli, 0, "service-due") == []
+    reading(cli, engine_hours="2110")
+    due = leaf_answer(cli, 1, "service-due")
+    assert [(row["code"], row["state"], row["remaining_hours"]) for row in due] == [
+        ("SVC-HYD", "overdue", -10)
+    ]
+    reading(cli, engine_hours="2230")
+    due = leaf_answer(cli, 1, "service-due", vehicle="CAT-01")
+    assert [row["code"] for row in due] == ["SVC-HYD", "SVC-OIL"]
+    assert leaf_answer(cli, 0, "service-due", vehicle="SM-01") == []
