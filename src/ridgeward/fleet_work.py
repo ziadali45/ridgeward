@@ -1,0 +1,175 @@
+"""Fleet work orders: faults, parts, labour, earned closure.
+
+A work order opens against one vehicle with a fault and a
+priority. Parts lines settle quantity times exact unit cents;
+labour lines settle exact minutes at an exact hourly rate,
+rounded half up to the cent, so the order total is always the
+sum of its lines. Closure is earned: the parts side and the
+labour side must each be accounted for, either by recorded lines
+or by an explicit none declaration at close, and a resolution
+must say what was done. A critical-priority open order holds its
+vehicle out of the availability report until it closes.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+from ridgeward import fleet_common as fc
+from ridgeward import records, timeutil, validation, vocab_fleet
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.store import Store
+
+_SELECT = (
+    "SELECT w.*, v.code AS vehicle_code, "
+    "(SELECT COUNT(*) FROM fleet_work_parts p WHERE p.work_id = w.id) AS part_lines, "
+    "(SELECT COALESCE(SUM(total_cents), 0) FROM fleet_work_parts p "
+    "WHERE p.work_id = w.id) AS parts_cents, "
+    "(SELECT COUNT(*) FROM fleet_work_labour l WHERE l.work_id = w.id) AS labour_lines, "
+    "(SELECT COALESCE(SUM(minutes), 0) FROM fleet_work_labour l "
+    "WHERE l.work_id = w.id) AS labour_minutes, "
+    "(SELECT COALESCE(SUM(total_cents), 0) FROM fleet_work_labour l "
+    "WHERE l.work_id = w.id) AS labour_cents "
+    "FROM fleet_work_orders w JOIN vehicles v ON v.id = w.vehicle_id "
+)
+_FIELDS = tuple(
+    "id code vehicle_code fault priority status opened_on closed_on "
+    "resolution none_parts none_labour notes part_lines parts_cents "
+    "labour_lines labour_minutes labour_cents".split()
+)
+
+
+def _view(row: sqlite3.Row) -> dict[str, object]:
+    entry = records.row_dict(row, _FIELDS)
+    entry["none_parts"] = bool(entry["none_parts"])
+    entry["none_labour"] = bool(entry["none_labour"])
+    entry["total_cents"] = int(row["parts_cents"]) + int(row["labour_cents"])
+    return entry
+
+
+def _work_view(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+    row = records.fetch_by_code(
+        conn, _SELECT + "WHERE w.code = ?", code, "work order", "work_order_not_found"
+    )
+    return _view(row)
+
+
+def create_work_order(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    vehicle_code: str,
+    fault: str,
+    priority: str = "normal",
+    opened_on: str | None = None,
+    notes: str = "",
+) -> dict[str, object]:
+    clean_code = validation.require_code(code, "work order code")
+    clean_fault = validation.require_text(fault, "fault", max_length=300)
+    clean_priority = validation.require_choice(priority, "priority", vocab_fleet.WORK_PRIORITIES)
+    day = fc.clean_day(opened_on, "opened_on")
+    clean_notes = validation.optional_text(notes, "notes")
+    with store.write_transaction():
+        vehicle = fc.workshop_vehicle(store.conn, vehicle_code, "new work orders")
+        records.ensure_code_available(
+            store.conn,
+            "fleet_work_orders",
+            clean_code,
+            label="work order",
+            error_code="duplicate_work_order_code",
+        )
+        stamp = timeutil.now_stamp()
+        store.insert_audited(
+            actor,
+            "create",
+            "fleet_work_order",
+            "INSERT INTO fleet_work_orders(code, vehicle_id, fault, priority, status, "
+            "opened_on, notes, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, 'open', ?, ?, ?, ?)",
+            (
+                clean_code,
+                vehicle["id"],
+                clean_fault,
+                clean_priority,
+                timeutil.format_date(day),
+                clean_notes,
+                stamp,
+                stamp,
+            ),
+            {"code": clean_code, "vehicle": vehicle["code"], "priority": clean_priority},
+        )
+    return _work_view(store.conn, clean_code)
+
+
+def list_work_orders(
+    conn: sqlite3.Connection,
+    *,
+    vehicle_code: str | None = None,
+    status: str | None = None,
+    priority: str | None = None,
+) -> list[dict[str, object]]:
+    clean_status = validation.optional_choice(status, "status", vocab_fleet.WORK_STATUSES)
+    clean_priority = validation.optional_choice(
+        priority, "priority", vocab_fleet.WORK_PRIORITIES
+    )
+    vehicle_pk = None
+    if vehicle_code:
+        from ridgeward import fleet
+
+        vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id")
+    rows = conn.execute(
+        _SELECT
+        + "WHERE (? IS NULL OR w.vehicle_id = ?) AND (? IS NULL OR w.status = ?) "
+        "AND (? IS NULL OR w.priority = ?) "
+        "ORDER BY CASE w.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 "
+        "WHEN 'normal' THEN 2 ELSE 3 END, w.opened_on, w.code",
+        (vehicle_pk, vehicle_pk, clean_status, clean_status, clean_priority, clean_priority),
+    ).fetchall()
+    return [_view(row) for row in rows]
+
+
+def show_work_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+    """One order with its part and labour lines spelled out."""
+    entry = _work_view(conn, code)
+    parts = conn.execute(
+        "SELECT id, name, quantity, unit_cents, total_cents FROM fleet_work_parts "
+        "WHERE work_id = ? ORDER BY id",
+        (entry["id"],),
+    ).fetchall()
+    entry["parts"] = [
+        records.row_dict(row, ("id", "name", "quantity", "unit_cents", "total_cents"))
+        for row in parts
+    ]
+    labour = conn.execute(
+        "SELECT l.id, m.code AS member_code, l.mechanic, l.minutes, "
+        "l.rate_cents_per_hour, l.total_cents, l.worked_on FROM fleet_work_labour l "
+        "LEFT JOIN members m ON m.id = l.member_id WHERE l.work_id = ? ORDER BY l.id",
+        (entry["id"],),
+    ).fetchall()
+    entry["labour"] = [
+        records.row_dict(
+            row,
+            (
+                "id",
+                "member_code",
+                "mechanic",
+                "minutes",
+                "rate_cents_per_hour",
+                "total_cents",
+                "worked_on",
+            ),
+        )
+        for row in labour
+    ]
+    return entry
+
+
+def _open_order(store: Store, code: str, action: str) -> dict[str, object]:
+    entry = _work_view(store.conn, code)
+    if entry["status"] != "open":
+        raise ConflictError(
+            f"work order {code} is {entry['status']}; no {action}",
+            code="work_order_not_open",
+        )
+    return entry

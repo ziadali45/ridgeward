@@ -1,0 +1,36 @@
+"""Work orders: opening, listing, exact line totals."""
+
+from __future__ import annotations
+
+from conftest import Cli
+from fleet_support import TODAY, leaf_error, leaf_ok, seed_fleet_base, seed_work
+
+
+def test_work_order_opens_with_zero_totals(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    made = seed_work(cli, opened_on=TODAY)
+    assert (made["status"], made["priority"], made["opened_on"]) == ("open", "high", TODAY)
+    assert (made["part_lines"], made["parts_cents"], made["total_cents"]) == (0, 0, 0)
+    shown = leaf_ok(cli, "work-show", "WO-01")
+    assert shown["parts"] == [] and shown["labour"] == []
+
+
+def test_work_list_orders_critical_first(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli, "WO-LOW", priority="low", fault="Cab light out")
+    seed_work(cli, "WO-CRIT", priority="critical", fault="Track pin cracked")
+    seed_work(cli, "WO-SLED", vehicle="SM-01", priority="critical", fault="Brake fade")
+    rows = leaf_ok(cli, "work-list", status="open")
+    assert [row["code"] for row in rows] == ["WO-CRIT", "WO-SLED", "WO-LOW"]
+    sled = leaf_ok(cli, "work-list", vehicle="SM-01")
+    assert [row["code"] for row in sled] == ["WO-SLED"]
+
+
+def test_work_refusals(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli)
+    leaf_error(cli, "duplicate_work_order_code", "work-add", "WO-01",
+               vehicle="CAT-01", fault="Again")
+    leaf_error(cli, "vehicle_not_found", "work-add", "WO-02",
+               vehicle="NOPE-01", fault="Ghost")
+    leaf_error(cli, "work_order_not_found", "work-show", "WO-NOPE")

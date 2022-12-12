@@ -49,6 +49,19 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_service_due,
         "--vehicle",
     ),
+    (
+        "work-add",
+        "open a work order against a vehicle fault",
+        h.cmd_work_add,
+        "code --vehicle! --fault! --priority:normal:WORK_PRIORITIES --opened-on --notes",
+    ),
+    (
+        "work-list",
+        "work orders, critical first, with exact totals",
+        h.cmd_work_list,
+        "--vehicle --status:WORK_STATUSES --priority:WORK_PRIORITIES",
+    ),
+    ("work-show", "one work order with parts and labour lines", h.cmd_work_show, "code"),
 )
 
 

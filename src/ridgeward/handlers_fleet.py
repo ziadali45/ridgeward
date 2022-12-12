@@ -9,7 +9,7 @@ in handlers_ground beside grooming and radio.
 
 from __future__ import annotations
 
-from ridgeward import fleet_common, fleet_service
+from ridgeward import fleet_common, fleet_service, fleet_work
 from ridgeward import handlers_common as hc
 
 cmd_vehicle_reading = hc.write(
@@ -43,3 +43,18 @@ cmd_service_due = hc.read(
     fields=(("vehicle_code", "vehicle"),),
     negative=hc.rows_negative,
 )
+
+cmd_work_add = hc.write(
+    fleet_work.create_work_order,
+    fields=(
+        "code",
+        ("vehicle_code", "vehicle"),
+        "fault priority opened_on",
+        hc.NOTES,
+    ),
+)
+cmd_work_list = hc.read(
+    fleet_work.list_work_orders,
+    fields=(("vehicle_code", "vehicle"), "status priority"),
+)
+cmd_work_show = hc.read(fleet_work.show_work_order, positional=("code",))
