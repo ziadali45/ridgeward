@@ -282,3 +282,33 @@ def complete_schedule(
     view["cost_cents"] = clean_cost
     view["done_on"] = timeutil.format_date(day)
     return view
+
+
+def service_due(
+    conn: sqlite3.Connection, *, vehicle_code: str | None = None
+) -> list[dict[str, object]]:
+    """Active schedules due soon or overdue, worst remaining first.
+
+    Overdue service flags attention here and in the availability
+    report; the list itself is the problem answer, so the handler
+    exits 1 whenever it is non-empty.
+    """
+    rows = [
+        view
+        for view in list_schedules(conn, vehicle_code=vehicle_code, status="active")
+        if view["state"] != "ok"
+    ]
+
+    def worst(view: dict[str, object]) -> tuple[int, int, str]:
+        hours = view["remaining_hours"]
+        km = view["remaining_km"]
+        return (
+            0 if view["state"] == "overdue" else 1,
+            min(
+                int(str(hours)) if hours is not None else 10**9,
+                int(str(km)) if km is not None else 10**9,
+            ),
+            str(view["code"]),
+        )
+
+    return sorted(rows, key=worst)
