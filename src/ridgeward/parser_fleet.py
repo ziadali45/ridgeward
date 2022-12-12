@@ -62,6 +62,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "--vehicle --status:WORK_STATUSES --priority:WORK_PRIORITIES",
     ),
     ("work-show", "one work order with parts and labour lines", h.cmd_work_show, "code"),
+    (
+        "work-part-add",
+        "parts line at exact unit cents",
+        h.cmd_work_part_add,
+        "code --name! --quantity!:int --unit-cents!:int",
+    ),
 )
 
 

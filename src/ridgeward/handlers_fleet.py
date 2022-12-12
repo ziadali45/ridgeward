@@ -58,3 +58,7 @@ cmd_work_list = hc.read(
     fields=(("vehicle_code", "vehicle"), "status priority"),
 )
 cmd_work_show = hc.read(fleet_work.show_work_order, positional=("code",))
+
+cmd_work_part_add = hc.write(
+    fleet_work.add_part, positional=("code",), fields=("name quantity unit_cents",)
+)

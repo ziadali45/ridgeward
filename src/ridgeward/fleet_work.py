@@ -173,3 +173,42 @@ def _open_order(store: Store, code: str, action: str) -> dict[str, object]:
             code="work_order_not_open",
         )
     return entry
+
+
+def add_part(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    name: str,
+    quantity: int,
+    unit_cents: int,
+) -> dict[str, object]:
+    """One parts line: quantity times exact unit cents, no rounding."""
+    clean_name = validation.require_text(name, "name", max_length=160)
+    clean_quantity = validation.require_int(
+        quantity, "quantity", minimum=1, maximum=vocab_fleet.MAX_PART_QUANTITY
+    )
+    clean_unit = validation.require_int(
+        unit_cents, "unit_cents", minimum=0, maximum=vocab_fleet.MAX_UNIT_CENTS
+    )
+    total = clean_quantity * clean_unit
+    with store.write_transaction():
+        order = _open_order(store, code, "new part lines")
+        line_id = records.insert(
+            store.conn,
+            "INSERT INTO fleet_work_parts(work_id, name, quantity, unit_cents, "
+            "total_cents, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (order["id"], clean_name, clean_quantity, clean_unit, total, timeutil.now_stamp()),
+        )
+        store.audit(
+            actor,
+            "work_part",
+            "fleet_work_order",
+            fc.num(order, "id"),
+            {"code": code, "line_id": line_id, "name": clean_name, "total_cents": total},
+        )
+    entry = _work_view(store.conn, code)
+    entry["line_id"] = line_id
+    entry["line_total_cents"] = total
+    return entry

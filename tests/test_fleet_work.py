@@ -34,3 +34,28 @@ def test_work_refusals(cli: Cli) -> None:
     leaf_error(cli, "vehicle_not_found", "work-add", "WO-02",
                vehicle="NOPE-01", fault="Ghost")
     leaf_error(cli, "work_order_not_found", "work-show", "WO-NOPE")
+
+
+def test_part_lines_settle_exactly(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli)
+    first = leaf_ok(cli, "work-part-add", "WO-01", name="Hydraulic hose",
+                    quantity="2", unit_cents="18750")
+    assert (first["line_total_cents"], first["parts_cents"]) == (37500, 37500)
+    second = leaf_ok(cli, "work-part-add", "WO-01", name="Fittings",
+                     quantity="3", unit_cents="333")
+    assert (second["part_lines"], second["parts_cents"], second["total_cents"]) == (2, 38499, 38499)
+    shown = leaf_ok(cli, "work-show", "WO-01")
+    assert [(p["name"], p["total_cents"]) for p in shown["parts"]] == [
+        ("Hydraulic hose", 37500), ("Fittings", 999)
+    ]
+
+
+def test_part_refusals(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli)
+    leaf_error(cli, "work_order_not_found", "work-part-add", "WO-NOPE",
+               name="Hose", quantity="1", unit_cents="100")
+    code, _, err = cli.json("fleet", "work-part-add", "WO-01", "--name", "Hose",
+                            "--quantity", "0", "--unit-cents", "100")
+    assert code == 2 and "quantity" in err
