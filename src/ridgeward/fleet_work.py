@@ -212,3 +212,79 @@ def add_part(
     entry["line_id"] = line_id
     entry["line_total_cents"] = total
     return entry
+
+
+def add_labour(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    minutes: int,
+    rate_cents_per_hour: int,
+    member_code: str | None = None,
+    mechanic: str = "",
+    worked_on: str | None = None,
+) -> dict[str, object]:
+    """One labour line: exact minutes at an exact hourly rate.
+
+    The line total is minutes times rate over sixty, rounded half
+    up to the cent; the order total stays the sum of its lines.
+    The mechanic is a member, a named outside mechanic, or both
+    recorded side by side -- but never neither.
+    """
+    clean_minutes = validation.require_int(
+        minutes, "minutes", minimum=1, maximum=vocab_fleet.MAX_LABOUR_MINUTES
+    )
+    clean_rate = validation.require_int(
+        rate_cents_per_hour,
+        "rate_cents_per_hour",
+        minimum=0,
+        maximum=vocab_fleet.MAX_RATE_CENTS_PER_HOUR,
+    )
+    clean_mechanic = validation.optional_text(mechanic, "mechanic", max_length=120)
+    if not member_code and not clean_mechanic:
+        raise ValidationError(
+            "labour needs --member, --mechanic, or both", code="mechanic_required"
+        )
+    day = fc.clean_day(worked_on, "worked_on")
+    total = fc.ratio_round(clean_minutes * clean_rate, 60)
+    with store.write_transaction():
+        order = _open_order(store, code, "new labour lines")
+        if day < timeutil.parse_stored_date(str(order["opened_on"])):
+            raise ValidationError(
+                f"worked_on {timeutil.format_date(day)} precedes opened_on "
+                f"{order['opened_on']}",
+                code="labour_before_open",
+            )
+        member_pk = None
+        if member_code:
+            from ridgeward import members
+
+            member_pk = members.active_member_id(store.conn, member_code, "mechanic")
+        line_id = records.insert(
+            store.conn,
+            "INSERT INTO fleet_work_labour(work_id, member_id, mechanic, minutes, "
+            "rate_cents_per_hour, total_cents, worked_on, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                order["id"],
+                member_pk,
+                clean_mechanic,
+                clean_minutes,
+                clean_rate,
+                total,
+                timeutil.format_date(day),
+                timeutil.now_stamp(),
+            ),
+        )
+        store.audit(
+            actor,
+            "work_labour",
+            "fleet_work_order",
+            fc.num(order, "id"),
+            {"code": code, "line_id": line_id, "minutes": clean_minutes, "total_cents": total},
+        )
+    entry = _work_view(store.conn, code)
+    entry["line_id"] = line_id
+    entry["line_total_cents"] = total
+    return entry
