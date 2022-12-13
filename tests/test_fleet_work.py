@@ -59,3 +59,32 @@ def test_part_refusals(cli: Cli) -> None:
     code, _, err = cli.json("fleet", "work-part-add", "WO-01", "--name", "Hose",
                             "--quantity", "0", "--unit-cents", "100")
     assert code == 2 and "quantity" in err
+
+
+def test_labour_lines_round_half_up(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli, opened_on=TODAY)
+    # 90 minutes at 12000 cents/hour is exactly 18000.
+    first = leaf_ok(cli, "work-labour-add", "WO-01", minutes="90",
+                    rate_cents_per_hour="12000", member="M-01", worked_on=TODAY)
+    assert (first["line_total_cents"], first["labour_minutes"]) == (18000, 90)
+    # 7 minutes at 10000/hour is 1166.66.. -> 1167 half up.
+    second = leaf_ok(cli, "work-labour-add", "WO-01", minutes="7",
+                     rate_cents_per_hour="10000", mechanic="Alpine Diesel", worked_on=TODAY)
+    assert (second["labour_lines"], second["labour_cents"], second["total_cents"]) == (2, 19167, 19167)
+    shown = leaf_ok(cli, "work-show", "WO-01")
+    assert [(row["member_code"], row["mechanic"]) for row in shown["labour"]] == [
+        ("M-01", ""), (None, "Alpine Diesel")
+    ]
+
+
+def test_labour_refusals(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli, opened_on=TODAY)
+    leaf_error(cli, "mechanic_required", "work-labour-add", "WO-01",
+               exit_code=2, minutes="30", rate_cents_per_hour="9000")
+    leaf_error(cli, "member_not_found", "work-labour-add", "WO-01",
+               minutes="30", rate_cents_per_hour="9000", member="NOPE-01")
+    leaf_error(cli, "labour_before_open", "work-labour-add", "WO-01",
+               exit_code=2, minutes="30", rate_cents_per_hour="9000",
+               member="M-01", worked_on="2020-01-01")

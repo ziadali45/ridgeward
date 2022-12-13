@@ -62,3 +62,14 @@ cmd_work_show = hc.read(fleet_work.show_work_order, positional=("code",))
 cmd_work_part_add = hc.write(
     fleet_work.add_part, positional=("code",), fields=("name quantity unit_cents",)
 )
+
+cmd_work_labour_add = hc.write(
+    fleet_work.add_labour,
+    positional=("code",),
+    fields=(
+        "minutes rate_cents_per_hour",
+        ("member_code", "member"),
+        ("mechanic", "mechanic", hc.text_or_blank),
+        "worked_on",
+    ),
+)
