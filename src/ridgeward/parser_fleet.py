@@ -74,6 +74,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_work_labour_add,
         "code --minutes!:int --rate-cents-per-hour!:int --member --mechanic --worked-on",
     ),
+    (
+        "work-close",
+        "close earned: parts and labour recorded or declared none",
+        h.cmd_work_close,
+        "code --resolution! --none-parts:flag --none-labour:flag --closed-on",
+    ),
 )
 
 

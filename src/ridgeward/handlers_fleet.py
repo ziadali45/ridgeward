@@ -73,3 +73,9 @@ cmd_work_labour_add = hc.write(
         "worked_on",
     ),
 )
+
+cmd_work_close = hc.write(
+    fleet_work.close_work_order,
+    positional=("code",),
+    fields=("resolution none_parts none_labour closed_on",),
+)
