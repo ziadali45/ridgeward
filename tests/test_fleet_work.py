@@ -88,3 +88,29 @@ def test_labour_refusals(cli: Cli) -> None:
     leaf_error(cli, "labour_before_open", "work-labour-add", "WO-01",
                exit_code=2, minutes="30", rate_cents_per_hour="9000",
                member="M-01", worked_on="2020-01-01")
+
+
+def test_close_requires_both_sides_accounted(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli, opened_on=TODAY)
+    leaf_error(cli, "parts_unaccounted", "work-close", "WO-01", resolution="Fixed")
+    leaf_ok(cli, "work-part-add", "WO-01", name="Hose", quantity="1", unit_cents="18750")
+    leaf_error(cli, "labour_unaccounted", "work-close", "WO-01", resolution="Fixed")
+    leaf_error(cli, "none_parts_contradiction", "work-close", "WO-01",
+               resolution="Fixed", none_parts=True, none_labour=True)
+    closed = leaf_ok(cli, "work-close", "WO-01", resolution="Hose replaced, pressure tested",
+                     none_labour=True, closed_on=TODAY)
+    assert (closed["status"], closed["total_cents"], closed["none_labour"]) == ("closed", 18750, True)
+    assert closed["none_parts"] is False
+    leaf_error(cli, "work_order_not_open", "work-part-add", "WO-01",
+               name="Late", quantity="1", unit_cents="1")
+    leaf_error(cli, "work_order_not_open", "work-close", "WO-01", resolution="Again")
+
+
+def test_close_with_explicit_none_on_both_sides(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_work(cli, "WO-02", fault="Warning lamp only", opened_on=TODAY)
+    closed = leaf_ok(cli, "work-close", "WO-02", resolution="Lamp reset, no fault found",
+                     none_parts=True, none_labour=True, closed_on=TODAY)
+    assert (closed["status"], closed["total_cents"]) == ("closed", 0)
+    assert closed["none_parts"] is True and closed["none_labour"] is True
