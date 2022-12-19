@@ -101,6 +101,10 @@ def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict
                 code="vehicle_retired",
             )
         records.require_status_change(vehicle, clean_status, "vehicle")
+        if clean_status == "in_service":
+            from ridgeward import fleet_common
+
+            fleet_common.require_in_service_gate(store.conn, vehicle)
         records.apply_status(store, actor, "vehicles", "vehicle", vehicle, clean_status)
     return get_vehicle(store.conn, code)
 

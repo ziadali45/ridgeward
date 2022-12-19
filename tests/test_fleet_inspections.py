@@ -43,3 +43,47 @@ def test_inspection_refusals(cli: Cli) -> None:
                vehicle="CAT-01", inspector="NOPE-01", inspected_on=TODAY)
     leaf_error(cli, "inspection_not_found", "inspection-item-add", "INSP-NOPE",
                item="lights", result="pass")
+
+
+def test_complete_requires_every_item(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_inspection(cli)
+    leaf_ok(cli, "inspection-item-add", "INSP-01", item="lights", result="pass")
+    leaf_error(cli, "inspection_incomplete", "inspection-complete", "INSP-01")
+
+
+def test_passing_inspection_earns_return_to_service(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    cli.ok("fleet", "vehicle-status", "CAT-01", "maintenance")
+    assert cli.error("fleet", "vehicle-status", "CAT-01", "in_service") == "vehicle_no_inspection"
+    seed_inspection(cli)
+    record_items(cli)
+    done = leaf_ok(cli, "inspection-complete", "INSP-01")
+    assert (done["result"], done["gate"]["eligible"]) == ("pass", True)
+    back = cli.ok("fleet", "vehicle-status", "CAT-01", "in_service")
+    assert back["status"] == "in_service"
+    rows = leaf_ok(cli, "inspection-list", vehicle="CAT-01", result="pass")
+    assert [row["code"] for row in rows] == ["INSP-01"]
+
+
+def test_critical_defect_pulls_vehicle_out_of_service(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    seed_inspection(cli)
+    record_items(cli, brakes="fail:critical")
+    done = leaf_ok(cli, "inspection-complete", "INSP-01")
+    assert (done["result"], done["critical_defects"]) == ("fail", 1)
+    assert done["vehicle_status"] == "out_of_service"
+    assert done["gate"]["reason"] == "critical_defect"
+    assert cli.error("fleet", "vehicle-status", "CAT-01", "in_service") == "vehicle_critical_defect"
+
+
+def test_stale_inspection_does_not_earn_service(cli: Cli) -> None:
+    from fleet_support import day_offset
+
+    seed_fleet_base(cli)
+    cli.ok("fleet", "vehicle-status", "SM-01", "maintenance")
+    seed_inspection(cli, "INSP-OLD", vehicle="SM-01", inspected_on=day_offset(-3))
+    record_items(cli, "INSP-OLD")
+    done = leaf_ok(cli, "inspection-complete", "INSP-OLD")
+    assert (done["result"], done["gate"]["reason"]) == ("pass", "inspection_stale")
+    assert cli.error("fleet", "vehicle-status", "SM-01", "in_service") == "vehicle_inspection_stale"

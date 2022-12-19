@@ -100,6 +100,18 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "code --item!:INSPECTION_ITEMS --result!:INSPECTION_RESULTS "
         "--severity:none:DEFECT_SEVERITIES --notes",
     ),
+    (
+        "inspection-list",
+        "daily inspections with derived verdicts",
+        h.cmd_inspection_list,
+        "--vehicle --status:INSPECTION_STATUSES --result",
+    ),
+    (
+        "inspection-complete",
+        "complete earned: every item recorded, verdict derived",
+        h.cmd_inspection_complete,
+        "code",
+    ),
 )
 
 
