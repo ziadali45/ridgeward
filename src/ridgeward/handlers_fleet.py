@@ -100,3 +100,11 @@ cmd_inspection_item_add = hc.write(
     positional=("code",),
     fields=("item result severity", hc.NOTES),
 )
+
+cmd_inspection_list = hc.read(
+    fleet_inspections.list_inspections,
+    fields=(("vehicle_code", "vehicle"), "status result"),
+)
+cmd_inspection_complete = hc.write(
+    fleet_inspections.complete_inspection, positional=("code",)
+)

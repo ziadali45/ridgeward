@@ -171,3 +171,92 @@ def add_item(
         entry, "items_recorded"
     )
     return entry
+
+
+def list_inspections(
+    conn: sqlite3.Connection,
+    *,
+    vehicle_code: str | None = None,
+    status: str | None = None,
+    result: str | None = None,
+) -> list[dict[str, object]]:
+    clean_status = validation.optional_choice(
+        status, "status", vocab_fleet.INSPECTION_STATUSES
+    )
+    clean_result = validation.optional_choice(result, "result", ("pass", "fail"))
+    vehicle_pk = (
+        fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
+    )
+    rows = conn.execute(
+        _SELECT
+        + "WHERE (? IS NULL OR i.vehicle_id = ?) AND (? IS NULL OR i.status = ?) "
+        "AND (? IS NULL OR i.result = ?) ORDER BY i.inspected_on DESC, i.id DESC",
+        (vehicle_pk, vehicle_pk, clean_status, clean_status, clean_result, clean_result),
+    ).fetchall()
+    return [records.row_dict(row, _FIELDS) for row in rows]
+
+
+def complete_inspection(
+    store: Store, actor: str, code: str
+) -> dict[str, object]:
+    """Derive the verdict once every daily-check item is recorded.
+
+    Any failed item fails the inspection. A critical defect also
+    pulls an in-service vehicle out of service in this same
+    transaction, so readiness is lost the moment it is disproved,
+    not whenever someone next edits the register.
+    """
+    with store.write_transaction():
+        inspection = _view(store.conn, code)
+        if inspection["status"] != "open":
+            raise ConflictError(
+                f"inspection {code} is already {inspection['status']}",
+                code="inspection_not_open",
+            )
+        recorded = {
+            str(row["item"])
+            for row in store.conn.execute(
+                "SELECT item FROM fleet_inspection_items WHERE inspection_id = ?",
+                (inspection["id"],),
+            ).fetchall()
+        }
+        missing = [item for item in vocab_fleet.INSPECTION_ITEMS if item not in recorded]
+        if missing:
+            raise ConflictError(
+                f"inspection {code} is missing items: {', '.join(missing)}",
+                code="inspection_incomplete",
+            )
+        verdict = "fail" if fc.num(inspection, "items_failed") else "pass"
+        store.conn.execute(
+            "UPDATE fleet_inspections SET status = 'completed', result = ?, "
+            "updated_at = ? WHERE id = ?",
+            (verdict, timeutil.now_stamp(), inspection["id"]),
+        )
+        vehicle = fleet.get_vehicle(store.conn, str(inspection["vehicle_code"]))
+        pulled = False
+        if fc.num(inspection, "critical_defects") and vehicle["status"] == "in_service":
+            records.apply_status(
+                store, actor, "vehicles", "vehicle", vehicle, "out_of_service"
+            )
+            pulled = True
+        store.audit(
+            actor,
+            "inspection_complete",
+            "fleet_inspection",
+            fc.num(inspection, "id"),
+            {
+                "code": code,
+                "vehicle": vehicle["code"],
+                "result": verdict,
+                "critical_defects": inspection["critical_defects"],
+                "vehicle_pulled_out_of_service": pulled,
+            },
+        )
+    entry = _view(store.conn, code)
+    entry["vehicle_status"] = fleet.get_vehicle(
+        store.conn, str(entry["vehicle_code"])
+    )["status"]
+    entry["gate"] = fc.inspection_gate(
+        store.conn, fleet.get_vehicle(store.conn, str(entry["vehicle_code"]))
+    )
+    return entry
