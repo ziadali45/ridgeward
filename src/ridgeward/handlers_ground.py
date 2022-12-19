@@ -82,6 +82,7 @@ def cmd_fuel_log(store: Store, settings: Settings, args: argparse.Namespace) -> 
         odometer_km=args.odometer_km,
         cost_cents=args.cost_cents,
         logged_at=args.at,
+        engine_hours=args.engine_hours,
     )
     return entry, 0
 
@@ -182,6 +183,7 @@ def cmd_radio_log_add(store: Store, settings: Settings, args: argparse.Namespace
         kind=args.kind,
         incident_code=args.incident,
         logged_at=args.at,
+        engine_hours=args.engine_hours,
     )
     return entry, 1 if entry["kind"] == "emergency" else 0
 

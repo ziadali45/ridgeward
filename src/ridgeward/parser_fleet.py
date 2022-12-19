@@ -80,6 +80,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_work_close,
         "code --resolution! --none-parts:flag --none-labour:flag --closed-on",
     ),
+    (
+        "fuel-report",
+        "fuel totals and exact consumption per hour and 100 km",
+        h.cmd_fuel_report,
+        "--vehicle --from-on --to-on",
+    ),
 )
 
 

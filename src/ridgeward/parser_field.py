@@ -191,6 +191,7 @@ def add_fleet_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     fuel.add_argument("--odometer-km", type=int, required=True)
     fuel.add_argument("--cost-cents", type=int, required=True)
     fuel.add_argument("--at")
+    fuel.add_argument("--engine-hours", type=int)
     fuel.set_defaults(handler=handlers_ground.cmd_fuel_log)
 
     summary = f_sub.add_parser("summary", help="fleet summary")
