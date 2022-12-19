@@ -58,3 +58,26 @@ seed_work = coded_seed(
     fault="Hydraulic hose weeping at the blade ram",
     priority="high",
 )
+
+seed_inspection = coded_seed(
+    "fleet",
+    "inspection-add",
+    "INSP-01",
+    vehicle="CAT-01",
+    inspector="M-01",
+    inspected_on=TODAY,
+)
+
+CHECK_ITEMS = (
+    "lights", "brakes", "steering", "tracks_or_tyres", "fluid_levels",
+    "leaks", "safety_equipment", "radio", "blade_or_groomer", "cab_glass",
+)
+
+
+def record_items(cli: Cli, code: str = "INSP-01", **results: str) -> None:
+    """Record every daily-check item; overrides map item to result:severity."""
+    for item in CHECK_ITEMS:
+        spec = results.get(item, "pass")
+        result, _, severity = spec.partition(":")
+        cli.ok("fleet", "inspection-item-add", code, "--item", item,
+               "--result", result, "--severity", severity or "none")

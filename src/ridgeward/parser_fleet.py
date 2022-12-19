@@ -86,6 +86,20 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_fuel_report,
         "--vehicle --from-on --to-on",
     ),
+    (
+        "inspection-add",
+        "open a daily inspection with exact meter readings",
+        h.cmd_inspection_add,
+        "code --vehicle! --inspector! --inspected-on --odometer-km:int "
+        "--engine-hours:int --notes",
+    ),
+    (
+        "inspection-item-add",
+        "record one daily-check item and defect severity",
+        h.cmd_inspection_item_add,
+        "code --item!:INSPECTION_ITEMS --result!:INSPECTION_RESULTS "
+        "--severity:none:DEFECT_SEVERITIES --notes",
+    ),
 )
 
 
