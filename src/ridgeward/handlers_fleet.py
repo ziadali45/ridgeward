@@ -9,7 +9,7 @@ in handlers_ground beside grooming and radio.
 
 from __future__ import annotations
 
-from ridgeward import fleet_common, fleet_inspections, fleet_reports, fleet_service, fleet_work
+from ridgeward import fleet_common, fleet_inspections, fleet_ops, fleet_reports, fleet_service, fleet_work
 from ridgeward import handlers_common as hc
 
 cmd_vehicle_reading = hc.write(
@@ -107,4 +107,18 @@ cmd_inspection_list = hc.read(
 )
 cmd_inspection_complete = hc.write(
     fleet_inspections.complete_inspection, positional=("code",)
+)
+
+cmd_wear_add = hc.write(
+    fleet_ops.record_wear,
+    fields=(
+        ("vehicle_code", "vehicle"),
+        "component position remaining_tenths_mm limit_tenths_mm measured_on "
+        "odometer_km engine_hours",
+        hc.NOTES,
+    ),
+)
+cmd_wear_list = hc.read(
+    fleet_ops.list_wear,
+    fields=(("vehicle_code", "vehicle"), "component latest_only state"),
 )
