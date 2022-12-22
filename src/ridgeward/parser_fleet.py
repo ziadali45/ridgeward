@@ -112,6 +112,20 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_inspection_complete,
         "code",
     ),
+    (
+        "wear-add",
+        "tyre or track wear in tenths of a millimetre",
+        h.cmd_wear_add,
+        "--vehicle! --component!:WEAR_COMPONENTS --position!:WEAR_POSITIONS "
+        "--remaining-tenths-mm!:int --limit-tenths-mm!:int --measured-on "
+        "--odometer-km:int --engine-hours:int --notes",
+    ),
+    (
+        "wear-list",
+        "wear measurements with derived ok, worn, critical state",
+        h.cmd_wear_list,
+        "--vehicle --component:WEAR_COMPONENTS --latest-only:flag --state",
+    ),
 )
 
 
