@@ -136,3 +136,19 @@ cmd_licence_list = hc.read(
     fleet_ops.list_licences,
     fields=(("member_code", "member"), "vehicle_kind status"),
 )
+
+cmd_operator_assign = hc.write(
+    fleet_ops.assign_operator,
+    fields=(
+        "code",
+        ("vehicle_code", "vehicle"),
+        ("member_code", "member"),
+        "starts_at ends_at",
+        ("purpose", "purpose", hc.text_or_blank),
+        hc.NOTES,
+    ),
+)
+cmd_operator_list = hc.read(
+    fleet_ops.list_assignments,
+    fields=(("vehicle_code", "vehicle"), ("member_code", "member"), "status on"),
+)
