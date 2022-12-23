@@ -61,3 +61,41 @@ def test_licence_refusals(cli: Cli) -> None:
     leaf_error(cli, "member_not_found", "licence-add", "LIC-Y",
                member="NOPE-01", vehicle_kind="truck", licence_number="T-2",
                issued_on="2025-01-01", expires_on="2027-01-01")
+
+
+def test_assignment_happy_path_and_handover(cli: Cli) -> None:
+    from fleet_support import seed_assignment, seed_licence
+
+    seed_fleet_base(cli)
+    seed_licence(cli)
+    made = seed_assignment(cli)
+    assert (made["duration_minutes"], made["status"]) == (480, "assigned")
+    leaf_error(cli, "operator_overlap", "operator-assign", "ASN-02",
+               vehicle="CAT-01", member="M-01",
+               starts_at=f"{TODAY}T13:00", ends_at=f"{TODAY}T15:00")
+    handover = seed_assignment(cli, "ASN-03", starts_at=f"{TODAY}T14:00",
+                               ends_at=f"{TODAY}T18:00")
+    assert handover["duration_minutes"] == 240
+    rows = leaf_ok(cli, "operator-list", on=TODAY)
+    assert [row["code"] for row in rows] == ["ASN-01", "ASN-03"]
+
+
+def test_assignment_requires_licence_and_service(cli: Cli) -> None:
+    from fleet_support import seed_assignment, seed_licence
+
+    seed_fleet_base(cli)
+    leaf_error(cli, "operator_not_licensed", "operator-assign", "ASN-01",
+               vehicle="CAT-01", member="M-01",
+               starts_at=f"{TODAY}T06:00", ends_at=f"{TODAY}T14:00")
+    seed_licence(cli, "LIC-OLD", issued_on="2020-01-01", expires_on="2021-01-01")
+    leaf_error(cli, "operator_not_licensed", "operator-assign", "ASN-01",
+               vehicle="CAT-01", member="M-01",
+               starts_at=f"{TODAY}T06:00", ends_at=f"{TODAY}T14:00")
+    seed_licence(cli)
+    cli.ok("fleet", "vehicle-status", "CAT-01", "maintenance")
+    leaf_error(cli, "vehicle_not_in_service", "operator-assign", "ASN-01",
+               vehicle="CAT-01", member="M-01",
+               starts_at=f"{TODAY}T06:00", ends_at=f"{TODAY}T14:00")
+    leaf_error(cli, "assignment_window_backwards", "operator-assign", "ASN-09",
+               exit_code=2, vehicle="SM-01", member="M-01",
+               starts_at=f"{TODAY}T14:00", ends_at=f"{TODAY}T06:00")

@@ -139,6 +139,18 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_licence_list,
         "--member --vehicle-kind:VEHICLE_KINDS --status:LICENCE_STATUSES",
     ),
+    (
+        "operator-assign",
+        "assign a licensed operator; overlaps refused",
+        h.cmd_operator_assign,
+        "code --vehicle! --member! --starts-at! --ends-at! --purpose --notes",
+    ),
+    (
+        "operator-list",
+        "operator assignments by vehicle, member, or day",
+        h.cmd_operator_list,
+        "--vehicle --member --status:ASSIGNMENT_STATUSES --on",
+    ),
 )
 
 

@@ -92,3 +92,14 @@ seed_licence = coded_seed(
     issued_on="2025-01-01",
     expires_on="2027-12-31",
 )
+
+seed_assignment = coded_seed(
+    "fleet",
+    "operator-assign",
+    "ASN-01",
+    vehicle="CAT-01",
+    member="M-01",
+    starts_at=f"{TODAY}T06:00",
+    ends_at=f"{TODAY}T14:00",
+    purpose="Morning groom",
+)
