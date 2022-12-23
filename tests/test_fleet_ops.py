@@ -50,7 +50,7 @@ def test_licence_register_and_duplicate_window(cli: Cli) -> None:
     sled = seed_licence(cli, "LIC-SLED", vehicle_kind="snowmobile", licence_number="SM-001")
     assert sled["vehicle_kind"] == "snowmobile"
     rows = leaf_ok(cli, "licence-list", member="M-01")
-    assert [row["code"] for row in rows] == ["LIC-SLED", "LIC-01"]
+    assert [row["code"] for row in rows] == ["LIC-01", "LIC-SLED"]
 
 
 def test_licence_refusals(cli: Cli) -> None:
