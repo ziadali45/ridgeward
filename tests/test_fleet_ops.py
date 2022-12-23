@@ -36,3 +36,28 @@ def test_wear_refusals(cli: Cli) -> None:
     leaf_error(cli, "vehicle_not_found", "wear-add", vehicle="NOPE-01",
                component="tyre", position="front_left",
                remaining_tenths_mm="50", limit_tenths_mm="16")
+
+
+def test_licence_register_and_duplicate_window(cli: Cli) -> None:
+    from fleet_support import seed_licence
+
+    seed_fleet_base(cli)
+    made = seed_licence(cli)
+    assert (made["member_code"], made["vehicle_kind"], made["status"]) == ("M-01", "snowcat", "active")
+    leaf_error(cli, "duplicate_licence", "licence-add", "LIC-02", member="M-01",
+               vehicle_kind="snowcat", licence_number="CAT-2026-002",
+               issued_on="2026-01-01", expires_on="2028-01-01")
+    sled = seed_licence(cli, "LIC-SLED", vehicle_kind="snowmobile", licence_number="SM-001")
+    assert sled["vehicle_kind"] == "snowmobile"
+    rows = leaf_ok(cli, "licence-list", member="M-01")
+    assert [row["code"] for row in rows] == ["LIC-SLED", "LIC-01"]
+
+
+def test_licence_refusals(cli: Cli) -> None:
+    seed_fleet_base(cli)
+    leaf_error(cli, "licence_window_backwards", "licence-add", "LIC-X", exit_code=2,
+               member="M-01", vehicle_kind="truck", licence_number="T-1",
+               issued_on="2026-01-01", expires_on="2026-01-01")
+    leaf_error(cli, "member_not_found", "licence-add", "LIC-Y",
+               member="NOPE-01", vehicle_kind="truck", licence_number="T-2",
+               issued_on="2025-01-01", expires_on="2027-01-01")
