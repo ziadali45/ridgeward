@@ -24,6 +24,8 @@ none -- so a closed order always explains its exact total.
 
 from __future__ import annotations
 
+from ridgeward.vocab import VEHICLE_KINDS as VEHICLE_KINDS
+
 # Recurring service kinds: the workshop calendar for cats and sleds.
 SERVICE_KINDS = (
     "engine_oil",

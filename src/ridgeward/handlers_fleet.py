@@ -122,3 +122,17 @@ cmd_wear_list = hc.read(
     fleet_ops.list_wear,
     fields=(("vehicle_code", "vehicle"), "component latest_only state"),
 )
+
+cmd_licence_add = hc.write(
+    fleet_ops.create_licence,
+    fields=(
+        "code",
+        ("member_code", "member"),
+        "vehicle_kind licence_number issued_on expires_on",
+        hc.NOTES,
+    ),
+)
+cmd_licence_list = hc.read(
+    fleet_ops.list_licences,
+    fields=(("member_code", "member"), "vehicle_kind status"),
+)

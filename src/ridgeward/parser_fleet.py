@@ -126,6 +126,19 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_wear_list,
         "--vehicle --component:WEAR_COMPONENTS --latest-only:flag --state",
     ),
+    (
+        "licence-add",
+        "operator licence for one vehicle kind",
+        h.cmd_licence_add,
+        "code --member! --vehicle-kind!:VEHICLE_KINDS --licence-number! "
+        "--issued-on! --expires-on! --notes",
+    ),
+    (
+        "licence-list",
+        "operator licences by member and kind",
+        h.cmd_licence_list,
+        "--member --vehicle-kind:VEHICLE_KINDS --status:LICENCE_STATUSES",
+    ),
 )
 
 

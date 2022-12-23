@@ -81,3 +81,14 @@ def record_items(cli: Cli, code: str = "INSP-01", **results: str) -> None:
         result, _, severity = spec.partition(":")
         cli.ok("fleet", "inspection-item-add", code, "--item", item,
                "--result", result, "--severity", severity or "none")
+
+seed_licence = coded_seed(
+    "fleet",
+    "licence-add",
+    "LIC-01",
+    member="M-01",
+    vehicle_kind="snowcat",
+    licence_number="CAT-2025-001",
+    issued_on="2025-01-01",
+    expires_on="2027-12-31",
+)
