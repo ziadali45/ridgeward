@@ -152,3 +152,9 @@ cmd_operator_list = hc.read(
     fleet_ops.list_assignments,
     fields=(("vehicle_code", "vehicle"), ("member_code", "member"), "status on"),
 )
+
+cmd_availability = hc.read(
+    fleet_reports.availability_report,
+    fields=("kind",),
+    negative=hc.key_negative("attention"),
+)
