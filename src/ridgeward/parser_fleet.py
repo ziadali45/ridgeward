@@ -151,6 +151,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_operator_list,
         "--vehicle --member --status:ASSIGNMENT_STATUSES --on",
     ),
+    (
+        "availability",
+        "vehicle readiness with every hold named; exits 1 when held",
+        h.cmd_availability,
+        "--kind:VEHICLE_KINDS",
+    ),
 )
 
 
