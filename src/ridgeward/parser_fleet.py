@@ -157,6 +157,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_availability,
         "--kind:VEHICLE_KINDS",
     ),
+    (
+        "cost-report",
+        "settled workshop spend and open commitments, exact cents",
+        h.cmd_cost_report,
+        "--vehicle --from-on --to-on",
+    ),
 )
 
 
