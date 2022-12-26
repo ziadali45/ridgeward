@@ -385,8 +385,29 @@ availability is hundredths of a percent (`9063` is 90.63%).
 | `fleet maintenance-schedule --vehicle V --kind K [--due-on D] [--due-odometer-km N]` | Schedule by date and/or odometer |
 | `fleet maintenance-complete ID --cost-cents N [--odometer-km N]` | Complete with exact cost |
 | `fleet maintenance-list` / `maintenance-due [--within-days N]` | Records; due/overdue exits 1 |
-| `fleet fuel-log --vehicle V --litres-tenths N --odometer-km N --cost-cents N` | Fuel; odometer only moves forward |
+| `fleet fuel-log --vehicle V --litres-tenths N --odometer-km N --cost-cents N [--engine-hours N]` | Fuel; meters only move forward |
 | `fleet summary` | Fleet status, spend, due work |
+| `fleet vehicle-reading CODE [--odometer-km N] [--engine-hours N]` | Exact meter readings, forward only |
+| `fleet service-add CODE --vehicle V --kind K [--interval-hours N] [--interval-km N]` | Recurring service interval |
+| `fleet service-list [--vehicle V] [--state S]` / `service-complete CODE --cost-cents N` | Derived due state; completion advances the baseline |
+| `fleet service-due [--vehicle V]` | Due soon or overdue; exits 1 when any |
+| `fleet work-add CODE --vehicle V --fault F [--priority P]` | Open a work order |
+| `fleet work-list` / `work-show CODE` | Orders, critical first, exact totals |
+| `fleet work-part-add CODE --name N --quantity N --unit-cents N` | Parts line at exact unit cents |
+| `fleet work-labour-add CODE --minutes N --rate-cents-per-hour N [--member M]` | Labour line, exact minutes |
+| `fleet work-close CODE --resolution R [--none-parts] [--none-labour]` | Earned closure; both sides accounted |
+| `fleet fuel-report [--vehicle V] [--from-on D] [--to-on D]` | Consumption per hour and per 100 km, exact |
+| `fleet inspection-add CODE --vehicle V --inspector M` | Open a daily inspection |
+| `fleet inspection-item-add CODE --item I --result R [--severity S]` | One daily-check item, defect severity |
+| `fleet inspection-list` / `inspection-complete CODE` | Derived verdict; critical defect pulls the vehicle out |
+| `fleet wear-add --vehicle V --component C --position P --remaining-tenths-mm N --limit-tenths-mm N` | Tyre/track wear measurement |
+| `fleet wear-list [--latest-only] [--state S]` | Wear with ok/worn/critical state |
+| `fleet licence-add CODE --member M --vehicle-kind K --licence-number N --issued-on D --expires-on D` | Operator licence |
+| `fleet licence-list [--member M]` | Licences by member and kind |
+| `fleet operator-assign CODE --vehicle V --member M --starts-at T --ends-at T` | Licensed operator; overlaps refused |
+| `fleet operator-list [--on D]` | Assignments by vehicle, member, or day |
+| `fleet availability [--kind K]` | Readiness with every hold named; exits 1 when held |
+| `fleet cost-report [--vehicle V] [--from-on D] [--to-on D]` | Settled spend and open commitments, exact cents |
 
 ## Radio and billing
 
