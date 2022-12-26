@@ -16,9 +16,13 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import fleet_common as fc
-from ridgeward import records, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
+
+records = fc.records
+timeutil = fc.timeutil
+validation = fc.validation
+vocab_fleet = fc.vocab_fleet
 
 _SELECT = (
     "SELECT w.*, v.code AS vehicle_code, "

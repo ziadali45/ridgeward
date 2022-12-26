@@ -16,9 +16,13 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime, timedelta
 
-from ridgeward import fleet, timeutil, validation, vocab_fleet
+from ridgeward import fleet, records, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
+
+# Re-exported for the workshop modules, which state their SQL and
+# rules locally but share these mechanics under one import.
+__all__ = ["records", "timeutil", "validation", "vocab_fleet"]
 
 MAX_ODOMETER_KM = 10_000_000
 MAX_ENGINE_HOURS = 1_000_000

@@ -29,12 +29,7 @@ def seed_fleet_base(cli: Cli) -> None:
     """Snowcat, snowmobile, and the lead member, nothing else."""
     seed_vehicle(cli, name="Big Cat")
     seed_vehicle(
-        cli,
-        "SM-01",
-        name="Patrol Sled",
-        kind="snowmobile",
-        odometer_km="3000",
-        engine_hours="400",
+        cli, "SM-01", name="Patrol Sled", kind="snowmobile", odometer_km="3000", engine_hours="400"
     )
     seed_member(cli)
 
@@ -44,14 +39,12 @@ def reading(cli: Cli, code: str = "CAT-01", **overrides: str) -> object:
 
 
 leaf_ok, leaf_error, leaf_answer = leaf_helpers("fleet")
+err = leaf_error
+ok = leaf_ok
+answer = leaf_answer
 
 seed_schedule = coded_seed(
-    "fleet",
-    "service-add",
-    "SVC-OIL",
-    vehicle="CAT-01",
-    kind="engine_oil",
-    interval_hours="250",
+    "fleet", "service-add", "SVC-OIL", vehicle="CAT-01", kind="engine_oil", interval_hours="250"
 )
 
 seed_work = coded_seed(
@@ -59,17 +52,12 @@ seed_work = coded_seed(
     "work-add",
     "WO-01",
     vehicle="CAT-01",
-    fault="Hydraulic hose weeping at the blade ram",
     priority="high",
+    fault="Hydraulic hose weeping at the blade ram",
 )
 
 seed_inspection = coded_seed(
-    "fleet",
-    "inspection-add",
-    "INSP-01",
-    vehicle="CAT-01",
-    inspector="M-01",
-    inspected_on=TODAY,
+    "fleet", "inspection-add", "INSP-01", vehicle="CAT-01", inspector="M-01", inspected_on=TODAY
 )
 
 CHECK_ITEMS = (
@@ -91,16 +79,8 @@ def record_items(cli: Cli, code: str = "INSP-01", **results: str) -> None:
     for item in CHECK_ITEMS:
         spec = results.get(item, "pass")
         result, _, severity = spec.partition(":")
-        cli.ok(
-            "fleet",
-            "inspection-item-add",
-            code,
-            "--item",
-            item,
-            "--result",
-            result,
-            "--severity",
-            severity or "none",
+        leaf_ok(
+            cli, "inspection-item-add", code, item=item, result=result, severity=severity or "none"
         )
 
 
@@ -121,7 +101,66 @@ seed_assignment = coded_seed(
     "ASN-01",
     vehicle="CAT-01",
     member="M-01",
+    purpose="Morning groom",
     starts_at=f"{TODAY}T06:00",
     ends_at=f"{TODAY}T14:00",
-    purpose="Morning groom",
 )
+
+
+def assign_error(cli: Cli, expected: str, code: str = "ASN-01", **overrides: str) -> None:
+    """An operator-assign refusal with the standard cat window."""
+    window = {
+        "vehicle": "CAT-01",
+        "member": "M-01",
+        "starts_at": f"{TODAY}T06:00",
+        "ends_at": f"{TODAY}T14:00",
+        **overrides,
+    }
+    leaf_error(
+        cli,
+        expected,
+        "operator-assign",
+        code,
+        exit_code=2 if expected.endswith("_backwards") else 1,
+        **window,
+    )
+
+
+def labour(cli: Cli, code: str = "WO-01", **overrides: str) -> object:
+    """Ninety member minutes at 12000 cents/hour unless overridden."""
+    line = {
+        "minutes": "90",
+        "rate_cents_per_hour": "12000",
+        "member": "M-01",
+        "worked_on": TODAY,
+        **overrides,
+    }
+    return leaf_ok(cli, "work-labour-add", code, **line)
+
+
+def refusals(
+    cli: Cli, rows: tuple[tuple[str, str, str | None, dict[str, str | bool]], ...]
+) -> None:
+    """Table-driven refusals: (error code, leaf, record code, flags).
+
+    Validation codes exit 2 and conflicts exit 1, matching the
+    error taxonomy; the row states only what differs per case.
+    """
+    validation = {
+        "assignment_window_backwards",
+        "baseline_ahead",
+        "date_in_future",
+        "engine_hours_backwards",
+        "labour_before_open",
+        "licence_window_backwards",
+        "mechanic_required",
+        "no_changes",
+        "odometer_backwards",
+        "reading_required",
+        "service_interval_required",
+        "severity_not_allowed",
+        "severity_required",
+        "window_backwards",
+    }
+    for expected, leaf, code, values in rows:
+        err(cli, expected, leaf, code, exit_code=2 if expected in validation else 1, **values)
