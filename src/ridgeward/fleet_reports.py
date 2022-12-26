@@ -193,26 +193,7 @@ def cost_report(
         "WHERE f.vehicle_id = v.id AND (? IS NULL OR date(f.logged_at) >= ?) "
         "AND (? IS NULL OR date(f.logged_at) <= ?)) AS fuel_cents "
         "FROM vehicles v WHERE (? IS NULL OR v.id = ?) ORDER BY v.code",
-        (
-            start,
-            start,
-            end,
-            end,
-            start,
-            start,
-            end,
-            end,
-            start,
-            start,
-            end,
-            end,
-            start,
-            start,
-            end,
-            end,
-            vehicle_pk,
-            vehicle_pk,
-        ),
+        (start, start, end, end) * 4 + (vehicle_pk, vehicle_pk),
     ).fetchall()
     vehicles = []
     for row in rows:
