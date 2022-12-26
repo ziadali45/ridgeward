@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import fleet, fleet_common as fc
-from ridgeward import timeutil
+from ridgeward import fleet, timeutil
+from ridgeward import fleet_common as fc
 from ridgeward.errors import ValidationError
 
 
@@ -25,9 +25,7 @@ def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | N
     start = timeutil.format_date(timeutil.parse_date(from_on, "from_on")) if from_on else None
     end = timeutil.format_date(timeutil.parse_date(to_on, "to_on")) if to_on else None
     if start and end and end < start:
-        raise ValidationError(
-            f"to_on {end} precedes from_on {start}", code="window_backwards"
-        )
+        raise ValidationError(f"to_on {end} precedes from_on {start}", code="window_backwards")
     return start, end
 
 
@@ -58,7 +56,9 @@ def fuel_report(
         fills = by_vehicle[code]
         burned_tenths = sum(int(row["litres_tenths"]) for row in fills[1:])
         distance_km = int(fills[-1]["odometer_km"]) - int(fills[0]["odometer_km"])
-        hour_readings = [int(row["engine_hours"]) for row in fills if row["engine_hours"] is not None]
+        hour_readings = [
+            int(row["engine_hours"]) for row in fills if row["engine_hours"] is not None
+        ]
         hours_span = hour_readings[-1] - hour_readings[0] if len(hour_readings) >= 2 else 0
         vehicles.append(
             {
@@ -72,9 +72,7 @@ def fuel_report(
                     fc.ratio_round(burned_tenths * 10, hours_span) if hours_span > 0 else None
                 ),
                 "litres_per_100km_x100": (
-                    fc.ratio_round(burned_tenths * 1000, distance_km)
-                    if distance_km > 0
-                    else None
+                    fc.ratio_round(burned_tenths * 1000, distance_km) if distance_km > 0 else None
                 ),
             }
         )
@@ -82,14 +80,12 @@ def fuel_report(
         "from_on": start,
         "to_on": end,
         "vehicles": vehicles,
-        "total_litres_tenths": sum(int(v["litres_tenths"]) for v in vehicles),
-        "total_cost_cents": sum(int(v["cost_cents"]) for v in vehicles),
+        "total_litres_tenths": sum(fc.num(v, "litres_tenths") for v in vehicles),
+        "total_cost_cents": sum(fc.num(v, "cost_cents") for v in vehicles),
     }
 
 
-def availability_report(
-    conn: sqlite3.Connection, *, kind: str | None = None
-) -> dict[str, object]:
+def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) -> dict[str, object]:
     """Each vehicle's readiness with every hold named.
 
     Available means in service, inspection gate currently earned,
@@ -98,9 +94,9 @@ def availability_report(
     exactly as in service-due; the handler exits 1 while any
     vehicle is held back.
     """
-    from ridgeward import fleet_ops, fleet_service, vocab
+    from ridgeward import fleet_ops, fleet_service, validation, vocab
 
-    clean_kind = validation_choice(kind, vocab.VEHICLE_KINDS)
+    clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
     overdue: dict[str, list[str]] = {}
     for view in fleet_service.service_due(conn):
         if view["state"] == "overdue":
@@ -156,12 +152,6 @@ def availability_report(
     }
 
 
-def validation_choice(kind: str | None, choices: tuple[str, ...]) -> str | None:
-    from ridgeward import validation
-
-    return validation.optional_choice(kind, "kind", choices)
-
-
 def cost_report(
     conn: sqlite3.Connection,
     *,
@@ -204,11 +194,24 @@ def cost_report(
         "AND (? IS NULL OR date(f.logged_at) <= ?)) AS fuel_cents "
         "FROM vehicles v WHERE (? IS NULL OR v.id = ?) ORDER BY v.code",
         (
-            start, start, end, end,
-            start, start, end, end,
-            start, start, end, end,
-            start, start, end, end,
-            vehicle_pk, vehicle_pk,
+            start,
+            start,
+            end,
+            end,
+            start,
+            start,
+            end,
+            end,
+            start,
+            start,
+            end,
+            end,
+            start,
+            start,
+            end,
+            end,
+            vehicle_pk,
+            vehicle_pk,
         ),
     ).fetchall()
     vehicles = []
@@ -235,6 +238,6 @@ def cost_report(
         "from_on": start,
         "to_on": end,
         "vehicles": vehicles,
-        "settled_cents": sum(int(v["settled_cents"]) for v in vehicles),
-        "open_committed_cents": sum(int(v["open_committed_cents"]) for v in vehicles),
+        "settled_cents": sum(fc.num(v, "settled_cents") for v in vehicles),
+        "open_committed_cents": sum(fc.num(v, "open_committed_cents") for v in vehicles),
     }

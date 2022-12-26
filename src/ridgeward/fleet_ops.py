@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import fleet, fleet_common as fc
-from ridgeward import members, records, timeutil, validation, vocab_fleet
+from ridgeward import fleet, members, records, timeutil, validation, vocab_fleet
+from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -25,9 +25,17 @@ _WEAR_SELECT = (
     "SELECT w.*, v.code AS vehicle_code FROM fleet_wear_measurements w "
     "JOIN vehicles v ON v.id = w.vehicle_id "
 )
-_WEAR_FIELDS = tuple(
-    "id vehicle_code component position measured_on remaining_tenths_mm "
-    "limit_tenths_mm odometer_km engine_hours notes".split()
+_WEAR_FIELDS = (
+    "id",
+    "vehicle_code",
+    "component",
+    "position",
+    "measured_on",
+    "remaining_tenths_mm",
+    "limit_tenths_mm",
+    "odometer_km",
+    "engine_hours",
+    "notes",
 )
 
 
@@ -60,9 +68,7 @@ def record_wear(
     engine_hours: int | None = None,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_component = validation.require_choice(
-        component, "component", vocab_fleet.WEAR_COMPONENTS
-    )
+    clean_component = validation.require_choice(component, "component", vocab_fleet.WEAR_COMPONENTS)
     clean_position = validation.require_choice(position, "position", vocab_fleet.WEAR_POSITIONS)
     clean_remaining = validation.require_int(
         remaining_tenths_mm,
@@ -128,8 +134,7 @@ def list_wear(
     clean_state = validation.optional_choice(state, "state", ("ok", "worn", "critical"))
     vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
     rows = conn.execute(
-        _WEAR_SELECT
-        + "WHERE (? IS NULL OR w.vehicle_id = ?) AND (? IS NULL OR w.component = ?) "
+        _WEAR_SELECT + "WHERE (? IS NULL OR w.vehicle_id = ?) AND (? IS NULL OR w.component = ?) "
         "ORDER BY v.code, w.component, w.position, w.measured_on, w.id",
         (vehicle_pk, vehicle_pk, clean_component, clean_component),
     ).fetchall()
@@ -146,12 +151,18 @@ def list_wear(
 
 
 _LICENCE_SELECT = (
-    "SELECT l.*, m.code AS member_code FROM fleet_licences l "
-    "JOIN members m ON m.id = l.member_id "
+    "SELECT l.*, m.code AS member_code FROM fleet_licences l JOIN members m ON m.id = l.member_id "
 )
-_LICENCE_FIELDS = tuple(
-    "id code member_code vehicle_kind licence_number issued_on "
-    "expires_on status notes".split()
+_LICENCE_FIELDS = (
+    "id",
+    "code",
+    "member_code",
+    "vehicle_kind",
+    "licence_number",
+    "issued_on",
+    "expires_on",
+    "status",
+    "notes",
 )
 
 
@@ -276,8 +287,16 @@ _ASSIGN_SELECT = (
     "FROM fleet_operator_assignments a "
     "JOIN vehicles v ON v.id = a.vehicle_id JOIN members m ON m.id = a.member_id "
 )
-_ASSIGN_FIELDS = tuple(
-    "id code vehicle_code member_code starts_at ends_at purpose status notes".split()
+_ASSIGN_FIELDS = (
+    "id",
+    "code",
+    "vehicle_code",
+    "member_code",
+    "starts_at",
+    "ends_at",
+    "purpose",
+    "status",
+    "notes",
 )
 
 
@@ -396,21 +415,25 @@ def list_assignments(
     status: str | None = None,
     on: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(
-        status, "status", vocab_fleet.ASSIGNMENT_STATUSES
-    )
+    clean_status = validation.optional_choice(status, "status", vocab_fleet.ASSIGNMENT_STATUSES)
     day = timeutil.format_date(timeutil.parse_date(on, "on")) if on else None
     vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
     member_pk = members.member_id(conn, member_code) if member_code else None
     rows = conn.execute(
-        _ASSIGN_SELECT
-        + "WHERE (? IS NULL OR a.vehicle_id = ?) AND (? IS NULL OR a.member_id = ?) "
+        _ASSIGN_SELECT + "WHERE (? IS NULL OR a.vehicle_id = ?) AND (? IS NULL OR a.member_id = ?) "
         "AND (? IS NULL OR a.status = ?) "
         "AND (? IS NULL OR (date(a.starts_at) <= ? AND date(a.ends_at) >= ?)) "
         "ORDER BY a.starts_at, a.code",
         (
-            vehicle_pk, vehicle_pk, member_pk, member_pk,
-            clean_status, clean_status, day, day, day,
+            vehicle_pk,
+            vehicle_pk,
+            member_pk,
+            member_pk,
+            clean_status,
+            clean_status,
+            day,
+            day,
+            day,
         ),
     ).fetchall()
     return [_assign_view(row) for row in rows]
