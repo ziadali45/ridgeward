@@ -160,3 +160,81 @@ def validation_choice(kind: str | None, choices: tuple[str, ...]) -> str | None:
     from ridgeward import validation
 
     return validation.optional_choice(kind, "kind", choices)
+
+
+def cost_report(
+    conn: sqlite3.Connection,
+    *,
+    vehicle_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Workshop spend per vehicle: service, parts, labour, fuel.
+
+    Service completions count on their done day, work-order lines
+    on the order's closed day (open orders report their lines
+    separately as committed, never mixed into settled spend), and
+    fuel on its logged day. Every figure is exact cents.
+    """
+    start, end = _window(from_on, to_on)
+    vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
+    rows = conn.execute(
+        "SELECT v.code AS vehicle_code, "
+        "(SELECT COALESCE(SUM(cost_cents), 0) FROM fleet_service_completions c "
+        "WHERE c.vehicle_id = v.id AND (? IS NULL OR c.done_on >= ?) "
+        "AND (? IS NULL OR c.done_on <= ?)) AS service_cents, "
+        "(SELECT COALESCE(SUM(p.total_cents), 0) FROM fleet_work_parts p "
+        "JOIN fleet_work_orders w ON w.id = p.work_id "
+        "WHERE w.vehicle_id = v.id AND w.status = 'closed' "
+        "AND (? IS NULL OR w.closed_on >= ?) AND (? IS NULL OR w.closed_on <= ?)) "
+        "AS parts_cents, "
+        "(SELECT COALESCE(SUM(l.total_cents), 0) FROM fleet_work_labour l "
+        "JOIN fleet_work_orders w ON w.id = l.work_id "
+        "WHERE w.vehicle_id = v.id AND w.status = 'closed' "
+        "AND (? IS NULL OR w.closed_on >= ?) AND (? IS NULL OR w.closed_on <= ?)) "
+        "AS labour_cents, "
+        "(SELECT COALESCE(SUM(p.total_cents), 0) FROM fleet_work_parts p "
+        "JOIN fleet_work_orders w ON w.id = p.work_id "
+        "WHERE w.vehicle_id = v.id AND w.status = 'open') AS open_parts_cents, "
+        "(SELECT COALESCE(SUM(l.total_cents), 0) FROM fleet_work_labour l "
+        "JOIN fleet_work_orders w ON w.id = l.work_id "
+        "WHERE w.vehicle_id = v.id AND w.status = 'open') AS open_labour_cents, "
+        "(SELECT COALESCE(SUM(cost_cents), 0) FROM fuel_logs f "
+        "WHERE f.vehicle_id = v.id AND (? IS NULL OR date(f.logged_at) >= ?) "
+        "AND (? IS NULL OR date(f.logged_at) <= ?)) AS fuel_cents "
+        "FROM vehicles v WHERE (? IS NULL OR v.id = ?) ORDER BY v.code",
+        (
+            start, start, end, end,
+            start, start, end, end,
+            start, start, end, end,
+            start, start, end, end,
+            vehicle_pk, vehicle_pk,
+        ),
+    ).fetchall()
+    vehicles = []
+    for row in rows:
+        settled = (
+            int(row["service_cents"])
+            + int(row["parts_cents"])
+            + int(row["labour_cents"])
+            + int(row["fuel_cents"])
+        )
+        vehicles.append(
+            {
+                "vehicle_code": row["vehicle_code"],
+                "service_cents": int(row["service_cents"]),
+                "parts_cents": int(row["parts_cents"]),
+                "labour_cents": int(row["labour_cents"]),
+                "fuel_cents": int(row["fuel_cents"]),
+                "settled_cents": settled,
+                "open_committed_cents": int(row["open_parts_cents"])
+                + int(row["open_labour_cents"]),
+            }
+        )
+    return {
+        "from_on": start,
+        "to_on": end,
+        "vehicles": vehicles,
+        "settled_cents": sum(int(v["settled_cents"]) for v in vehicles),
+        "open_committed_cents": sum(int(v["open_committed_cents"]) for v in vehicles),
+    }

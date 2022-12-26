@@ -158,3 +158,8 @@ cmd_availability = hc.read(
     fields=("kind",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_cost_report = hc.read(
+    fleet_reports.cost_report,
+    fields=(("vehicle_code", "vehicle"), "from_on to_on"),
+)
