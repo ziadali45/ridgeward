@@ -32,10 +32,24 @@ _SELECT = (
     "WHERE l.work_id = w.id) AS labour_cents "
     "FROM fleet_work_orders w JOIN vehicles v ON v.id = w.vehicle_id "
 )
-_FIELDS = tuple(
-    "id code vehicle_code fault priority status opened_on closed_on "
-    "resolution none_parts none_labour notes part_lines parts_cents "
-    "labour_lines labour_minutes labour_cents".split()
+_FIELDS = (
+    "id",
+    "code",
+    "vehicle_code",
+    "fault",
+    "priority",
+    "status",
+    "opened_on",
+    "closed_on",
+    "resolution",
+    "none_parts",
+    "none_labour",
+    "notes",
+    "part_lines",
+    "parts_cents",
+    "labour_lines",
+    "labour_minutes",
+    "labour_cents",
 )
 
 
@@ -110,17 +124,14 @@ def list_work_orders(
     priority: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab_fleet.WORK_STATUSES)
-    clean_priority = validation.optional_choice(
-        priority, "priority", vocab_fleet.WORK_PRIORITIES
-    )
+    clean_priority = validation.optional_choice(priority, "priority", vocab_fleet.WORK_PRIORITIES)
     vehicle_pk = None
     if vehicle_code:
         from ridgeward import fleet
 
         vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id")
     rows = conn.execute(
-        _SELECT
-        + "WHERE (? IS NULL OR w.vehicle_id = ?) AND (? IS NULL OR w.status = ?) "
+        _SELECT + "WHERE (? IS NULL OR w.vehicle_id = ?) AND (? IS NULL OR w.status = ?) "
         "AND (? IS NULL OR w.priority = ?) "
         "ORDER BY CASE w.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 "
         "WHEN 'normal' THEN 2 ELSE 3 END, w.opened_on, w.code",
@@ -252,8 +263,7 @@ def add_labour(
         order = _open_order(store, code, "new labour lines")
         if day < timeutil.parse_stored_date(str(order["opened_on"])):
             raise ValidationError(
-                f"worked_on {timeutil.format_date(day)} precedes opened_on "
-                f"{order['opened_on']}",
+                f"worked_on {timeutil.format_date(day)} precedes opened_on {order['opened_on']}",
                 code="labour_before_open",
             )
         member_pk = None
@@ -313,8 +323,7 @@ def close_work_order(
         order = _open_order(store, code, "closure")
         if day < timeutil.parse_stored_date(str(order["opened_on"])):
             raise ValidationError(
-                f"closed_on {timeutil.format_date(day)} precedes opened_on "
-                f"{order['opened_on']}",
+                f"closed_on {timeutil.format_date(day)} precedes opened_on {order['opened_on']}",
                 code="close_before_open",
             )
         for side, lines, declared in (
@@ -328,8 +337,7 @@ def close_work_order(
                 )
             if not lines and not declared:
                 raise ConflictError(
-                    f"work order {code} has no {side} lines; record them or "
-                    f"declare --none-{side}",
+                    f"work order {code} has no {side} lines; record them or declare --none-{side}",
                     code=f"{side}_unaccounted",
                 )
         store.conn.execute(

@@ -22,8 +22,12 @@ def test_reading_moves_one_meter_and_keeps_the_other(cli: Cli) -> None:
 
 def test_reading_refuses_backwards_meters(cli: Cli) -> None:
     seed_fleet_base(cli)
-    leaf_error(cli, "odometer_backwards", "vehicle-reading", "CAT-01", exit_code=2, odometer_km="11999")
-    leaf_error(cli, "engine_hours_backwards", "vehicle-reading", "CAT-01", exit_code=2, engine_hours="1999")
+    leaf_error(
+        cli, "odometer_backwards", "vehicle-reading", "CAT-01", exit_code=2, odometer_km="11999"
+    )
+    leaf_error(
+        cli, "engine_hours_backwards", "vehicle-reading", "CAT-01", exit_code=2, engine_hours="1999"
+    )
     shown = cli.ok("fleet", "vehicle-show", "CAT-01")
     assert (shown["odometer_km"], shown["engine_hours"]) == (12000, 2000)
 
@@ -31,8 +35,13 @@ def test_reading_refuses_backwards_meters(cli: Cli) -> None:
 def test_reading_refuses_no_movement_and_no_meter(cli: Cli) -> None:
     seed_fleet_base(cli)
     leaf_error(
-        cli, "no_changes", "vehicle-reading", "CAT-01",
-        exit_code=2, odometer_km="12000", engine_hours="2000",
+        cli,
+        "no_changes",
+        "vehicle-reading",
+        "CAT-01",
+        exit_code=2,
+        odometer_km="12000",
+        engine_hours="2000",
     )
     leaf_error(cli, "reading_required", "vehicle-reading", "CAT-01", exit_code=2)
 

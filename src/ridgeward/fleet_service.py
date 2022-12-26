@@ -25,9 +25,18 @@ _SELECT = (
     "v.engine_hours AS vehicle_hours FROM fleet_service_schedules s "
     "JOIN vehicles v ON v.id = s.vehicle_id "
 )
-_FIELDS = tuple(
-    "id code vehicle_code kind interval_hours interval_km last_hours "
-    "last_km last_on status notes".split()
+_FIELDS = (
+    "id",
+    "code",
+    "vehicle_code",
+    "kind",
+    "interval_hours",
+    "interval_km",
+    "last_hours",
+    "last_km",
+    "last_on",
+    "status",
+    "notes",
 )
 
 
@@ -99,9 +108,7 @@ def create_schedule(
             "a service schedule needs --interval-hours, --interval-km, or both",
             code="service_interval_required",
         )
-    clean_last_on = (
-        timeutil.format_date(fc.clean_day(last_on, "last_on")) if last_on else None
-    )
+    clean_last_on = timeutil.format_date(fc.clean_day(last_on, "last_on")) if last_on else None
     clean_notes = validation.optional_text(notes, "notes")
     with store.write_transaction():
         vehicle = fc.workshop_vehicle(store.conn, vehicle_code, "new service schedules")
@@ -154,9 +161,7 @@ def _baseline(
     vehicle: dict[str, object], last_km: int | None, last_hours: int | None
 ) -> tuple[int, int]:
     """Baseline meters: default the register, never ahead of it."""
-    clean_km = validation.optional_int(
-        last_km, "last_km", minimum=0, maximum=fc.MAX_ODOMETER_KM
-    )
+    clean_km = validation.optional_int(last_km, "last_km", minimum=0, maximum=fc.MAX_ODOMETER_KM)
     clean_hours = validation.optional_int(
         last_hours, "last_hours", minimum=0, maximum=fc.MAX_ENGINE_HOURS
     )
@@ -193,8 +198,7 @@ def list_schedules(
 
         vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id")
     rows = conn.execute(
-        _SELECT
-        + "WHERE (? IS NULL OR s.vehicle_id = ?) AND (? IS NULL OR s.kind = ?) "
+        _SELECT + "WHERE (? IS NULL OR s.vehicle_id = ?) AND (? IS NULL OR s.kind = ?) "
         "AND (? IS NULL OR s.status = ?) ORDER BY v.code, s.kind, s.code",
         (vehicle_pk, vehicle_pk, clean_kind, clean_kind, clean_status, clean_status),
     ).fetchall()
@@ -230,9 +234,7 @@ def complete_schedule(
             store.conn, str(schedule["vehicle_code"]), "service completions"
         )
         clean_km, clean_hours = fc.check_readings(vehicle, odometer_km, engine_hours)
-        if clean_km < fc.num(schedule, "last_km") or clean_hours < fc.num(
-            schedule, "last_hours"
-        ):
+        if clean_km < fc.num(schedule, "last_km") or clean_hours < fc.num(schedule, "last_hours"):
             raise ValidationError(
                 "completion meters sit behind the schedule baseline",
                 code="completion_behind_baseline",

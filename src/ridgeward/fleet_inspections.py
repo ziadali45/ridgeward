@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import fleet, fleet_common as fc
-from ridgeward import members, records, timeutil, validation, vocab_fleet
+from ridgeward import fleet, members, records, timeutil, validation, vocab_fleet
+from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -32,10 +32,20 @@ _SELECT = (
     "FROM fleet_inspections i JOIN vehicles v ON v.id = i.vehicle_id "
     "JOIN members m ON m.id = i.inspector_member_id "
 )
-_FIELDS = tuple(
-    "id code vehicle_code inspector_code inspected_on odometer_km "
-    "engine_hours status result notes items_recorded items_failed "
-    "critical_defects".split()
+_FIELDS = (
+    "id",
+    "code",
+    "vehicle_code",
+    "inspector_code",
+    "inspected_on",
+    "odometer_km",
+    "engine_hours",
+    "status",
+    "result",
+    "notes",
+    "items_recorded",
+    "items_failed",
+    "critical_defects",
 )
 
 
@@ -110,9 +120,7 @@ def add_item(
     """Record one daily-check item exactly once, severity honest."""
     clean_item = validation.require_choice(item, "item", vocab_fleet.INSPECTION_ITEMS)
     clean_result = validation.require_choice(result, "result", vocab_fleet.INSPECTION_RESULTS)
-    clean_severity = validation.require_choice(
-        severity, "severity", vocab_fleet.DEFECT_SEVERITIES
-    )
+    clean_severity = validation.require_choice(severity, "severity", vocab_fleet.DEFECT_SEVERITIES)
     if clean_result == "fail" and clean_severity == "none":
         raise ValidationError(
             f"failed item {clean_item} needs a defect severity", code="severity_required"
@@ -167,9 +175,7 @@ def add_item(
         )
     entry = _view(store.conn, code)
     entry["line_id"] = line_id
-    entry["items_remaining"] = len(vocab_fleet.INSPECTION_ITEMS) - fc.num(
-        entry, "items_recorded"
-    )
+    entry["items_remaining"] = len(vocab_fleet.INSPECTION_ITEMS) - fc.num(entry, "items_recorded")
     return entry
 
 
@@ -180,25 +186,18 @@ def list_inspections(
     status: str | None = None,
     result: str | None = None,
 ) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(
-        status, "status", vocab_fleet.INSPECTION_STATUSES
-    )
+    clean_status = validation.optional_choice(status, "status", vocab_fleet.INSPECTION_STATUSES)
     clean_result = validation.optional_choice(result, "result", ("pass", "fail"))
-    vehicle_pk = (
-        fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
-    )
+    vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
     rows = conn.execute(
-        _SELECT
-        + "WHERE (? IS NULL OR i.vehicle_id = ?) AND (? IS NULL OR i.status = ?) "
+        _SELECT + "WHERE (? IS NULL OR i.vehicle_id = ?) AND (? IS NULL OR i.status = ?) "
         "AND (? IS NULL OR i.result = ?) ORDER BY i.inspected_on DESC, i.id DESC",
         (vehicle_pk, vehicle_pk, clean_status, clean_status, clean_result, clean_result),
     ).fetchall()
     return [records.row_dict(row, _FIELDS) for row in rows]
 
 
-def complete_inspection(
-    store: Store, actor: str, code: str
-) -> dict[str, object]:
+def complete_inspection(store: Store, actor: str, code: str) -> dict[str, object]:
     """Derive the verdict once every daily-check item is recorded.
 
     Any failed item fails the inspection. A critical defect also
@@ -235,9 +234,7 @@ def complete_inspection(
         vehicle = fleet.get_vehicle(store.conn, str(inspection["vehicle_code"]))
         pulled = False
         if fc.num(inspection, "critical_defects") and vehicle["status"] == "in_service":
-            records.apply_status(
-                store, actor, "vehicles", "vehicle", vehicle, "out_of_service"
-            )
+            records.apply_status(store, actor, "vehicles", "vehicle", vehicle, "out_of_service")
             pulled = True
         store.audit(
             actor,
@@ -253,9 +250,7 @@ def complete_inspection(
             },
         )
     entry = _view(store.conn, code)
-    entry["vehicle_status"] = fleet.get_vehicle(
-        store.conn, str(entry["vehicle_code"])
-    )["status"]
+    entry["vehicle_status"] = fleet.get_vehicle(store.conn, str(entry["vehicle_code"]))["status"]
     entry["gate"] = fc.inspection_gate(
         store.conn, fleet.get_vehicle(store.conn, str(entry["vehicle_code"]))
     )

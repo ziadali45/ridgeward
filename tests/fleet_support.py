@@ -29,8 +29,12 @@ def seed_fleet_base(cli: Cli) -> None:
     """Snowcat, snowmobile, and the lead member, nothing else."""
     seed_vehicle(cli, name="Big Cat")
     seed_vehicle(
-        cli, "SM-01", name="Patrol Sled", kind="snowmobile",
-        odometer_km="3000", engine_hours="400",
+        cli,
+        "SM-01",
+        name="Patrol Sled",
+        kind="snowmobile",
+        odometer_km="3000",
+        engine_hours="400",
     )
     seed_member(cli)
 
@@ -69,8 +73,16 @@ seed_inspection = coded_seed(
 )
 
 CHECK_ITEMS = (
-    "lights", "brakes", "steering", "tracks_or_tyres", "fluid_levels",
-    "leaks", "safety_equipment", "radio", "blade_or_groomer", "cab_glass",
+    "lights",
+    "brakes",
+    "steering",
+    "tracks_or_tyres",
+    "fluid_levels",
+    "leaks",
+    "safety_equipment",
+    "radio",
+    "blade_or_groomer",
+    "cab_glass",
 )
 
 
@@ -79,8 +91,18 @@ def record_items(cli: Cli, code: str = "INSP-01", **results: str) -> None:
     for item in CHECK_ITEMS:
         spec = results.get(item, "pass")
         result, _, severity = spec.partition(":")
-        cli.ok("fleet", "inspection-item-add", code, "--item", item,
-               "--result", result, "--severity", severity or "none")
+        cli.ok(
+            "fleet",
+            "inspection-item-add",
+            code,
+            "--item",
+            item,
+            "--result",
+            result,
+            "--severity",
+            severity or "none",
+        )
+
 
 seed_licence = coded_seed(
     "fleet",

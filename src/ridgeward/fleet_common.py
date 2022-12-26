@@ -85,9 +85,7 @@ def check_readings(
     )
 
 
-def advance_readings(
-    store: Store, vehicle_id: int, odometer_km: int, engine_hours: int
-) -> None:
+def advance_readings(store: Store, vehicle_id: int, odometer_km: int, engine_hours: int) -> None:
     """Move the register meters to a validated reading, in-transaction."""
     store.conn.execute(
         "UPDATE vehicles SET odometer_km = ?, engine_hours = ?, updated_at = ? WHERE id = ?",
@@ -95,9 +93,7 @@ def advance_readings(
     )
 
 
-def latest_completed_inspection(
-    conn: sqlite3.Connection, vehicle_id: int
-) -> sqlite3.Row | None:
+def latest_completed_inspection(conn: sqlite3.Connection, vehicle_id: int) -> sqlite3.Row | None:
     """The newest completed daily check for one vehicle, if any."""
     row: sqlite3.Row | None = conn.execute(
         "SELECT * FROM fleet_inspections WHERE vehicle_id = ? AND status = 'completed' "
@@ -173,9 +169,7 @@ def record_reading(
     with store.write_transaction():
         vehicle = workshop_vehicle(store.conn, code, "new readings")
         clean_km, clean_hours = check_readings(vehicle, odometer_km, engine_hours)
-        if clean_km == num(vehicle, "odometer_km") and clean_hours == num(
-            vehicle, "engine_hours"
-        ):
+        if clean_km == num(vehicle, "odometer_km") and clean_hours == num(vehicle, "engine_hours"):
             raise ValidationError(
                 f"reading for {vehicle['code']} moves neither meter", code="no_changes"
             )

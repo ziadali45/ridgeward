@@ -183,7 +183,6 @@ def cmd_radio_log_add(store: Store, settings: Settings, args: argparse.Namespace
         kind=args.kind,
         incident_code=args.incident,
         logged_at=args.at,
-        engine_hours=args.engine_hours,
     )
     return entry, 1 if entry["kind"] == "emergency" else 0
 

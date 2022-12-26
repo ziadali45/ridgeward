@@ -21,13 +21,17 @@ _MAINTENANCE_SELECT = (
     "JOIN vehicles v ON v.id = m.vehicle_id "
 )
 _MAINTENANCE_FIELDS_TEXT = (
-    "id vehicle_code kind status due_on due_odometer_km completed_on "
-    "cost_cents vendor notes"
+    "id vehicle_code kind status due_on due_odometer_km completed_on cost_cents vendor notes"
 )
 _MAINTENANCE_FIELDS: tuple[str, ...] = tuple(_MAINTENANCE_FIELDS_TEXT.split())
 _FUEL_FIELDS = (
-    "id", "vehicle_code", "logged_at", "litres_tenths", "odometer_km",
-    "engine_hours", "cost_cents",
+    "id",
+    "vehicle_code",
+    "logged_at",
+    "litres_tenths",
+    "odometer_km",
+    "engine_hours",
+    "cost_cents",
 )
 
 

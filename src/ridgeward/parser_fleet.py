@@ -90,8 +90,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "inspection-add",
         "open a daily inspection with exact meter readings",
         h.cmd_inspection_add,
-        "code --vehicle! --inspector! --inspected-on --odometer-km:int "
-        "--engine-hours:int --notes",
+        "code --vehicle! --inspector! --inspected-on --odometer-km:int --engine-hours:int --notes",
     ),
     (
         "inspection-item-add",
