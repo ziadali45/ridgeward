@@ -60,6 +60,13 @@ SPA_CODE_TABLES = (
     "spa_packages",
     "spa_bookings",
 )
+FLEET_CODE_TABLES = (
+    "fleet_service_schedules",
+    "fleet_work_orders",
+    "fleet_inspections",
+    "fleet_licences",
+    "fleet_operator_assignments",
+)
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
 # parameters, so the table name is checked against this closed allowlist.
@@ -167,6 +174,7 @@ CODE_TABLES = frozenset(
         *TOUR_CODE_TABLES,
         *KIDS_CODE_TABLES,
         *SPA_CODE_TABLES,
+        *FLEET_CODE_TABLES,
     }
 )
 

@@ -46,6 +46,24 @@ Keep a Changelog, and versions follow semantic versioning.
   an open pool in the same transaction; and summary, revenue,
   utilisation, and quality reports under `spa` (25 leaves).
   Problem reports exit 1.
+- Vehicle and groomer fleet workshop (schema 39): exact
+  forward-only meter readings; recurring service schedules by
+  engine-hour and kilometre intervals with due state derived
+  from the register meters, completions advancing baselines at
+  exact cost, and a service-due attention report; work orders
+  with exact-cent parts lines and exact-minute labour lines
+  whose closure is earned only when both sides are recorded or
+  explicitly declared none; fuel logs carrying engine hours and
+  a consumption report per hour and per 100 km in exact scaled
+  integers; daily inspections recording every check item once
+  with defect severities, a derived verdict, critical defects
+  pulling vehicles out of service in the same transaction, and
+  return to service earned by a current passing inspection;
+  tyre and track wear in tenths of a millimetre with derived
+  ok/worn/critical state; operator licences per vehicle kind
+  and timed assignments refusing operator and vehicle overlaps;
+  and availability (every hold named) and cost reports under
+  `fleet` (24 new leaves). Problem reports exit 1.
 
 ## [0.10.0] - 2023-12-24
 

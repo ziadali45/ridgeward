@@ -82,6 +82,7 @@ def cmd_fuel_log(store: Store, settings: Settings, args: argparse.Namespace) -> 
         odometer_km=args.odometer_km,
         cost_cents=args.cost_cents,
         logged_at=args.at,
+        engine_hours=args.engine_hours,
     )
     return entry, 0
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import handlers_billing, handlers_field, handlers_ground, vocab
+from ridgeward import handlers_billing, handlers_field, handlers_ground, parser_fleet, vocab
 
 
 def add_weather_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -191,10 +191,12 @@ def add_fleet_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     fuel.add_argument("--odometer-km", type=int, required=True)
     fuel.add_argument("--cost-cents", type=int, required=True)
     fuel.add_argument("--at")
+    fuel.add_argument("--engine-hours", type=int)
     fuel.set_defaults(handler=handlers_ground.cmd_fuel_log)
 
     summary = f_sub.add_parser("summary", help="fleet summary")
     summary.set_defaults(handler=handlers_ground.cmd_fleet_summary)
+    parser_fleet.add_fleet_workshop_commands(f_sub)
 
 
 def add_grooming_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
