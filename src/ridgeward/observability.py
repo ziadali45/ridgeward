@@ -21,6 +21,7 @@ from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
 from ridgeward.records import (
     DINING_CODE_TABLES,
+    FLEET_CODE_TABLES,
     KIDS_CODE_TABLES,
     SPA_CODE_TABLES,
     TOUR_CODE_TABLES,
@@ -164,6 +165,12 @@ METRIC_TABLES = (
     *SPA_CODE_TABLES,
     "spa_booking_addons",
     "spa_water_checks",
+    *FLEET_CODE_TABLES,
+    "fleet_service_completions",
+    "fleet_work_parts",
+    "fleet_work_labour",
+    "fleet_inspection_items",
+    "fleet_wear_measurements",
 )
 
 

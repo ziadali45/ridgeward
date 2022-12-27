@@ -290,3 +290,11 @@ def kids_cli(cli: Cli) -> Cli:
     from kids_support import seed_kids_base
 
     return seeded_cli(cli, seed_kids_base)
+
+
+def fleet(cli: Cli) -> Cli:
+    """The fleet workshop base yard (fleet_support)."""
+    from fleet_support import seed_fleet_base
+
+    seed_fleet_base(cli)
+    return cli

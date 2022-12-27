@@ -178,7 +178,7 @@ def test_restore_requires_backup_admin(
     _restore_without_secret_refused(cli, monkeypatch, backup_path)
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 40
+    assert restored["schema_version"] == 41
 
 
 def test_in_process_store_writes_fail_closed(tmp_path: Path) -> None:
@@ -217,4 +217,4 @@ def test_restore_preauth_backup_over_credentialled_db(
     # The live database's admin may restore it.
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 40
+    assert restored["schema_version"] == 41
