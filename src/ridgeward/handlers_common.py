@@ -50,6 +50,11 @@ NOTES: Field = ("notes", "notes", text_or_blank)
 ZONE: Field = ("zone_code", "zone")
 
 
+def blank(field: str) -> Field:
+    """An optional text flag landing as the domain's empty string."""
+    return (field, field, text_or_blank)
+
+
 def split_csv(value: object) -> tuple[str, ...]:
     """A comma-separated CLI flag as a tuple of trimmed parts."""
     if not isinstance(value, str) or not value.strip():
@@ -67,6 +72,24 @@ def key_negative(key: str) -> Negative:
 
     def check(payload: object, _args: argparse.Namespace) -> bool:
         return isinstance(payload, dict) and bool(payload.get(key))
+
+    return check
+
+
+def keys_negative(*keys: str) -> Negative:
+    """A record answer is negative when any of its counts is non-zero."""
+
+    def check(payload: object, _args: argparse.Namespace) -> bool:
+        return isinstance(payload, dict) and any(payload.get(key) for key in keys)
+
+    return check
+
+
+def value_negative(key: str, value: object) -> Negative:
+    """A record answer is negative when one field holds a named value."""
+
+    def check(payload: object, _args: argparse.Namespace) -> bool:
+        return isinstance(payload, dict) and payload.get(key) == value
 
     return check
 
