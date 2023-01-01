@@ -5,27 +5,15 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import care, dispatch, mutual, patients, teams
+from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
 
-
-def cmd_team_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    team = teams.create_team(
-        store,
-        actor(settings),
-        code=args.code,
-        name=args.name,
-        kind=args.kind,
-        status=args.status,
-        zone_code=args.zone,
-        notes=args.notes or "",
-    )
-    return team, 0
-
-
-def cmd_team_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return teams.list_teams(store.conn, status=args.status, kind=args.kind), 0
+cmd_team_add = hc.write(
+    teams.create_team, fields=("code name kind status", ("zone_code", "zone"), hc.NOTES)
+)
+cmd_team_list = hc.read(teams.list_teams, fields=("status kind",))
 
 
 def cmd_team_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -34,110 +22,56 @@ def cmd_team_show(store: Store, settings: Settings, args: argparse.Namespace) ->
     return team, 0
 
 
-def cmd_team_status(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return teams.set_team_status(store, actor(settings), args.code, args.status), 0
-
-
-def cmd_team_member_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = teams.add_team_member(
-        store,
-        actor(settings),
-        team_code=args.team,
-        member_code=args.member,
-        team_role=args.role,
-        on_date=args.on_date,
-    )
-    return result, 0
-
-
-def cmd_team_member_remove(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = teams.remove_team_member(
-        store, actor(settings), team_code=args.team, member_code=args.member
-    )
-    return result, 0
-
-
-def cmd_dispatch_assign(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = dispatch.assign_team(
-        store,
-        actor(settings),
-        code=args.code,
-        incident_code=args.incident,
-        team_code=args.team,
-        assigned_at=args.assigned_at,
-        notes=args.notes or "",
-    )
-    return result, 0
-
-
-def cmd_dispatch_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = dispatch.list_dispatches(
-        store.conn, incident_code=args.incident, team_code=args.team, status=args.status
-    )
-    return rows, 0
-
-
-def cmd_dispatch_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return dispatch.get_dispatch(store.conn, args.code), 0
-
-
-def cmd_dispatch_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = dispatch.advance_dispatch(
-        store, actor(settings), args.code, args.status, at=args.at, note=args.note or ""
-    )
-    return result, 0
-
-
-def cmd_dispatch_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return dispatch.dispatch_summary(store.conn), 0
-
-
-def cmd_mutual_request(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = mutual.request_mutual_aid(
-        store,
-        actor(settings),
-        code=args.code,
-        incident_code=args.incident,
-        agency=args.agency,
-        kind=args.kind,
-        requested_count=args.count,
-        needed_by=args.needed_by,
-        notes=args.notes or "",
-    )
-    return result, 0
-
-
-def cmd_mutual_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return mutual.list_mutual_aid(store.conn, incident_code=args.incident, status=args.status), 0
-
-
-def cmd_mutual_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = mutual.advance_mutual_aid(
-        store, actor(settings), args.code, args.status, note=args.note or ""
-    )
-    return result, 0
-
-
-def cmd_patient_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    patient = patients.create_patient(
-        store,
-        actor(settings),
-        code=args.code,
-        incident_code=args.incident,
-        triage=args.triage,
-        age_band=args.age_band,
-        complaint=args.complaint or "",
-        allergies=args.allergies or "",
-        notes=args.notes or "",
-    )
-    return patient, 0
-
-
-def cmd_patient_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = patients.list_patients(
-        store.conn, incident_code=args.incident, status=args.status, triage=args.triage
-    )
-    return rows, 0
+cmd_team_status = hc.write(teams.set_team_status, positional=("code", "status"))
+cmd_team_member_add = hc.write(
+    teams.add_team_member,
+    fields=(("team_code", "team"), ("member_code", "member"), ("team_role", "role"), "on_date"),
+)
+cmd_team_member_remove = hc.write(
+    teams.remove_team_member, fields=(("team_code", "team"), ("member_code", "member"))
+)
+cmd_dispatch_assign = hc.write(
+    dispatch.assign_team,
+    fields=("code", ("incident_code", "incident"), ("team_code", "team"), "assigned_at", hc.NOTES),
+)
+cmd_dispatch_list = hc.read(
+    dispatch.list_dispatches,
+    fields=(("incident_code", "incident"), ("team_code", "team"), "status"),
+)
+cmd_dispatch_show = hc.read(dispatch.get_dispatch, positional=("code",))
+cmd_dispatch_advance = hc.write(
+    dispatch.advance_dispatch, positional=("code", "status"), fields=("at", hc.blank("note"))
+)
+cmd_dispatch_summary = hc.read(dispatch.dispatch_summary)
+cmd_mutual_request = hc.write(
+    mutual.request_mutual_aid,
+    fields=(
+        "code",
+        ("incident_code", "incident"),
+        "agency kind",
+        ("requested_count", "count"),
+        "needed_by",
+        hc.NOTES,
+    ),
+)
+cmd_mutual_list = hc.read(mutual.list_mutual_aid, fields=(("incident_code", "incident"), "status"))
+cmd_mutual_advance = hc.write(
+    mutual.advance_mutual_aid, positional=("code", "status"), fields=(hc.blank("note"),)
+)
+cmd_patient_add = hc.write(
+    patients.create_patient,
+    fields=(
+        "code",
+        ("incident_code", "incident"),
+        "triage age_band",
+        hc.blank("complaint"),
+        hc.blank("allergies"),
+        hc.NOTES,
+    ),
+)
+cmd_patient_list = hc.read(
+    patients.list_patients, fields=(("incident_code", "incident"), "status triage")
+)
 
 
 def cmd_patient_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -148,15 +82,10 @@ def cmd_patient_show(store: Store, settings: Settings, args: argparse.Namespace)
     return patient, 0
 
 
-def cmd_patient_status(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = patients.set_patient_status(
-        store, actor(settings), args.code, args.status, triage=args.triage
-    )
-    return result, 0
-
-
-def cmd_patient_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return patients.patient_summary(store.conn), 0
+cmd_patient_status = hc.write(
+    patients.set_patient_status, positional=("code", "status"), fields=("triage",)
+)
+cmd_patient_summary = hc.read(patients.patient_summary)
 
 
 def cmd_assessment_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -184,40 +113,24 @@ def cmd_assessment_add(store: Store, settings: Settings, args: argparse.Namespac
     return result, 0
 
 
-def cmd_assessment_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return care.list_assessments(store.conn, args.patient), 0
-
-
-def cmd_treatment_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = care.record_treatment(
-        store,
-        actor(settings),
-        patient_code=args.patient,
-        kind=args.kind,
-        detail=args.detail or "",
-        treated_at=args.treated_at,
-        provider_member_code=args.provider,
-    )
-    return result, 0
-
-
-def cmd_treatment_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return care.list_treatments(store.conn, args.patient), 0
-
-
-def cmd_handover_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    result = care.record_handover(
-        store,
-        actor(settings),
-        patient_code=args.patient,
-        destination=args.destination,
-        receiving_party=args.receiving_party,
-        transport_mode=args.transport_mode,
-        handed_over_at=args.handed_over_at,
-        summary=args.summary or "",
-    )
-    return result, 0
-
-
-def cmd_handover_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return care.list_handovers(store.conn, args.patient), 0
+cmd_assessment_list = hc.read(care.list_assessments, positional=("patient",))
+cmd_treatment_add = hc.write(
+    care.record_treatment,
+    fields=(
+        ("patient_code", "patient"),
+        "kind",
+        hc.blank("detail"),
+        "treated_at",
+        ("provider_member_code", "provider"),
+    ),
+)
+cmd_treatment_list = hc.read(care.list_treatments, positional=("patient",))
+cmd_handover_add = hc.write(
+    care.record_handover,
+    fields=(
+        ("patient_code", "patient"),
+        "destination receiving_party transport_mode handed_over_at",
+        hc.blank("summary"),
+    ),
+)
+cmd_handover_list = hc.read(care.list_handovers, positional=("patient",))
