@@ -380,16 +380,14 @@ def pay_sale(
         )
         fresh = get_sale(store.conn, code)
         if num(fresh, "paid_cents") >= num(fresh, "total_cents"):
-            store.conn.execute(
-                "UPDATE retail_sales SET status = 'completed', completed_at = ?, "
-                "updated_at = ? WHERE id = ?",
-                (timeutil.format_datetime(paid_moment), timeutil.now_stamp(), sale["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "completed",
                 "retail_sale",
                 records.record_id(sale),
+                "UPDATE retail_sales SET status = 'completed', completed_at = ?, "
+                "updated_at = ? WHERE id = ?",
+                (timeutil.format_datetime(paid_moment), timeutil.now_stamp(), sale["id"]),
                 {
                     "code": sale["code"],
                     "total_cents": fresh["total_cents"],
@@ -434,16 +432,14 @@ def void_sale(
                 ref_code=str(sale["code"]),
                 occurred_text=timeutil.format_datetime(occurred),
             )
-        store.conn.execute(
-            "UPDATE retail_sales SET status = 'voided', void_reason = ?, "
-            "completed_at = ?, updated_at = ? WHERE id = ?",
-            (clean_reason, timeutil.format_datetime(occurred), timeutil.now_stamp(), sale["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "voided",
             "retail_sale",
             records.record_id(sale),
+            "UPDATE retail_sales SET status = 'voided', void_reason = ?, "
+            "completed_at = ?, updated_at = ? WHERE id = ?",
+            (clean_reason, timeutil.format_datetime(occurred), timeutil.now_stamp(), sale["id"]),
             {"code": sale["code"], "reason": clean_reason, "units": sale["units"]},
         )
     return get_sale(store.conn, code)

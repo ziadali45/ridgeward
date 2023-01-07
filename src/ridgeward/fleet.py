@@ -338,16 +338,14 @@ def log_fuel(
                 timeutil.now_stamp(),
             ),
         )
-        store.conn.execute(
-            "UPDATE vehicles SET odometer_km = ?, "
-            "engine_hours = COALESCE(?, engine_hours), updated_at = ? WHERE id = ?",
-            (clean_odometer, clean_hours, timeutil.now_stamp(), vehicle["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "fuel",
             "vehicle",
             records.record_id(vehicle),
+            "UPDATE vehicles SET odometer_km = ?, "
+            "engine_hours = COALESCE(?, engine_hours), updated_at = ? WHERE id = ?",
+            (clean_odometer, clean_hours, timeutil.now_stamp(), vehicle["id"]),
             {"code": vehicle["code"], "litres_tenths": clean_litres, "cost_cents": clean_cost},
         )
     row = store.conn.execute(

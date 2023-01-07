@@ -205,15 +205,13 @@ def resume_lift(store: Store, actor: str, code: str, *, at: str | None = None) -
                 f"at must be after the {hold['started_at']} hold start, on the same day",
                 code="invalid_interval",
             )
-        store.conn.execute(
-            "UPDATE lift_holds SET ended_at = ?, updated_at = ? WHERE id = ?",
-            (timeutil.format_datetime(when), timeutil.now_stamp(), hold["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "resume",
             "lift_hold",
             int(hold["id"]),
+            "UPDATE lift_holds SET ended_at = ?, updated_at = ? WHERE id = ?",
+            (timeutil.format_datetime(when), timeutil.now_stamp(), hold["id"]),
             {"lift": lift["code"], "minutes": lifts_common.minutes_between(started, when)},
         )
         hold_id = int(hold["id"])

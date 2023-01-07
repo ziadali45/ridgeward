@@ -234,8 +234,10 @@ def record_check(
     with store.write_transaction():
         channel = _usable_channel(store, channel_code, routine=False)
         member = members.get_member(store.conn, member_code)
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "radio_check",
+            "member",
             "INSERT INTO radio_checks(channel_id, member_id, checked_at, result, location, "
             "created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -246,13 +248,8 @@ def record_check(
                 clean_location,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "radio_check",
-            "member",
-            records.record_id(member),
             {"member": member["code"], "channel": channel["code"], "result": clean_result},
+            entity_id=records.record_id(member),
         )
     row = store.conn.execute(
         "SELECT c.*, ch.code AS channel_code, m.code AS member_code FROM radio_checks c "

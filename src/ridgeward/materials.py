@@ -171,15 +171,13 @@ def record_movement(
                 timeutil.now_stamp(),
             ),
         )
-        store.conn.execute(
-            "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
-            (balance_after, timeutil.now_stamp(), records.record_id(stock)),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "movement",
             "material_stock",
             records.record_id(stock),
+            "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
+            (balance_after, timeutil.now_stamp(), records.record_id(stock)),
             {
                 "code": stock["code"],
                 "movement": clean_kind,

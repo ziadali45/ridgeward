@@ -83,11 +83,15 @@ def transition(
     inside the caller's write transaction.
     """
     assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.conn.execute(
+    store.execute_audited(
+        actor,
+        action,
+        entity,
+        records.record_id(record),
         f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
         (*updates.values(), timeutil.now_stamp(), record["id"]),
+        detail,
     )
-    store.audit(actor, action, entity, records.record_id(record), detail)
 
 
 def stored_date(value: object) -> date:

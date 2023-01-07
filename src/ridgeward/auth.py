@@ -94,7 +94,11 @@ def _insert_credential(
     salt = os.urandom(_SALT_BYTES)
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        store.conn.execute(
+        store.execute_audited(
+            audit_actor,
+            "create",
+            "actor_credential",
+            None,
             "INSERT INTO actor_credentials(actor, role, salt, secret_hash, "
             "iterations, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
             (
@@ -106,8 +110,8 @@ def _insert_credential(
                 stamp,
                 stamp,
             ),
+            {"actor": actor, "role": role},
         )
-        store.audit(audit_actor, "create", "actor_credential", None, {"actor": actor, "role": role})
     return {"actor": actor, "role": role, "enabled": True, "created_at": stamp}
 
 
@@ -191,15 +195,13 @@ def set_enabled(store: Store, actor: str, *, enabled: bool) -> dict[str, object]
             ).fetchone()
             if int(others["n"]) == 0:
                 raise ConflictError("the last enabled admin cannot be disabled", code="last_admin")
-        store.conn.execute(
-            "UPDATE actor_credentials SET enabled = ?, updated_at = ? WHERE actor = ?",
-            (1 if enabled else 0, timeutil.now_stamp(), clean_actor),
-        )
-        store.audit(
+        store.execute_audited(
             admin.actor,
             "enable" if enabled else "disable",
             "actor_credential",
             None,
+            "UPDATE actor_credentials SET enabled = ?, updated_at = ? WHERE actor = ?",
+            (1 if enabled else 0, timeutil.now_stamp(), clean_actor),
             {"actor": clean_actor},
         )
     _VERIFIED.clear()

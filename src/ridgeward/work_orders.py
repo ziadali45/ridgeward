@@ -258,14 +258,13 @@ def advance_work_order(
             )
         assignments.append("updated_at = ?")
         values.extend([timeutil.now_stamp(), order["id"]])
-        store.conn.execute(
-            f"UPDATE work_orders SET {', '.join(assignments)} WHERE id = ?", tuple(values)
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "work_order",
             records.record_id(order),
+            f"UPDATE work_orders SET {', '.join(assignments)} WHERE id = ?",
+            tuple(values),
             {"code": order["code"], "status": clean_status},
         )
     return get_work_order(store.conn, code)

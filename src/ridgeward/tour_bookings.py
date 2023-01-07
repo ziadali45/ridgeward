@@ -300,16 +300,14 @@ def sign_waiver(store: Store, actor: str, code: str, *, at: str | None = None) -
             raise ValidationError(
                 f"booking {booking['code']} already has a signed waiver", code="no_changes"
             )
-        store.conn.execute(
-            "UPDATE tour_bookings SET waiver_signed = 1, waiver_signed_at = ?, "
-            "updated_at = ? WHERE id = ?",
-            (timeutil.format_datetime(signed_at), timeutil.now_stamp(), booking["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "update",
             "tour_booking",
             records.record_id(booking),
+            "UPDATE tour_bookings SET waiver_signed = 1, waiver_signed_at = ?, "
+            "updated_at = ? WHERE id = ?",
+            (timeutil.format_datetime(signed_at), timeutil.now_stamp(), booking["id"]),
             {"code": booking["code"], "fields": ["waiver_signed"]},
         )
     return get_booking(store.conn, code)

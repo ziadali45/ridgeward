@@ -107,16 +107,14 @@ def submit_checkin(
             )
             action = "created"
         else:
-            store.conn.execute(
-                "UPDATE wellness_checkins SET sleep_minutes = ?, fatigue = ?, soreness = ?, "
-                "illness = ?, notes = ?, updated_at = ? WHERE id = ?",
-                (*values[1:], stamp, existing["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "update",
                 "wellness_checkin",
                 int(existing["id"]),
+                "UPDATE wellness_checkins SET sleep_minutes = ?, fatigue = ?, soreness = ?, "
+                "illness = ?, notes = ?, updated_at = ? WHERE id = ?",
+                (*values[1:], stamp, existing["id"]),
                 {"member": member["code"], "on_date": values[0]},
             )
             action = "updated"

@@ -81,8 +81,10 @@ def record_water_check(
                 code="room_not_pool",
             )
         recorded_stamp = timeutil.now_stamp()
-        check_pk = records.insert(
-            store.conn,
+        check_pk = store.insert_audited(
+            actor,
+            "create",
+            "spa_water_check",
             "INSERT INTO spa_water_checks(room_id, checked_at, chlorine_x10, "
             "ph_x10, temperature_x10, in_range, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -97,12 +99,6 @@ def record_water_check(
                 recorded_stamp,
                 recorded_stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "create",
-            "spa_water_check",
-            check_pk,
             {"room": room["code"], "chlorine_x10": chlorine, "ph_x10": ph, "in_range": in_range},
         )
         pool_closed = False

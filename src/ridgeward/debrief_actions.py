@@ -216,7 +216,11 @@ def advance_action(
             "action",
             str(action["code"]),
         )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "advance",
+            "debrief_action",
+            records.record_id(action),
             "UPDATE debrief_actions SET status = ?, "
             "completed_on = CASE WHEN ? = 'done' THEN ? ELSE completed_on END, "
             "evidence = CASE WHEN ? = 'done' THEN ? ELSE evidence END, "
@@ -233,12 +237,6 @@ def advance_action(
                 timeutil.now_stamp(),
                 action["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "advance",
-            "debrief_action",
-            records.record_id(action),
             {"code": action["code"], "from": action["status"], "to": clean_status},
         )
     return get_action(store.conn, code)

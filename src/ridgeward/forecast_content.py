@@ -74,19 +74,17 @@ def set_rating(
     with store.write_transaction():
         bulletin = forecast.get_bulletin(store.conn, bulletin_code)
         forecast.require_editable(bulletin)
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "rating",
+            "forecast_bulletin",
+            records.record_id(bulletin),
             "INSERT INTO forecast_ratings(bulletin_id, band, level, trend, rationale, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(bulletin_id, band) DO UPDATE SET level = excluded.level, "
             "trend = excluded.trend, rationale = excluded.rationale, "
             "updated_at = excluded.updated_at",
             (bulletin["id"], clean_band, clean_level, clean_trend, clean_rationale, stamp, stamp),
-        )
-        store.audit(
-            actor,
-            "rating",
-            "forecast_bulletin",
-            records.record_id(bulletin),
             {
                 "code": bulletin["code"],
                 "band": clean_band,
@@ -200,12 +198,13 @@ def remove_problem(
                 f"bulletin {bulletin['code']} has no problem with id {clean_id}",
                 code="problem_not_found",
             )
-        store.conn.execute("DELETE FROM forecast_problems WHERE id = ?", (clean_id,))
-        store.audit(
+        store.execute_audited(
             actor,
             "problem_remove",
             "forecast_bulletin",
             records.record_id(bulletin),
+            "DELETE FROM forecast_problems WHERE id = ?",
+            (clean_id,),
             {"code": bulletin["code"], "problem_id": clean_id, "problem_type": row["problem_type"]},
         )
         problems = list_problems(store.conn, bulletin["id"])

@@ -59,15 +59,13 @@ def record_payment(
             ),
         )
         new_status = "paid" if clean_amount == balance else "partially_paid"
-        store.conn.execute(
-            "UPDATE invoices SET status = ?, updated_at = ? WHERE id = ?",
-            (new_status, timeutil.now_stamp(), invoice["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "invoice_payment",
             "invoice",
             records.record_id(invoice),
+            "UPDATE invoices SET status = ?, updated_at = ? WHERE id = ?",
+            (new_status, timeutil.now_stamp(), invoice["id"]),
             {"code": invoice["code"], "amount_cents": clean_amount, "status": new_status},
         )
     row = store.conn.execute(

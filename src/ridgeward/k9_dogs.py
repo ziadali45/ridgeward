@@ -142,15 +142,13 @@ def change_dog_status(
         )
         if clean_status == "operational":
             k9_common.require_operational_cert(store.conn, dog, when)
-        store.conn.execute(
-            "UPDATE k9_dogs SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), dog["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "k9_dog",
             records.record_id(dog),
+            "UPDATE k9_dogs SET status = ?, updated_at = ? WHERE id = ?",
+            (clean_status, timeutil.now_stamp(), dog["id"]),
             {
                 "code": dog["code"],
                 "from": dog["status"],
@@ -194,11 +192,15 @@ def update_dog(
             detail["handler_to"] = handler["code"]
             detail["fields"] = sorted((set(updates) - {"handler_id"}) | {"handler"})
         assignments = ", ".join(f"{field} = ?" for field in updates)
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "update",
+            "k9_dog",
+            records.record_id(dog),
             f"UPDATE k9_dogs SET {assignments}, updated_at = ? WHERE id = ?",
             (*updates.values(), timeutil.now_stamp(), dog["id"]),
+            detail,
         )
-        store.audit(actor, "update", "k9_dog", records.record_id(dog), detail)
     return k9_common.get_dog(store.conn, code)
 
 

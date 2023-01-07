@@ -288,15 +288,13 @@ def add_order_line(
                     f"ordered quantity {merged} exceeds {MAX_ORDER_QUANTITY}",
                     "line_quantity_exceeded",
                 )
-            store.conn.execute(
-                "UPDATE retail_po_lines SET quantity_ordered = ?, updated_at = ? WHERE id = ?",
-                (merged, timeutil.now_stamp(), existing["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "update",
                 "retail_po_line",
                 int(existing["id"]),
+                "UPDATE retail_po_lines SET quantity_ordered = ?, updated_at = ? WHERE id = ?",
+                (merged, timeutil.now_stamp(), existing["id"]),
                 {"order": order["code"], "product": product["code"], "quantity": merged},
             )
         else:
@@ -388,15 +386,13 @@ def receive_order(
         )
         fresh = get_order(store.conn, code)
         earned = "received" if num(fresh, "units_outstanding") == 0 else "partial"
-        store.conn.execute(
-            "UPDATE retail_purchase_orders SET status = ?, updated_at = ? WHERE id = ?",
-            (earned, timeutil.now_stamp(), order["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "receive",
             "retail_purchase_order",
             records.record_id(order),
+            "UPDATE retail_purchase_orders SET status = ?, updated_at = ? WHERE id = ?",
+            (earned, timeutil.now_stamp(), order["id"]),
             {
                 "code": order["code"],
                 "product": product["code"],

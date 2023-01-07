@@ -221,7 +221,11 @@ def complete_run(
             departed = timeutil.parse_stored_datetime(actual[0])
             delay = int((departed - scheduled).total_seconds()) // 60
         new_status = "cancelled" if cancelled else "completed"
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "complete" if not cancelled else "cancel",
+            "shuttle_run",
+            records.record_id(run),
             "UPDATE shuttle_runs SET status = ?, actual_start = ?, actual_end = ?, "
             "boarded = ?, alighted = ?, delay_minutes = ?, updated_at = ? WHERE id = ?",
             (
@@ -234,12 +238,6 @@ def complete_run(
                 timeutil.now_stamp(),
                 run["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "complete" if not cancelled else "cancel",
-            "shuttle_run",
-            records.record_id(run),
             {
                 "code": run["code"],
                 "boarded": clean_boarded,

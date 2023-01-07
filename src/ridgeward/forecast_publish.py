@@ -105,7 +105,11 @@ def _mark_published(
     supersedes: dict[str, object] | None,
 ) -> None:
     stamp = timeutil.now_stamp()
-    store.conn.execute(
+    store.execute_audited(
+        actor,
+        "publish",
+        "forecast_bulletin",
+        records.record_id(bulletin),
         "UPDATE forecast_bulletins SET status = 'published', reviewer_id = ?, "
         "published_at = ?, supersedes_id = ?, updated_at = ? WHERE id = ?",
         (
@@ -115,12 +119,6 @@ def _mark_published(
             stamp,
             bulletin["id"],
         ),
-    )
-    store.audit(
-        actor,
-        "publish",
-        "forecast_bulletin",
-        records.record_id(bulletin),
         {
             "code": bulletin["code"],
             "region": bulletin["region_code"],
@@ -182,16 +180,14 @@ def supersede_bulletin(
             )
         reviewer = _publish_checks(store.conn, new, reviewer_code, ignore_bulletin_id=old["id"])
         _mark_published(store, actor, new, reviewer, old)
-        store.conn.execute(
-            "UPDATE forecast_bulletins SET status = 'superseded', superseded_by_id = ?, "
-            "updated_at = ? WHERE id = ?",
-            (new["id"], timeutil.now_stamp(), old["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "superseded",
             "forecast_bulletin",
             records.record_id(old),
+            "UPDATE forecast_bulletins SET status = 'superseded', superseded_by_id = ?, "
+            "updated_at = ? WHERE id = ?",
+            (new["id"], timeutil.now_stamp(), old["id"]),
             {"code": old["code"], "superseded_by": new["code"]},
         )
     return forecast.get_bulletin(store.conn, new_code)
@@ -216,15 +212,13 @@ def expire_bulletins(store: Store, actor: str, *, at: str | None = None) -> dict
             (moment,),
         ).fetchall()
         for row in rows:
-            store.conn.execute(
-                "UPDATE forecast_bulletins SET status = 'expired', updated_at = ? WHERE id = ?",
-                (timeutil.now_stamp(), row["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "expire",
                 "forecast_bulletin",
                 int(row["id"]),
+                "UPDATE forecast_bulletins SET status = 'expired', updated_at = ? WHERE id = ?",
+                (timeutil.now_stamp(), row["id"]),
                 {"code": row["code"], "at": moment},
             )
     return {"at": moment, "expired": [row["code"] for row in rows], "count": len(rows)}

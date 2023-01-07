@@ -343,14 +343,12 @@ def apply_status(
     """
     if not _IDENTIFIER.fullmatch(table):
         raise ValidationError(f"invalid table identifier {table!r}", code="invalid_table")
-    store.conn.execute(
-        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",
-        (status, timeutil.now_stamp(), record["id"]),
-    )
-    store.audit(
+    store.execute_audited(
         actor,
         "status",
         entity,
         record_id(record),
+        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",
+        (status, timeutil.now_stamp(), record["id"]),
         {"code": record["code"], "from": record["status"], "to": status},
     )

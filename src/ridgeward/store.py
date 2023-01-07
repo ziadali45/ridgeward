@@ -196,18 +196,42 @@ class Store:
         sql: str,
         values: tuple[object, ...],
         detail: dict[str, object] | None = None,
+        *,
+        entity_id: int | None = None,
     ) -> int:
         """Insert one row and audit it as a single mechanics step.
 
-        Every create path used to repeat insert-then-audit with the new
-        id threaded between them; the literal SQL, values, and detail
-        stay explicit at the call site, only the pairing lives here.
-        Runs inside the caller's write transaction.
+        Every create path used to repeat insert-then-audit with the
+        ids threaded between them; the literal SQL, values, and
+        detail stay explicit at the call site, only the pairing
+        lives here. The audit names the new row unless the caller
+        states the parent entity it belongs to. Runs inside the
+        caller's write transaction.
         """
         cursor = self.conn.execute(sql, values)
         new_id = int(cursor.lastrowid or 0)
-        self.audit(actor, action, entity, new_id, detail)
+        self.audit(actor, action, entity, new_id if entity_id is None else entity_id, detail)
         return new_id
+
+    def execute_audited(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int | None,
+        sql: str,
+        values: tuple[object, ...] = (),
+        detail: dict[str, object] | None = None,
+    ) -> None:
+        """Run one update and audit it as a single mechanics step.
+
+        The update counterpart of ``insert_audited``: domain writes
+        that moved a row and then audited the move state the SQL,
+        values, and detail once, in one call. Runs inside the
+        caller's write transaction.
+        """
+        self.conn.execute(sql, values)
+        self.audit(actor, action, entity, entity_id, detail)
 
     def insert_register(
         self,

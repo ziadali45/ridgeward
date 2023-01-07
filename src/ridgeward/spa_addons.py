@@ -92,16 +92,14 @@ def add_addon(
         )
         addons_cents = num(booking, "addons_cents") + line_total
         total_cents = num(booking, "total_cents") + line_total
-        store.conn.execute(
-            "UPDATE spa_bookings SET addons_cents = ?, total_cents = ?, "
-            "updated_at = ? WHERE id = ?",
-            (addons_cents, total_cents, stamp, booking["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "create",
             "spa_booking_addon",
             addon_pk,
+            "UPDATE spa_bookings SET addons_cents = ?, total_cents = ?, "
+            "updated_at = ? WHERE id = ?",
+            (addons_cents, total_cents, stamp, booking["id"]),
             {
                 "booking": booking["code"],
                 "name": clean_name_value,

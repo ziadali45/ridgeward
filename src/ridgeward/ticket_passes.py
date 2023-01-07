@@ -170,15 +170,13 @@ def expire_passes(store: Store, actor: str, *, as_of: str | None = None) -> dict
         ).fetchall()
         codes = [str(row["code"]) for row in rows]
         for row in rows:
-            store.conn.execute(
-                "UPDATE ticket_passes SET status = 'expired', updated_at = ? WHERE id = ?",
-                (stamp, row["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "expire",
                 "ticket_pass",
                 int(row["id"]),
+                "UPDATE ticket_passes SET status = 'expired', updated_at = ? WHERE id = ?",
+                (stamp, row["id"]),
                 {"code": row["code"], "as_of": timeutil.format_date(day)},
             )
     return {
