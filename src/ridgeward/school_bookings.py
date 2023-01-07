@@ -247,7 +247,11 @@ def cancel_booking(
             starts,
             cancelled,
         )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "cancel",
+            "lesson_booking",
+            records.record_id(booking),
             "UPDATE lesson_bookings SET status = 'cancelled', cancelled_at = ?, "
             "cancel_fee_cents = ?, refund_cents = ?, updated_at = ? WHERE id = ?",
             (
@@ -257,12 +261,6 @@ def cancel_booking(
                 timeutil.now_stamp(),
                 booking["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "cancel",
-            "lesson_booking",
-            records.record_id(booking),
             {
                 "code": booking["code"],
                 "free": free,

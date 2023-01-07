@@ -73,8 +73,10 @@ def record_clue(
             if reported_by_member_code
             else None
         )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "clue",
+            "search_operation",
             "INSERT INTO search_clues(operation_id, area_id, kind, significance, "
             "found_at, location, description, reported_by_member_id, verified, "
             "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -90,13 +92,8 @@ def record_clue(
                 1 if verified else 0,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "clue",
-            "search_operation",
-            records.record_id(operation),
             {"code": operation["code"], "kind": clean_kind, "significance": clean_significance},
+            entity_id=records.record_id(operation),
         )
     return get_clue(store.conn, new_id)
 

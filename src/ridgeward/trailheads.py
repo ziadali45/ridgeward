@@ -80,15 +80,13 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
                     "out; account for them before closing",
                     code="trailhead_parties_out",
                 )
-        store.conn.execute(
-            "UPDATE trailheads SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), trailhead["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "trailhead",
             records.record_id(trailhead),
+            "UPDATE trailheads SET status = ?, updated_at = ? WHERE id = ?",
+            (clean_status, timeutil.now_stamp(), trailhead["id"]),
             {"code": trailhead["code"], "to": clean_status},
         )
     return get_trailhead(store.conn, code)

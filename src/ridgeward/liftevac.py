@@ -188,16 +188,14 @@ def record_batch(
                 timeutil.now_stamp(),
             ),
         )
-        store.conn.execute(
-            "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
-            "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
-            (clean_evacuees, timeutil.now_stamp(), records.record_id(event)),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "batch",
             "evacuation_event",
             records.record_id(event),
+            "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
+            "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
+            (clean_evacuees, timeutil.now_stamp(), records.record_id(event)),
             {"code": event["code"], "chair": clean_chair, "evacuees": clean_evacuees},
         )
     row = store.conn.execute(
@@ -239,7 +237,11 @@ def advance_event(
         notes = event["notes"]
         if clean_note:
             notes = f"{notes}\n{clean_note}".strip() if notes else clean_note
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "status",
+            "evacuation_event",
+            records.record_id(event),
             "UPDATE evacuation_events SET status = ?, completed_at = ?, notes = ?, "
             "updated_at = ? WHERE id = ?",
             (
@@ -249,12 +251,6 @@ def advance_event(
                 timeutil.now_stamp(),
                 records.record_id(event),
             ),
-        )
-        store.audit(
-            actor,
-            "status",
-            "evacuation_event",
-            records.record_id(event),
             {"code": event["code"], "from": current, "to": clean_status},
         )
     return get_event(store.conn, code)

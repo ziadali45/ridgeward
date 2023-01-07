@@ -175,7 +175,11 @@ def check_out(
             int(str(enrolment["late_fee_cents"])),
             checked_out,
         )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "status",
+            "kids_attendance",
+            int(row["id"]),
             "UPDATE kids_attendance SET status = 'checked_out', checked_out_at = ?, "
             "pickup_name = ?, minutes_present = ?, late_minutes = ?, "
             "late_blocks = ?, late_fee_cents = ?, updated_at = ? WHERE id = ?",
@@ -189,12 +193,6 @@ def check_out(
                 timeutil.now_stamp(),
                 row["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "status",
-            "kids_attendance",
-            int(row["id"]),
             {
                 "enrolment": enrolment["code"],
                 "from": "present",

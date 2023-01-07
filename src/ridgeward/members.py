@@ -123,15 +123,13 @@ def update_member(
     with store.write_transaction():
         member = get_member(store.conn, code)
         assignments = ", ".join(f"{field} = ?" for field in updates)
-        store.conn.execute(
-            f"UPDATE members SET {assignments}, updated_at = ? WHERE id = ?",
-            (*updates.values(), timeutil.now_stamp(), member["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "update",
             "member",
             records.record_id(member),
+            f"UPDATE members SET {assignments}, updated_at = ? WHERE id = ?",
+            (*updates.values(), timeutil.now_stamp(), member["id"]),
             {"code": member["code"], "fields": sorted(updates)},
         )
     return get_member(store.conn, code)

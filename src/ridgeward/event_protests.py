@@ -182,16 +182,14 @@ def decide_protest(
                     "an upheld protest must actually amend the result",
                     code="amendment_no_change",
                 )
-            store.conn.execute(
-                "UPDATE event_results SET outcome = ?, finish_time_ms = ?, "
-                "amendments = amendments + 1, updated_at = ? WHERE id = ?",
-                (amended_outcome, amended_ms, timeutil.now_stamp(), result["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "amend",
                 "event_result",
                 records.record_id(result),
+                "UPDATE event_results SET outcome = ?, finish_time_ms = ?, "
+                "amendments = amendments + 1, updated_at = ? WHERE id = ?",
+                (amended_outcome, amended_ms, timeutil.now_stamp(), result["id"]),
                 {
                     "entry": protest["entry_code"],
                     "protest": protest["code"],
@@ -201,7 +199,11 @@ def decide_protest(
                     "to_finish_time_ms": amended_ms,
                 },
             )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "decide",
+            "event_protest",
+            records.record_id(protest),
             "UPDATE event_protests SET status = ?, decided_at = ?, "
             "decision_notes = ?, amended_outcome = ?, "
             "amended_finish_time_ms = ?, updated_at = ? WHERE id = ?",
@@ -214,12 +216,6 @@ def decide_protest(
                 timeutil.now_stamp(),
                 protest["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "decide",
-            "event_protest",
-            records.record_id(protest),
             {"code": protest["code"], "decision": clean_decision},
         )
     decided = get_protest(store.conn, code)

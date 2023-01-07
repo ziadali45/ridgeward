@@ -284,15 +284,13 @@ def start_run(store: Store, actor: str, code: str, *, at: str | None = None) -> 
             "updated_at = ? WHERE id = ?",
             (timeutil.format_datetime(started), stamp, run["id"]),
         )
-        store.conn.execute(
-            "UPDATE snow_guns SET status = 'running', updated_at = ? WHERE id = ?",
-            (stamp, gun["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "start",
             "snow_run",
             records.record_id(run),
+            "UPDATE snow_guns SET status = 'running', updated_at = ? WHERE id = ?",
+            (stamp, gun["id"]),
             {"code": run["code"], "gun": gun["code"], "at": timeutil.format_datetime(started)},
         )
     started_run = get_run(store.conn, code)

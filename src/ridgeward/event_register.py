@@ -340,17 +340,15 @@ def _refund_entries(
     refunded_cents = 0
     for row in rows:
         owed = int(row["fee_paid_cents"]) - int(row["fee_refunded_cents"])
-        store.conn.execute(
-            "UPDATE event_entries SET status = 'refunded', "
-            "fee_refunded_cents = fee_paid_cents, refund_reason = ?, "
-            "updated_at = ? WHERE id = ?",
-            (reason, timeutil.now_stamp(), row["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "refund",
             "event_entry",
             int(row["id"]),
+            "UPDATE event_entries SET status = 'refunded', "
+            "fee_refunded_cents = fee_paid_cents, refund_reason = ?, "
+            "updated_at = ? WHERE id = ?",
+            (reason, timeutil.now_stamp(), row["id"]),
             {"code": row["code"], "event": event["code"], "refund_cents": owed, "reason": reason},
         )
         refunded_cents += owed

@@ -128,12 +128,13 @@ def remove_official(
                     code="required_official_locked",
                 )
         removed = records.row_dict(row, _OFFICIAL_FIELDS)
-        store.conn.execute("DELETE FROM event_officials WHERE id = ?", (removed["id"],))
-        store.audit(
+        store.execute_audited(
             actor,
             "remove",
             "event_official",
             records.record_id(removed),
+            "DELETE FROM event_officials WHERE id = ?",
+            (removed["id"],),
             {"event": event["code"], "member": member["code"], "role": clean_role},
         )
     removed["removed"] = True

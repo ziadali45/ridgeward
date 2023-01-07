@@ -130,8 +130,10 @@ def add_line(
                 )
             clean_rate = int(str(card["rate_cents"]))
         amount = clean_quantity * clean_rate
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "invoice_line",
+            "invoice",
             "INSERT INTO invoice_lines(invoice_id, service, description, quantity, "
             "unit_rate_cents, amount_cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -143,13 +145,8 @@ def add_line(
                 amount,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "invoice_line",
-            "invoice",
-            records.record_id(invoice),
             {"code": invoice["code"], "service": clean_service, "amount_cents": amount},
+            entity_id=records.record_id(invoice),
         )
     row = store.conn.execute(
         "SELECT l.*, i.code AS invoice_code FROM invoice_lines l "
@@ -190,7 +187,11 @@ def issue_invoice(
             raise ValidationError(
                 f"invoice {invoice['code']} has no billable lines", code="invoice_empty"
             )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "invoice_issue",
+            "invoice",
+            records.record_id(invoice),
             "UPDATE invoices SET status = 'issued', issued_on = ?, due_on = ?, "
             "updated_at = ? WHERE id = ?",
             (
@@ -199,12 +200,6 @@ def issue_invoice(
                 timeutil.now_stamp(),
                 invoice["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "invoice_issue",
-            "invoice",
-            records.record_id(invoice),
             {"code": invoice["code"], "total_cents": invoice["total_cents"]},
         )
     return get_invoice(store.conn, code)
@@ -221,12 +216,14 @@ def void_invoice(store: Store, actor: str, code: str) -> dict[str, object]:
                 f"invoice {invoice['code']} has payments and cannot be voided",
                 code="invoice_has_payments",
             )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "invoice_void",
+            "invoice",
+            records.record_id(invoice),
             "UPDATE invoices SET status = 'void', updated_at = ? WHERE id = ?",
             (timeutil.now_stamp(), invoice["id"]),
-        )
-        store.audit(
-            actor, "invoice_void", "invoice", records.record_id(invoice), {"code": invoice["code"]}
+            {"code": invoice["code"]},
         )
     return get_invoice(store.conn, code)
 

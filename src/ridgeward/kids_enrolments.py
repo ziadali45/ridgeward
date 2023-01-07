@@ -261,7 +261,11 @@ def cancel_enrolment(
                 code="cancellation_after_session",
             )
         terms = cancellation_terms(int(str(enrolment["total_cents"])), session, cancelled_at.date())
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "status",
+            "kids_enrolment",
+            int(str(enrolment["id"])),
             "UPDATE kids_enrolments SET status = 'cancelled', "
             "cancellation_fee_cents = ?, refund_cents = ?, cancel_reason = ?, "
             "cancelled_at = ?, updated_at = ? WHERE id = ?",
@@ -273,12 +277,6 @@ def cancel_enrolment(
                 timeutil.now_stamp(),
                 enrolment["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "status",
-            "kids_enrolment",
-            int(str(enrolment["id"])),
             {
                 "code": enrolment["code"],
                 "from": "enrolled",
@@ -410,15 +408,13 @@ def remove_pickup(
                 f"enrolment {enrolment['code']}",
                 code="pickup_not_authorised",
             )
-        store.conn.execute(
-            "UPDATE kids_pickups SET status = 'removed', updated_at = ? WHERE id = ?",
-            (timeutil.now_stamp(), row["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "kids_pickup",
             int(row["id"]),
+            "UPDATE kids_pickups SET status = 'removed', updated_at = ? WHERE id = ?",
+            (timeutil.now_stamp(), row["id"]),
             {
                 "enrolment": enrolment["code"],
                 "name": row["name"],

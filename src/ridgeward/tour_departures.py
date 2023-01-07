@@ -348,17 +348,15 @@ def _cancel_with_refunds(
     for booking in live:
         refund = int(booking["total_cents"])
         refund_total += refund
-        store.conn.execute(
-            "UPDATE tour_bookings SET status = 'cancelled', refund_cents = ?, "
-            "cancellation_fee_cents = 0, cancel_reason = ?, settled_at = ?, "
-            "updated_at = ? WHERE id = ?",
-            (refund, reason, stamp, stamp, booking["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "tour_booking",
             int(booking["id"]),
+            "UPDATE tour_bookings SET status = 'cancelled', refund_cents = ?, "
+            "cancellation_fee_cents = 0, cancel_reason = ?, settled_at = ?, "
+            "updated_at = ? WHERE id = ?",
+            (refund, reason, stamp, stamp, booking["id"]),
             {
                 "code": booking["code"],
                 "from": "live",

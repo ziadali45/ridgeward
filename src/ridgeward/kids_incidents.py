@@ -133,16 +133,14 @@ def notify_parent(
                 "notification time is before the incident moment",
                 code="notification_before_incident",
             )
-        store.conn.execute(
-            "UPDATE kids_incidents SET parent_notified = 1, notified_at = ?, "
-            "updated_at = ? WHERE id = ?",
-            (timeutil.format_datetime(notified), timeutil.now_stamp(), incident["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "update",
             "kids_incident",
             int(str(incident["id"])),
+            "UPDATE kids_incidents SET parent_notified = 1, notified_at = ?, "
+            "updated_at = ? WHERE id = ?",
+            (timeutil.format_datetime(notified), timeutil.now_stamp(), incident["id"]),
             {"code": incident["code"], "fields": ["parent_notified", "notified_at"]},
         )
     return get_incident(store.conn, incident_code)

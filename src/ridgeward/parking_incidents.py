@@ -190,19 +190,21 @@ def resolve_incident(
                 entered = timeutil.parse_stored_datetime(str(entry["entered_at"]))
                 duration = max(0, int((resolved - entered).total_seconds()) // 60)
                 entry_pk = int(entry["entry_pk"])
-                store.conn.execute(
-                    "UPDATE parking_entries SET status = 'towed', exited_at = ?, "
-                    "duration_minutes = ?, updated_at = ? WHERE id = ?",
-                    (timeutil.format_datetime(resolved), duration, timeutil.now_stamp(), entry_pk),
-                )
-                store.audit(
+                store.execute_audited(
                     actor,
                     "tow",
                     "parking_entry",
                     entry_pk,
+                    "UPDATE parking_entries SET status = 'towed', exited_at = ?, "
+                    "duration_minutes = ?, updated_at = ? WHERE id = ?",
+                    (timeutil.format_datetime(resolved), duration, timeutil.now_stamp(), entry_pk),
                     {"code": entry["entry_code"], "incident": incident["code"]},
                 )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "resolve",
+            "parking_incident",
+            records.record_id(incident),
             "UPDATE parking_incidents SET status = ?, entry_id = ?, tow_company = ?, "
             "tow_fee_cents = ?, resolved_at = ?, resolution = ?, updated_at = ? "
             "WHERE id = ?",
@@ -216,12 +218,6 @@ def resolve_incident(
                 timeutil.now_stamp(),
                 incident["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "resolve",
-            "parking_incident",
-            records.record_id(incident),
             {
                 "code": incident["code"],
                 "outcome": clean_outcome,

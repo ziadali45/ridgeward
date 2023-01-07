@@ -50,8 +50,10 @@ def add_availability(
                 "overlapping that window",
                 code="availability_overlap",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "availability",
+            "member",
             "INSERT INTO availability_blocks(member_id, kind, starts_at, ends_at, "
             "reason, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -62,13 +64,8 @@ def add_availability(
                 clean_reason,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "availability",
-            "member",
-            records.record_id(member),
             {"member": member["code"], "kind": clean_kind},
+            entity_id=records.record_id(member),
         )
     return {
         "id": new_id,
@@ -106,12 +103,13 @@ def remove_availability(store: Store, actor: str, block_id: int) -> dict[str, ob
             raise NotFoundError(
                 f"no availability block with id {clean_id}", code="availability_not_found"
             )
-        store.conn.execute("DELETE FROM availability_blocks WHERE id = ?", (clean_id,))
-        store.audit(
+        store.execute_audited(
             actor,
             "availability_remove",
             "member",
             int(row["member_id"]),
+            "DELETE FROM availability_blocks WHERE id = ?",
+            (clean_id,),
             {"member": row["member_code"], "block_id": clean_id},
         )
     return {"id": clean_id, "member_code": row["member_code"], "removed": True}
@@ -162,7 +160,11 @@ def set_pay_rate(
     effective = timeutil.parse_date(effective_from, "effective_from")
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "pay_rate",
+            "member",
+            records.record_id(member),
             "INSERT INTO pay_rates(member_id, hourly_rate_cents, effective_from, "
             "created_at) VALUES (?, ?, ?, ?) "
             "ON CONFLICT(member_id, effective_from) DO UPDATE SET "
@@ -173,12 +175,6 @@ def set_pay_rate(
                 timeutil.format_date(effective),
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "pay_rate",
-            "member",
-            records.record_id(member),
             {"member": member["code"], "hourly_rate_cents": clean_rate},
         )
     return {

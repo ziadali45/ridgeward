@@ -244,15 +244,13 @@ def rent_in(store: Store, actor: str, code: str, *, in_at: str | None = None) ->
                 rental["id"],
             ),
         )
-        store.conn.execute(
-            "UPDATE rental_items SET status = 'available', updated_at = ? WHERE code = ?",
-            (timeutil.now_stamp(), rental["item_code"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "return",
             "rental",
             records.record_id(rental),
+            "UPDATE rental_items SET status = 'available', updated_at = ? WHERE code = ?",
+            (timeutil.now_stamp(), rental["item_code"]),
             {
                 "code": rental["code"],
                 "periods": periods,

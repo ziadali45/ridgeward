@@ -302,15 +302,13 @@ def refund_pass(
                 sale["id"],
             ),
         )
-        store.conn.execute(
-            "UPDATE ticket_passes SET status = 'refunded', updated_at = ? WHERE id = ?",
-            (stamp, holder_pass["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "refund",
             "ticket_sale",
             records.record_id(sale),
+            "UPDATE ticket_passes SET status = 'refunded', updated_at = ? WHERE id = ?",
+            (stamp, holder_pass["id"]),
             {
                 "pass": holder_pass["code"],
                 "refund_cents": refund_cents,

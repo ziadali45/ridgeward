@@ -234,15 +234,13 @@ def advance_order(
                 code="order_already_received",
             )
         column = "sent_on" if target == "sent" else "cancelled_on"
-        store.conn.execute(
-            f"UPDATE purchase_orders SET status = ?, {column} = ?, updated_at = ? WHERE id = ?",
-            (target, timeutil.format_date(when), timeutil.now_stamp(), order["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "order_advance",
             "purchase_order",
             records.record_id(order),
+            f"UPDATE purchase_orders SET status = ?, {column} = ?, updated_at = ? WHERE id = ?",
+            (target, timeutil.format_date(when), timeutil.now_stamp(), order["id"]),
             {"code": order["code"], "from": order["status"], "to": target},
         )
     return get_order(store.conn, code)
@@ -372,15 +370,13 @@ def receive_line(
         refreshed_lines = records.dict_list(refreshed["lines"], "order lines")
         complete = all(int(str(item["outstanding_quantity"])) == 0 for item in refreshed_lines)
         new_status = "received" if complete else "partially_received"
-        store.conn.execute(
-            "UPDATE purchase_orders SET status = ?, updated_at = ? WHERE id = ?",
-            (new_status, timeutil.now_stamp(), order["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "order_receive",
             "purchase_order",
             records.record_id(order),
+            "UPDATE purchase_orders SET status = ?, updated_at = ? WHERE id = ?",
+            (new_status, timeutil.now_stamp(), order["id"]),
             {
                 "code": order["code"],
                 "line": clean_line,

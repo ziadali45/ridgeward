@@ -202,15 +202,13 @@ def remove_team_member(
                 f"member {member['code']} is not an active member of team {team['code']}",
                 code="team_member_not_found",
             )
-        store.conn.execute(
-            "UPDATE team_members SET status = 'removed', left_at = ? WHERE id = ?",
-            (stamp, row["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "remove_member",
             "team",
             records.record_id(team),
+            "UPDATE team_members SET status = 'removed', left_at = ? WHERE id = ?",
+            (stamp, row["id"]),
             {"team": team["code"], "member": member["code"]},
         )
         role = str(row["team_role"])

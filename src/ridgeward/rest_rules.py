@@ -92,7 +92,11 @@ def set_rest_rule(
             raise ValidationError(
                 f"rest rule for {clean_role} already has those values", code="no_changes"
             )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "set",
+            "rest_rule",
+            None,
             "INSERT INTO rest_rules(role, min_rest_hours, max_consecutive_days, "
             "max_hours_7d, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(role) DO UPDATE SET min_rest_hours = excluded.min_rest_hours, "
@@ -106,6 +110,6 @@ def set_rest_rule(
                 stamp,
                 stamp,
             ),
+            {"role": clean_role, **merged},
         )
-        store.audit(actor, "set", "rest_rule", None, {"role": clean_role, **merged})
     return effective_rest_rule(store.conn, clean_role)

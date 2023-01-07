@@ -351,7 +351,11 @@ def _settle(
         if row["package_id"] is not None:
             remaining = return_session(store, actor, int(row["package_id"]))
             returned = 1
-    store.conn.execute(
+    store.execute_audited(
+        actor,
+        "status",
+        "spa_booking",
+        records.record_id(booking),
         "UPDATE spa_bookings SET status = ?, status_reason = ?, "
         "cancellation_fee_cents = ?, refund_cents = ?, "
         "package_session_returned = ?, settled_at = ?, updated_at = ? "
@@ -366,12 +370,6 @@ def _settle(
             timeutil.now_stamp(),
             records.record_id(booking),
         ),
-    )
-    store.audit(
-        actor,
-        "status",
-        "spa_booking",
-        records.record_id(booking),
         {
             "code": booking["code"],
             "from": booking["status"],

@@ -344,7 +344,11 @@ def close_work_order(
                     f"work order {code} has no {side} lines; record them or declare --none-{side}",
                     code=f"{side}_unaccounted",
                 )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "work_close",
+            "fleet_work_order",
+            fc.num(order, "id"),
             "UPDATE fleet_work_orders SET status = 'closed', closed_on = ?, "
             "resolution = ?, none_parts = ?, none_labour = ?, updated_at = ? WHERE id = ?",
             (
@@ -355,12 +359,6 @@ def close_work_order(
                 timeutil.now_stamp(),
                 order["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "work_close",
-            "fleet_work_order",
-            fc.num(order, "id"),
             {
                 "code": code,
                 "total_cents": order["total_cents"],

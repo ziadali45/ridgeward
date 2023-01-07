@@ -207,16 +207,14 @@ def sign_out_carer(
                     f"a lead, leaving would leave {remaining} and {leads_left} leads",
                     code="ratio_not_met",
                 )
-        store.conn.execute(
-            "UPDATE kids_carers SET status = 'signed_out', signed_out_at = ?, "
-            "updated_at = ? WHERE id = ?",
-            (timeutil.format_datetime(signed_out), timeutil.now_stamp(), row["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "kids_carer",
             int(row["id"]),
+            "UPDATE kids_carers SET status = 'signed_out', signed_out_at = ?, "
+            "updated_at = ? WHERE id = ?",
+            (timeutil.format_datetime(signed_out), timeutil.now_stamp(), row["id"]),
             {
                 "room": room["code"],
                 "member": member["code"],

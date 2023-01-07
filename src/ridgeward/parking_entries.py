@@ -241,7 +241,11 @@ def exit_entry(
             permit_covered=bool(entry["permit_covered"]),
             lost_ticket=lost_ticket,
         )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "exit",
+            "parking_entry",
+            records.record_id(entry),
             "UPDATE parking_entries SET status = 'exited', exited_at = ?, "
             "duration_minutes = ?, base_cents = ?, overstay_minutes = ?, "
             "overstay_hours = ?, overstay_cents = ?, lost_ticket = ?, "
@@ -259,12 +263,6 @@ def exit_entry(
                 timeutil.now_stamp(),
                 entry["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "exit",
-            "parking_entry",
-            records.record_id(entry),
             {
                 "code": entry["code"],
                 "plate": entry["plate"],
