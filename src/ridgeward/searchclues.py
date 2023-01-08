@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import members, records, searchareas, searchops, timeutil, validation, vocab
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 _CLUE_SELECT = (
@@ -52,12 +52,7 @@ def record_clue(
     if when > timeutil.now_utc():
         raise ValidationError("found_at must not be in the future", code="date_in_future")
     with store.write_transaction():
-        operation = searchops.get_operation(store.conn, operation_code)
-        if operation["status"] in ("completed", "cancelled"):
-            raise ConflictError(
-                f"search operation {operation['code']} is {operation['status']}",
-                code="search_closed",
-            )
+        operation = searchops.open_operation(store.conn, operation_code)
         area_pk = None
         if area_code:
             area = searchareas.get_area(store.conn, area_code)
