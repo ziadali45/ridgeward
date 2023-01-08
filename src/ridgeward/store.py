@@ -104,13 +104,12 @@ class Store:
             return 0
         return int(row["value"])
 
+    def _table_names(self) -> set[str]:
+        rows = self.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+        return {str(row["name"]) for row in rows}
+
     def _verify_schema(self) -> None:
-        tables = {
-            row["name"]
-            for row in self.conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
-        }
+        tables = self._table_names()
         if "meta" not in tables:
             raise DatabaseNotInitializedError(
                 f"{self.db_path} is not a Ridgeward database; run 'ridgeward init' first"
@@ -128,12 +127,7 @@ class Store:
         versions = [version for version, _ in MIGRATIONS]
         if versions != list(range(1, len(versions) + 1)):
             raise EnvironmentError_("migration list is not contiguous")
-        tables = {
-            row["name"]
-            for row in self.conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
-        }
+        tables = self._table_names()
         current = self.schema_version() if "meta" in tables else 0
         # Migrations are schema mechanics, not domain mutations: they
         # run before any principal can exist.

@@ -34,6 +34,17 @@ get_operation = records.code_getter(
 )
 
 
+def open_operation(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:
+    """Fetch a search operation that still accepts areas and clues."""
+    operation = get_operation(conn, operation_code)
+    if operation["status"] in ("completed", "cancelled"):
+        raise ConflictError(
+            f"search operation {operation['code']} is {operation['status']}",
+            code="search_closed",
+        )
+    return operation
+
+
 def create_operation(
     store: Store,
     actor: str,

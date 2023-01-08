@@ -29,6 +29,19 @@ def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | N
     return start, end
 
 
+def _window_payload(
+    start: str | None,
+    end: str | None,
+    vehicles: list[dict[str, object]],
+    *totals: tuple[str, str],
+) -> dict[str, object]:
+    """A windowed fleet report: the window, rows, and summed totals."""
+    payload: dict[str, object] = {"from_on": start, "to_on": end, "vehicles": vehicles}
+    for key, field in totals:
+        payload[key] = sum(fc.num(vehicle, field) for vehicle in vehicles)
+    return payload
+
+
 def fuel_report(
     conn: sqlite3.Connection,
     *,
@@ -76,13 +89,13 @@ def fuel_report(
                 ),
             }
         )
-    return {
-        "from_on": start,
-        "to_on": end,
-        "vehicles": vehicles,
-        "total_litres_tenths": sum(fc.num(v, "litres_tenths") for v in vehicles),
-        "total_cost_cents": sum(fc.num(v, "cost_cents") for v in vehicles),
-    }
+    return _window_payload(
+        start,
+        end,
+        vehicles,
+        ("total_litres_tenths", "litres_tenths"),
+        ("total_cost_cents", "cost_cents"),
+    )
 
 
 def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) -> dict[str, object]:
@@ -215,10 +228,10 @@ def cost_report(
                 + int(row["open_labour_cents"]),
             }
         )
-    return {
-        "from_on": start,
-        "to_on": end,
-        "vehicles": vehicles,
-        "settled_cents": sum(fc.num(v, "settled_cents") for v in vehicles),
-        "open_committed_cents": sum(fc.num(v, "open_committed_cents") for v in vehicles),
-    }
+    return _window_payload(
+        start,
+        end,
+        vehicles,
+        ("settled_cents", "settled_cents"),
+        ("open_committed_cents", "open_committed_cents"),
+    )

@@ -50,12 +50,7 @@ def create_area(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        operation = searchops.get_operation(store.conn, operation_code)
-        if operation["status"] in ("completed", "cancelled"):
-            raise ConflictError(
-                f"search operation {operation['code']} is {operation['status']}",
-                code="search_closed",
-            )
+        operation = searchops.open_operation(store.conn, operation_code)
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
             store.conn, "search_areas", clean_code, "search area", "duplicate_search_area_code"
