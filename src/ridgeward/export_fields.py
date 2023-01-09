@@ -279,3 +279,51 @@ _TOUR_PRODUCT_FIELDS_TEXT = (
     "code name kind duration_minutes capacity price_cents min_age ability_level status notes"
 )
 TOUR_PRODUCT_FIELDS: tuple[str, ...] = tuple(_TOUR_PRODUCT_FIELDS_TEXT.split())
+
+# Kids club, spa, and fleet workshop register exports carry the
+# register inputs plus status, never the live work hanging off
+# them: a kids room without enrolments or present children, a spa
+# room, treatment, or therapist without bookings, a service
+# schedule without completions or derived due state, and a licence
+# without assignments. Import follows the earned-status rule: a
+# kids room imports closed only, because open is earned by
+# ratio-satisfying carers present with a lead and maintenance
+# needs its stated reason; a spa room imports closed only,
+# because a pool opens on an in-range water check that day and
+# maintenance and retirement need their reasons. Programmes,
+# treatments, therapists, schedules, and licences import in their
+# starting state only -- active -- because retirement, leave, and
+# revocation are audited decisions import must not fabricate.
+# Contraindication and qualification sets export as the comma
+# lists the CLI accepts. Fleet vehicles already export and import
+# as ``vehicles``; the workshop registers beside them are the
+# service schedules and licences.
+_KIDS_ROOM_FIELDS_TEXT = "code name zone_code age_band capacity status notes"
+KIDS_ROOM_FIELDS: tuple[str, ...] = tuple(_KIDS_ROOM_FIELDS_TEXT.split())
+
+_KIDS_PROGRAMME_FIELDS_TEXT = (
+    "code name kind price_cents min_age_months max_age_months "
+    "start_minute end_minute late_fee_cents status notes"
+)
+KIDS_PROGRAMME_FIELDS: tuple[str, ...] = tuple(_KIDS_PROGRAMME_FIELDS_TEXT.split())
+
+_SPA_ROOM_FIELDS_TEXT = "code name zone kind capacity status notes"
+SPA_ROOM_FIELDS: tuple[str, ...] = tuple(_SPA_ROOM_FIELDS_TEXT.split())
+
+_SPA_TREATMENT_FIELDS_TEXT = (
+    "code name kind duration_minutes price_cents qualification contraindications status notes"
+)
+SPA_TREATMENT_FIELDS: tuple[str, ...] = tuple(_SPA_TREATMENT_FIELDS_TEXT.split())
+
+_SPA_THERAPIST_FIELDS_TEXT = "code member_code qualifications turnaround_minutes status notes"
+SPA_THERAPIST_FIELDS: tuple[str, ...] = tuple(_SPA_THERAPIST_FIELDS_TEXT.split())
+
+_FLEET_SERVICE_FIELDS_TEXT = (
+    "code vehicle_code kind interval_hours interval_km last_hours last_km last_on status notes"
+)
+FLEET_SERVICE_FIELDS: tuple[str, ...] = tuple(_FLEET_SERVICE_FIELDS_TEXT.split())
+
+_FLEET_LICENCE_FIELDS_TEXT = (
+    "code member_code vehicle_kind licence_number issued_on expires_on status notes"
+)
+FLEET_LICENCE_FIELDS: tuple[str, ...] = tuple(_FLEET_LICENCE_FIELDS_TEXT.split())
