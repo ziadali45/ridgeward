@@ -26,6 +26,12 @@ from ridgeward.records import (
     SPA_CODE_TABLES,
     TOUR_CODE_TABLES,
 )
+from ridgeward.reports import (
+    FLEET_SERVICE_OVERDUE_SQL,
+    FLEET_WORK_OPEN_SQL,
+    KIDS_UNNOTIFIED_TODAY_SQL,
+    SPA_POOLS_WITHOUT_CHECK_SQL,
+)
 
 # Tables counted by the metrics command. A closed allowlist: table names
 # are identifiers and cannot be bound parameters, so they never come from
@@ -290,7 +296,11 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM retail_products WHERE status = 'active' "
         "  AND stock_units <= reorder_point) AS low_stock_products, "
         "(SELECT COUNT(*) FROM tour_departures WHERE date(starts_at) = :today "
-        "  AND status = 'weather_hold') AS tour_weather_holds_today",
+        "  AND status = 'weather_hold') AS tour_weather_holds_today, "
+        f"{KIDS_UNNOTIFIED_TODAY_SQL}, "
+        f"{SPA_POOLS_WITHOUT_CHECK_SQL}, "
+        f"{FLEET_WORK_OPEN_SQL}, "
+        f"{FLEET_SERVICE_OVERDUE_SQL}",
         {
             "moment": timeutil.now_stamp(),
             "today": timeutil.format_date(timeutil.today_utc()),
@@ -325,6 +335,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "parking_incidents_open",
                 "low_stock_products",
                 "tour_weather_holds_today",
+                "kids_unnotified_incidents_today",
+                "spa_pools_open_without_check",
+                "fleet_work_orders_open",
+                "fleet_service_overdue",
             )
         },
     }
