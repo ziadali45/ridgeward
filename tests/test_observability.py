@@ -64,6 +64,10 @@ def test_metrics_counts_and_gauges(zone_cli: Cli) -> None:
         "parking_incidents_open": 0,
         "low_stock_products": 0,
         "tour_weather_holds_today": 0,
+        "kids_unnotified_incidents_today": 0,
+        "spa_pools_open_without_check": 0,
+        "fleet_work_orders_open": 0,
+        "fleet_service_overdue": 0,
     }
 
 
