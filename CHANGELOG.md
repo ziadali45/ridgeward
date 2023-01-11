@@ -69,6 +69,19 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- Kids, spa, and fleet integration: `kidsrooms`,
+  `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`,
+  `fleetservices`, and `fleetlicences` export and import behind
+  earned-status gates (closed rooms and active registers only;
+  no live enrolments, bookings, or work orders travel, and fleet
+  vehicles keep the established `vehicles` kind); dashboard
+  counts and metrics gauges for enrolments, present children,
+  unnotified incidents, open pools without a water check, live
+  spa bookings, vehicle states, open and critical fleet work,
+  overdue service, and open inspections; and briefing attention
+  for kids ratio breaches and unnotified incidents, unchecked
+  open pools and unconfirmed spa bookings, and overdue fleet
+  service with critical open work orders.
 - Parking, retail, and tour integration: `lots`, `routes`,
   `shops`, `retailproducts`, and `tourproducts` export and import
   as registers behind earned-status gates (a shop imports closed

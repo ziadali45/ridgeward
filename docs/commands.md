@@ -138,7 +138,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, dining, parking, retail, and tours (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, dining, parking, retail, tours, kids club, spa, and fleet workshop (exit 1 when not quiet) |
 
 ## Facilities and work orders
 
@@ -182,8 +182,8 @@ expiry date and lapses the day after.
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, or `tourproducts` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, or `groups`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, or `fleetlicences` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, or `fleetlicences`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -217,7 +217,18 @@ receipts, never through import), and an `active` tour product
 (retirement is terminal) import back. A lot and a shuttle route
 have no earned status and import exactly as recorded -- with no
 vehicles inside, no sales at the till, and no bookings behind
-them, because live work never travels with a register row.
+them, because live work never travels with a register row. The
+round-11 registers follow the same rule: only a `closed` kids
+room (open is earned by ratio-satisfying carers with a lead, and
+maintenance needs its stated reason), a `closed` spa room (a
+pool opens on an in-range water check that day), and `active`
+kids programmes, spa treatments, spa therapists, fleet service
+schedules, and fleet licences import back, because retired,
+leave, and revoked states are audited decisions. Contraindication
+and qualification sets travel as comma lists. Fleet vehicles
+keep their established `vehicles` kind; `fleetservices` and
+`fleetlicences` are the workshop registers beside them, and no
+enrolments, bookings, or work orders travel with any of them.
 
 ## Health, metrics, logging
 
