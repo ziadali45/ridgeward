@@ -165,8 +165,7 @@ def test_briefing_attention_exact(hill: Cli) -> None:
             "area": "spa",
             "item": "BK-01",
             "detail": (
-                f"Ana Rey party of 1 in RM-01 at {today}T09:00:00 "
-                "is booked but not confirmed"
+                f"Ana Rey party of 1 in RM-01 at {today}T09:00:00 is booked but not confirmed"
             ),
         },
         {
