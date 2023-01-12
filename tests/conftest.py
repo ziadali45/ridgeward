@@ -145,156 +145,66 @@ def rented(cli: Cli, school: None) -> None:
     seed_rental(cli)
 
 
-@pytest.fixture()
-def guest_cli(cli: Cli) -> Cli:
-    """The guest-services resort: lodge zone, guide, sit-ski item."""
-    from guest_support import seed_guest_base
-
-    seed_guest_base(cli)
-    return cli
-
-
-@pytest.fixture()
-def dining(cli: Cli) -> Cli:
-    """The Summit House dining base (dining_support)."""
-    from dining_support import seed_dining_base
-
-    seed_dining_base(cli)
-    return cli
-
-
-@pytest.fixture()
-def parking(cli: Cli) -> Cli:
-    """The Lot A parking base (parking_support)."""
-    from parking_support import seed_parking_base
-
-    seed_parking_base(cli)
-    return cli
-
-
-@pytest.fixture()
-def zone_cli(cli: Cli) -> Cli:
-    """Trail zone T-01 seeded, nothing else."""
-    return seeded_cli(cli, seed_zone)
-
-
-@pytest.fixture()
-def zone_member_cli(cli: Cli) -> Cli:
-    """Trail zone T-01 and lead member M-01 seeded."""
-    return seeded_cli(cli, seed_zone_and_member)
-
-
-@pytest.fixture()
-def lift_cli(cli: Cli) -> Cli:
-    """The lift-operations base hill (lift_support)."""
-    from lift_support import seed_lift_base
-
-    return seeded_cli(cli, seed_lift_base)
+# Seeded area fixtures, declared as data: fixture name, support
+# module, seed function, and what the seed stands up. Every one
+# is the same shape -- run the area seed on the fresh runner --
+# so the table states it once and registration below builds the
+# fixtures. Chained fixtures (people/resolved/held, school and
+# its bookings) stay explicit above.
+_SEEDED_FIXTURES = (
+    (
+        "guest_cli",
+        "guest_support",
+        "seed_guest_base",
+        "The guest-services resort: lodge zone, guide, sit-ski item.",
+    ),
+    ("dining", "dining_support", "seed_dining_base", "The Summit House dining base."),
+    ("parking", "parking_support", "seed_parking_base", "The Lot A parking base."),
+    ("zone_cli", None, "seed_zone", "Trail zone T-01 seeded, nothing else."),
+    (
+        "zone_member_cli",
+        None,
+        "seed_zone_and_member",
+        "Trail zone T-01 and lead member M-01 seeded.",
+    ),
+    ("lift_cli", "lift_support", "seed_lift_base", "The lift-operations base hill."),
+    ("ticket_cli", "ticketing_support", "seed_ticket_base", "The ticketing resort base."),
+    ("snow_cli", "snowmaking_support", "seed_snow_base", "The snowmaking base hill."),
+    ("event_cli", "event_support", "seed_event_base", "The event base hill."),
+    ("tour_cli", "tour_support", "seed_tour_base", "The guided-tour base hill."),
+    ("spa_cli", "spa_support", "seed_spa_base", "The spa base centre."),
+    ("retail_cli", "retail_support", "seed_retail_base", "The retail base shop."),
+    ("facility_cli", "facility_support", "seed_base", "The facility base buildings."),
+    ("boundary_cli", None, "seed_boundary", "Terrain base plus boundary segment SEG-01."),
+    ("park_cli", None, "seed_park", "Terrain base plus park feature FEA-01."),
+    ("dog_cli", "k9_support", "seed_dog", "The K9 cast plus training dog K9-01."),
+    ("deployable_cli", "k9_support", "seed_deployable", "The K9 cast plus an operational dog."),
+    (
+        "forecast_cli",
+        "test_forecast_bulletins",
+        "seed_forecast",
+        "Two members and forecast region FR-01.",
+    ),
+    ("kids_cli", "kids_support", "seed_kids_base", "The kids club base."),
+    ("fleet", "fleet_support", "seed_fleet_base", "The fleet workshop base yard."),
+)
 
 
-@pytest.fixture()
-def ticket_cli(cli: Cli) -> Cli:
-    """The ticketing resort base (ticketing_support)."""
-    from ticketing_support import seed_ticket_base
+def _seeded_fixture(module: str | None, seed_name: str, doc: str) -> object:
+    """One seeded-area fixture; the seed imports lazily per area."""
 
-    return seeded_cli(cli, seed_ticket_base)
+    def fixture(cli: Cli) -> Cli:
+        if module is None:
+            seed = globals()[seed_name]
+        else:
+            import importlib
 
+            seed = getattr(importlib.import_module(module), seed_name)
+        return seeded_cli(cli, seed)
 
-@pytest.fixture()
-def snow_cli(cli: Cli) -> Cli:
-    """The snowmaking base hill (snowmaking_support)."""
-    from snowmaking_support import seed_snow_base
-
-    return seeded_cli(cli, seed_snow_base)
-
-
-@pytest.fixture()
-def event_cli(cli: Cli) -> Cli:
-    """The event base hill (event_support)."""
-    from event_support import seed_event_base
-
-    return seeded_cli(cli, seed_event_base)
+    fixture.__doc__ = doc
+    return fixture
 
 
-@pytest.fixture()
-def tour_cli(cli: Cli) -> Cli:
-    """The guided-tour base hill (tour_support)."""
-    from tour_support import seed_tour_base
-
-    return seeded_cli(cli, seed_tour_base)
-
-
-@pytest.fixture()
-def spa_cli(cli: Cli) -> Cli:
-    """The spa base centre (spa_support)."""
-    from spa_support import seed_spa_base
-
-    return seeded_cli(cli, seed_spa_base)
-
-
-@pytest.fixture()
-def retail_cli(cli: Cli) -> Cli:
-    """The retail base shop (retail_support)."""
-    from retail_support import seed_retail_base
-
-    return seeded_cli(cli, seed_retail_base)
-
-
-@pytest.fixture()
-def facility_cli(cli: Cli) -> Cli:
-    """The facility base buildings (facility_support)."""
-    from facility_support import seed_base
-
-    return seeded_cli(cli, seed_base)
-
-
-@pytest.fixture()
-def boundary_cli(cli: Cli) -> Cli:
-    """Terrain base plus boundary segment SEG-01."""
-    return seeded_cli(cli, seed_boundary)
-
-
-@pytest.fixture()
-def park_cli(cli: Cli) -> Cli:
-    """Terrain base plus park feature FEA-01."""
-    return seeded_cli(cli, seed_park)
-
-
-@pytest.fixture()
-def dog_cli(cli: Cli) -> Cli:
-    """The K9 cast plus training dog K9-01 (k9_support)."""
-    from k9_support import seed_dog
-
-    return seeded_cli(cli, seed_dog)
-
-
-@pytest.fixture()
-def deployable_cli(cli: Cli) -> Cli:
-    """The K9 cast plus an operational dog (k9_support)."""
-    from k9_support import seed_deployable
-
-    return seeded_cli(cli, seed_deployable)
-
-
-@pytest.fixture()
-def forecast_cli(cli: Cli) -> Cli:
-    """Two members and forecast region FR-01 (test_forecast_bulletins)."""
-    from test_forecast_bulletins import seed_forecast
-
-    return seeded_cli(cli, seed_forecast)
-
-
-@pytest.fixture()
-def kids_cli(cli: Cli) -> Cli:
-    """The kids club base (kids_support)."""
-    from kids_support import seed_kids_base
-
-    return seeded_cli(cli, seed_kids_base)
-
-
-def fleet(cli: Cli) -> Cli:
-    """The fleet workshop base yard (fleet_support)."""
-    from fleet_support import seed_fleet_base
-
-    seed_fleet_base(cli)
-    return cli
+for _name, _module, _seed, _doc in _SEEDED_FIXTURES:
+    globals()[_name] = pytest.fixture(name=_name)(_seeded_fixture(_module, _seed, _doc))
