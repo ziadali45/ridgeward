@@ -11,14 +11,7 @@ SKI-01 at 2500 cents a day and helmet HEL-01 at 700.
 
 from __future__ import annotations
 
-from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member
-
-
-def _seed(
-    cli: Cli, leaf: str, code: str, defaults: dict[str, str], overrides: dict[str, str | None]
-) -> object:
-    return cli.ok("school", leaf, code, *flags(**{**defaults, **overrides}))
-
+from conftest import Cli, area_helpers, coded_seed, flag_seed, flag_values, flags, seed_member
 
 seed_instructor = coded_seed(
     "school",
@@ -123,15 +116,14 @@ def seed_school_base(cli: Cli) -> None:
 _, school_error, _, _ = area_helpers("school")
 
 
-def add_student(cli: Cli, booking: str = "BKG-01", **overrides: str | None) -> object:
-    values = flag_values(
-        overrides,
-        booking=booking,
-        name="Adult Student",
-        age="30",
-        ability_level="beginner",
-    )
-    return cli.ok("school", "student-add", *flags(**values))
+add_student = flag_seed(
+    "school",
+    "student-add",
+    booking="BKG-01",
+    name="Adult Student",
+    age="30",
+    ability_level="beginner",
+)
 
 
 def _refused(
