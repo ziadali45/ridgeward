@@ -9,15 +9,16 @@ steak 4200, salad 1500, cake 900.
 
 from __future__ import annotations
 
-from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
+from conftest import (
+    Cli,
+    area_helpers,
+    coded_seed,
+    flag_seed,
+    seed_member,
+    seed_zone,
+)
 
 DAY = "2026-01-10"
-
-
-def _seed(
-    cli: Cli, leaf: str, code: str, defaults: dict[str, str], overrides: dict[str, str | None]
-) -> object:
-    return cli.ok("dining", leaf, code, *flags(**{**defaults, **overrides}))
 
 
 seed_venue = coded_seed(
@@ -129,13 +130,12 @@ seed_ingredient = coded_seed(
 dining_ok, dining_error, dining_answer, _ = area_helpers("dining")
 
 
-def seed_roster_shift(cli: Cli, **overrides: str | None) -> object:
-    """M-01 serving the Summit dinner shift, 17:00-22:30."""
-    defaults = flag_values(
-        venue="SUMMIT",
-        member="M-01",
-        role="server",
-        starts_at=f"{DAY}T17:00",
-        ends_at=f"{DAY}T22:30",
-    )
-    return cli.ok("dining", "roster-add", *flags(**{**defaults, **overrides}))
+seed_roster_shift = flag_seed(
+    "dining",
+    "roster-add",
+    venue="SUMMIT",
+    member="M-01",
+    role="server",
+    starts_at=f"{DAY}T17:00",
+    ends_at=f"{DAY}T22:30",
+)
