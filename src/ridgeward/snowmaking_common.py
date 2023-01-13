@@ -102,6 +102,15 @@ def interval(
     return start, end, minutes
 
 
+def window_bounds(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
+    """An optional report window as stored date text, either end open."""
+    first, last = date_range(from_on, to_on)
+    return (
+        timeutil.format_date(first) if first else None,
+        timeutil.format_date(last) if last else None,
+    )
+
+
 def date_range(from_on: str | None, to_on: str | None) -> tuple[date | None, date | None]:
     """An optional inclusive date range for reports, ordered."""
     start = timeutil.parse_date(from_on, "from") if from_on else None

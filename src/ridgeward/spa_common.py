@@ -33,6 +33,7 @@ from ridgeward.dining_common import (
     require_reason,
     status_counts,
     stored_list,
+    window_bounds,
 )
 from ridgeward.dining_common import create_coded as _create_coded
 from ridgeward.errors import ConflictError
@@ -215,15 +216,6 @@ def chemistry_status(value_x10: int, low_x10: int, high_x10: int) -> str:
     if value_x10 > high_x10:
         return "high"
     return "ok"
-
-
-def window_bounds(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
-    """Inclusive report window as ISO day text, either end open."""
-    first, last = date_range(from_on, to_on)
-    return (
-        timeutil.format_date(first) if first else None,
-        timeutil.format_date(last) if last else None,
-    )
 
 
 def clean_guest(name: str) -> str:

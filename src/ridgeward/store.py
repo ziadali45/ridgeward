@@ -13,7 +13,7 @@ import contextlib
 import os
 import re
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol
@@ -189,7 +189,7 @@ class Store:
         entity: str,
         sql: str,
         values: tuple[object, ...],
-        detail: dict[str, object] | None = None,
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
         *,
         entity_id: int | None = None,
     ) -> int:
@@ -199,12 +199,14 @@ class Store:
         ids threaded between them; the literal SQL, values, and
         detail stay explicit at the call site, only the pairing
         lives here. The audit names the new row unless the caller
-        states the parent entity it belongs to. Runs inside the
-        caller's write transaction.
+        states the parent entity it belongs to, and the detail may
+        be a function of the new id when the audit names it. Runs
+        inside the caller's write transaction.
         """
         cursor = self.conn.execute(sql, values)
         new_id = int(cursor.lastrowid or 0)
-        self.audit(actor, action, entity, new_id if entity_id is None else entity_id, detail)
+        resolved = detail(new_id) if callable(detail) else detail
+        self.audit(actor, action, entity, new_id if entity_id is None else entity_id, resolved)
         return new_id
 
     def execute_audited(

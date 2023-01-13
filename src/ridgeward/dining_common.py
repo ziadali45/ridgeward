@@ -22,6 +22,7 @@ from ridgeward.store import Store
 num = _ticketing.num
 ratio_round = snowmaking_common.ratio_round
 date_range = snowmaking_common.date_range
+window_bounds = snowmaking_common.window_bounds
 apply_updates = terrain_common.apply_updates
 as_of_date = terrain_common.as_of_date
 

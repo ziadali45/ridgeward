@@ -163,8 +163,10 @@ def schedule_maintenance(
                 f"{vehicle['odometer_km']}",
                 code="due_odometer_behind",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "maintenance_schedule",
+            "vehicle",
             "INSERT INTO maintenance_records(vehicle_id, kind, status, due_on, "
             "due_odometer_km, vendor, notes, created_at, updated_at) "
             "VALUES (?, ?, 'scheduled', ?, ?, ?, ?, ?, ?)",
@@ -178,13 +180,8 @@ def schedule_maintenance(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "maintenance_schedule",
-            "vehicle",
-            records.record_id(vehicle),
-            {"code": vehicle["code"], "kind": clean_kind, "maintenance_id": new_id},
+            lambda new_id: {"code": vehicle["code"], "kind": clean_kind, "maintenance_id": new_id},
+            entity_id=records.record_id(vehicle),
         )
     row = store.conn.execute(_MAINTENANCE_SELECT + "WHERE m.id = ?", (new_id,)).fetchone()
     return records.row_dict(row, _MAINTENANCE_FIELDS)
@@ -216,11 +213,9 @@ def complete_maintenance(
                 f"no maintenance record with id {clean_id}", code="maintenance_not_found"
             )
         record = records.row_dict(row, _MAINTENANCE_FIELDS)
-        if record["status"] != "scheduled":
-            raise ConflictError(
-                f"maintenance {clean_id} is {record['status']}, not scheduled",
-                code="maintenance_not_scheduled",
-            )
+        records.require_status(
+            record, "scheduled", "maintenance", "maintenance_not_scheduled", item=clean_id
+        )
         vehicle = get_vehicle(store.conn, str(record["vehicle_code"]))
         if clean_odometer is not None and clean_odometer < int(str(vehicle["odometer_km"])):
             raise ValidationError("odometer_km must not go backwards", code="odometer_backwards")

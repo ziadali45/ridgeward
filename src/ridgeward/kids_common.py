@@ -16,7 +16,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime
 
-from ridgeward import members, timeutil, validation
+from ridgeward import dining_common, members, timeutil, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.tour_common import (
@@ -224,11 +224,7 @@ def clean_day(value: str | None, field: str) -> date:
     return timeutil.parse_date(value, field)
 
 
-def window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
-    """An optional report window as stored date text."""
-    days = date_range(from_on, to_on)
-    start, end = (timeutil.format_date(day) if day else None for day in days)
-    return start, end
+window = dining_common.window_bounds
 
 
 def bounded_int(bounds: dict[str, tuple[int, int]], value: int, field: str) -> int:

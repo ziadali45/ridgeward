@@ -239,11 +239,7 @@ def set_room_status(
 def require_open_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     """A room that may take a check-in: exists and open."""
     room = get_room(conn, code)
-    if room["status"] != "open":
-        raise ConflictError(
-            f"room {room['code']} is {room['status']}, not open",
-            code="room_not_open",
-        )
+    records.require_status(room, "open", "room", "room_not_open")
     return room
 
 

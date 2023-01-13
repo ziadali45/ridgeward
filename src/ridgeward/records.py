@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from ridgeward import timeutil, validation
 from ridgeward.errors import (
+    ConflictError,
     DuplicateError,
     EnvironmentError_,
     NotFoundError,
@@ -220,6 +221,24 @@ def require_transition(
             f"{label} {code} cannot move from {current} to {new_status}; "
             f"allowed: {', '.join(allowed) or 'none (terminal)'}"
         )
+
+
+def require_status(
+    record: dict[str, object],
+    status: str,
+    label: str,
+    code: str,
+    *,
+    item: object = None,
+) -> None:
+    """Refuse work on a record that is not in the required state.
+
+    The refusal names the record by its code unless the caller
+    states the identifier it was addressed by.
+    """
+    if record["status"] != status:
+        named = record["code"] if item is None else item
+        raise ConflictError(f"{label} {named} is {record['status']}, not {status}", code=code)
 
 
 def insert(conn: sqlite3.Connection, sql: str, values: tuple[object, ...]) -> int:

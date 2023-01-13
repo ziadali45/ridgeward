@@ -347,11 +347,7 @@ def assign_operator(
     end_text = timeutil.format_datetime(end)
     with store.write_transaction():
         vehicle = fc.workshop_vehicle(store.conn, vehicle_code, "operator assignments")
-        if vehicle["status"] != "in_service":
-            raise ConflictError(
-                f"vehicle {vehicle['code']} is {vehicle['status']}, not in_service",
-                code="vehicle_not_in_service",
-            )
+        records.require_status(vehicle, "in_service", "vehicle", "vehicle_not_in_service")
         member = _licensed_operator(
             store.conn, member_code, str(vehicle["kind"]), timeutil.format_date(start.date())
         )

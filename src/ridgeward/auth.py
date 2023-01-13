@@ -311,6 +311,20 @@ def whoami(store: Store) -> dict[str, object]:
     }
 
 
+def _readonly_conn(path: Path) -> sqlite3.Connection:
+    """A read-only connection to a database file, rows as mappings."""
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _has_credentials_table(conn: sqlite3.Connection) -> bool:
+    table = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
+    ).fetchone()
+    return table is not None
+
+
 def _credentialled_admin(path: Path, actor: str | None, secret: str | None) -> Principal | None:
     """Admin principal for a credentialled database file, else None.
 
@@ -319,13 +333,9 @@ def _credentialled_admin(path: Path, actor: str | None, secret: str | None) -> P
     """
     if not path.exists():
         return None
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
+    conn = _readonly_conn(path)
     try:
-        table = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
-        ).fetchone()
-        if table is None or credential_count(conn) == 0:
+        if not _has_credentials_table(conn) or credential_count(conn) == 0:
             return None
         return authenticate_conn(conn, actor, secret, db_identity=str(path))
     except sqlite3.Error:
@@ -373,13 +383,9 @@ def authorize_restore(
 def _is_credentialled(path: Path) -> bool:
     if not path.exists():
         return False
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
+    conn = _readonly_conn(path)
     try:
-        table = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
-        ).fetchone()
-        return table is not None and credential_count(conn) > 0
+        return _has_credentials_table(conn) and credential_count(conn) > 0
     except sqlite3.Error:
         return False
     finally:

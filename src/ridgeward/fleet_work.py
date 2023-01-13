@@ -210,18 +210,20 @@ def add_part(
     total = clean_quantity * clean_unit
     with store.write_transaction():
         order = _open_order(store, code, "new part lines")
-        line_id = records.insert(
-            store.conn,
-            "INSERT INTO fleet_work_parts(work_id, name, quantity, unit_cents, "
-            "total_cents, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (order["id"], clean_name, clean_quantity, clean_unit, total, timeutil.now_stamp()),
-        )
-        store.audit(
+        line_id = store.insert_audited(
             actor,
             "work_part",
             "fleet_work_order",
-            fc.num(order, "id"),
-            {"code": code, "line_id": line_id, "name": clean_name, "total_cents": total},
+            "INSERT INTO fleet_work_parts(work_id, name, quantity, unit_cents, "
+            "total_cents, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (order["id"], clean_name, clean_quantity, clean_unit, total, timeutil.now_stamp()),
+            lambda line_id: {
+                "code": code,
+                "line_id": line_id,
+                "name": clean_name,
+                "total_cents": total,
+            },
+            entity_id=fc.num(order, "id"),
         )
     entry = _work_view(store.conn, code)
     entry["line_id"] = line_id
@@ -275,8 +277,10 @@ def add_labour(
             from ridgeward import members
 
             member_pk = members.active_member_id(store.conn, member_code, "mechanic")
-        line_id = records.insert(
-            store.conn,
+        line_id = store.insert_audited(
+            actor,
+            "work_labour",
+            "fleet_work_order",
             "INSERT INTO fleet_work_labour(work_id, member_id, mechanic, minutes, "
             "rate_cents_per_hour, total_cents, worked_on, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -290,13 +294,13 @@ def add_labour(
                 timeutil.format_date(day),
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "work_labour",
-            "fleet_work_order",
-            fc.num(order, "id"),
-            {"code": code, "line_id": line_id, "minutes": clean_minutes, "total_cents": total},
+            lambda line_id: {
+                "code": code,
+                "line_id": line_id,
+                "minutes": clean_minutes,
+                "total_cents": total,
+            },
+            entity_id=fc.num(order, "id"),
         )
     entry = _work_view(store.conn, code)
     entry["line_id"] = line_id
