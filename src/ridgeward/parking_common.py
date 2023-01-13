@@ -12,11 +12,18 @@ implementation would be a second chance to drift by a cent.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date
 
-from ridgeward import snowmaking_common, terrain_common, timeutil, validation
+from ridgeward import snowmaking_common, terrain_common
 from ridgeward import ticketing_common as _ticketing
-from ridgeward.dining_common import create_coded, list_params
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+    create_coded,
+    list_params,
+    moment,
+    require_reason,
+)
 from ridgeward.errors import StateTransitionError, ValidationError
 
 num = _ticketing.num
@@ -26,7 +33,15 @@ pct_x10 = snowmaking_common.pct_x10
 date_range = snowmaking_common.date_range
 apply_updates = terrain_common.apply_updates
 as_of_date = terrain_common.as_of_date
-__all__ = ["StateTransitionError", "create_coded", "list_params"]
+__all__ = [
+    "StateTransitionError",
+    "clean_name",
+    "clean_notes",
+    "create_coded",
+    "list_params",
+    "moment",
+    "require_reason",
+]
 
 _PLATE = re.compile(r"^[A-Z0-9][A-Z0-9-]{1,11}$")
 
@@ -45,29 +60,6 @@ def clean_plate(value: str) -> str:
             code="invalid_plate",
         )
     return plate
-
-
-def clean_name(name: str) -> str:
-    """A lot, route, or stop display name, validated once."""
-    return validation.require_text(name, "name", max_length=160)
-
-
-def clean_notes(notes: str) -> str:
-    """Optional register notes, trimmed and length-checked once."""
-    return validation.optional_text(notes, "notes")
-
-
-def moment(value: str | None, field: str) -> datetime:
-    """An optional parking timestamp defaulting to now (UTC)."""
-    return timeutil.parse_datetime(value, field) if value else timeutil.now_utc()
-
-
-def require_reason(reason: str | None, action: str) -> str:
-    """Refunds and tow resolutions always say why."""
-    text = validation.optional_text(reason, "reason", max_length=300)
-    if not text:
-        raise ValidationError(f"a reason is required to {action}", code="reason_required")
-    return text
 
 
 def started_hours(minutes: int) -> int:

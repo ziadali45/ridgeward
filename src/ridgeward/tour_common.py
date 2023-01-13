@@ -150,9 +150,7 @@ def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
     return {key: int(row[key]) for key in keys}
 
 
-def clean_guest(name: str) -> str:
-    """A booking guest name, validated like every register name."""
-    return validation.require_text(name, "guest_name", max_length=160)
+clean_guest = dining_common.clean_guest
 
 
 def audit_status(

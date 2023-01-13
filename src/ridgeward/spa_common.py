@@ -18,10 +18,11 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import cast
 
-from ridgeward import timeutil, validation
+from ridgeward import timeutil
 from ridgeward.dining_common import (
     apply_updates,
     as_of_date,
+    clean_guest,
     clean_name,
     clean_notes,
     clean_set,
@@ -216,11 +217,6 @@ def chemistry_status(value_x10: int, low_x10: int, high_x10: int) -> str:
     if value_x10 > high_x10:
         return "high"
     return "ok"
-
-
-def clean_guest(name: str) -> str:
-    """A booking or package guest name, validated like registers."""
-    return validation.require_text(name, "guest_name", max_length=160)
 
 
 def buffered_end(ends_at: datetime, turnaround_minutes: int) -> datetime:

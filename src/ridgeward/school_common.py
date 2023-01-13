@@ -10,7 +10,14 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
-from ridgeward import snowmaking_common, terrain_common, timeutil, validation, vocab_school
+from ridgeward import (
+    dining_common,
+    snowmaking_common,
+    terrain_common,
+    timeutil,
+    validation,
+    vocab_school,
+)
 from ridgeward.errors import ValidationError
 
 apply_updates = terrain_common.apply_updates
@@ -71,9 +78,7 @@ def rental_periods(out_at: datetime, in_at: datetime) -> int:
     return max(1, -(-seconds // period))
 
 
-def moment(value: str | None, field: str) -> datetime:
-    """An optional timestamp defaulting to now (UTC, stored form)."""
-    return timeutil.parse_datetime(value, field) if value else timeutil.now_utc()
+moment = dining_common.moment
 
 
 def require_cents(value: int | None, field: str, maximum: int, *, minimum: int = 0) -> int:

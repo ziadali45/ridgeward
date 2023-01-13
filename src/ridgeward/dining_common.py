@@ -187,14 +187,20 @@ def mapped_getter(
     return get
 
 
-def clean_name(name: str) -> str:
-    """A venue, menu, item, or ingredient display name, validated.
+def clean_name(name: str, field: str = "name") -> str:
+    """A register or person display name, validated.
 
-    Every dining register names its rows the same way -- required,
-    trimmed, at most 160 characters -- so the rule lives here once
-    instead of restated at each create and update.
+    Every register names its rows and people the same way --
+    required, trimmed, at most 160 characters -- so the rule
+    lives here once instead of restated at each create and
+    update; ``field`` names the refusal.
     """
-    return validation.require_text(name, "name", max_length=160)
+    return validation.require_text(name, field, max_length=160)
+
+
+def clean_guest(name: str) -> str:
+    """A booking guest name, validated like every register name."""
+    return clean_name(name, "guest_name")
 
 
 def clean_notes(notes: str) -> str:
