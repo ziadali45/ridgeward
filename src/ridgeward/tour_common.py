@@ -15,7 +15,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime
 
-from ridgeward import dining_common, members, timeutil, validation
+from ridgeward import dining_common, members, records, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -115,11 +115,7 @@ def require_qualified_guide(
     and a certification expiring before the departure date counts
     as missing even while it is still valid today.
     """
-    if guide["status"] != "active":
-        raise ConflictError(
-            f"guide {guide['code']} is {guide['status']}, not active",
-            code="guide_not_active",
-        )
+    records.require_status(guide, "active", "guide", "guide_not_active")
     missing = missing_guide_certs(conn, int(str(guide["id"])), product_kind, starts_at.date())
     if missing:
         raise ConflictError(

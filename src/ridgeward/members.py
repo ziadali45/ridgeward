@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation, vocab
-from ridgeward.errors import ConflictError, DuplicateError, ValidationError
+from ridgeward.errors import DuplicateError, ValidationError
 from ridgeward.store import Store
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -33,11 +33,7 @@ def active_member(
     pass their own stable error code; the rule is the same.
     """
     member = get_member(conn, code)
-    if member["status"] != "active":
-        raise ConflictError(
-            f"{label} {member['code']} is {member['status']}, not active",
-            code=error_code,
-        )
+    records.require_status(member, "active", label, error_code)
     return member
 
 

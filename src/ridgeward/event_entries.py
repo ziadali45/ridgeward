@@ -298,11 +298,7 @@ def check_in(
                 f"{entry['waitlist_position']} and holds no spot to check in",
                 code="entry_waitlisted",
             )
-        if entry["status"] != "entered":
-            raise ConflictError(
-                f"entry {entry['code']} is {entry['status']}, not entered",
-                code="entry_not_entered",
-            )
+        records.require_status(entry, "entered", "entry", "entry_not_entered")
         event = event_register.get_event(store.conn, str(entry["event_code"]))
         event_register.require_status(
             event, ("open", "full"), "event_not_open", "check-in is closed"

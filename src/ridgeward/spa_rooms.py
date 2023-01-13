@@ -18,7 +18,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common, records, timeutil, validation
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ValidationError
 from ridgeward.spa_common import (
     apply_updates,
     clean_name,
@@ -225,10 +225,7 @@ def require_open_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     path, which knows the date; this is the status half.
     """
     room = get_room(conn, code)
-    if room["status"] != "open":
-        raise ConflictError(
-            f"spa room {room['code']} is {room['status']}, not open", code="room_not_open"
-        )
+    records.require_status(room, "open", "spa room", "room_not_open")
     return room
 
 

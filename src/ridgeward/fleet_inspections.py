@@ -147,8 +147,10 @@ def add_item(
                 f"inspection {code} already records item {clean_item}",
                 code="duplicate_inspection_item",
             )
-        line_id = records.insert(
-            store.conn,
+        line_id = store.insert_audited(
+            actor,
+            "inspection_item",
+            "fleet_inspection",
             "INSERT INTO fleet_inspection_items(inspection_id, item, result, severity, "
             "notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -159,19 +161,14 @@ def add_item(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "inspection_item",
-            "fleet_inspection",
-            fc.num(inspection, "id"),
-            {
+            lambda line_id: {
                 "code": code,
                 "line_id": line_id,
                 "item": clean_item,
                 "result": clean_result,
                 "severity": clean_severity,
             },
+            entity_id=fc.num(inspection, "id"),
         )
     entry = _view(store.conn, code)
     entry["line_id"] = line_id

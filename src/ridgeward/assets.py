@@ -362,11 +362,7 @@ def dispose_asset(
 def return_to_service(store: Store, actor: str, code: str) -> dict[str, object]:
     with store.write_transaction():
         asset = get_asset(store.conn, code)
-        if asset["status"] != "quarantined":
-            raise ConflictError(
-                f"asset {asset['code']} is {asset['status']}, not quarantined",
-                code="asset_not_quarantined",
-            )
+        records.require_status(asset, "quarantined", "asset", "asset_not_quarantined")
         blocking = open_recall_codes(store.conn, records.record_id(asset))
         if blocking:
             raise ConflictError(

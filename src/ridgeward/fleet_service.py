@@ -225,11 +225,9 @@ def complete_schedule(
     clean_notes = validation.optional_text(notes, "notes")
     with store.write_transaction():
         schedule = _schedule_view(store.conn, code)
-        if schedule["status"] != "active":
-            raise ConflictError(
-                f"service schedule {code} is {schedule['status']}, not active",
-                code="service_schedule_not_active",
-            )
+        records.require_status(
+            schedule, "active", "service schedule", "service_schedule_not_active", item=code
+        )
         vehicle = fc.workshop_vehicle(
             store.conn, str(schedule["vehicle_code"]), "service completions"
         )
