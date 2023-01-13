@@ -212,9 +212,7 @@ def missing_carer_certs(
     return [kind for kind in CARER_CERTIFICATIONS[role] if kind not in held]
 
 
-def clean_person(name: str, field: str) -> str:
-    """A child, guardian, or pickup name, validated like a register name."""
-    return validation.require_text(name, field, max_length=160)
+clean_person = dining_common.clean_name
 
 
 def clean_day(value: str | None, field: str) -> date:
