@@ -9,6 +9,7 @@ steak 4200, salad 1500, cake 900.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import (
     Cli,
     area_helpers,
@@ -128,6 +129,7 @@ seed_ingredient = coded_seed(
 
 
 dining_ok, dining_error, dining_answer, _ = area_helpers("dining")
+dining_validation_error = validation_error(dining_error)
 
 
 seed_roster_shift = flag_seed(

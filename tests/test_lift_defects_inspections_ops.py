@@ -66,14 +66,13 @@ def test_critical_defect_forces_maintenance_and_resolution_frees(lift_cli: Cli) 
         "status": "in_progress",
         "resolved_at": None,
     }
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "resolution_required",
         "defect-advance",
         "DEF-01",
         "resolved",
         *flags(at="2026-01-10T11:00"),
-        exit_code=2,
     )
     lift_cli.ok(
         "lift",
@@ -117,14 +116,13 @@ def test_defect_advance_time_and_list_order(lift_cli: Cli) -> None:
     listed = answer(lift_cli, 1, "lift", "defect-list", "--open-only")
     assert isinstance(listed, list)
     assert [row["code"] for row in listed] == ["DEF-CRIT", "DEF-HIGH", "DEF-LOW"]
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "invalid_interval",
         "defect-advance",
         "DEF-LOW",
         "in_progress",
         *flags(at="2026-01-10T07:59"),
-        exit_code=2,
     )
     by_severity = lift_cli.ok("lift", "defect-list", "--severity", "high")
     assert isinstance(by_severity, list) and len(by_severity) == 1
@@ -226,7 +224,7 @@ def test_failed_inspection_pass_with_critical_defect_goes_maintenance(lift_cli: 
 def test_failed_inspection_stops_running_day(lift_cli: Cli) -> None:
     ls.inspect(lift_cli)
     ls.open_day(lift_cli)
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "missing_field",
         "inspection-record",
@@ -237,7 +235,6 @@ def test_failed_inspection_stops_running_day(lift_cli: Cli) -> None:
             result="fail",
             inspected_on="2026-01-10",
         ),
-        exit_code=2,
     )
     ls.inspect(lift_cli, result="fail", on="2026-01-10", at="2026-01-10T13:00")
     lift = ls.lift_show(lift_cli)
@@ -275,8 +272,8 @@ def test_open_gates_each_blocker(lift_cli: Cli) -> None:
     assert ls.lift_show(lift_cli)["status"] == "operating"
     ls.cannot_open(lift_cli, at="2026-01-10T09:00")
     ls.lift_error(lift_cli, "invalid_state_transition", "lift-status", "LIFT-01", "standby")
-    ls.lift_error(
-        lift_cli, "lift_operating", "lift-update", "LIFT-01", "--wind-limit-kmh", "70", exit_code=2
+    ls.lift_validation_error(
+        lift_cli, "lift_operating", "lift-update", "LIFT-01", "--wind-limit-kmh", "70"
     )
 
 
@@ -324,13 +321,8 @@ def test_hold_resume_close_exact_minutes(lift_cli: Cli) -> None:
         "LIFT-01",
         *flags(wind_kmh="70", reason="More", at="2026-01-10T10:10"),
     )
-    ls.lift_error(
-        lift_cli,
-        "invalid_interval",
-        "resume",
-        "LIFT-01",
-        *flags(at="2026-01-10T10:00"),
-        exit_code=2,
+    ls.lift_validation_error(
+        lift_cli, "invalid_interval", "resume", "LIFT-01", *flags(at="2026-01-10T10:00")
     )
     resumed = lift_cli.ok("lift", "resume", "LIFT-01", *flags(at="2026-01-10T10:45"))
     assert ls.fields(resumed, "ended_at", "minutes") == {
@@ -378,19 +370,18 @@ def test_hold_resume_close_exact_minutes(lift_cli: Cli) -> None:
 def test_close_time_must_follow_open_same_day(lift_cli: Cli) -> None:
     ls.inspect(lift_cli)
     ls.open_day(lift_cli)
-    ls.lift_error(
-        lift_cli, "invalid_interval", "close", "LIFT-01", *flags(at="2026-01-10T08:00"), exit_code=2
+    ls.lift_validation_error(
+        lift_cli, "invalid_interval", "close", "LIFT-01", *flags(at="2026-01-10T08:00")
     )
-    ls.lift_error(
-        lift_cli, "invalid_interval", "close", "LIFT-01", *flags(at="2026-01-11T08:00"), exit_code=2
+    ls.lift_validation_error(
+        lift_cli, "invalid_interval", "close", "LIFT-01", *flags(at="2026-01-11T08:00")
     )
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "invalid_interval",
         "hold",
         "LIFT-01",
         *flags(wind_kmh="60", reason="Early", at="2026-01-10T07:59"),
-        exit_code=2,
     )
     closed = lift_cli.ok(
         "lift", "close", "LIFT-01", *flags(at="2026-01-10T09:30", reason="Storm inbound")

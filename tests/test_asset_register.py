@@ -81,17 +81,17 @@ def test_register_refusals(cli: Cli) -> None:
     clash = _add_values(serial_number="sn-a-01")
     assert cli.error("asset", "add", "A-02", *flags(**clash)) == "duplicate_serial_number"
     salvage = _add_values(serial_number="SN-2", salvage_cents="120000")
-    assert cli.error("asset", "add", "A-02", *flags(**salvage), exit_code=2) == (
+    assert cli.validation_error("asset", "add", "A-02", *flags(**salvage)) == (
         "salvage_not_below_cost"
     )
     free = _add_values(serial_number="SN-3", purchase_cost_cents="0", salvage_cents="0")
-    assert cli.error("asset", "add", "A-03", *flags(**free), exit_code=2) == "out_of_range"
+    assert cli.validation_error("asset", "add", "A-03", *flags(**free)) == "out_of_range"
     long_life = _add_values(serial_number="SN-4", useful_life_months="241")
-    assert cli.error("asset", "add", "A-04", *flags(**long_life), exit_code=2) == "out_of_range"
+    assert cli.validation_error("asset", "add", "A-04", *flags(**long_life)) == "out_of_range"
     future = _add_values(serial_number="SN-5", acquired_on="2999-01-01")
-    assert cli.error("asset", "add", "A-05", *flags(**future), exit_code=2) == "date_in_future"
+    assert cli.validation_error("asset", "add", "A-05", *flags(**future)) == "date_in_future"
     no_kind = _add_values(serial_number="SN-6", kind=None)
-    assert cli.error("asset", "add", "A-06", *flags(**no_kind), exit_code=2) == "missing_field"
+    assert cli.validation_error("asset", "add", "A-06", *flags(**no_kind)) == "missing_field"
     ghost = _add_values(serial_number="SN-7", equipment="EQ-99")
     assert cli.error("asset", "add", "A-07", *flags(**ghost)) == "equipment_not_found"
     bad_zone = _add_values(serial_number="SN-8", zone="T-99")
@@ -102,7 +102,7 @@ def test_register_refusals(cli: Cli) -> None:
 def test_kind_mismatch_with_linked_equipment(cli: Cli) -> None:
     cli.ok("equipment", "add", "EQ-02", "--name", "Patrol radio", "--kind", "radio")
     mismatch = _add_values(serial_number="SN-R1", equipment="EQ-02")
-    assert cli.error("asset", "add", "A-10", *flags(**mismatch), exit_code=2) == (
+    assert cli.validation_error("asset", "add", "A-10", *flags(**mismatch)) == (
         "asset_kind_mismatch"
     )
 
@@ -177,7 +177,7 @@ def test_book_value_as_of_anniversaries(cli: Cli) -> None:
     assert past_life["months_elapsed"] == 10
     assert past_life["book_value_cents"] == 20000
     assert past_life["fully_depreciated"] is True
-    early = cli.error("asset", "show", "A-01", "--as-of", "2025-01-14", exit_code=2)
+    early = cli.validation_error("asset", "show", "A-01", "--as-of", "2025-01-14")
     assert early == "date_before_acquisition"
 
 
@@ -249,39 +249,19 @@ def test_dispose_at_a_loss_and_refusals(cli: Cli) -> None:
         "asset", "dispose", "A-01", "--proceeds-cents", "1000", "--disposed-on", "2025-02-01"
     )
     assert early == "asset_not_retired"
-    before = cli.error(
-        "asset",
-        "retire",
-        "A-01",
-        "--reason",
-        "Too soon",
-        "--retired-on",
-        "2025-01-01",
-        exit_code=2,
+    before = cli.validation_error(
+        "asset", "retire", "A-01", "--reason", "Too soon", "--retired-on", "2025-01-01"
     )
     assert before == "date_before_acquisition"
     cli.ok("asset", "retire", "A-01", "--reason", "Cracked case", "--retired-on", "2025-04-15")
     again = cli.error("asset", "retire", "A-01", "--reason", "Again", "--retired-on", "2025-04-16")
     assert again == "asset_not_active"
-    backwards = cli.error(
-        "asset",
-        "dispose",
-        "A-01",
-        "--proceeds-cents",
-        "1000",
-        "--disposed-on",
-        "2025-04-01",
-        exit_code=2,
+    backwards = cli.validation_error(
+        "asset", "dispose", "A-01", "--proceeds-cents", "1000", "--disposed-on", "2025-04-01"
     )
     assert backwards == "date_before_retirement"
-    negative = cli.error(
-        "asset",
-        "dispose",
-        "A-01",
-        "--proceeds-cents=-5",
-        "--disposed-on",
-        "2025-05-01",
-        exit_code=2,
+    negative = cli.validation_error(
+        "asset", "dispose", "A-01", "--proceeds-cents=-5", "--disposed-on", "2025-05-01"
     )
     assert negative == "out_of_range"
     disposed = cli.ok(

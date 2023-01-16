@@ -121,7 +121,7 @@ def test_party_accounting_and_partial_returns(cli: Cli) -> None:
     assert payload["status"] == "active"
     # The count cannot go backwards.
     assert (
-        cli.error("permit", "partial-return", "BP-01", "--members-returned", "2", exit_code=2)
+        cli.validation_error("permit", "partial-return", "BP-01", "--members-returned", "2")
         == "returned_count_regressed"
     )
     returned = cli.ok("permit", "advance", "BP-01", "returned", "--members-returned", "4")

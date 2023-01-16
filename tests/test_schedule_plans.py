@@ -7,16 +7,12 @@ from test_schedule_inputs import FRI, THU, _generate, _patroller, _requirement, 
 
 
 def test_plan_range_and_lookup_errors(zone_cli: Cli) -> None:
-    too_long = zone_cli.error(
-        "schedule",
-        "plan-generate",
-        "P-01",
-        *flags(starts_on=THU, ends_on="2027-01-07"),
-        exit_code=2,
+    too_long = zone_cli.validation_error(
+        "schedule", "plan-generate", "P-01", *flags(starts_on=THU, ends_on="2027-01-07")
     )
     assert too_long == "plan_range_too_long"
-    backwards = zone_cli.error(
-        "schedule", "plan-generate", "P-01", *flags(starts_on=FRI, ends_on=THU), exit_code=2
+    backwards = zone_cli.validation_error(
+        "schedule", "plan-generate", "P-01", *flags(starts_on=FRI, ends_on=THU)
     )
     assert backwards == "date_range_invalid"
     plan = _generate(zone_cli)

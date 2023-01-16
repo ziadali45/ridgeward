@@ -10,6 +10,7 @@ from conftest import (
     seed_segment,
     seed_terrain_base,
     terrain_error,
+    terrain_validation_error,
 )
 
 
@@ -45,11 +46,11 @@ def test_segment_create_refusals(boundary_cli: Cli) -> None:
     lost = flags(zone="NOPE", name="Lost", kind="fence", length_m="10")
     terrain_error(boundary_cli, "zone_not_found", "segment-add", "SEG-09", *lost)
     zero = flags(zone="T-01", name="Zero", kind="fence", length_m="0")
-    terrain_error(boundary_cli, "out_of_range", "segment-add", "SEG-09", *zero, exit_code=2)
+    terrain_validation_error(boundary_cli, "out_of_range", "segment-add", "SEG-09", *zero)
     future = flags(
         zone="T-01", name="Future", kind="fence", length_m="10", installed_on="2999-01-01"
     )
-    terrain_error(boundary_cli, "date_in_future", "segment-add", "SEG-09", *future, exit_code=2)
+    terrain_validation_error(boundary_cli, "date_in_future", "segment-add", "SEG-09", *future)
     terrain_error(boundary_cli, "segment_not_found", "segment-show", "SEG-99")
 
 
@@ -121,23 +122,15 @@ def test_check_refusals_inactive_member_order_and_install(boundary_cli: Cli) -> 
     terrain_error(
         boundary_cli, "member_not_found", "check-record", *attempt("M-99", "2026-01-05T08:00")
     )
-    terrain_error(
-        boundary_cli,
-        "check_before_install",
-        "check-record",
-        *attempt("M-01", "2025-12-31T08:00"),
-        exit_code=2,
+    terrain_validation_error(
+        boundary_cli, "check_before_install", "check-record", *attempt("M-01", "2025-12-31T08:00")
     )
     check_segment(boundary_cli, "pass", "2026-01-05T08:00")
     terrain_error(
         boundary_cli, "check_out_of_order", "check-record", *attempt("M-01", "2026-01-04T08:00")
     )
-    terrain_error(
-        boundary_cli,
-        "date_in_future",
-        "check-record",
-        *attempt("M-01", "2999-01-05T08:00"),
-        exit_code=2,
+    terrain_validation_error(
+        boundary_cli, "date_in_future", "check-record", *attempt("M-01", "2999-01-05T08:00")
     )
 
 
@@ -168,12 +161,12 @@ def test_segment_update_pulls_due_date_with_interval(boundary_cli: Cli) -> None:
     assert updated["checks_total"] == 1
     assert updated["checks_failed"] == 0
     assert updated["last_check_result"] == "pass"
-    terrain_error(boundary_cli, "no_changes", "segment-update", "SEG-01", exit_code=2)
-    terrain_error(
-        boundary_cli, "no_changes", "segment-update", "SEG-01", "--length-m", "460", exit_code=2
+    terrain_validation_error(boundary_cli, "no_changes", "segment-update", "SEG-01")
+    terrain_validation_error(
+        boundary_cli, "no_changes", "segment-update", "SEG-01", "--length-m", "460"
     )
-    terrain_error(
-        boundary_cli, "out_of_range", "segment-update", "SEG-01", "--length-m", "0", exit_code=2
+    terrain_validation_error(
+        boundary_cli, "out_of_range", "segment-update", "SEG-01", "--length-m", "0"
     )
 
 

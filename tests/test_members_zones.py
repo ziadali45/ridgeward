@@ -37,28 +37,20 @@ def test_member_duplicate_code_refused(cli: Cli) -> None:
 
 def test_member_validation_errors_exit_2(cli: Cli) -> None:
     assert (
-        cli.error(
-            "member",
-            "add",
-            "M-02",
-            *flags(name="Bad Email", role="medic", email="not-an-email"),
-            exit_code=2,
+        cli.validation_error(
+            "member", "add", "M-02", *flags(name="Bad Email", role="medic", email="not-an-email")
         )
         == "invalid_email"
     )
 
     assert (
-        cli.error("member", "add", "x", "--name", "Short Code", "--role", "medic", exit_code=2)
+        cli.validation_error("member", "add", "x", "--name", "Short Code", "--role", "medic")
         == "invalid_code"
     )
 
     assert (
-        cli.error(
-            "member",
-            "add",
-            "M-03",
-            *flags(name="Future", role="medic", joined_on="2999-01-01"),
-            exit_code=2,
+        cli.validation_error(
+            "member", "add", "M-03", *flags(name="Future", role="medic", joined_on="2999-01-01")
         )
         == "date_in_future"
     )
@@ -70,7 +62,7 @@ def test_member_not_found_exit_1(cli: Cli) -> None:
 
 def test_member_update_without_fields_refused(cli: Cli) -> None:
     seed_member(cli, certs=())
-    assert cli.error("member", "update", "M-01", exit_code=2) == "no_changes"
+    assert cli.validation_error("member", "update", "M-01") == "no_changes"
 
 
 def test_member_list_filters_and_search(cli: Cli) -> None:
@@ -92,11 +84,10 @@ def test_member_list_filters_and_search(cli: Cli) -> None:
 def test_certification_window_and_overlap(cli: Cli) -> None:
     seed_member(cli, certs=())
     assert (
-        cli.error(
+        cli.validation_error(
             "cert",
             "add",
             *flags(member="M-01", kind="patrol", issued_on="2026-01-01", expires_on="2026-01-01"),
-            exit_code=2,
         )
         == "certification_window_invalid"
     )
@@ -148,7 +139,7 @@ def test_zone_round_trip_and_status(cli: Cli) -> None:
     held = cli.ok("zone", "status", "T-01", "hold")
     assert held["status"] == "hold"
 
-    assert cli.error("zone", "status", "T-01", "hold", exit_code=2) == "no_changes"
+    assert cli.validation_error("zone", "status", "T-01", "hold") == "no_changes"
 
     seed_zone(cli, "L-01", kind="lift")
     lifts = cli.ok("zone", "list", "--kind", "lift")
@@ -159,12 +150,8 @@ def test_zone_round_trip_and_status(cli: Cli) -> None:
 
 def test_zone_elevation_bounds(cli: Cli) -> None:
     assert (
-        cli.error(
-            "zone",
-            "add",
-            "T-09",
-            *flags(name="Too High", kind="bowl", elevation_m="12000"),
-            exit_code=2,
+        cli.validation_error(
+            "zone", "add", "T-09", *flags(name="Too High", kind="bowl", elevation_m="12000")
         )
         == "out_of_range"
     )

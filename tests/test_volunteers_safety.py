@@ -60,11 +60,10 @@ def test_volunteer_hours_bounds_and_recognition(zone_cli: Cli) -> None:
     )
     assert isinstance(entry, dict) and entry["minutes"] == 480
     assert (
-        zone_cli.error(
+        zone_cli.validation_error(
             "volunteer",
             "hours-log",
             *flags(volunteer="V-01", worked_on="2026-01-10", minutes="600", activity="events"),
-            exit_code=2,
         )
         == "volunteer_day_too_long"
     )
@@ -112,13 +111,12 @@ def test_sign_inspection_drives_status_and_due_date(zone_member_cli: Cli) -> Non
     assert code == 1
     assert isinstance(inspection, dict) and inspection["sign_status"] == "needs_repair"
     assert (
-        zone_member_cli.error(
+        zone_member_cli.validation_error(
             "safety",
             "sign-inspect",
             *flags(
                 sign="SIGN-01", condition="damaged", action="repaired", inspected_on="2026-01-21"
             ),
-            exit_code=2,
         )
         == "inspection_condition_conflict"
     )
@@ -143,12 +141,11 @@ def test_sign_inspection_drives_status_and_due_date(zone_member_cli: Cli) -> Non
 
 def test_campaign_window_and_overdue_signs(zone_cli: Cli) -> None:
     assert (
-        zone_cli.error(
+        zone_cli.validation_error(
             "safety",
             "campaign-add",
             "CAMP-01",
             *flags(name="Backwards", theme="helmet", starts_on="2026-03-01", ends_on="2026-01-01"),
-            exit_code=2,
         )
         == "campaign_window_invalid"
     )
@@ -205,11 +202,10 @@ def test_sign_inspection_status_paths(zone_cli: Cli) -> None:
     assert shown["status"] == "needs_repair"
     assert shown["last_inspected_on"] == "2026-01-15"
     assert shown["next_due_on"] == "2026-03-01"
-    conflict = zone_cli.error(
+    conflict = zone_cli.validation_error(
         "safety",
         "sign-inspect",
         *flags(sign="S-01", condition="damaged", action="repaired", inspected_on="2026-01-16"),
-        exit_code=2,
     )
     assert conflict == "inspection_condition_conflict"
     repaired = _inspect(zone_cli, condition="good", action="repaired", inspected_on="2026-01-20")

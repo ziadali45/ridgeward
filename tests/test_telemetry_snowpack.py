@@ -50,15 +50,11 @@ def test_reading_raises_threshold_alerts_and_lifecycle(zone_cli: Cli) -> None:
 def test_reading_validation_and_duplicates(zone_cli: Cli) -> None:
     seed_station(zone_cli)
     assert (
-        zone_cli.error("weather", "reading-add", "--station", "WS-01", exit_code=2)
-        == "reading_empty"
+        zone_cli.validation_error("weather", "reading-add", "--station", "WS-01") == "reading_empty"
     )
     assert (
-        zone_cli.error(
-            "weather",
-            "reading-add",
-            *flags(station="WS-01", wind_kph="50", gust_kph="40"),
-            exit_code=2,
+        zone_cli.validation_error(
+            "weather", "reading-add", *flags(station="WS-01", wind_kph="50", gust_kph="40")
         )
         == "gust_below_wind"
     )
@@ -161,20 +157,18 @@ def test_stability_test_result_rules(cli: Cli) -> None:
         *flags(aspect="east", slope_degrees="30", total_depth_cm="150", at="2026-01-10T09:00"),
     )
     assert (
-        cli.error(
+        cli.validation_error(
             "snowpack",
             "test-add",
             *flags(pit="PIT-02", kind="extended_column", result="propagation"),
-            exit_code=2,
         )
         == "fracture_depth_required"
     )
     assert (
-        cli.error(
+        cli.validation_error(
             "snowpack",
             "test-add",
             *flags(pit="PIT-02", kind="compression", result="no_fracture", fracture_depth_cm="40"),
-            exit_code=2,
         )
         == "fracture_depth_unexpected"
     )

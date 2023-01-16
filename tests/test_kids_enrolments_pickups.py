@@ -11,6 +11,7 @@ from kids_support import (
     enrol_error,
     kids_error,
     kids_ok,
+    kids_validation_error,
     remove_pickup,
     seed_enrolment,
     seed_programme,
@@ -115,8 +116,8 @@ def test_allergies_and_medical_notes_ride_along(kids_cli: Cli) -> None:
 
 def test_cancellation_tiers_exact(kids_cli: Cli) -> None:
     seed_enrolment(kids_cli, "ENR-01")
-    kids_error(
-        kids_cli, "reason_required", "enrolment-cancel", "ENR-01", exit_code=2, at=f"{DAY}T08:00"
+    kids_validation_error(
+        kids_cli, "reason_required", "enrolment-cancel", "ENR-01", at=f"{DAY}T08:00"
     )
     # A day ahead: free, the whole 10,000 comes back.
     cancelled = as_dict(
@@ -148,13 +149,8 @@ def test_pickup_authority_lifecycle(kids_cli: Cli) -> None:
     assert pickup["relationship"] == "grandparent"
     kids_error(kids_cli, "duplicate_pickup", "pickup-add", enrolment="ENR-01", name="gran rey")
     kids_error(kids_cli, "pickup_is_guardian", "pickup-add", enrolment="ENR-01", name="Ana Rey")
-    kids_error(
-        kids_cli,
-        "reason_required",
-        "pickup-remove",
-        exit_code=2,
-        enrolment="ENR-01",
-        name="Gran Rey",
+    kids_validation_error(
+        kids_cli, "reason_required", "pickup-remove", enrolment="ENR-01", name="Gran Rey"
     )
     removed = as_dict(remove_pickup(kids_cli))
     assert removed["status"] == "removed"

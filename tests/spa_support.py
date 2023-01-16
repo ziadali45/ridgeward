@@ -11,6 +11,7 @@ checkable cents.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member
 from tour_support import as_dict, as_list
 
@@ -65,6 +66,7 @@ seed_package = coded_seed(
 )
 
 spa_ok, spa_error, spa_answer, _ = area_helpers("spa")
+spa_validation_error = validation_error(spa_error)
 
 
 def open_room(cli: Cli, code: str = "RM-01", **overrides: str) -> object:

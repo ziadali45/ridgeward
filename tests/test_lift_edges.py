@@ -107,7 +107,7 @@ def test_midday_failed_check_stops_day(lift_cli: Cli) -> None:
 
 
 def test_inspection_at_must_match_inspected_on(lift_cli: Cli) -> None:
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "invalid_interval",
         "inspection-record",
@@ -119,7 +119,6 @@ def test_inspection_at_must_match_inspected_on(lift_cli: Cli) -> None:
             inspected_on="2026-01-10",
             at="2026-01-11T09:00",
         ),
-        exit_code=2,
     )
     recorded = ls.inspect(lift_cli, on="2026-01-10", at="2026-01-10T09:00")
     assert ls.fields(recorded, "inspected_on", "next_due_on") == {

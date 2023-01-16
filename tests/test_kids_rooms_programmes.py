@@ -10,6 +10,7 @@ from kids_support import (
     assign_carer,
     kids_error,
     kids_ok,
+    kids_validation_error,
     programme_error,
     seed_enrolment,
     seed_programme,
@@ -33,12 +34,11 @@ def test_room_starts_closed_with_band_ratio(kids_cli: Cli) -> None:
 
 def test_room_capacity_capped_by_age_band(kids_cli: Cli) -> None:
     # Infant rooms hold at most 9; 10 is refused, 9 lands.
-    kids_error(
+    kids_validation_error(
         kids_cli,
         "out_of_range",
         "room-add",
         "BABIES",
-        exit_code=2,
         name="Babies",
         zone="LODGE",
         age_band="infant",
@@ -106,8 +106,7 @@ def test_opening_counts_enrolled_children(kids_cli: Cli) -> None:
 
 def test_room_maintenance_needs_reason_and_transition(kids_cli: Cli) -> None:
     assert (
-        kids_cli.error("kids", "room-status", "CUBS", "maintenance", exit_code=2)
-        == "reason_required"
+        kids_cli.validation_error("kids", "room-status", "CUBS", "maintenance") == "reason_required"
     )
     room = as_dict(
         kids_cli.ok("kids", "room-status", "CUBS", "maintenance", "--reason", "deep clean")
@@ -126,7 +125,7 @@ def test_room_resize_cannot_strand_enrolled(kids_cli: Cli) -> None:
             kids_cli, f"ENR-{index}", child=f"Child {index}", guardian=f"Guardian {index}"
         )
     kids_error(kids_cli, "capacity_below_enrolled", "room-update", "CUBS", capacity="2")
-    kids_error(kids_cli, "out_of_range", "room-update", "CUBS", exit_code=2, capacity="25")
+    kids_validation_error(kids_cli, "out_of_range", "room-update", "CUBS", capacity="25")
     room = as_dict(kids_ok(kids_cli, "room-update", "CUBS", capacity="3"))
     assert room["capacity"] == 3
 

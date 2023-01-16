@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from conftest import Cli, answer, flags, seed_member, seed_zone
-from snowmaking_support import seed_gun, seed_source, seed_window, snow_error
+from snowmaking_support import seed_gun, seed_source, seed_window, snow_error, snow_validation_error
 
 
 def test_gun_create_lists_and_filters(zone_cli: Cli) -> None:
@@ -41,13 +41,13 @@ def test_gun_create_refusals(snow_cli: Cli) -> None:
     lost = flags(zone="NOPE", name="Lost", kind="fan", rated_flow_lpm="300")
     snow_error(snow_cli, "zone_not_found", "gun-add", "GUN-09", *lost)
     weak = flags(zone="T-01", name="Weak", kind="fan", rated_flow_lpm="5")
-    snow_error(snow_cli, "out_of_range", "gun-add", "GUN-09", *weak, exit_code=2)
+    snow_validation_error(snow_cli, "out_of_range", "gun-add", "GUN-09", *weak)
     huge = flags(zone="T-01", name="Huge", kind="fan", rated_flow_lpm="2001")
-    snow_error(snow_cli, "out_of_range", "gun-add", "GUN-09", *huge, exit_code=2)
+    snow_validation_error(snow_cli, "out_of_range", "gun-add", "GUN-09", *huge)
     future = flags(
         zone="T-01", name="Future", kind="fan", rated_flow_lpm="300", installed_on="2999-01-01"
     )
-    snow_error(snow_cli, "date_in_future", "gun-add", "GUN-09", *future, exit_code=2)
+    snow_validation_error(snow_cli, "date_in_future", "gun-add", "GUN-09", *future)
     snow_error(snow_cli, "gun_not_found", "gun-show", "GUN-99")
 
 
@@ -80,11 +80,9 @@ def test_gun_update_corrections(snow_cli: Cli) -> None:
     assert updated["name"] == "Base fan"
     assert updated["rated_flow_lpm"] == 450
     assert updated["notes"] == "new nozzle ring"
-    snow_error(snow_cli, "no_changes", "gun-update", "GUN-01", "--name", "Base fan", exit_code=2)
-    snow_error(snow_cli, "no_changes", "gun-update", "GUN-01", exit_code=2)
-    snow_error(
-        snow_cli, "out_of_range", "gun-update", "GUN-01", "--rated-flow-lpm", "9", exit_code=2
-    )
+    snow_validation_error(snow_cli, "no_changes", "gun-update", "GUN-01", "--name", "Base fan")
+    snow_validation_error(snow_cli, "no_changes", "gun-update", "GUN-01")
+    snow_validation_error(snow_cli, "out_of_range", "gun-update", "GUN-01", "--rated-flow-lpm", "9")
 
 
 def test_source_create_derived_levels(zone_cli: Cli) -> None:
@@ -112,11 +110,11 @@ def test_source_create_derived_levels(zone_cli: Cli) -> None:
 
 def test_source_create_refusals(snow_cli: Cli) -> None:
     over = flags(name="Over", capacity_litres="1000", level_litres="1001")
-    snow_error(snow_cli, "level_over_capacity", "source-add", "SRC-09", *over, exit_code=2)
+    snow_validation_error(snow_cli, "level_over_capacity", "source-add", "SRC-09", *over)
     dupe = flags(name="Dupe", capacity_litres="1000", level_litres="500")
     snow_error(snow_cli, "duplicate_source_code", "source-add", "SRC-01", *dupe)
     zero = flags(name="Zero", capacity_litres="0", level_litres="0")
-    snow_error(snow_cli, "out_of_range", "source-add", "SRC-09", *zero, exit_code=2)
+    snow_validation_error(snow_cli, "out_of_range", "source-add", "SRC-09", *zero)
     snow_error(snow_cli, "source_not_found", "source-show", "SRC-99")
 
 
@@ -156,9 +154,9 @@ def test_source_adjustment_refusals(snow_cli: Cli) -> None:
     too_fill = flags(kind="refill", litres="200001", reason="too much")
     snow_error(snow_cli, "source_over_capacity", "source-adjust", "SRC-01", *too_fill)
     nothing = flags(kind="draw", litres="0", reason="nothing")
-    snow_error(snow_cli, "out_of_range", "source-adjust", "SRC-01", *nothing, exit_code=2)
+    snow_validation_error(snow_cli, "out_of_range", "source-adjust", "SRC-01", *nothing)
     tomorrow = flags(kind="draw", litres="10", reason="tomorrow", at="2999-01-01T00:00")
-    snow_error(snow_cli, "date_in_future", "source-adjust", "SRC-01", *tomorrow, exit_code=2)
+    snow_validation_error(snow_cli, "date_in_future", "source-adjust", "SRC-01", *tomorrow)
     shown = snow_cli.ok("snowmaking", "source-show", "SRC-01")
     assert shown["level_litres"] == 800_000
     assert shown["adjustments"] == []
@@ -229,21 +227,21 @@ def test_window_create_refusals(snow_cli: Cli) -> None:
         wet_bulb_c_x10="-40",
         wind_kmh="10",
     )
-    snow_error(snow_cli, "invalid_interval", "window-add", "WIN-09", *backwards, exit_code=2)
+    snow_validation_error(snow_cli, "invalid_interval", "window-add", "WIN-09", *backwards)
     long = flags(
         starts_at="2026-01-20T00:00",
         ends_at="2026-01-23T01:00",
         wet_bulb_c_x10="-40",
         wind_kmh="10",
     )
-    snow_error(snow_cli, "interval_too_long", "window-add", "WIN-09", *long, exit_code=2)
+    snow_validation_error(snow_cli, "interval_too_long", "window-add", "WIN-09", *long)
     absurd = flags(
         starts_at="2026-01-20T20:00",
         ends_at="2026-01-21T04:00",
         wet_bulb_c_x10="-601",
         wind_kmh="10",
     )
-    snow_error(snow_cli, "out_of_range", "window-add", "WIN-09", *absurd, exit_code=2)
+    snow_validation_error(snow_cli, "out_of_range", "window-add", "WIN-09", *absurd)
 
 
 def test_window_report_exit_codes(snow_cli: Cli) -> None:

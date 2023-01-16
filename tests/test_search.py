@@ -27,12 +27,8 @@ def seed_search(cli: Cli) -> None:
 
 def test_probability_cannot_exceed_100(cli: Cli) -> None:
     seed_search(cli)
-    error = cli.error(
-        "search",
-        "area-add",
-        "AREA-03",
-        *flags(operation="SRCH-01", name="Extra", probability="1"),
-        exit_code=2,
+    error = cli.validation_error(
+        "search", "area-add", "AREA-03", *flags(operation="SRCH-01", name="Extra", probability="1")
     )
     assert error == "probability_over_100"
 
@@ -49,7 +45,7 @@ def test_area_assignment_and_coverage_rules(cli: Cli) -> None:
     cli.ok("search", "area-advance", "AREA-01", "searching", "--coverage", "50")
     # Coverage never goes backwards.
     assert (
-        cli.error("search", "area-advance", "AREA-01", "assigned", "--coverage", "40", exit_code=2)
+        cli.validation_error("search", "area-advance", "AREA-01", "assigned", "--coverage", "40")
         == "coverage_regressed"
     )
     cleared = cli.ok("search", "area-advance", "AREA-01", "cleared")

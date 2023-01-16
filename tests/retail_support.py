@@ -10,6 +10,7 @@ wax 1200 tax-free at cost 500.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, coded_seed, flags, leaf_helpers, seed_zone
 
 DAY = "2026-01-10"
@@ -114,3 +115,4 @@ def completed_sale(cli: Cli, code: str = "SALE-01", **overrides: str | None) -> 
 
 
 leaf_ok, leaf_error, leaf_answer = leaf_helpers("retail")
+leaf_validation_error = validation_error(leaf_error)

@@ -11,6 +11,7 @@ SKI-01 at 2500 cents a day and helmet HEL-01 at 700.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_seed, flag_values, flags, seed_member
 
 seed_instructor = coded_seed(
@@ -114,6 +115,7 @@ def seed_school_base(cli: Cli) -> None:
 
 
 _, school_error, _, _ = area_helpers("school")
+school_validation_error = validation_error(school_error)
 
 
 add_student = flag_seed(

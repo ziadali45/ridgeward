@@ -8,6 +8,7 @@ from dining_support import (
     dining_answer,
     dining_error,
     dining_ok,
+    dining_validation_error,
     seed_ingredient,
     seed_reservation,
     seed_roster_shift,
@@ -104,12 +105,11 @@ def test_stock_movements_signs_and_floor(dining: Cli) -> None:
 
 def test_waste_log_costs_and_reasons(dining: Cli) -> None:
     seed_ingredient(dining)
-    dining_error(
+    dining_validation_error(
         dining,
         "reason_required",
         "waste-add",
         *flags(ingredient="FLOUR", units="100", kind="spoilage"),
-        exit_code=2,
     )
     spoiled = dining_ok(
         dining,

@@ -115,7 +115,7 @@ def test_bulletin_export_includes_drafts_without_danger(cli: Cli) -> None:
 
 
 def test_bulletin_export_csv_header_and_empty_refusal(cli: Cli) -> None:
-    assert cli.error("export", "bulletins", "--format", "csv", exit_code=2) == "empty_export"
+    assert cli.validation_error("export", "bulletins", "--format", "csv") == "empty_export"
     _forecast_scenario(cli)
     code, out, err = cli.run("export", "bulletins", "--format", "csv")
     assert code == 0, err

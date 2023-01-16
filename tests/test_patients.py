@@ -68,21 +68,14 @@ def test_assessment_vitals_are_range_checked(cli: Cli) -> None:
     assert assessment["breathing_rate"] is None
 
     # A mistyped pulse is refused, never clamped.
-    assert cli.error("assessment", "add", "PAT-01", "--pulse", "720", exit_code=2) == "out_of_range"
+    assert cli.validation_error("assessment", "add", "PAT-01", "--pulse", "720") == "out_of_range"
     assert (
-        cli.error(
-            "assessment",
-            "add",
-            "PAT-01",
-            "--systolic-bp",
-            "80",
-            "--diastolic-bp",
-            "120",
-            exit_code=2,
+        cli.validation_error(
+            "assessment", "add", "PAT-01", "--systolic-bp", "80", "--diastolic-bp", "120"
         )
         == "bp_inverted"
     )
-    assert cli.error("assessment", "add", "PAT-01", exit_code=2) == "no_vitals"
+    assert cli.validation_error("assessment", "add", "PAT-01") == "no_vitals"
     assert len(cli.ok("assessment", "list", "PAT-01")) == 1
 
 
@@ -102,7 +95,7 @@ def test_treatment_and_handover_close_the_episode(cli: Cli) -> None:
     seed_patient(cli)
     # Medication without a detail record is refused.
     assert (
-        cli.error("treatment", "add", "PAT-01", "--kind", "medication", exit_code=2)
+        cli.validation_error("treatment", "add", "PAT-01", "--kind", "medication")
         == "missing_field"
     )
     treatment = cli.ok(

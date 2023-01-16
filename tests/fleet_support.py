@@ -9,7 +9,15 @@ a 250-hour oil interval from 2,000 hours falls due at 2,250.
 
 from __future__ import annotations
 
-from cli_support import Cli, coded_seed, day_offset, flags, leaf_helpers, seed_member
+from cli_support import (
+    Cli,
+    coded_seed,
+    day_offset,
+    flags,
+    leaf_helpers,
+    seed_member,
+    validation_error,
+)
 
 TODAY = day_offset(0)
 YESTERDAY = day_offset(-1)
@@ -39,6 +47,7 @@ def reading(cli: Cli, code: str = "CAT-01", **overrides: str) -> object:
 
 
 leaf_ok, leaf_error, leaf_answer = leaf_helpers("fleet")
+leaf_validation_error = validation_error(leaf_error)
 err = leaf_error
 ok = leaf_ok
 answer = leaf_answer

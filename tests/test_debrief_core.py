@@ -137,9 +137,7 @@ def test_cancel_only_from_scheduled(held: Cli) -> None:
 
 def test_hold_requires_scheduled_and_past_time(resolved: Cli) -> None:
     seed_debrief(resolved)
-    future = resolved.error(
-        "debrief", "hold", "DB-01", "--held-at", "2999-01-12T10:05", exit_code=2
-    )
+    future = resolved.validation_error("debrief", "hold", "DB-01", "--held-at", "2999-01-12T10:05")
     assert future == "date_in_future"
     held = resolved.ok("debrief", "hold", "DB-01", "--held-at", "2026-01-12T10:05")
     assert held["status"] == "held"

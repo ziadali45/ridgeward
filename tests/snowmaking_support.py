@@ -8,6 +8,7 @@ litres/minute. All dates sit in January 2026 or earlier.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member, seed_zone
 
 
@@ -60,6 +61,7 @@ def seed_snow_base(cli: Cli) -> None:
 
 
 _, snow_error, _, _ = area_helpers("snowmaking")
+snow_validation_error = validation_error(snow_error)
 
 
 # A completed four-hour run: 96,000 litres at exactly rated flow.

@@ -65,7 +65,7 @@ def test_purchase_order_lifecycle_and_totals(cli: Cli) -> None:
 
 def test_purchase_order_refusals(cli: Cli) -> None:
     cli.ok("asset", "order-add", "PO-09", "--vendor", "Empty Co", "--ordered-on", "2025-10-01")
-    empty = cli.error("asset", "order-advance", "PO-09", "sent", "--on", "2025-10-02", exit_code=2)
+    empty = cli.validation_error("asset", "order-advance", "PO-09", "sent", "--on", "2025-10-02")
     assert empty == "order_empty"
     draft_receive = cli.error(
         "asset", "order-receive", *flags(order="PO-09", line="1", quantity="1")
@@ -75,12 +75,12 @@ def test_purchase_order_refusals(cli: Cli) -> None:
     assert cancelled["status"] == "cancelled"
     assert cancelled["cancelled_on"] == "2025-10-03"
     seed_order(cli)
-    derived = cli.error(
-        "asset", "order-advance", "PO-01", "received", "--on", "2025-10-02", exit_code=2
+    derived = cli.validation_error(
+        "asset", "order-advance", "PO-01", "received", "--on", "2025-10-02"
     )
     assert derived == "order_status_derived"
-    backwards = cli.error(
-        "asset", "order-advance", "PO-01", "sent", "--on", "2025-09-30", exit_code=2
+    backwards = cli.validation_error(
+        "asset", "order-advance", "PO-01", "sent", "--on", "2025-09-30"
     )
     assert backwards == "date_before_order"
     cli.ok("asset", "order-advance", "PO-01", "sent", "--on", "2025-10-02")
@@ -94,7 +94,7 @@ def test_purchase_order_refusals(cli: Cli) -> None:
     assert missing_line == "order_line_not_found"
     over = cli.error(*receive_args(quantity="4", received_on="2025-10-20"))
     assert over == "over_receipt"
-    early = cli.error(*receive_args(quantity="1", received_on="2025-09-01"), exit_code=2)
+    early = cli.validation_error(*receive_args(quantity="1", received_on="2025-09-01"))
     assert early == "date_before_order"
     cli.ok(*receive_args(quantity="1", received_on="2025-10-20"))
     cancel = cli.error("asset", "order-advance", "PO-01", "cancelled", "--on", "2025-10-21")
@@ -145,30 +145,25 @@ def test_receiving_serials_registers_assets(zone_cli: Cli) -> None:
 def test_receiving_serial_refusals_roll_back(cli: Cli) -> None:
     seed_order(cli)
     cli.ok("asset", "order-advance", "PO-01", "sent", "--on", "2025-10-02")
-    mismatch = cli.error(
+    mismatch = cli.validation_error(
         *receive_args(
             quantity="2",
             received_on="2025-10-20",
             serials="CP-100",
             asset_prefix="AED",
-        ),
-        exit_code=2,
+        )
     )
     assert mismatch == "serial_count_mismatch"
-    no_prefix = cli.error(
-        "asset",
-        "order-receive",
-        *flags(order="PO-01", line="1", quantity="1", serials="CP-100"),
-        exit_code=2,
+    no_prefix = cli.validation_error(
+        "asset", "order-receive", *flags(order="PO-01", line="1", quantity="1", serials="CP-100")
     )
     assert no_prefix == "missing_field"
-    twins = cli.error(
+    twins = cli.validation_error(
         *receive_args(
             quantity="2",
             serials="CP-100,cp-100",
             asset_prefix="AED",
-        ),
-        exit_code=2,
+        )
     )
     assert twins == "duplicate_serial_number"
     seed_asset(cli, "A-01", serial_number="CP-100")
@@ -190,12 +185,11 @@ def test_receiving_serial_refusals_roll_back(cli: Cli) -> None:
 
 
 def test_order_expected_date_and_overdue(cli: Cli) -> None:
-    backwards = cli.error(
+    backwards = cli.validation_error(
         "asset",
         "order-add",
         "PO-01",
         *flags(vendor="Alpine Supply", ordered_on="2025-10-01", expected_on="2025-09-01"),
-        exit_code=2,
     )
     assert backwards == "date_before_order"
     cli.ok(
