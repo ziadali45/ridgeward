@@ -200,11 +200,7 @@ def set_segment_status(store: Store, actor: str, code: str, status: str) -> dict
     with store.write_transaction():
         segment = get_segment(store.conn, code)
         records.require_transition(
-            vocab_terrain.SEGMENT_TRANSITIONS,
-            str(segment["status"]),
-            clean_status,
-            "segment",
-            str(segment["code"]),
+            vocab_terrain.SEGMENT_TRANSITIONS, segment, clean_status, "segment"
         )
         # Reopening a closed segment makes its check due immediately:
         # nobody has verified the line while it was out of service.

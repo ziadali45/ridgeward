@@ -92,7 +92,7 @@ def set_period_status(
         period = _get_period(store.conn, post_code, number)
         records.require_transition(
             vocab.PERIOD_TRANSITIONS,
-            str(period["status"]),
+            period,
             clean_status,
             "operational period",
             str(period["number"]),

@@ -132,9 +132,7 @@ def set_lift_status(store: Store, actor: str, code: str, status: str) -> dict[st
     clean_status = validation.require_choice(status, "status", vocab.LIFT_STATUSES)
     with store.write_transaction():
         lift = get_lift(store.conn, code)
-        records.require_transition(
-            vocab.LIFT_TRANSITIONS, str(lift["status"]), clean_status, "lift", str(lift["code"])
-        )
+        records.require_transition(vocab.LIFT_TRANSITIONS, lift, clean_status, "lift")
         if clean_status == "standby" and int(str(lift["open_critical_defects"])) > 0:
             raise ConflictError(
                 f"lift {lift['code']} has an open critical defect and stays in maintenance",

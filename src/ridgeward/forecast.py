@@ -319,13 +319,7 @@ def advance_bulletin(store: Store, actor: str, code: str, status: str) -> dict[s
         )
     with store.write_transaction():
         bulletin = get_bulletin(store.conn, code)
-        records.require_transition(
-            vocab.BULLETIN_TRANSITIONS,
-            str(bulletin["status"]),
-            clean_status,
-            "bulletin",
-            str(bulletin["code"]),
-        )
+        records.require_transition(vocab.BULLETIN_TRANSITIONS, bulletin, clean_status, "bulletin")
         records.apply_status(
             store, actor, "forecast_bulletins", "forecast_bulletin", bulletin, clean_status
         )

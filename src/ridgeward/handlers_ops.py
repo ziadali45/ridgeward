@@ -66,10 +66,10 @@ def cmd_incident_show(store: Store, settings: Settings, args: argparse.Namespace
 
 
 cmd_incident_advance = hc.write(
-    incidents.advance_incident, positional=("code", "status"), fields=("at", hc.blank("note"))
+    incidents.advance_incident, positional="code status", fields=("at", hc.blank("note"))
 )
-cmd_incident_lead = hc.write(incidents.assign_lead, positional=("code", "member"))
-cmd_incident_note = hc.write(incidents.add_note, positional=("code", "note"))
+cmd_incident_lead = hc.write(incidents.assign_lead, positional="code member")
+cmd_incident_note = hc.write(incidents.add_note, positional="code note")
 cmd_equipment_add = hc.write(
     equipment.create_equipment,
     fields=("code name kind", ("zone_code", "zone"), hc.blank("serial"), "last_checked_on"),
@@ -98,7 +98,7 @@ def cmd_equipment_check(store: Store, settings: Settings, args: argparse.Namespa
     return item, 0 if args.result == "pass" else 1
 
 
-cmd_equipment_retire = hc.write(equipment.retire_equipment, positional=("code",))
+cmd_equipment_retire = hc.write(equipment.retire_equipment, positional="code")
 cmd_observation_add = hc.write(
     conditions.add_observation,
     fields=(
@@ -115,7 +115,7 @@ cmd_closure_add = hc.write(
     fields=(("zone_code", "zone"), "reason starts_at ends_at", hc.blank("note")),
 )
 cmd_closure_list = hc.read(conditions.list_closures, fields=(("zone_code", "zone"), "status"))
-cmd_closure_lift = hc.write(conditions.lift_closure, positional=("closure_id",))
+cmd_closure_lift = hc.write(conditions.lift_closure, positional="closure_id")
 cmd_report_coverage = hc.read(
     reports.coverage_gaps, fields=("from_at to_at",), negative=hc.rows_negative
 )
@@ -169,7 +169,7 @@ def cmd_backup(store: Store, settings: Settings, args: argparse.Namespace) -> Re
     return backup.backup_database(store, Path(args.destination), force=args.force), 0
 
 
-cmd_errors_list = hc.read(error_journal.list_events, fields=("code", "command", "since", "limit"))
+cmd_errors_list = hc.read(error_journal.list_events, fields=("code command since limit",))
 cmd_errors_summary = hc.read(
     error_journal.summary, fields=("days",), negative=hc.key_negative("total")
 )

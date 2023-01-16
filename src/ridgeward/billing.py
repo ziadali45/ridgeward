@@ -180,9 +180,7 @@ def issue_invoice(
     due = issued + timedelta(days=clean_due_days)
     with store.write_transaction():
         invoice = get_invoice(store.conn, code)
-        records.require_transition(
-            vocab.INVOICE_TRANSITIONS, str(invoice["status"]), "issued", "invoice", code
-        )
+        records.require_transition(vocab.INVOICE_TRANSITIONS, invoice, "issued", "invoice", code)
         if int(str(invoice["total_cents"])) <= 0:
             raise ValidationError(
                 f"invoice {invoice['code']} has no billable lines", code="invoice_empty"
@@ -208,9 +206,7 @@ def issue_invoice(
 def void_invoice(store: Store, actor: str, code: str) -> dict[str, object]:
     with store.write_transaction():
         invoice = get_invoice(store.conn, code)
-        records.require_transition(
-            vocab.INVOICE_TRANSITIONS, str(invoice["status"]), "void", "invoice", code
-        )
+        records.require_transition(vocab.INVOICE_TRANSITIONS, invoice, "void", "invoice", code)
         if int(str(invoice["paid_cents"])) > 0:
             raise ConflictError(
                 f"invoice {invoice['code']} has payments and cannot be voided",

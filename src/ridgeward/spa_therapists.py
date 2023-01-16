@@ -173,11 +173,7 @@ def update_therapist(
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != therapist["status"]:
             records.require_transition(
-                THERAPIST_TRANSITIONS,
-                str(therapist["status"]),
-                new_status,
-                "spa therapist",
-                str(therapist["code"]),
+                THERAPIST_TRANSITIONS, therapist, new_status, "spa therapist"
             )
         apply_updates(
             store,

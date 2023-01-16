@@ -326,12 +326,14 @@ def check_in_booking(
                 f"booking {booking['code']} has no signed waiver and cannot check in",
                 code="waiver_required",
             )
-        if booking["departure_status"] != "confirmed":
-            raise ConflictError(
-                f"departure {booking['departure_code']} is "
-                f"{booking['departure_status']}, not confirmed",
-                code="departure_not_confirmed",
-            )
+        records.require_status(
+            booking,
+            "confirmed",
+            "departure",
+            "departure_not_confirmed",
+            item=booking["departure_code"],
+            field="departure_status",
+        )
         store.conn.execute(
             "UPDATE tour_bookings SET status = 'checked_in', checked_in_at = ?, "
             "updated_at = ? WHERE id = ?",

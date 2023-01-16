@@ -122,16 +122,17 @@ def _bound(args: argparse.Namespace, fields: tuple[Field, ...]) -> dict[str, obj
     return bound
 
 
-def _positional(args: argparse.Namespace, names: tuple[str, ...]) -> tuple[object, ...]:
+def _positional(args: argparse.Namespace, names: str) -> tuple[object, ...]:
+    """Positional argument attributes, declared space-separated."""
     values = vars(args)
-    return tuple(values[name] for name in names)
+    return tuple(values[name] for name in names.split())
 
 
 def _handler(
     call: Callable[..., object],
     *,
     mutate: bool,
-    positional: tuple[str, ...],
+    positional: str,
     fields: tuple[Field, ...],
     negative: Negative | None,
 ) -> Handler:
@@ -144,7 +145,7 @@ def _handler(
 
 
 class _Options(TypedDict, total=False):
-    positional: tuple[str, ...]
+    positional: str
     fields: tuple[Field, ...]
     negative: Negative | None
 
@@ -154,7 +155,7 @@ def write(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
     return _handler(
         call,
         mutate=True,
-        positional=options.get("positional", ()),
+        positional=options.get("positional", ""),
         fields=options.get("fields", ()),
         negative=options.get("negative"),
     )
@@ -165,7 +166,7 @@ def read(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
     return _handler(
         call,
         mutate=False,
-        positional=options.get("positional", ()),
+        positional=options.get("positional", ""),
         fields=options.get("fields", ()),
         negative=options.get("negative"),
     )

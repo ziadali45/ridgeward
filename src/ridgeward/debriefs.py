@@ -151,13 +151,7 @@ def list_debriefs(
 def _checked_debrief(conn: sqlite3.Connection, code: str, target: str) -> dict[str, object]:
     """Fetch a debrief and refuse a lifecycle move it cannot make."""
     debrief = get_debrief(conn, code)
-    records.require_transition(
-        vocab_debrief.DEBRIEF_TRANSITIONS,
-        str(debrief["status"]),
-        target,
-        "debrief",
-        str(debrief["code"]),
-    )
+    records.require_transition(vocab_debrief.DEBRIEF_TRANSITIONS, debrief, target, "debrief")
     return debrief
 
 

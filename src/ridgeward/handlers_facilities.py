@@ -40,7 +40,7 @@ def _workload_negative(payload: object, _args: argparse.Namespace) -> bool:
     )
 
 
-CODE = ("code",)
+CODE = "code"
 FACILITY = ("facility_code", "facility")
 CONTRACTOR = ("contractor_code", "contractor")
 OVERDUE_FIELDS = ("as_of", FACILITY)

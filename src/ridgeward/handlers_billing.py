@@ -22,7 +22,7 @@ cmd_rate_add = hc.write(
     ),
 )
 cmd_rate_list = hc.read(rates.list_rate_cards, fields=("service",))
-cmd_rate_current = hc.read(rates.current_rate, positional=("service", "on"))
+cmd_rate_current = hc.read(rates.current_rate, positional="service on")
 cmd_invoice_add = hc.write(
     billing.create_invoice,
     fields=(
@@ -42,9 +42,9 @@ cmd_invoice_line_add = hc.write(
     ),
 )
 cmd_invoice_issue = hc.write(
-    billing.issue_invoice, positional=("code",), fields=("issued_on", "due_days")
+    billing.issue_invoice, positional="code", fields=("issued_on due_days",)
 )
-cmd_invoice_void = hc.write(billing.void_invoice, positional=("code",))
+cmd_invoice_void = hc.write(billing.void_invoice, positional="code")
 cmd_invoice_pay = hc.write(
     payments.record_payment,
     fields=(

@@ -26,10 +26,10 @@ cmd_mission_add = hc.write(
     ),
 )
 cmd_mission_list = hc.read(avalanche.list_missions, fields=("status", ("path_code", "path")))
-cmd_mission_show = hc.read(avalanche.get_mission, positional=("code",))
+cmd_mission_show = hc.read(avalanche.get_mission, positional="code")
 cmd_mission_advance = hc.write(
     avalanche.advance_mission,
-    positional=("code", "status"),
+    positional="code status",
     fields=("at result crown_depth_cm release_width_m", hc.blank("note")),
 )
 cmd_material_add = hc.write(
@@ -55,7 +55,7 @@ cmd_material_move = hc.write(
         hc.blank("note"),
     ),
 )
-cmd_material_movements = hc.read(materials.list_movements, positional=("stock",), fields=("limit",))
+cmd_material_movements = hc.read(materials.list_movements, positional="stock", fields=("limit",))
 cmd_avalanche_summary = hc.read(avalanche.avalanche_summary, negative=hc.key_negative("low_stock"))
 cmd_evac_plan_add = hc.write(
     evacplans.create_plan,
@@ -81,7 +81,7 @@ cmd_evac_start = hc.write(
     ),
 )
 cmd_evac_list = hc.read(liftevac.list_events, fields=("status",))
-cmd_evac_show = hc.read(liftevac.get_event, positional=("code",))
+cmd_evac_show = hc.read(liftevac.get_event, positional="code")
 cmd_evac_batch = hc.write(
     liftevac.record_batch,
     fields=(
@@ -92,7 +92,7 @@ cmd_evac_batch = hc.write(
     ),
 )
 cmd_evac_advance = hc.write(
-    liftevac.advance_event, positional=("code", "status"), fields=("at", hc.blank("note"))
+    liftevac.advance_event, positional="code status", fields=("at", hc.blank("note"))
 )
 cmd_evac_summary = hc.read(liftevac.evac_summary)
 cmd_search_op_add = hc.write(
@@ -116,7 +116,7 @@ def cmd_search_op_show(store: Store, settings: Settings, args: argparse.Namespac
 
 
 cmd_search_op_advance = hc.write(
-    searchops.advance_operation, positional=("code", "status"), fields=("at", hc.blank("note"))
+    searchops.advance_operation, positional="code status", fields=("at", hc.blank("note"))
 )
 cmd_search_area_add = hc.write(
     searchareas.create_area,
@@ -138,7 +138,7 @@ cmd_search_area_assign = hc.write(
 )
 cmd_search_area_advance = hc.write(
     searchareas.advance_area,
-    positional=("code", "status"),
+    positional="code status",
     fields=(("coverage_percent", "coverage"), hc.blank("note")),
 )
 cmd_search_clue_add = hc.write(
@@ -154,6 +154,6 @@ cmd_search_clue_add = hc.write(
     ),
 )
 cmd_search_clue_list = hc.read(
-    searchclues.list_clues, positional=("operation",), fields=("significance",)
+    searchclues.list_clues, positional="operation", fields=("significance",)
 )
-cmd_search_summary = hc.read(searchops.operation_summary, positional=("operation",))
+cmd_search_summary = hc.read(searchops.operation_summary, positional="operation")

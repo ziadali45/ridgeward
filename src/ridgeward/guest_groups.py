@@ -260,13 +260,7 @@ def advance_group(
     clean_status = validation.require_choice(status, "status", vocab.GROUP_ADVANCE_STATUSES)
     with store.write_transaction():
         group = get_group(store.conn, code)
-        records.require_transition(
-            vocab.GROUP_TRANSITIONS,
-            str(group["status"]),
-            clean_status,
-            "guest group",
-            str(group["code"]),
-        )
+        records.require_transition(vocab.GROUP_TRANSITIONS, group, clean_status, "guest group")
         if clean_status == "confirmed" and gc.num(group, "chaperone_shortfall") > 0:
             raise ConflictError(
                 f"guest group {group['code']} needs {group['required_chaperones']} "

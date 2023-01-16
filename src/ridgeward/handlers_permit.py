@@ -23,8 +23,8 @@ cmd_trailhead_add = hc.write(
     ),
 )
 cmd_trailhead_list = hc.read(trailheads.list_trailheads, fields=("status",))
-cmd_trailhead_show = hc.read(trailheads.get_trailhead, positional=("code",))
-cmd_trailhead_status = hc.write(trailheads.set_trailhead_status, positional=("code", "status"))
+cmd_trailhead_show = hc.read(trailheads.get_trailhead, positional="code")
+cmd_trailhead_status = hc.write(trailheads.set_trailhead_status, positional="code status")
 cmd_permit_issue = hc.write(
     permits.issue_permit,
     fields=(
@@ -37,11 +37,11 @@ cmd_permit_issue = hc.write(
     ),
 )
 cmd_permit_list = hc.read(permits.list_permits, fields=("status", ("trailhead_code", "trailhead")))
-cmd_permit_show = hc.read(permits.get_permit, positional=("code",))
-cmd_permit_advance = hc.write(permits.advance_permit, fields=("code", "status", "members_returned"))
+cmd_permit_show = hc.read(permits.get_permit, positional="code")
+cmd_permit_advance = hc.write(permits.advance_permit, fields=("code status members_returned",))
 cmd_permit_partial = hc.write(
     permits.record_partial_return,
-    fields=("code", "members_returned"),
+    fields=("code members_returned",),
     negative=hc.always_negative,
 )
 cmd_permit_overdue = hc.read(permits.overdue_permits, negative=hc.rows_negative)

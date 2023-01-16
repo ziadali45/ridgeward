@@ -132,13 +132,7 @@ def _mark_published(
 def publish_bulletin(store: Store, actor: str, code: str, reviewer_code: str) -> dict[str, object]:
     with store.write_transaction():
         bulletin = forecast.get_bulletin(store.conn, code)
-        records.require_transition(
-            vocab.BULLETIN_TRANSITIONS,
-            str(bulletin["status"]),
-            "published",
-            "bulletin",
-            str(bulletin["code"]),
-        )
+        records.require_transition(vocab.BULLETIN_TRANSITIONS, bulletin, "published", "bulletin")
         reviewer = _publish_checks(store.conn, bulletin, reviewer_code)
         _mark_published(store, actor, bulletin, reviewer, None)
     return forecast.get_bulletin(store.conn, code)
@@ -162,13 +156,7 @@ def supersede_bulletin(
                 f"{old['region_code']}; a replacement must cover the same region",
                 code="supersede_region_mismatch",
             )
-        records.require_transition(
-            vocab.BULLETIN_TRANSITIONS,
-            str(new["status"]),
-            "published",
-            "bulletin",
-            str(new["code"]),
-        )
+        records.require_transition(vocab.BULLETIN_TRANSITIONS, new, "published", "bulletin")
         if not (
             str(new["valid_from"]) < str(old["valid_until"])
             and str(new["valid_until"]) > str(old["valid_from"])

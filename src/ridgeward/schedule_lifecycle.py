@@ -18,9 +18,7 @@ from ridgeward.store import Store
 
 
 def _require_draft(plan: dict[str, object], target: str) -> None:
-    records.require_transition(
-        vocab.PLAN_TRANSITIONS, str(plan["status"]), target, "schedule plan", str(plan["code"])
-    )
+    records.require_transition(vocab.PLAN_TRANSITIONS, plan, target, "schedule plan")
 
 
 def discard_plan(store: Store, actor: str, code: str) -> dict[str, object]:

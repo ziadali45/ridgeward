@@ -14,7 +14,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import StateTransitionError, ValidationError
+from ridgeward.errors import ValidationError
 from ridgeward.parking_common import (
     clean_notes,
     clean_plate,
@@ -168,10 +168,7 @@ def resolve_incident(
         )
     with store.write_transaction():
         incident = get_incident(store.conn, code)
-        if incident["status"] != "open":
-            raise StateTransitionError(
-                f"parking incident {incident['code']} is {incident['status']}, not open"
-            )
+        records.require_status(incident, "open", "parking incident")
         occurred = timeutil.parse_stored_datetime(str(incident["occurred_at"]))
         if resolved < occurred:
             raise ValidationError(

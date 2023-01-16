@@ -32,7 +32,7 @@ from ridgeward.store import Store
 cmd_room_add = hc.write(spa_rooms.create_room, fields=("code name zone kind capacity", hc.NOTES))
 cmd_room_list = hc.read(spa_rooms.list_rooms, fields=("kind zone status search",))
 cmd_room_update = hc.write(
-    spa_rooms.update_room, positional=("code",), fields=("name capacity status reason at notes",)
+    spa_rooms.update_room, positional="code", fields=("name capacity status reason at notes",)
 )
 cmd_treatment_add = hc.write(
     spa_treatments.create_treatment,
@@ -47,7 +47,7 @@ cmd_treatment_list = hc.read(
 )
 cmd_treatment_update = hc.write(
     spa_treatments.update_treatment,
-    positional=("code",),
+    positional="code",
     fields=(
         "name duration_minutes price_cents qualification status notes",
         (
@@ -72,7 +72,7 @@ cmd_therapist_list = hc.read(
 )
 cmd_therapist_update = hc.write(
     spa_therapists.update_therapist,
-    positional=("code",),
+    positional="code",
     fields=(
         "turnaround_minutes status notes",
         (
@@ -116,7 +116,7 @@ cmd_booking_list = hc.read(
 )
 cmd_booking_status = hc.write(
     spa_bookings.set_booking_status,
-    positional=("code", "status"),
+    positional="code status",
     fields=("reason", ("settled_at_text", "at")),
 )
 cmd_package_add = hc.write(
@@ -134,7 +134,7 @@ cmd_package_list = hc.read(
     spa_packages.list_packages,
     fields=("status", ("guest_name", "guest"), ("guest_search", "search"), "from_on to_on"),
 )
-cmd_package_cancel = hc.write(spa_packages.cancel_package, positional=("code",), fields=("reason",))
+cmd_package_cancel = hc.write(spa_packages.cancel_package, positional="code", fields=("reason",))
 cmd_addon_add = hc.write(
     spa_addons.add_addon,
     fields=(("booking_code", "booking"), "name kind quantity unit_price_cents", hc.NOTES),

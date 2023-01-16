@@ -34,7 +34,7 @@ cmd_segment_list = hc.read(
     fields=("status kind", hc.ZONE, "overdue_only as_of search"),
     negative=hc.flag_rows_negative("overdue_only"),
 )
-cmd_segment_status = hc.write(terrain_boundary.set_segment_status, positional=("code", "status"))
+cmd_segment_status = hc.write(terrain_boundary.set_segment_status, positional="code status")
 cmd_check_record = hc.write(
     terrain_boundary.record_check,
     fields=(
@@ -44,7 +44,7 @@ cmd_check_record = hc.write(
         ("condition_notes", "condition_notes", hc.text_or_blank),
     ),
 )
-cmd_check_list = hc.read(terrain_boundary.list_checks, positional=("segment",))
+cmd_check_list = hc.read(terrain_boundary.list_checks, positional="segment")
 cmd_checks_overdue = hc.read(
     terrain_boundary.overdue_checks, fields=("as_of",), negative=hc.rows_negative
 )
@@ -70,7 +70,7 @@ cmd_repair_list = hc.read(
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_repair_advance = hc.write(
-    terrain_repairs.advance_repair, positional=("code", "status"), fields=("on",)
+    terrain_repairs.advance_repair, positional="code status", fields=("on",)
 )
 cmd_feature_add = hc.write(
     terrain_features.create_feature,
@@ -86,7 +86,7 @@ cmd_feature_list = hc.read(
     fields=("status kind difficulty", hc.ZONE, "overdue_only as_of search"),
     negative=hc.flag_rows_negative("overdue_only"),
 )
-cmd_feature_status = hc.write(terrain_features.set_feature_status, positional=("code", "status"))
+cmd_feature_status = hc.write(terrain_features.set_feature_status, positional="code status")
 cmd_inspection_record = hc.write(
     terrain_features.record_inspection,
     fields=(
@@ -96,7 +96,7 @@ cmd_inspection_record = hc.write(
         hc.NOTES,
     ),
 )
-cmd_inspection_list = hc.read(terrain_features.list_inspections, positional=("feature",))
+cmd_inspection_list = hc.read(terrain_features.list_inspections, positional="feature")
 cmd_inspections_due = hc.read(
     terrain_features.inspections_due, fields=("as_of",), negative=hc.rows_negative
 )
@@ -108,7 +108,7 @@ cmd_closure_list = hc.read(
     terrain_closures.list_closures,
     fields=("status", ("feature_code", "feature"), "search"),
 )
-cmd_closure_advance = hc.write(terrain_closures.advance_closure, positional=("code", "status"))
+cmd_closure_advance = hc.write(terrain_closures.advance_closure, positional="code status")
 cmd_summary = hc.read(terrain_reports.summary, fields=("as_of",))
 cmd_readiness = hc.read(
     terrain_reports.readiness,
@@ -152,21 +152,21 @@ def cmd_feature_show(store: Store, settings: Settings, args: argparse.Namespace)
 
 cmd_segment_update = hc.write(
     terrain_boundary.update_segment,
-    positional=("code",),
+    positional="code",
     fields=("name length_m check_interval_days", hc.NOTES),
 )
 cmd_feature_update = hc.write(
     terrain_features.update_feature,
-    positional=("code",),
+    positional="code",
     fields=("name size_m difficulty", hc.NOTES),
 )
-cmd_repair_show = hc.read(terrain_repairs.get_repair, positional=("code",))
+cmd_repair_show = hc.read(terrain_repairs.get_repair, positional="code")
 cmd_repair_assign = hc.write(
     terrain_repairs.assign_repair,
-    positional=("code",),
+    positional="code",
     fields=(("assigned_member_code", "assigned"),),
 )
-cmd_closure_show = hc.read(terrain_closures.get_closure, positional=("code",))
+cmd_closure_show = hc.read(terrain_closures.get_closure, positional="code")
 cmd_closure_sync = hc.write(terrain_closures.sync_closures, fields=("on",))
 cmd_sweep = hc.read(terrain_reports.sweep, fields=("as_of",), negative=hc.rows_negative)
 cmd_workload = hc.read(terrain_reports.workload, fields=("as_of days",))

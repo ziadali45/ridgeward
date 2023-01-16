@@ -92,13 +92,7 @@ def complete_run(
 ) -> dict[str, object]:
     with store.write_transaction():
         run = snow_runs.get_run(store.conn, code)
-        records.require_transition(
-            vocab_snowmaking.RUN_TRANSITIONS,
-            str(run["status"]),
-            "completed",
-            "snow run",
-            str(run["code"]),
-        )
+        records.require_transition(vocab_snowmaking.RUN_TRANSITIONS, run, "completed", "snow run")
         gun = snow_guns.get_gun(store.conn, str(run["gun_code"]))
         start, _planned_end = snow_runs.effective_interval(run)
         end = timeutil.parse_datetime(ended_at, "ended_at")

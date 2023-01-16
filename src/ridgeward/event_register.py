@@ -400,9 +400,7 @@ def set_event_status(
     refunded_cents = 0
     with store.write_transaction():
         event = get_event(store.conn, code)
-        records.require_transition(
-            vocab.EVENT_TRANSITIONS, str(event["status"]), clean_status, "event", str(event["code"])
-        )
+        records.require_transition(vocab.EVENT_TRANSITIONS, event, clean_status, "event")
         if clean_status == "open":
             _require_openable(event)
         elif clean_status == "running":

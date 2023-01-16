@@ -195,11 +195,7 @@ def update_treatment(
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != treatment["status"]:
             records.require_transition(
-                _TREATMENT_TRANSITIONS,
-                str(treatment["status"]),
-                new_status,
-                "spa treatment",
-                str(treatment["code"]),
+                _TREATMENT_TRANSITIONS, treatment, new_status, "spa treatment"
             )
         apply_updates(
             store,

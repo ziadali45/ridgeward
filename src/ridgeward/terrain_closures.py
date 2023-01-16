@@ -127,11 +127,7 @@ def advance_closure(store: Store, actor: str, code: str, status: str) -> dict[st
     with store.write_transaction():
         closure = get_closure(store.conn, code)
         records.require_transition(
-            vocab_terrain.CLOSURE_TRANSITIONS,
-            str(closure["status"]),
-            clean_status,
-            "closure",
-            str(closure["code"]),
+            vocab_terrain.CLOSURE_TRANSITIONS, closure, clean_status, "closure"
         )
         feature = terrain_features.get_feature(store.conn, str(closure["feature_code"]))
         if clean_status == "active":

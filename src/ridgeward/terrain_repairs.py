@@ -173,13 +173,7 @@ def advance_repair(
     when = terrain_common.past_date(on, "on")
     with store.write_transaction():
         repair = get_repair(store.conn, code)
-        records.require_transition(
-            vocab_terrain.REPAIR_TRANSITIONS,
-            str(repair["status"]),
-            clean_status,
-            "repair",
-            str(repair["code"]),
-        )
+        records.require_transition(vocab_terrain.REPAIR_TRANSITIONS, repair, clean_status, "repair")
         if when < timeutil.parse_stored_date(str(repair["opened_on"])):
             raise ValidationError(
                 f"on {timeutil.format_date(when)} is before opened_on {repair['opened_on']}",

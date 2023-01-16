@@ -15,8 +15,8 @@ cmd_station_add = hc.write(
     fields=("code name", ("zone_code", "zone"), "elevation_m status installed_on", hc.NOTES),
 )
 cmd_station_list = hc.read(telemetry.list_stations, fields=("status", ("zone_code", "zone")))
-cmd_station_show = hc.read(telemetry.get_station, positional=("code",))
-cmd_station_status = hc.write(telemetry.set_station_status, positional=("code", "status"))
+cmd_station_show = hc.read(telemetry.get_station, positional="code")
+cmd_station_status = hc.write(telemetry.set_station_status, positional="code status")
 cmd_reading_add = hc.write(
     telemetry.add_reading,
     fields=(
@@ -81,13 +81,13 @@ cmd_layer_add = hc.write(
         hc.NOTES,
     ),
 )
-cmd_layer_list = hc.read(snowpack.list_layers, positional=("pit",))
+cmd_layer_list = hc.read(snowpack.list_layers, positional="pit")
 cmd_stability_add = hc.write(
     snowpack.add_stability_test,
     fields=(("pit_code", "pit"), "kind result score fracture_depth_cm", hc.NOTES),
     negative=hc.value_negative("result", "propagation"),
 )
-cmd_stability_list = hc.read(snowpack.list_stability_tests, positional=("pit",))
+cmd_stability_list = hc.read(snowpack.list_stability_tests, positional="pit")
 cmd_pit_summary = hc.read(
-    snowpack.pit_summary, positional=("pit",), negative=hc.key_negative("propagation_seen")
+    snowpack.pit_summary, positional="pit", negative=hc.key_negative("propagation_seen")
 )

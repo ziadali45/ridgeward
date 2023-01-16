@@ -24,10 +24,10 @@ cmd_requirement_add = hc.write(
 )
 cmd_requirement_list = hc.read(
     scheduling.list_requirements,
-    fields=(hc.ZONE, "role", "status", "priority"),
+    fields=(hc.ZONE, "role status priority"),
 )
-cmd_requirement_show = hc.read(scheduling.show_requirement, positional=("code",))
-cmd_requirement_status = hc.write(scheduling.set_requirement_status, positional=("code", "status"))
+cmd_requirement_show = hc.read(scheduling.show_requirement, positional="code")
+cmd_requirement_status = hc.write(scheduling.set_requirement_status, positional="code status")
 cmd_availability_add = hc.write(
     scheduling.add_availability,
     fields=(
@@ -41,31 +41,31 @@ cmd_availability_list = hc.read(
     scheduling.list_availability,
     fields=(("member_code", "member"), ("on_date", "date"), "kind"),
 )
-cmd_availability_remove = hc.write(scheduling.remove_availability, positional=("id",))
+cmd_availability_remove = hc.write(scheduling.remove_availability, positional="id")
 cmd_rest_set = hc.write(
     rest_rules.set_rest_rule,
-    fields=("role", "min_rest_hours", "max_consecutive_days", "max_hours_7d"),
+    fields=("role min_rest_hours max_consecutive_days max_hours_7d",),
 )
 cmd_rest_list = hc.read(rest_rules.list_rest_rules)
 cmd_plan_generate = hc.write(
     schedule_plan.generate_plan,
-    fields=("code", "starts_on", "ends_on", hc.NOTES),
+    fields=("code starts_on ends_on", hc.NOTES),
     negative=hc.key_negative("unfilled"),
 )
 cmd_plan_list = hc.read(schedule_plan.list_plans, fields=("status",))
 cmd_plan_show = hc.read(
-    schedule_plan.show_plan, positional=("code",), negative=hc.key_negative("unfilled")
+    schedule_plan.show_plan, positional="code", negative=hc.key_negative("unfilled")
 )
 cmd_plan_approve = hc.write(
     schedule_lifecycle.approve_plan,
-    positional=("code",),
+    positional="code",
     fields=("force",),
     negative=hc.key_negative("unfilled"),
 )
-cmd_plan_discard = hc.write(schedule_lifecycle.discard_plan, positional=("code",))
-cmd_plan_fairness = hc.read(schedule_lifecycle.fairness_report, positional=("code",))
+cmd_plan_discard = hc.write(schedule_lifecycle.discard_plan, positional="code")
+cmd_plan_fairness = hc.read(schedule_lifecycle.fairness_report, positional="code")
 cmd_plan_gaps = hc.read(
-    schedule_lifecycle.gaps_report, positional=("code",), negative=hc.rows_negative
+    schedule_lifecycle.gaps_report, positional="code", negative=hc.rows_negative
 )
 
 

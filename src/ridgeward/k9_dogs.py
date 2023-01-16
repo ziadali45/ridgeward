@@ -133,13 +133,7 @@ def change_dog_status(
     when = timeutil.parse_date(on_date, "on_date") if on_date else timeutil.today_utc()
     with store.write_transaction():
         dog = k9_common.get_dog(store.conn, code, when)
-        records.require_transition(
-            vocab_k9.DOG_TRANSITIONS,
-            str(dog["status"]),
-            clean_status,
-            "dog",
-            str(dog["code"]),
-        )
+        records.require_transition(vocab_k9.DOG_TRANSITIONS, dog, clean_status, "dog")
         if clean_status == "operational":
             k9_common.require_operational_cert(store.conn, dog, when)
         store.execute_audited(

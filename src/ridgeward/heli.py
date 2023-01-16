@@ -283,13 +283,7 @@ def advance_flight(
     stamp = timeutil.now_stamp()
     with store.write_transaction():
         flight = get_flight(store.conn, code)
-        records.require_transition(
-            vocab.FLIGHT_TRANSITIONS,
-            str(flight["status"]),
-            clean_status,
-            "flight request",
-            str(flight["code"]),
-        )
+        records.require_transition(vocab.FLIGHT_TRANSITIONS, flight, clean_status, "flight request")
         if clean_status == "approved":
             _check_minima(flight)
             _check_weight(store.conn, flight)
