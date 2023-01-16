@@ -14,7 +14,7 @@ from ridgeward import handlers_common as hc
 
 cmd_lost_add = hc.write(
     guest_lost.register_item,
-    positional=("code",),
+    positional="code",
     fields=(
         "kind description",
         ("distinguishing_detail", "detail"),
@@ -30,22 +30,22 @@ cmd_lost_list = hc.read(
     guest_lost.list_lost_items,
     fields=("status kind", hc.ZONE, "valuable_only as_of search"),
 )
-cmd_lost_show = hc.read(guest_lost.get_lost_item, positional=("code",), fields=("as_of",))
+cmd_lost_show = hc.read(guest_lost.get_lost_item, positional="code", fields=("as_of",))
 cmd_lost_claim = hc.write(
     guest_lost.claim_item,
-    positional=("code",),
+    positional="code",
     fields=(("claimant_name", "claimant"), "proof at"),
 )
 cmd_lost_return = hc.write(
-    guest_lost.return_item, positional=("code",), fields=("at supervisor_note",)
+    guest_lost.return_item, positional="code", fields=("at supervisor_note",)
 )
 cmd_lost_dispose = hc.write(
-    guest_lost.dispose_item, positional=("code",), fields=("method on supervisor_note",)
+    guest_lost.dispose_item, positional="code", fields=("method on supervisor_note",)
 )
 
 cmd_feedback_add = hc.write(
     guest_feedback.record_feedback,
-    positional=("code",),
+    positional="code",
     fields=(
         "kind channel category severity",
         ("guest_name", "guest"),
@@ -58,24 +58,24 @@ cmd_feedback_list = hc.read(
     fields=("status kind category severity channel overdue_only as_of search",),
     negative=hc.flag_rows_negative("overdue_only"),
 )
-cmd_feedback_show = hc.read(guest_feedback.get_feedback, positional=("code",))
+cmd_feedback_show = hc.read(guest_feedback.get_feedback, positional="code")
 cmd_feedback_respond = hc.write(
     guest_feedback.respond_feedback,
-    positional=("code",),
+    positional="code",
     fields=(("response_text", "response"), "at"),
 )
 cmd_feedback_escalate = hc.write(
-    guest_feedback.escalate_feedback, positional=("code",), fields=("reason at",)
+    guest_feedback.escalate_feedback, positional="code", fields=("reason at",)
 )
 cmd_feedback_close = hc.write(
     guest_feedback.close_feedback,
-    positional=("code",),
+    positional="code",
     fields=("at satisfaction_score",),
 )
 
 cmd_access_add = hc.write(
     guest_access.create_request,
-    positional=("code",),
+    positional="code",
     fields=(
         ("guest_name", "guest"),
         "kind starts_at ends_at",
@@ -94,17 +94,17 @@ cmd_access_list = hc.read(
     ),
     negative=hc.flag_rows_negative("unassigned_only"),
 )
-cmd_access_show = hc.read(guest_access.get_request, positional=("code",))
+cmd_access_show = hc.read(guest_access.get_request, positional="code")
 cmd_access_assign = hc.write(
-    guest_access.assign_guide, positional=("code",), fields=(("guide_code", "guide"),)
+    guest_access.assign_guide, positional="code", fields=(("guide_code", "guide"),)
 )
 cmd_access_advance = hc.write(
-    guest_access.advance_request, positional=("code",), fields=("status at",)
+    guest_access.advance_request, positional="code", fields=("status at",)
 )
 
 cmd_group_add = hc.write(
     guest_groups.create_group,
-    positional=("code",),
+    positional="code",
     fields=(
         "kind name",
         ("contact_name", "contact"),
@@ -114,19 +114,17 @@ cmd_group_add = hc.write(
     ),
 )
 cmd_group_list = hc.read(guest_groups.list_groups, fields=("status kind from_on to_on search",))
-cmd_group_show = hc.read(guest_groups.get_group, positional=("code",))
+cmd_group_show = hc.read(guest_groups.get_group, positional="code")
 cmd_group_update = hc.write(
     guest_groups.update_group,
-    positional=("code",),
+    positional="code",
     fields=(
         "headcount chaperone_count lunch_per_person_cents equipment_per_person_cents visit_on",
         ("contact_name", "contact"),
         "notes",
     ),
 )
-cmd_group_advance = hc.write(
-    guest_groups.advance_group, positional=("code", "status"), fields=("on",)
-)
+cmd_group_advance = hc.write(guest_groups.advance_group, positional="code status", fields=("on",))
 
 cmd_summary = hc.read(
     guest_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")

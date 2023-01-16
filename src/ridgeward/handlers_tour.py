@@ -31,7 +31,7 @@ cmd_product_add = hc.write(
 cmd_product_list = hc.read(tour_products.list_products, fields=("kind status search",))
 cmd_product_update = hc.write(
     tour_products.update_product,
-    positional=("code",),
+    positional="code",
     fields=("name duration_minutes capacity price_cents min_age ability_level status notes",),
 )
 cmd_departure_add = hc.write(
@@ -54,7 +54,7 @@ cmd_departure_list = hc.read(
     ),
 )
 cmd_departure_status = hc.write(
-    tour_departures.set_departure_status, positional=("code", "status"), fields=("reason",)
+    tour_departures.set_departure_status, positional="code status", fields=("reason",)
 )
 cmd_booking_add = hc.write(
     tour_bookings.create_booking,
@@ -72,14 +72,12 @@ cmd_booking_list = hc.read(
     fields=(("departure_code", "departure"), "status from_on to_on search"),
 )
 cmd_booking_cancel = hc.write(
-    tour_bookings.cancel_booking, positional=("code",), fields=("reason at",)
+    tour_bookings.cancel_booking, positional="code", fields=("reason at",)
 )
-cmd_booking_waiver = hc.write(tour_bookings.sign_waiver, positional=("code",), fields=("at",))
-cmd_booking_check_in = hc.write(
-    tour_bookings.check_in_booking, positional=("code",), fields=("at",)
-)
+cmd_booking_waiver = hc.write(tour_bookings.sign_waiver, positional="code", fields=("at",))
+cmd_booking_check_in = hc.write(tour_bookings.check_in_booking, positional="code", fields=("at",))
 cmd_booking_no_show = hc.write(
-    tour_bookings.no_show_booking, positional=("code",), fields=("reason at",)
+    tour_bookings.no_show_booking, positional="code", fields=("reason at",)
 )
 cmd_equipment_issue = hc.write(
     tour_field.issue_equipment,

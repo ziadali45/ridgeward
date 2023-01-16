@@ -209,9 +209,7 @@ def set_room_status(
     with store.write_transaction():
         room = get_room(store.conn, room_code)
         records.require_status_change(room, clean_status, "kids room")
-        records.require_transition(
-            ROOM_TRANSITIONS, str(room["status"]), clean_status, "kids room", str(room["code"])
-        )
+        records.require_transition(ROOM_TRANSITIONS, room, clean_status, "kids room")
         if clean_status == "open":
             day_text = timeutil.format_date(day)
             children = enrolled_children(store.conn, int(str(room["id"])), day_text)

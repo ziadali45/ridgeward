@@ -136,11 +136,7 @@ def set_instructor_status(store: Store, actor: str, code: str, status: str) -> d
     with store.write_transaction():
         instructor = get_instructor(store.conn, code)
         records.require_transition(
-            vocab_school.INSTRUCTOR_TRANSITIONS,
-            str(instructor["status"]),
-            clean_status,
-            "instructor",
-            str(instructor["code"]),
+            vocab_school.INSTRUCTOR_TRANSITIONS, instructor, clean_status, "instructor"
         )
         if clean_status in ("inactive", "retired") and int(str(instructor["bookings_live"])) > 0:
             raise ConflictError(

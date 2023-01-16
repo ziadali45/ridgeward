@@ -99,11 +99,7 @@ def set_post_status(store: Store, actor: str, code: str, status: str) -> dict[st
     with store.write_transaction():
         post = get_post(store.conn, code)
         records.require_transition(
-            vocab.COMMAND_POST_TRANSITIONS,
-            str(post["status"]),
-            clean_status,
-            "command post",
-            str(post["code"]),
+            vocab.COMMAND_POST_TRANSITIONS, post, clean_status, "command post"
         )
         if clean_status == "active":
             clash = store.conn.execute(

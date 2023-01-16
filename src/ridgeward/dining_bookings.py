@@ -208,11 +208,7 @@ def set_reservation_status(
     with store.write_transaction():
         reservation = get_reservation(store.conn, code)
         records.require_transition(
-            RESERVATION_TRANSITIONS,
-            str(reservation["status"]),
-            clean_status,
-            "dining reservation",
-            str(reservation["code"]),
+            RESERVATION_TRANSITIONS, reservation, clean_status, "dining reservation"
         )
         store.execute_audited(
             actor,

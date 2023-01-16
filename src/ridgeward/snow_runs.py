@@ -254,13 +254,7 @@ def plan_run(
 def start_run(store: Store, actor: str, code: str, *, at: str | None = None) -> dict[str, object]:
     with store.write_transaction():
         run = get_run(store.conn, code)
-        records.require_transition(
-            vocab_snowmaking.RUN_TRANSITIONS,
-            str(run["status"]),
-            "started",
-            "snow run",
-            str(run["code"]),
-        )
+        records.require_transition(vocab_snowmaking.RUN_TRANSITIONS, run, "started", "snow run")
         gun = snow_guns.get_gun(store.conn, str(run["gun_code"]))
         snow_guns.require_runnable(gun)
         if gun["status"] == "running":
@@ -301,13 +295,7 @@ def start_run(store: Store, actor: str, code: str, *, at: str | None = None) -> 
 def cancel_run(store: Store, actor: str, code: str) -> dict[str, object]:
     with store.write_transaction():
         run = get_run(store.conn, code)
-        records.require_transition(
-            vocab_snowmaking.RUN_TRANSITIONS,
-            str(run["status"]),
-            "cancelled",
-            "snow run",
-            str(run["code"]),
-        )
+        records.require_transition(vocab_snowmaking.RUN_TRANSITIONS, run, "cancelled", "snow run")
         gun = snow_guns.get_gun(store.conn, str(run["gun_code"]))
         store.conn.execute(
             "UPDATE snow_runs SET status = 'cancelled', updated_at = ? WHERE id = ?",

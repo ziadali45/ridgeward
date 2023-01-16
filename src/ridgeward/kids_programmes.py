@@ -218,11 +218,7 @@ def update_programme(
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != programme["status"]:
             records.require_transition(
-                _PROGRAMME_TRANSITIONS,
-                str(programme["status"]),
-                new_status,
-                "kids programme",
-                str(programme["code"]),
+                _PROGRAMME_TRANSITIONS, programme, new_status, "kids programme"
             )
         merged = {**programme, **updates}
         _check_shape(

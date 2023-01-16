@@ -23,7 +23,7 @@ from ridgeward.store import Store
 
 cmd_add = hc.write(
     event_register.create_event,
-    positional=("code",),
+    positional="code",
     fields=(
         "name kind",
         hc.ZONE,
@@ -35,15 +35,13 @@ cmd_add = hc.write(
 cmd_list = hc.read(event_register.list_events, fields=("status kind", hc.ZONE, "search"))
 cmd_update = hc.write(
     event_register.update_event,
-    positional=("code",),
+    positional="code",
     fields=("name entry_fee_cents capacity notes",),
 )
-cmd_status = hc.write(
-    event_register.set_event_status, positional=("code", "status"), fields=("reason",)
-)
+cmd_status = hc.write(event_register.set_event_status, positional="code status", fields=("reason",))
 cmd_course_set = hc.write(
     event_register.set_course,
-    positional=("code",),
+    positional="code",
     fields=("course_name course_length_m course_vertical_m",),
 )
 cmd_official_assign = hc.write(
@@ -59,7 +57,7 @@ cmd_official_remove = hc.write(
 )
 cmd_entry_add = hc.write(
     event_entries.add_entry,
-    positional=("code",),
+    positional="code",
     fields=(
         ("event_code", "event"),
         ("entrant_name", "entrant"),
@@ -74,10 +72,10 @@ cmd_entry_list = hc.read(
     fields=(("event_code", "event"), "status category search"),
 )
 cmd_entry_withdraw = hc.write(
-    event_entries.withdraw_entry, positional=("code",), fields=("on reason",)
+    event_entries.withdraw_entry, positional="code", fields=("on reason",)
 )
 cmd_check_in = hc.write(
-    event_entries.check_in, positional=("code",), fields=(("bib_number", "bib"), "at")
+    event_entries.check_in, positional="code", fields=(("bib_number", "bib"), "at")
 )
 cmd_result_record = hc.write(
     event_results.record_result,
@@ -90,12 +88,12 @@ cmd_result_list = hc.read(
 cmd_podium = hc.read(event_results.podiums, fields=(("event_code", "event"),))
 cmd_protest_file = hc.write(
     event_protests.file_protest,
-    positional=("code",),
+    positional="code",
     fields=(("entry_code", "entry"), "filed_by grounds at", hc.NOTES),
 )
 cmd_protest_decide = hc.write(
     event_protests.decide_protest,
-    positional=("code",),
+    positional="code",
     fields=("decision outcome finish_time_ms at decision_notes",),
 )
 cmd_protest_list = hc.read(event_protests.list_protests, fields=(("event_code", "event"), "status"))

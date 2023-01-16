@@ -22,7 +22,7 @@ def cmd_team_show(store: Store, settings: Settings, args: argparse.Namespace) ->
     return team, 0
 
 
-cmd_team_status = hc.write(teams.set_team_status, positional=("code", "status"))
+cmd_team_status = hc.write(teams.set_team_status, positional="code status")
 cmd_team_member_add = hc.write(
     teams.add_team_member,
     fields=(("team_code", "team"), ("member_code", "member"), ("team_role", "role"), "on_date"),
@@ -38,9 +38,9 @@ cmd_dispatch_list = hc.read(
     dispatch.list_dispatches,
     fields=(("incident_code", "incident"), ("team_code", "team"), "status"),
 )
-cmd_dispatch_show = hc.read(dispatch.get_dispatch, positional=("code",))
+cmd_dispatch_show = hc.read(dispatch.get_dispatch, positional="code")
 cmd_dispatch_advance = hc.write(
-    dispatch.advance_dispatch, positional=("code", "status"), fields=("at", hc.blank("note"))
+    dispatch.advance_dispatch, positional="code status", fields=("at", hc.blank("note"))
 )
 cmd_dispatch_summary = hc.read(dispatch.dispatch_summary)
 cmd_mutual_request = hc.write(
@@ -56,7 +56,7 @@ cmd_mutual_request = hc.write(
 )
 cmd_mutual_list = hc.read(mutual.list_mutual_aid, fields=(("incident_code", "incident"), "status"))
 cmd_mutual_advance = hc.write(
-    mutual.advance_mutual_aid, positional=("code", "status"), fields=(hc.blank("note"),)
+    mutual.advance_mutual_aid, positional="code status", fields=(hc.blank("note"),)
 )
 cmd_patient_add = hc.write(
     patients.create_patient,
@@ -83,7 +83,7 @@ def cmd_patient_show(store: Store, settings: Settings, args: argparse.Namespace)
 
 
 cmd_patient_status = hc.write(
-    patients.set_patient_status, positional=("code", "status"), fields=("triage",)
+    patients.set_patient_status, positional="code status", fields=("triage",)
 )
 cmd_patient_summary = hc.read(patients.patient_summary)
 
@@ -113,7 +113,7 @@ def cmd_assessment_add(store: Store, settings: Settings, args: argparse.Namespac
     return result, 0
 
 
-cmd_assessment_list = hc.read(care.list_assessments, positional=("patient",))
+cmd_assessment_list = hc.read(care.list_assessments, positional="patient")
 cmd_treatment_add = hc.write(
     care.record_treatment,
     fields=(
@@ -124,7 +124,7 @@ cmd_treatment_add = hc.write(
         ("provider_member_code", "provider"),
     ),
 )
-cmd_treatment_list = hc.read(care.list_treatments, positional=("patient",))
+cmd_treatment_list = hc.read(care.list_treatments, positional="patient")
 cmd_handover_add = hc.write(
     care.record_handover,
     fields=(
@@ -133,4 +133,4 @@ cmd_handover_add = hc.write(
         hc.blank("summary"),
     ),
 )
-cmd_handover_list = hc.read(care.list_handovers, positional=("patient",))
+cmd_handover_list = hc.read(care.list_handovers, positional="patient")

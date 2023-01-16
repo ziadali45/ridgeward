@@ -35,19 +35,17 @@ cmd_asset_list = hc.read(
         "fully_depreciated as_of search",
     ),
 )
-cmd_asset_schedule = hc.read(assets.asset_schedule, positional=("code",))
+cmd_asset_schedule = hc.read(assets.asset_schedule, positional="code")
 cmd_asset_portfolio = hc.read(
     assets.portfolio, fields=("as_of",), negative=hc.key_negative("quarantined")
 )
-cmd_asset_retire = hc.write(
-    assets.retire_asset, positional=("code",), fields=("reason", "retired_on")
-)
+cmd_asset_retire = hc.write(assets.retire_asset, positional="code", fields=("reason retired_on",))
 cmd_asset_dispose = hc.write(
     assets.dispose_asset,
-    positional=("code",),
-    fields=("proceeds_cents", "disposed_on"),
+    positional="code",
+    fields=("proceeds_cents disposed_on",),
 )
-cmd_asset_return = hc.write(assets.return_to_service, positional=("code",))
+cmd_asset_return = hc.write(assets.return_to_service, positional="code")
 cmd_order_add = hc.write(
     procurement.create_order,
     fields=(
@@ -62,9 +60,7 @@ cmd_order_line = hc.write(
         "description kind quantity unit_cost_cents",
     ),
 )
-cmd_order_advance = hc.write(
-    procurement.advance_order, positional=("code",), fields=("status", "on")
-)
+cmd_order_advance = hc.write(procurement.advance_order, positional="code", fields=("status on",))
 cmd_order_receive = hc.write(
     procurement.receive_line,
     fields=(
@@ -80,10 +76,10 @@ cmd_order_receive = hc.write(
         "warranty_months",
     ),
 )
-cmd_order_show = hc.read(procurement.get_order, positional=("code",))
+cmd_order_show = hc.read(procurement.get_order, positional="code")
 cmd_order_list = hc.read(
     procurement.list_orders,
-    fields=("status", "vendor", "overdue_only"),
+    fields=("status vendor overdue_only",),
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_recall_add = hc.write(
@@ -99,10 +95,10 @@ cmd_recall_add = hc.write(
     ),
     negative=hc.key_negative("quarantined_count"),
 )
-cmd_recall_list = hc.read(recalls.list_recalls, fields=("status", "severity"))
+cmd_recall_list = hc.read(recalls.list_recalls, fields=("status severity",))
 cmd_recall_clear = hc.write(
     recalls.clear_recall,
-    positional=("code",),
+    positional="code",
     fields=("note", ("asset_code", "asset"), "cleared_on"),
 )
 cmd_warranty_file = hc.write(
@@ -115,8 +111,8 @@ cmd_warranty_file = hc.write(
 )
 cmd_warranty_advance = hc.write(
     warranty.advance_claim,
-    positional=("code",),
-    fields=("status", ("note", "note", hc.text_or_blank), "on", "cost_covered_cents"),
+    positional="code",
+    fields=("status", ("note", "note", hc.text_or_blank), "on cost_covered_cents"),
 )
 
 

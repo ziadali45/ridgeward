@@ -94,11 +94,7 @@ def advance_order(store: Store, actor: str, *, code: str, status: str) -> dict[s
     with store.write_transaction():
         order = get_order(store.conn, code)
         records.require_transition(
-            vocab.RESOURCE_ORDER_TRANSITIONS,
-            str(order["status"]),
-            clean_status,
-            "resource order",
-            str(order["code"]),
+            vocab.RESOURCE_ORDER_TRANSITIONS, order, clean_status, "resource order"
         )
         if clean_status == "filled":
             store.conn.execute(

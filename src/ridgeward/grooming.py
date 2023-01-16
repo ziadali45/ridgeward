@@ -124,7 +124,7 @@ def advance_run(
     with store.write_transaction():
         run = get_run(store.conn, code)
         records.require_transition(
-            vocab.GROOMING_TRANSITIONS, str(run["status"]), clean_status, "grooming run", code
+            vocab.GROOMING_TRANSITIONS, run, clean_status, "grooming run", code
         )
         if clean_status == "in_progress":
             clash = store.conn.execute(

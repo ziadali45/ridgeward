@@ -214,7 +214,7 @@ def advance_order(
                 code="order_status_derived",
             )
         records.require_transition(
-            vocab.PURCHASE_ORDER_TRANSITIONS, str(order["status"]), target, "purchase order", code
+            vocab.PURCHASE_ORDER_TRANSITIONS, order, target, "purchase order", code
         )
         if when < timeutil.parse_stored_date(str(order["ordered_on"])):
             raise ValidationError(

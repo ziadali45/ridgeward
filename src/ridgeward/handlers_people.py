@@ -23,10 +23,10 @@ cmd_volunteer_add = hc.write(
 )
 cmd_volunteer_update = hc.write(
     volunteers.update_onboarding,
-    positional=("code",),
+    positional="code",
     fields=("orientation_on waiver_on emergency_contact",),
 )
-cmd_volunteer_status = hc.write(volunteers.set_volunteer_status, positional=("code", "status"))
+cmd_volunteer_status = hc.write(volunteers.set_volunteer_status, positional="code status")
 cmd_volunteer_list = hc.read(volunteers.list_volunteers, fields=("status",))
 cmd_volunteer_hours_log = hc.write(
     volunteers.log_hours,
@@ -46,7 +46,7 @@ cmd_campaign_add = hc.write(
     fields=("code name theme starts_on ends_on status", hc.blank("audience"), hc.NOTES),
 )
 cmd_campaign_list = hc.read(safety.list_campaigns, fields=("status theme",))
-cmd_campaign_status = hc.write(safety.set_campaign_status, positional=("code", "status"))
+cmd_campaign_status = hc.write(safety.set_campaign_status, positional="code status")
 cmd_sign_add = hc.write(
     safety.create_sign,
     fields=(
@@ -79,7 +79,7 @@ cmd_sign_inspect = hc.write(
     ),
     negative=hc.value_negative("sign_status", "needs_repair"),
 )
-cmd_sign_inspections = hc.read(safety.list_inspections, positional=("sign",))
+cmd_sign_inspections = hc.read(safety.list_inspections, positional="sign")
 cmd_sign_overdue = hc.read(safety.overdue_signs, negative=hc.rows_negative)
 cmd_safety_summary = hc.read(
     safety.safety_summary, negative=hc.keys_negative("overdue_inspections", "needs_repair")

@@ -132,13 +132,7 @@ def advance_defect(
         )
     with store.write_transaction():
         defect = get_defect(store.conn, code)
-        records.require_transition(
-            vocab.DEFECT_TRANSITIONS,
-            str(defect["status"]),
-            clean_status,
-            "lift defect",
-            str(defect["code"]),
-        )
+        records.require_transition(vocab.DEFECT_TRANSITIONS, defect, clean_status, "lift defect")
         reported = timeutil.parse_stored_datetime(str(defect["reported_at"]))
         if when < reported:
             raise ValidationError(

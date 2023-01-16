@@ -21,7 +21,7 @@ from ridgeward import handlers_common as hc
 
 cmd_vehicle_reading = hc.write(
     fleet_common.record_reading,
-    positional=("code",),
+    positional="code",
     fields=("odometer_km engine_hours",),
 )
 
@@ -41,7 +41,7 @@ cmd_service_list = hc.read(
 
 cmd_service_complete = hc.write(
     fleet_service.complete_schedule,
-    positional=("code",),
+    positional="code",
     fields=("cost_cents done_on odometer_km engine_hours", hc.NOTES),
 )
 
@@ -64,15 +64,15 @@ cmd_work_list = hc.read(
     fleet_work.list_work_orders,
     fields=(("vehicle_code", "vehicle"), "status priority"),
 )
-cmd_work_show = hc.read(fleet_work.show_work_order, positional=("code",))
+cmd_work_show = hc.read(fleet_work.show_work_order, positional="code")
 
 cmd_work_part_add = hc.write(
-    fleet_work.add_part, positional=("code",), fields=("name quantity unit_cents",)
+    fleet_work.add_part, positional="code", fields=("name quantity unit_cents",)
 )
 
 cmd_work_labour_add = hc.write(
     fleet_work.add_labour,
-    positional=("code",),
+    positional="code",
     fields=(
         "minutes rate_cents_per_hour",
         ("member_code", "member"),
@@ -83,7 +83,7 @@ cmd_work_labour_add = hc.write(
 
 cmd_work_close = hc.write(
     fleet_work.close_work_order,
-    positional=("code",),
+    positional="code",
     fields=("resolution none_parts none_labour closed_on",),
 )
 
@@ -104,7 +104,7 @@ cmd_inspection_add = hc.write(
 )
 cmd_inspection_item_add = hc.write(
     fleet_inspections.add_item,
-    positional=("code",),
+    positional="code",
     fields=("item result severity", hc.NOTES),
 )
 
@@ -112,7 +112,7 @@ cmd_inspection_list = hc.read(
     fleet_inspections.list_inspections,
     fields=(("vehicle_code", "vehicle"), "status result"),
 )
-cmd_inspection_complete = hc.write(fleet_inspections.complete_inspection, positional=("code",))
+cmd_inspection_complete = hc.write(fleet_inspections.complete_inspection, positional="code")
 
 cmd_wear_add = hc.write(
     fleet_ops.record_wear,

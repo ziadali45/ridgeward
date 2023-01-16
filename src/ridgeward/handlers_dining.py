@@ -29,7 +29,7 @@ cmd_venue_add = hc.write(
 )
 cmd_venue_list = hc.read(dining_venues.list_venues, fields=("status kind", hc.ZONE, "search"))
 cmd_venue_update = hc.write(
-    dining_venues.update_venue, positional=("code",), fields=("name kind seats status notes",)
+    dining_venues.update_venue, positional="code", fields=("name kind seats status notes",)
 )
 cmd_menu_add = hc.write(
     dining_menus.create_menu,
@@ -58,7 +58,7 @@ cmd_item_list = hc.read(
 )
 cmd_item_update = hc.write(
     dining_menus.update_item,
-    positional=("code",),
+    positional="code",
     fields=(
         "name category price_cents prep_minutes",
         ("allergens", "allergens", hc.split_csv),
@@ -81,7 +81,7 @@ cmd_reservation_list = hc.read(
     fields=(("venue_code", "venue"), "status from_on to_on search"),
 )
 cmd_reservation_status = hc.write(
-    dining_bookings.set_reservation_status, positional=("code", "status"), fields=("reason",)
+    dining_bookings.set_reservation_status, positional="code status", fields=("reason",)
 )
 cmd_tab_open = hc.write(
     dining_tabs.open_tab,
@@ -103,12 +103,12 @@ cmd_tab_item_add = hc.write(
     dining_tabs.add_tab_item, fields=(("tab_code", "tab"), ("item_code", "item"), "quantity")
 )
 cmd_tab_adjust = hc.write(
-    dining_tab_money.adjust_tab, positional=("code",), fields=("kind amount_cents reason at",)
+    dining_tab_money.adjust_tab, positional="code", fields=("kind amount_cents reason at",)
 )
-cmd_tab_split = hc.read(dining_tab_money.split_tab, positional=("code",), fields=("ways",))
+cmd_tab_split = hc.read(dining_tab_money.split_tab, positional="code", fields=("ways",))
 cmd_tab_pay = hc.write(
     dining_tab_money.pay_tab,
-    positional=("code",),
+    positional="code",
     fields=("amount_cents method", ("reference", "reference", hc.text_or_blank), "paid_at"),
 )
 cmd_ingredient_add = hc.write(

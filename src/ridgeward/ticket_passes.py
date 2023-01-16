@@ -130,13 +130,7 @@ def set_pass_status(
     effective = terrain_common.as_of_date(on)
     with store.write_transaction():
         holder_pass = get_pass(store.conn, code)
-        records.require_transition(
-            vocab.PASS_TRANSITIONS,
-            str(holder_pass["status"]),
-            clean_status,
-            "ticket pass",
-            str(holder_pass["code"]),
-        )
+        records.require_transition(vocab.PASS_TRANSITIONS, holder_pass, clean_status, "ticket pass")
         if clean_status == "active" and effective > timeutil.parse_stored_date(
             str(holder_pass["valid_until"])
         ):

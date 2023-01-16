@@ -14,7 +14,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import members, records, snowmaking_common, timeutil, validation
-from ridgeward.errors import ConflictError, StateTransitionError, ValidationError
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.parking_common import clean_notes, create_coded, list_params, num
 from ridgeward.parking_shuttle import get_route
 from ridgeward.store import Store
@@ -211,10 +211,7 @@ def complete_run(
         actual = (timeutil.format_datetime(start), timeutil.format_datetime(end), 0)
     with store.write_transaction():
         run = get_run(store.conn, code)
-        if run["status"] != "scheduled":
-            raise StateTransitionError(
-                f"shuttle run {run['code']} is {run['status']}, not scheduled"
-            )
+        records.require_status(run, "scheduled", "shuttle run")
         delay = 0
         if actual[0] is not None:
             scheduled = timeutil.parse_stored_datetime(str(run["scheduled_start"]))

@@ -60,7 +60,7 @@ def advance_alert(
             raise NotFoundError(f"no weather alert with id {clean_id}", code="alert_not_found")
         alert = records.row_dict(row, _ALERT_FIELDS)
         records.require_transition(
-            vocab.ALERT_TRANSITIONS, str(alert["status"]), clean_status, "alert", str(clean_id)
+            vocab.ALERT_TRANSITIONS, alert, clean_status, "alert", str(clean_id)
         )
         if clean_status == "acknowledged":
             store.conn.execute(

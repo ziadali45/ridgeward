@@ -35,10 +35,10 @@ cmd_room_list = hc.read(
     kids_rooms.list_rooms, fields=(("zone_code", "zone"), "age_band status search")
 )
 cmd_room_update = hc.write(
-    kids_rooms.update_room, positional=("code",), fields=("name capacity notes",)
+    kids_rooms.update_room, positional="code", fields=("name capacity notes",)
 )
 cmd_room_status = hc.write(
-    kids_rooms.set_room_status, positional=("code", "status"), fields=("reason on",)
+    kids_rooms.set_room_status, positional="code status", fields=("reason on",)
 )
 cmd_programme_add = hc.write(
     kids_programmes.create_programme,
@@ -51,7 +51,7 @@ cmd_programme_add = hc.write(
 cmd_programme_list = hc.read(kids_programmes.list_programmes, fields=("kind status search",))
 cmd_programme_update = hc.write(
     kids_programmes.update_programme,
-    positional=("code",),
+    positional="code",
     fields=(
         "name price_cents min_age_months max_age_months start_minute "
         "end_minute late_fee_cents status notes",
@@ -77,7 +77,7 @@ cmd_enrolment_list = hc.read(
     fields=(("programme_code", "programme"), ("room_code", "room"), "status from_on to_on search"),
 )
 cmd_enrolment_cancel = hc.write(
-    kids_enrolments.cancel_enrolment, positional=("code",), fields=("reason at",)
+    kids_enrolments.cancel_enrolment, positional="code", fields=("reason at",)
 )
 cmd_pickup_add = hc.write(
     kids_enrolments.add_pickup,
@@ -104,10 +104,10 @@ cmd_carer_sign_out = hc.write(
     kids_carers.sign_out_carer,
     fields=(("room_code", "room"), ("member_code", "member"), "duty_date at"),
 )
-cmd_check_in = hc.write(kids_attendance.check_in, positional=("code",), fields=("at", hc.NOTES))
+cmd_check_in = hc.write(kids_attendance.check_in, positional="code", fields=("at", hc.NOTES))
 cmd_check_out = hc.write(
     kids_attendance.check_out,
-    positional=("code",),
+    positional="code",
     fields=(("pickup_name", "pickup"), "at"),
 )
 
@@ -150,7 +150,7 @@ cmd_incident_list = hc.read(
     ),
     negative=_incident_problems,
 )
-cmd_incident_notify = hc.write(kids_incidents.notify_parent, positional=("code",), fields=("at",))
+cmd_incident_notify = hc.write(kids_incidents.notify_parent, positional="code", fields=("at",))
 cmd_summary = hc.read(
     kids_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
 )

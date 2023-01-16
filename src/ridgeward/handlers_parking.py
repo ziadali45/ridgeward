@@ -40,7 +40,7 @@ cmd_lot_list = hc.read(
 )
 cmd_lot_update = hc.write(
     parking_lots.update_lot,
-    positional=("code",),
+    positional="code",
     fields=(
         "name capacity ev_spaces accessible_spaces status hourly_cents "
         "overstay_cents_per_hour lost_ticket_fee_cents grace_minutes "
@@ -63,7 +63,7 @@ cmd_permit_list = hc.read(
     fields=("kind status", ("lot_code", "lot"), "plate active_only as_of search"),
 )
 cmd_permit_refund = hc.write(
-    parking_permits.refund_permit, positional=("code",), fields=("refund_on reason",)
+    parking_permits.refund_permit, positional="code", fields=("refund_on reason",)
 )
 cmd_entry_add = hc.write(
     parking_entries.create_entry,
@@ -74,7 +74,7 @@ cmd_entry_list = hc.read(
     fields=(("lot_code", "lot"), "status plate from_on to_on search"),
 )
 cmd_entry_exit = hc.write(
-    parking_entries.exit_entry, positional=("code",), fields=("exited_at lost_ticket",)
+    parking_entries.exit_entry, positional="code", fields=("exited_at lost_ticket",)
 )
 cmd_route_add = hc.write(
     parking_shuttle.create_route,
@@ -124,7 +124,7 @@ cmd_run_list = hc.read(
 )
 cmd_run_complete = hc.write(
     parking_runs.complete_run,
-    positional=("code",),
+    positional="code",
     fields=("actual_start actual_end boarded alighted cancelled",),
 )
 cmd_incident_add = hc.write(
@@ -142,7 +142,7 @@ cmd_incident_list = hc.read(
 )
 cmd_incident_resolve = hc.write(
     parking_incidents.resolve_incident,
-    positional=("code",),
+    positional="code",
     fields=("outcome resolution resolved_at tow_company tow_fee_cents",),
 )
 cmd_summary = hc.read(

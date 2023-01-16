@@ -15,8 +15,8 @@ cmd_vehicle_add = hc.write(
     fields=("code name kind status odometer_km engine_hours acquired_on", hc.NOTES),
 )
 cmd_vehicle_list = hc.read(fleet.list_vehicles, fields=("status kind",))
-cmd_vehicle_show = hc.read(fleet.get_vehicle, positional=("code",))
-cmd_vehicle_status = hc.write(fleet.set_vehicle_status, positional=("code", "status"))
+cmd_vehicle_show = hc.read(fleet.get_vehicle, positional="code")
+cmd_vehicle_status = hc.write(fleet.set_vehicle_status, positional="code status")
 cmd_maintenance_schedule = hc.write(
     fleet.schedule_maintenance,
     fields=(
@@ -28,7 +28,7 @@ cmd_maintenance_schedule = hc.write(
 )
 cmd_maintenance_complete = hc.write(
     fleet.complete_maintenance,
-    positional=("maintenance_id",),
+    positional="maintenance_id",
     fields=("cost_cents completed_on odometer_km",),
 )
 cmd_maintenance_list = hc.read(
@@ -64,10 +64,10 @@ cmd_grooming_add = hc.write(
     ),
 )
 cmd_grooming_list = hc.read(grooming.list_runs, fields=(("zone_code", "zone"), "status"))
-cmd_grooming_show = hc.read(grooming.get_run, positional=("code",))
+cmd_grooming_show = hc.read(grooming.get_run, positional="code")
 cmd_grooming_advance = hc.write(
     grooming.advance_run,
-    positional=("code", "status"),
+    positional="code status",
     fields=("at pass_count fuel_litres_tenths",),
 )
 cmd_grooming_plan_set = hc.write(
@@ -81,7 +81,7 @@ cmd_channel_add = hc.write(
     radio.create_channel, fields=("code name frequency purpose status", hc.NOTES)
 )
 cmd_channel_list = hc.read(radio.list_channels, fields=("status purpose",))
-cmd_channel_status = hc.write(radio.set_channel_status, positional=("code", "status"))
+cmd_channel_status = hc.write(radio.set_channel_status, positional="code status")
 cmd_radio_log_add = hc.write(
     radio.log_message,
     fields=(

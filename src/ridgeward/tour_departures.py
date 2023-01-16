@@ -390,13 +390,7 @@ def set_departure_status(
     )
     with store.write_transaction():
         departure = get_departure(store.conn, code)
-        records.require_transition(
-            DEPARTURE_TRANSITIONS,
-            str(departure["status"]),
-            clean_status,
-            "tour departure",
-            str(departure["code"]),
-        )
+        records.require_transition(DEPARTURE_TRANSITIONS, departure, clean_status, "tour departure")
         extra: dict[str, object] = {}
         if clean_status == "confirmed":
             _confirm(store, departure)

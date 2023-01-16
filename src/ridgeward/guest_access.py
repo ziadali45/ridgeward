@@ -267,11 +267,7 @@ def advance_request(
     with store.write_transaction():
         request = get_request(store.conn, code)
         records.require_transition(
-            vocab.ACCESS_TRANSITIONS,
-            str(request["status"]),
-            clean_status,
-            "accessibility request",
-            str(request["code"]),
+            vocab.ACCESS_TRANSITIONS, request, clean_status, "accessibility request"
         )
         if clean_status == "confirmed":
             if request["kind"] in vocab.GUIDE_REQUIRED_KINDS and request["guide_code"] is None:

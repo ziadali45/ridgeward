@@ -412,13 +412,7 @@ def set_booking_status(
     extra: dict[str, object] = {}
     with store.write_transaction():
         booking = get_booking(store.conn, code)
-        records.require_transition(
-            BOOKING_TRANSITIONS,
-            str(booking["status"]),
-            clean_status,
-            "spa booking",
-            str(booking["code"]),
-        )
+        records.require_transition(BOOKING_TRANSITIONS, booking, clean_status, "spa booking")
         if clean_status in ("confirmed", "completed"):
             if clean_status == "confirmed":
                 _confirm(store, booking)

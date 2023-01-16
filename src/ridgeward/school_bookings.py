@@ -216,11 +216,7 @@ def advance_booking(store: Store, actor: str, code: str, status: str) -> dict[st
     with store.write_transaction():
         booking = get_booking(store.conn, code)
         records.require_transition(
-            vocab_school.BOOKING_TRANSITIONS,
-            str(booking["status"]),
-            clean_status,
-            "lesson booking",
-            str(booking["code"]),
+            vocab_school.BOOKING_TRANSITIONS, booking, clean_status, "lesson booking"
         )
         records.apply_status(
             store, actor, "lesson_bookings", "lesson_booking", booking, clean_status

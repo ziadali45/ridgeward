@@ -124,13 +124,7 @@ def advance_permit(
     stamp = timeutil.now_stamp()
     with store.write_transaction():
         permit = get_permit(store.conn, code)
-        records.require_transition(
-            vocab.PERMIT_TRANSITIONS,
-            str(permit["status"]),
-            clean_status,
-            "permit",
-            str(permit["code"]),
-        )
+        records.require_transition(vocab.PERMIT_TRANSITIONS, permit, clean_status, "permit")
         returned = int(str(permit["members_returned"]))
         checked_in = permit["checked_in_at"]
         returned_at = permit["returned_at"]

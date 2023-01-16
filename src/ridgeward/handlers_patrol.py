@@ -24,7 +24,7 @@ def cmd_member_show(store: Store, settings: Settings, args: argparse.Namespace) 
 
 
 cmd_member_update = hc.write(
-    members.update_member, positional=("code",), fields=("name role status phone email notes",)
+    members.update_member, positional="code", fields=("name role status phone email notes",)
 )
 cmd_cert_add = hc.write(
     members.add_certification,
@@ -40,8 +40,8 @@ cmd_zone_add = hc.write(
     zones.create_zone, fields=("code name kind difficulty status elevation_m", hc.NOTES)
 )
 cmd_zone_list = hc.read(zones.list_zones, fields=("status kind search",))
-cmd_zone_show = hc.read(zones.get_zone, positional=("code",))
-cmd_zone_status = hc.write(zones.set_zone_status, positional=("code", "status"))
+cmd_zone_show = hc.read(zones.get_zone, positional="code")
+cmd_zone_status = hc.write(zones.set_zone_status, positional="code status")
 cmd_shift_add = hc.write(
     shifts.create_shift,
     fields=("code", ("zone_code", "zone"), "starts_at ends_at min_staff", hc.NOTES),
@@ -55,7 +55,7 @@ def cmd_shift_show(store: Store, settings: Settings, args: argparse.Namespace) -
     return shift, 0
 
 
-cmd_shift_status = hc.write(shifts.set_shift_status, positional=("code", "status"))
+cmd_shift_status = hc.write(shifts.set_shift_status, positional="code status")
 cmd_shift_assign = hc.write(
     shifts.assign_member,
     fields=(("shift_code", "shift"), ("member_code", "member"), ("assignment_role", "role")),
@@ -111,7 +111,7 @@ cmd_availability_add = hc.write(
     fields=(("member_code", "member"), "kind starts_at ends_at", hc.blank("reason")),
 )
 cmd_availability_list = hc.read(roster.list_availability, fields=(("member_code", "member"),))
-cmd_availability_remove = hc.write(roster.remove_availability, positional=("block_id",))
+cmd_availability_remove = hc.write(roster.remove_availability, positional="block_id")
 cmd_pay_rate_set = hc.write(
     roster.set_pay_rate, fields=(("member_code", "member"), "hourly_rate_cents effective_from")
 )

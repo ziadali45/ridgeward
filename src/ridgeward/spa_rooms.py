@@ -199,9 +199,7 @@ def update_room(
             )
             room = get_room(store.conn, room_code)
         if clean_status is not None and clean_status != room["status"]:
-            records.require_transition(
-                ROOM_TRANSITIONS, str(room["status"]), clean_status, "spa room", str(room["code"])
-            )
+            records.require_transition(ROOM_TRANSITIONS, room, clean_status, "spa room")
             if clean_status == "open" and room["kind"] == POOL_ROOM_KIND:
                 day = timeutil.format_date(moment(at, "at").date())
                 require_pool_ready(store.conn, room, day)

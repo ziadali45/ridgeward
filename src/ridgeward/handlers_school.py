@@ -33,9 +33,7 @@ cmd_instructor_list = hc.read(
     school_instructors.list_instructors,
     fields=("status cert_level discipline language search",),
 )
-cmd_instructor_status = hc.write(
-    school_instructors.set_instructor_status, positional=("code", "status")
-)
+cmd_instructor_status = hc.write(school_instructors.set_instructor_status, positional="code status")
 cmd_product_add = hc.write(
     school_products.create_product,
     fields=(
@@ -44,7 +42,7 @@ cmd_product_add = hc.write(
     ),
 )
 cmd_product_list = hc.read(school_products.list_products, fields=("status kind discipline search",))
-cmd_product_status = hc.write(school_products.set_product_status, positional=("code", "status"))
+cmd_product_status = hc.write(school_products.set_product_status, positional="code status")
 cmd_booking_add = hc.write(
     school_bookings.create_booking,
     fields=(
@@ -64,8 +62,8 @@ cmd_booking_list = hc.read(
         "from_on to_on search",
     ),
 )
-cmd_booking_advance = hc.write(school_bookings.advance_booking, positional=("code", "status"))
-cmd_booking_cancel = hc.write(school_bookings.cancel_booking, positional=("code",), fields=("at",))
+cmd_booking_advance = hc.write(school_bookings.advance_booking, positional="code status")
+cmd_booking_cancel = hc.write(school_bookings.cancel_booking, positional="code", fields=("at",))
 cmd_student_add = hc.write(
     school_bookings.add_student,
     fields=(
@@ -78,7 +76,7 @@ cmd_item_add = hc.write(
     fields=("code kind size daily_rate_cents", hc.NOTES),
 )
 cmd_item_list = hc.read(school_rentals.list_items, fields=("status kind size search",))
-cmd_item_status = hc.write(school_rentals.set_item_status, positional=("code", "status"))
+cmd_item_status = hc.write(school_rentals.set_item_status, positional="code status")
 cmd_rental_out = hc.write(
     school_rentals.rent_out,
     fields=(
@@ -90,7 +88,7 @@ cmd_rental_out = hc.write(
         hc.NOTES,
     ),
 )
-cmd_rental_in = hc.write(school_rentals.rent_in, positional=("code",), fields=("in_at",))
+cmd_rental_in = hc.write(school_rentals.rent_in, positional="code", fields=("in_at",))
 cmd_rental_list = hc.read(
     school_rentals.list_rentals,
     fields=(

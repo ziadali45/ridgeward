@@ -15,21 +15,21 @@ cmd_post_add = hc.write(
     fields=("code", ("incident_code", "incident"), "name", hc.blank("location"), hc.NOTES),
 )
 cmd_post_list = hc.read(command.list_posts, fields=("status", ("incident_code", "incident")))
-cmd_post_show = hc.read(command.get_post, positional=("code",))
-cmd_post_status = hc.write(command.set_post_status, positional=("code", "status"))
+cmd_post_show = hc.read(command.get_post, positional="code")
+cmd_post_status = hc.write(command.set_post_status, positional="code status")
 cmd_role_assign = hc.write(
     command.assign_role,
     fields=(("post_code", "post"), "role", ("member_code", "member"), hc.blank("agency"), hc.NOTES),
 )
 cmd_role_relieve = hc.write(command.relieve_role, fields=(("post_code", "post"), "role"))
-cmd_role_list = hc.read(command.list_roles, positional=("post",), fields=("include_relieved",))
+cmd_role_list = hc.read(command.list_roles, positional="post", fields=("include_relieved",))
 cmd_period_add = hc.write(
     command_periods.add_period, fields=(("post_code", "post"), "starts_at ends_at")
 )
 cmd_period_status = hc.write(
     command_periods.set_period_status, fields=(("post_code", "post"), "number status")
 )
-cmd_period_list = hc.read(command_periods.list_periods, positional=("post",))
+cmd_period_list = hc.read(command_periods.list_periods, positional="post")
 cmd_objective_add = hc.write(
     command_periods.add_objective,
     fields=(("post_code", "post"), ("number", "period"), "text priority"),
@@ -77,8 +77,8 @@ cmd_lz_add = hc.write(
     fields=("code name", ("zone_code", "zone"), "elevation_m surface max_weight_kg", hc.NOTES),
 )
 cmd_lz_list = hc.read(heli.list_landing_zones, fields=("status",))
-cmd_lz_show = hc.read(heli.get_landing_zone, positional=("code",))
-cmd_lz_status = hc.write(heli.set_landing_zone_status, positional=("code", "status"))
+cmd_lz_show = hc.read(heli.get_landing_zone, positional="code")
+cmd_lz_status = hc.write(heli.set_landing_zone_status, positional="code status")
 cmd_flight_add = hc.write(
     heli.create_flight,
     fields=(
@@ -97,14 +97,14 @@ def cmd_flight_list(store: Store, settings: Settings, args: argparse.Namespace) 
     return flights, 1 if open_flights else 0
 
 
-cmd_flight_show = hc.read(heli.get_flight, positional=("code",))
+cmd_flight_show = hc.read(heli.get_flight, positional="code")
 cmd_flight_advance = hc.write(heli.advance_flight, fields=("code status", hc.blank("reason")))
 cmd_leg_add = hc.write(
     heli_legs.add_leg,
     fields=(("flight_code", "flight"), "kind started_at ended_at load_kg", hc.NOTES),
 )
 cmd_leg_close = hc.write(heli_legs.close_leg, fields=(("flight_code", "flight"), "ended_at"))
-cmd_leg_list = hc.read(heli_legs.list_legs, positional=("flight",))
+cmd_leg_list = hc.read(heli_legs.list_legs, positional="flight")
 
 
 def cmd_heli_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

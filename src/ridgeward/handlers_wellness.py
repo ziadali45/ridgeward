@@ -48,12 +48,12 @@ cmd_checkin_list = hc.read(
     wellness.list_checkins,
     fields=(("member_code", "member"), "on_date from_on to_on illness_only min_fatigue"),
 )
-cmd_checkin_show = hc.read(wellness.get_checkin, positional=("member_code",), fields=("on_date",))
+cmd_checkin_show = hc.read(wellness.get_checkin, positional="member_code", fields=("on_date",))
 cmd_checkin_history = hc.read(
-    wellness.checkin_history, positional=("member_code",), fields=("from_on", "to_on")
+    wellness.checkin_history, positional="member_code", fields=("from_on to_on",)
 )
 cmd_checkin_trends = hc.read(
-    wellness.checkin_trends, positional=("member_code",), fields=("from_on", "to_on")
+    wellness.checkin_trends, positional="member_code", fields=("from_on to_on",)
 )
 cmd_checkin_missing = hc.read(
     wellness.missing_checkins, fields=("on_date",), negative=hc.rows_negative
@@ -74,11 +74,11 @@ cmd_exposure_list = hc.read(
 )
 cmd_exposure_totals = hc.read(
     exposure.exposure_totals,
-    fields=("from_on", "to_on", ("member_code", "member")),
+    fields=("from_on to_on", ("member_code", "member")),
 )
-cmd_exposure_zones = hc.read(exposure.exposure_by_zone, fields=("from_on", "to_on"))
+cmd_exposure_zones = hc.read(exposure.exposure_by_zone, fields=("from_on to_on",))
 cmd_flags = hc.read(
-    fatigue.fatigue_flags, fields=("on_date", "max_hours_7d"), negative=hc.rows_negative
+    fatigue.fatigue_flags, fields=("on_date max_hours_7d",), negative=hc.rows_negative
 )
 cmd_compliance = hc.read(
     fatigue.compliance_report,
@@ -88,7 +88,7 @@ cmd_compliance = hc.read(
 cmd_readiness = hc.read(readiness.readiness_report, fields=("on_date",), negative=_any_red)
 cmd_readiness_show = hc.read(
     readiness.readiness_show,
-    positional=("member_code",),
+    positional="member_code",
     fields=("on_date",),
     negative=_any_red,
 )
@@ -106,15 +106,15 @@ cmd_standdown_list = hc.read(
     standdowns.list_standdowns,
     fields=(("member_code", "member"), "status reason as_of"),
 )
-cmd_standdown_show = hc.read(standdowns.get_standdown, positional=("code",), fields=("as_of",))
+cmd_standdown_show = hc.read(standdowns.get_standdown, positional="code", fields=("as_of",))
 cmd_standdown_clear = hc.write(
     standdowns.clear_standdown,
-    positional=("code",),
+    positional="code",
     fields=(("cleared_by_code", "cleared_by"), "cleared_on"),
 )
 cmd_standdown_active = hc.read(standdowns.active_on, fields=("on_date",), negative=hc.rows_negative)
 cmd_summary = hc.read(
     readiness.wellness_summary,
-    fields=("on_date", "from_on", "to_on"),
+    fields=("on_date from_on to_on",),
     negative=_summary_negative,
 )

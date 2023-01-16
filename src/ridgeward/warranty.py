@@ -126,7 +126,7 @@ def advance_claim(
     with store.write_transaction():
         claim = get_claim(store.conn, code)
         records.require_transition(
-            vocab.WARRANTY_TRANSITIONS, str(claim["status"]), target, "warranty claim", code
+            vocab.WARRANTY_TRANSITIONS, claim, target, "warranty claim", code
         )
         if when < timeutil.parse_stored_date(str(claim["claimed_on"])):
             raise ValidationError(
