@@ -9,6 +9,7 @@ from k9_support import (
     cert_error,
     dog_add_error,
     k9_error,
+    k9_validation_error,
     make_operational,
     operational_error,
     seed_k9_people,
@@ -70,7 +71,7 @@ def test_retirement_is_terminal(dog_cli: Cli) -> None:
 
 def test_handler_change_is_audited(dog_cli: Cli) -> None:
     k9_error(dog_cli, "handler_unchanged", "dog-update", "K9-01", "--handler", "M-HAN")
-    k9_error(dog_cli, "no_changes", "dog-update", "K9-01", exit_code=2)
+    k9_validation_error(dog_cli, "no_changes", "dog-update", "K9-01")
     updated = dog_cli.ok("k9", "dog-update", "K9-01", "--handler", "M-ALT", "--name", "Bora II")
     assert (updated["handler_code"], updated["name"]) == ("M-ALT", "Bora II")
     entries = dog_cli.ok("audit", "list", "--entity", "k9_dog")
@@ -180,6 +181,6 @@ def test_dog_update_fields_and_cert_expiring_window(dog_cli: Cli) -> None:
         dog_cli, 1, "k9", "cert-expiring", "--as-of", "2026-04-01", "--within-days", "61"
     )
     assert [(row["kind"], row["days_to_expiry"]) for row in flagged] == [("avalanche_search", 61)]
-    k9_error(dog_cli, "out_of_range", "cert-expiring", "--within-days", "-1", exit_code=2)
+    k9_validation_error(dog_cli, "out_of_range", "cert-expiring", "--within-days", "-1")
     by_kind = dog_cli.ok("k9", "cert-list", "--kind", "tracking", "--as-of", "2026-01-15")
     assert by_kind == []

@@ -213,7 +213,7 @@ def test_checkin_text_output_and_actor(cli: Cli) -> None:
     assert "M-01" in out
     assert "480" in out
     assert (
-        cli.error(
+        cli.validation_error(
             "wellness",
             "checkin",
             *flags(
@@ -224,7 +224,6 @@ def test_checkin_text_output_and_actor(cli: Cli) -> None:
                 soreness="1",
             ),
             actor=None,
-            exit_code=2,
         )
         == "actor_required"
     )

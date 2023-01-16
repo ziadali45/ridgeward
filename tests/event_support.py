@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 STARTS = "2026-02-14T09:00:00"
@@ -14,6 +15,7 @@ RESULT_AT = "2026-02-14T10:30:00"
 
 
 event_ok, event_error, _, _ = area_helpers("event")
+event_validation_error = validation_error(event_error)
 
 
 def seed_event_base(cli: Cli) -> None:

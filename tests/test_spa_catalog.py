@@ -18,6 +18,7 @@ from spa_support import (
     spa_answer,
     spa_error,
     spa_ok,
+    spa_validation_error,
     therapist_refused,
     treatment_refused,
     water_check,
@@ -46,8 +47,8 @@ def test_room_register_open_close_and_retire(cli: Cli) -> None:
         capacity="41",
     )
     assert as_dict(spa_ok(cli, "room-update", "RM-01", "--status", "open"))["status"] == "open"
-    spa_error(cli, "no_changes", "room-update", "RM-01", "--status", "open", exit_code=2)
-    spa_error(cli, "reason_required", "room-update", "RM-01", "--status", "closed", exit_code=2)
+    spa_validation_error(cli, "no_changes", "room-update", "RM-01", "--status", "open")
+    spa_validation_error(cli, "reason_required", "room-update", "RM-01", "--status", "closed")
     closed = as_dict(
         spa_ok(cli, "room-update", "RM-01", "--status", "closed", "--reason", "deep clean")
     )
@@ -77,9 +78,7 @@ def test_treatment_register_update_and_retire(cli: Cli) -> None:
         )
     )
     assert (updated["price_cents"], updated["duration_minutes"]) == (12000, 75)
-    spa_error(
-        cli, "no_changes", "treatment-update", "MASS60", "--price-cents", "12000", exit_code=2
-    )
+    spa_validation_error(cli, "no_changes", "treatment-update", "MASS60", "--price-cents", "12000")
     assert (
         as_dict(spa_ok(cli, "treatment-update", "MASS60", "--contraindications", ""))[
             "contraindications"

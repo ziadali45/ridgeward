@@ -18,6 +18,7 @@ from spa_support import (
     seed_treatment,
     spa_error,
     spa_ok,
+    spa_validation_error,
 )
 
 
@@ -139,7 +140,7 @@ def test_cancellation_tiers_exact(spa_cli: Cli) -> None:
         "--at",
         f"{DAY}T09:00",
     )
-    spa_error(
+    spa_validation_error(
         spa_cli,
         "reason_required",
         "booking-status",
@@ -147,7 +148,6 @@ def test_cancellation_tiers_exact(spa_cli: Cli) -> None:
         "cancelled",
         "--at",
         "2026-01-08T09:00",
-        exit_code=2,
     )
 
 

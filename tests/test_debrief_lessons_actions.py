@@ -216,7 +216,7 @@ def test_action_done_requires_evidence(held: Cli) -> None:
     add_action(held)
     started = held.ok("debrief", "action-advance", "ACT-01", "in_progress")
     assert started["status"] == "in_progress"
-    refused = held.error("debrief", "action-advance", "ACT-01", "done", exit_code=2)
+    refused = held.validation_error("debrief", "action-advance", "ACT-01", "done")
     assert refused == "evidence_required"
     done = held.ok(
         "debrief",
@@ -235,7 +235,7 @@ def test_action_done_requires_evidence(held: Cli) -> None:
 
 def test_action_dropped_requires_reason(held: Cli) -> None:
     add_action(held)
-    refused = held.error("debrief", "action-advance", "ACT-01", "dropped", exit_code=2)
+    refused = held.validation_error("debrief", "action-advance", "ACT-01", "dropped")
     assert refused == "drop_reason_required"
     dropped = held.ok(
         "debrief",

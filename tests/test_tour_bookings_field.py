@@ -18,6 +18,7 @@ from tour_support import (
     tour_answer,
     tour_error,
     tour_ok,
+    tour_validation_error,
 )
 
 
@@ -63,7 +64,7 @@ def test_ability_age_and_waiver_gates(tour_cli: Cli) -> None:
     assert unsigned["waiver_signed"] is False
     tour_error(tour_cli, "waiver_required", "booking-check-in", "BK-01")
     tour_ok(tour_cli, "booking-waiver", "BK-01", "--at", "2026-01-09T18:30")
-    tour_error(tour_cli, "no_changes", "booking-waiver", "BK-01", exit_code=2)
+    tour_validation_error(tour_cli, "no_changes", "booking-waiver", "BK-01")
     tour_error(tour_cli, "departure_not_confirmed", "booking-check-in", "BK-01")
     confirm_departure(tour_cli)
     # A confirmed departure takes only waiver-signed new bookings.
@@ -113,7 +114,7 @@ def test_cancellation_tiers_exact(tour_cli: Cli) -> None:
         "--at",
         f"{DAY}T09:00",
     )
-    tour_error(tour_cli, "reason_required", "booking-cancel", "BK-D", exit_code=2)
+    tour_validation_error(tour_cli, "reason_required", "booking-cancel", "BK-D")
 
 
 def test_no_show_keeps_total_and_follows_guest(tour_cli: Cli) -> None:
@@ -150,16 +151,9 @@ def test_equipment_issue_return_and_loss_fee(tour_cli: Cli) -> None:
     )
     confirm_departure(tour_cli)
     check_in(tour_cli)
-    tour_error(tour_cli, "equipment_empty", "equipment-issue", "--booking", "BK-01", exit_code=2)
-    tour_error(
-        tour_cli,
-        "out_of_range",
-        "equipment-issue",
-        "--booking",
-        "BK-01",
-        "--beacon",
-        "5",
-        exit_code=2,
+    tour_validation_error(tour_cli, "equipment_empty", "equipment-issue", "--booking", "BK-01")
+    tour_validation_error(
+        tour_cli, "out_of_range", "equipment-issue", "--booking", "BK-01", "--beacon", "5"
     )
     kit = flags(booking="BK-01", beacon="4", shovel="2", probe="4", at=f"{DAY}T08:50")
     issue = as_dict(tour_ok(tour_cli, "equipment-issue", *kit))
@@ -217,13 +211,8 @@ def test_incident_and_turnaround_log(tour_cli: Cli) -> None:
     confirm_departure(tour_cli)
     check_in(tour_cli)
     tour_ok(tour_cli, "departure-status", "DEP-01", "departed")
-    tour_error(
-        tour_cli,
-        "turnaround_minutes_required",
-        "incident-add",
-        "INC-01",
-        *incident_flags(),
-        exit_code=2,
+    tour_validation_error(
+        tour_cli, "turnaround_minutes_required", "incident-add", "INC-01", *incident_flags()
     )
     logged = as_dict(
         seed_incident(
@@ -238,7 +227,7 @@ def test_incident_and_turnaround_log(tour_cli: Cli) -> None:
     too_many = incident_flags(
         kind="medical", severity="serious", description="Too many", guests_affected="9"
     )
-    tour_error(tour_cli, "out_of_range", "incident-add", "INC-02", *too_many, exit_code=2)
+    tour_validation_error(tour_cli, "out_of_range", "incident-add", "INC-02", *too_many)
     seed_incident(
         tour_cli,
         "INC-02",

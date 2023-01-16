@@ -8,6 +8,7 @@ whenever the suite runs.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 FOUND_AT = "2026-01-01T10:00"
@@ -30,6 +31,7 @@ def seed_guest_base(cli: Cli) -> None:
 
 
 guest_ok, guest_error, guest_answer, _ = area_helpers("guest")
+guest_validation_error = validation_error(guest_error)
 
 
 seed_lost = coded_seed(

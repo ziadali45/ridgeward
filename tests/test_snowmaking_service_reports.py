@@ -12,6 +12,7 @@ from snowmaking_support import (
     seed_source,
     seed_window,
     snow_error,
+    snow_validation_error,
 )
 
 
@@ -106,19 +107,13 @@ def test_service_create_and_advance_refusals(snow_cli: Cli) -> None:
     backwards = flags(
         gun="GUN-01", title="Filter swap", opened_on="2026-01-10", due_on="2026-01-09"
     )
-    snow_error(snow_cli, "due_before_opened", "service-add", "SVC-01", *backwards, exit_code=2)
+    snow_validation_error(snow_cli, "due_before_opened", "service-add", "SVC-01", *backwards)
     seed_service(snow_cli)
     dupe = flags(gun="GUN-01", title="Again", due_on="2026-01-20")
     snow_error(snow_cli, "duplicate_service_code", "service-add", "SVC-01", *dupe)
     early = flags(on="2026-01-04")
-    snow_error(
-        snow_cli,
-        "completed_before_opened",
-        "service-advance",
-        "SVC-01",
-        "done",
-        *early,
-        exit_code=2,
+    snow_validation_error(
+        snow_cli, "completed_before_opened", "service-advance", "SVC-01", "done", *early
     )
     snow_error(
         snow_cli,
@@ -263,15 +258,8 @@ def test_utilization_report(cli: Cli) -> None:
             "water_litres": 120_000,
         },
     ]
-    snow_error(
-        cli,
-        "invalid_interval",
-        "utilization",
-        "--from-on",
-        "2026-01-16",
-        "--to-on",
-        "2026-01-10",
-        exit_code=2,
+    snow_validation_error(
+        cli, "invalid_interval", "utilization", "--from-on", "2026-01-16", "--to-on", "2026-01-10"
     )
 
 

@@ -183,10 +183,10 @@ def test_import_kind_mismatch_for_new_kinds(cli: Cli, tmp_path: Path) -> None:
     mismatch = write_records(
         tmp_path, "mismatch.json", {"kind": "assets", "records": [asset_record()]}
     )
-    assert cli.error("import", "requirements", str(mismatch), exit_code=2) == "kind_mismatch"
+    assert cli.validation_error("import", "requirements", str(mismatch)) == "kind_mismatch"
     assert cli.ok("schedule", "requirement-list") == []
     empty = write_records(tmp_path, "empty.json", {"kind": "assets", "records": []})
-    assert cli.error("import", "assets", str(empty), exit_code=2) == "empty_import"
+    assert cli.validation_error("import", "assets", str(empty)) == "empty_import"
 
 
 def test_asset_import_inherits_kind_from_equipment(cli: Cli, tmp_path: Path) -> None:

@@ -7,6 +7,7 @@ from retail_support import (
     leaf_answer,
     leaf_error,
     leaf_ok,
+    leaf_validation_error,
     seed_product,
     seed_shop,
 )
@@ -97,18 +98,17 @@ def test_shop_and_product_registers_refuse_bad_input(retail_cli: Cli) -> None:
     leaf_error(retail_cli, "shop_not_found", "shop-show", "NOPE-01")
     leaf_error(retail_cli, "product_not_found", "stock-count", product="NOPE-01", counted_units="1")
     # Out-of-range money is a validation refusal (exit 2), not a clamp.
-    leaf_error(
+    leaf_validation_error(
         retail_cli,
         "out_of_range",
         "product-add",
         "BIG-01",
-        exit_code=2,
         shop="SUMMIT-SHOP",
         name="Big",
         category="skis",
         price_cents="5000001",
     )
-    leaf_error(retail_cli, "no_changes", "shop-update", "SUMMIT-SHOP", exit_code=2, status="open")
+    leaf_validation_error(retail_cli, "no_changes", "shop-update", "SUMMIT-SHOP", status="open")
     shown = leaf_ok(retail_cli, "shop-show", "SUMMIT-SHOP")
     assert isinstance(shown, dict)
     assert shown["zone_code"] == "BASE-01" and shown["kind"] == "ski_shop"

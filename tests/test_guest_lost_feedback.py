@@ -8,6 +8,7 @@ from guest_support import (
     guest_answer,
     guest_error,
     guest_ok,
+    guest_validation_error,
     respond,
     seed_feedback,
     seed_glove,
@@ -65,13 +66,12 @@ def test_lost_claim_proof_match_and_valuable_return(guest_cli: Cli) -> None:
         "LF-01",
         *flags(claimant="Ana Rey", proof="Blue case with stars", at="2026-01-03T09:00"),
     )
-    guest_error(
+    guest_validation_error(
         guest_cli,
         "timestamp_out_of_order",
         "lost-claim",
         "LF-01",
         *flags(claimant="Ana Rey", proof="Lock screen shows a red gondola", at="2025-12-31T09:00"),
-        exit_code=2,
     )
     guest_error(guest_cli, "invalid_lost_item_state", "lost-return", "LF-01")
     claimed = guest_ok(
@@ -99,13 +99,8 @@ def test_lost_claim_proof_match_and_valuable_return(guest_cli: Cli) -> None:
         "LF-01",
         *flags(method="donated", on="2026-05-01"),
     )
-    guest_error(
-        guest_cli,
-        "supervisor_note_required",
-        "lost-return",
-        "LF-01",
-        *flags(at="2026-01-03T10:00"),
-        exit_code=2,
+    guest_validation_error(
+        guest_cli, "supervisor_note_required", "lost-return", "LF-01", *flags(at="2026-01-03T10:00")
     )
     returned = guest_ok(
         guest_cli,
@@ -136,13 +131,12 @@ def test_lost_dispose_only_after_retention(guest_cli: Cli) -> None:
     seed_lost(
         guest_cli, "LF-09", kind="wallet", description="Brown wallet", detail="Library card inside"
     )
-    guest_error(
+    guest_validation_error(
         guest_cli,
         "supervisor_note_required",
         "lost-dispose",
         "LF-09",
         *flags(method="transferred", on="2026-04-01"),
-        exit_code=2,
     )
     wallet = guest_ok(
         guest_cli,
@@ -201,21 +195,19 @@ def test_feedback_respond_escalate_and_earned_close(guest_cli: Cli) -> None:
     guest_error(
         guest_cli, "already_responded", "feedback-respond", "FB-01", *flags(response="Again")
     )
-    guest_error(
+    guest_validation_error(
         guest_cli,
         "satisfaction_score_required",
         "feedback-close",
         "FB-01",
         *flags(at="2026-01-11T08:00"),
-        exit_code=2,
     )
-    guest_error(
+    guest_validation_error(
         guest_cli,
         "out_of_range",
         "feedback-close",
         "FB-01",
         *flags(at="2026-01-11T08:00", satisfaction_score="6"),
-        exit_code=2,
     )
     closed = close_scored(guest_cli, "FB-01", "2026-01-11T08:00", "4")
     assert closed["status"] == "closed"

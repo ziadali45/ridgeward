@@ -63,11 +63,11 @@ def test_import_csv_and_kind_mismatch(cli: Cli, tmp_path: Path) -> None:
 
     mismatch = tmp_path / "mismatch.json"
     mismatch.write_text(json.dumps({"kind": "zones", "records": []}), encoding="utf-8")
-    assert cli.error("import", "members", str(mismatch), exit_code=2) == "kind_mismatch"
+    assert cli.validation_error("import", "members", str(mismatch)) == "kind_mismatch"
 
     broken = tmp_path / "broken.json"
     broken.write_text("{not json", encoding="utf-8")
-    assert cli.error("import", "members", str(broken), exit_code=2) == "invalid_json"
+    assert cli.validation_error("import", "members", str(broken)) == "invalid_json"
 
 
 def test_export_csv(zone_cli: Cli) -> None:
@@ -77,7 +77,7 @@ def test_export_csv(zone_cli: Cli) -> None:
     assert lines[0] == "code,name,kind,difficulty,status,elevation_m,notes"
     assert lines[1].startswith("T-01,Zone T-01,trail")
 
-    assert zone_cli.error("export", "equipment", "--format", "csv", exit_code=2) == "empty_export"
+    assert zone_cli.validation_error("export", "equipment", "--format", "csv") == "empty_export"
 
 
 def test_backup_and_restore(cli: Cli, tmp_path: Path) -> None:
@@ -109,7 +109,7 @@ def test_restore_rejects_garbage(cli: Cli, tmp_path: Path) -> None:
     assert json.loads(err)["error"] in ("backup_invalid", "backup_corrupt")
 
     assert (
-        cli.error("restore", str(tmp_path / "missing.db"), "--force", exit_code=2)
+        cli.validation_error("restore", str(tmp_path / "missing.db"), "--force")
         == "backup_not_found"
     )
 

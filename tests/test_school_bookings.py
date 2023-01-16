@@ -7,6 +7,7 @@ from school_support import (
     add_student,
     booking_refused,
     school_error,
+    school_validation_error,
     seed_booking,
     seed_product,
     student_refused,
@@ -115,7 +116,7 @@ def test_no_show_from_booked(cli: Cli, booked: None) -> None:
 
 
 def test_advance_to_cancelled_points_at_cancel(cli: Cli, booked: None) -> None:
-    school_error(cli, "use_booking_cancel", "booking-advance", "BKG-01", "cancelled", exit_code=2)
+    school_validation_error(cli, "use_booking_cancel", "booking-advance", "BKG-01", "cancelled")
 
 
 def test_free_cancellation_at_48_hours(cli: Cli, booked: None) -> None:
@@ -173,15 +174,8 @@ def test_booking_list_filters(cli: Cli, booked: None) -> None:
     assert [row["code"] for row in by_instructor] == ["BKG-01"]
     by_status = cli.ok("school", "booking-list", "--status", "cancelled")
     assert by_status == []
-    school_error(
-        cli,
-        "invalid_interval",
-        "booking-list",
-        "--from-on",
-        "2026-01-16",
-        "--to-on",
-        "2026-01-15",
-        exit_code=2,
+    school_validation_error(
+        cli, "invalid_interval", "booking-list", "--from-on", "2026-01-16", "--to-on", "2026-01-15"
     )
 
 

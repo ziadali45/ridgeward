@@ -32,6 +32,7 @@ from cli_support import (
     seed_zone,
     seed_zone_and_member,
     seeded_cli,
+    validation_error,
     write_json,
 )
 from terrain_support import (
@@ -45,6 +46,7 @@ from terrain_support import (
     seed_segment,
     seed_terrain_base,
     terrain_error,
+    terrain_validation_error,
 )
 
 __all__ = [
@@ -78,6 +80,8 @@ __all__ = [
     "seed_zone_and_member",
     "seeded_cli",
     "terrain_error",
+    "terrain_validation_error",
+    "validation_error",
     "write_json",
 ]
 

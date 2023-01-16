@@ -6,6 +6,7 @@ from conftest import Cli, answer, flags
 from school_support import (
     rental_refused,
     school_error,
+    school_validation_error,
     seed_booking,
     seed_item,
     seed_rental,
@@ -94,14 +95,8 @@ def test_rental_against_cancelled_booking_refused(cli: Cli, booked: None) -> Non
 def test_rental_interval_validation(cli: Cli, school: None) -> None:
     rental_refused(cli, "invalid_interval", exit_code=2, due_at="2026-01-15T08:00")
     seed_rental(cli)
-    school_error(
-        cli,
-        "invalid_interval",
-        "rental-in",
-        "RNT-01",
-        "--in-at",
-        "2026-01-15T07:00",
-        exit_code=2,
+    school_validation_error(
+        cli, "invalid_interval", "rental-in", "RNT-01", "--in-at", "2026-01-15T07:00"
     )
 
 

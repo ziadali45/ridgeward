@@ -12,6 +12,7 @@ from conftest import (
     seed_segment,
     seed_terrain_base,
     terrain_error,
+    terrain_validation_error,
 )
 from conftest import check_segment as check
 
@@ -111,9 +112,7 @@ def test_repair_create_refusals(boundary_cli: Cli) -> None:
     backwards = flags(
         segment="SEG-01", title="Backwards", opened_on="2026-01-06", due_on="2026-01-05"
     )
-    terrain_error(
-        boundary_cli, "due_before_opened", "repair-add", "REP-09", *backwards, exit_code=2
-    )
+    terrain_validation_error(boundary_cli, "due_before_opened", "repair-add", "REP-09", *backwards)
     boundary_cli.ok("terrain", "segment-status", "SEG-01", "closed")
     late = flags(segment="SEG-01", title="Too late")
     terrain_error(boundary_cli, "segment_closed", "repair-add", "REP-09", *late)
@@ -185,8 +184,8 @@ def test_repair_assign_and_show(boundary_cli: Cli) -> None:
     assert shown["assigned_member_code"] is None
     assigned = boundary_cli.ok("terrain", "repair-assign", "REP-01", "--assigned", "M-01")
     assert assigned["assigned_member_code"] == "M-01"
-    terrain_error(
-        boundary_cli, "no_changes", "repair-assign", "REP-01", "--assigned", "M-01", exit_code=2
+    terrain_validation_error(
+        boundary_cli, "no_changes", "repair-assign", "REP-01", "--assigned", "M-01"
     )
     terrain_error(boundary_cli, "member_not_found", "repair-assign", "REP-01", "--assigned", "M-99")
     boundary_cli.ok("terrain", "repair-advance", "REP-01", "cancelled")

@@ -11,6 +11,7 @@ bounds, with sibling and late arithmetic on round cents.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, flag_values, flags, leaf_helpers, seed_member
 from tour_support import as_dict, as_list
 
@@ -121,6 +122,7 @@ def seed_incident(cli: Cli, code: str = "KINC-01", **overrides: str | bool | Non
 
 
 kids_ok, kids_error, kids_answer = leaf_helpers("kids")
+kids_validation_error = validation_error(kids_error)
 
 
 def enrol_error(cli: Cli, expected: str, code: str, **overrides: str | bool | None) -> None:
@@ -130,7 +132,7 @@ def enrol_error(cli: Cli, expected: str, code: str, **overrides: str | bool | No
 
 def programme_error(cli: Cli, expected: str, code: str, **overrides: str | None) -> None:
     """A programme-add refusal (exit 2) on defaults plus overrides."""
-    error = cli.error("kids", "programme-add", code, *programme_flags(**overrides), exit_code=2)
+    error = cli.validation_error("kids", "programme-add", code, *programme_flags(**overrides))
     assert error == expected
 
 

@@ -57,6 +57,6 @@ def test_prune_keeps_recent_and_is_audited(cli: Cli) -> None:
 
 
 def test_journal_validation_is_loud(cli: Cli) -> None:
-    assert cli.error("errors", "list", "--limit", "0", exit_code=2) == "out_of_range"
-    assert cli.error("errors", "summary", "--days", "0", exit_code=2) == "out_of_range"
-    assert cli.error("errors", "prune", "--older-than-days", "0", exit_code=2) == "out_of_range"
+    assert cli.validation_error("errors", "list", "--limit", "0") == "out_of_range"
+    assert cli.validation_error("errors", "summary", "--days", "0") == "out_of_range"
+    assert cli.validation_error("errors", "prune", "--older-than-days", "0") == "out_of_range"

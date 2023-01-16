@@ -10,6 +10,7 @@ sets so each test states only what makes its case different.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 
@@ -83,6 +84,7 @@ def seed_deployable(cli: Cli) -> None:
 
 
 _, k9_error, _, _ = area_helpers("k9")
+k9_validation_error = validation_error(k9_error)
 
 
 def dog_add_error(

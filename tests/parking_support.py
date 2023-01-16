@@ -9,6 +9,7 @@ cents chosen so exit arithmetic lands on whole values.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member, seed_zone
 
 DAY = "2026-01-10"
@@ -125,6 +126,7 @@ seed_incident = coded_seed(
 
 
 parking_ok, parking_error, parking_answer, _ = area_helpers("parking")
+parking_validation_error = validation_error(parking_error)
 
 
 # Complete a run 20 minutes late with 30 boarded, 28 alighted.

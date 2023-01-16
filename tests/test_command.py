@@ -84,7 +84,7 @@ def test_command_roles_holder_rules(cli: Cli) -> None:
     everyone = cli.ok("command", "role-list", "--post", "CP-01", "--include-relieved")
     assert len(everyone) == 2
     assert (
-        cli.error("command", "role-assign", "--post", "CP-01", "--role", "finance", exit_code=2)
+        cli.validation_error("command", "role-assign", "--post", "CP-01", "--role", "finance")
         == "role_holder_required"
     )
 
@@ -107,11 +107,10 @@ def test_operational_periods_and_objectives(cli: Cli) -> None:
         == "period_overlap"
     )
     assert (
-        cli.error(
+        cli.validation_error(
             "command",
             "period-add",
             *flags(post="CP-01", starts_at="2026-12-25T08:00:00", ends_at="2026-12-27T08:00:00"),
-            exit_code=2,
         )
         == "period_too_long"
     )

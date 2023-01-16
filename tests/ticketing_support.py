@@ -10,6 +10,7 @@ from 10 January, so every derived date is exact.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, answer, area_helpers, coded_seed, flag_values, flags, seed_zone
 
 ADULT_BIRTH = "1990-06-15"
@@ -87,6 +88,7 @@ def scan_pass(
 
 
 ticket_ok, ticket_error, ticket_answer, _ = area_helpers("ticket")
+ticket_validation_error = validation_error(ticket_error)
 
 
 def sale_flags(**overrides: str | None) -> tuple[str, ...]:

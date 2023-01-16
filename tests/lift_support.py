@@ -10,6 +10,7 @@ passing pre-operation check.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 ITEMS = (
@@ -176,6 +177,7 @@ def lift_show(cli: Cli, code: str = "LIFT-01") -> dict[str, object]:
 
 
 _, lift_error, _, _ = area_helpers("lift")
+lift_validation_error = validation_error(lift_error)
 
 
 def cannot_open(

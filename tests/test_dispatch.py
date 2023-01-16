@@ -165,12 +165,11 @@ def test_mutual_aid_lifecycle(cli: Cli) -> None:
     assert len(cli.ok("mutual-aid", "list", "--incident", "INC-01")) == 1
 
     assert (
-        cli.error(
+        cli.validation_error(
             "mutual-aid",
             "request",
             "MA-02",
             *flags(incident="INC-01", agency="County Rescue", kind="personnel", count="0"),
-            exit_code=2,
         )
         == "out_of_range"
     )

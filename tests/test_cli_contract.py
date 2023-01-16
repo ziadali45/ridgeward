@@ -19,9 +19,7 @@ from ridgeward.cli import build_parser, main
 
 def test_mutation_requires_actor(cli: Cli) -> None:
     assert (
-        cli.error(
-            "member", "add", "M-01", "--name", "Ana", "--role", "lead", actor=None, exit_code=2
-        )
+        cli.validation_error("member", "add", "M-01", "--name", "Ana", "--role", "lead", actor=None)
         == "actor_required"
     )
     # Reads do not require an actor.

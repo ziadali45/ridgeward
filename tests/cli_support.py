@@ -62,6 +62,15 @@ class Cli:
         assert code == exit_code, f"expected exit {exit_code}, got {code}: {err}"
         return str(json.loads(err)["error"])
 
+    def validation_error(self, *args: str, actor: str | None = ACTOR) -> str:
+        """Run a command that must refuse as unusable input (exit 2).
+
+        Validation refusals are the exit-2 half of the error
+        contract; naming them here keeps suites from restating
+        the exit code at every refusal.
+        """
+        return self.error(*args, exit_code=2, actor=actor)
+
 
 # The dispatch admin every CLI test authenticates as. The secret
 # travels only through the environment, exactly as in production.
@@ -196,6 +205,20 @@ def area_error(area: str) -> Callable[..., None]:
         assert cli.error(area, *args, exit_code=exit_code) == expected
 
     return error
+
+
+def validation_error(error: Callable[..., object]) -> Callable[..., object]:
+    """The exit-2 form of an area error wrapper.
+
+    Validation refusals are the exit-2 half of the error
+    contract, as with ``Cli.validation_error``; wrapping the
+    area error once keeps suites from restating the exit code.
+    """
+
+    def wrapper(cli: Cli, expected: str, *args: object, **kwargs: object) -> object:
+        return error(cli, expected, *args, exit_code=2, **kwargs)
+
+    return wrapper
 
 
 def area_raw_error(area: str) -> Callable[..., str]:

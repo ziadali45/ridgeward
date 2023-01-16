@@ -11,6 +11,7 @@ from conftest import (
     seed_feature,
     seed_terrain_base,
     terrain_error,
+    terrain_validation_error,
 )
 
 
@@ -24,7 +25,7 @@ def test_feature_create_requires_terrain_park_zone(cli: Cli) -> None:
     assert feature["next_inspection_due_on"] == "2026-01-02"
     assert feature["open_closures"] == 0
     trail = flags(zone="T-01", name="Trail jump", kind="jump", size_m="5")
-    terrain_error(cli, "zone_not_terrain_park", "feature-add", "FEA-09", *trail, exit_code=2)
+    terrain_validation_error(cli, "zone_not_terrain_park", "feature-add", "FEA-09", *trail)
     dupe = flags(zone="TP-01", name="Dupe", kind="rail", size_m="5")
     terrain_error(cli, "duplicate_feature_code", "feature-add", "FEA-01", *dupe)
     rail = seed_feature(cli, "FEA-02", kind="rail", size_m="6")
@@ -123,8 +124,8 @@ def test_closure_refusals(park_cli: Cli) -> None:
     backwards = flags(
         feature="FEA-01", starts_on="2026-01-12", ends_on="2026-01-10", reason="Backwards"
     )
-    terrain_error(
-        park_cli, "closure_ends_before_starts", "closure-add", "CLO-01", *backwards, exit_code=2
+    terrain_validation_error(
+        park_cli, "closure_ends_before_starts", "closure-add", "CLO-01", *backwards
     )
     add_closure(park_cli, "CLO-01", "2026-01-10", "2026-01-12")
     park_cli.ok("terrain", "closure-advance", "CLO-01", "cancelled")
@@ -152,12 +153,11 @@ def test_inspection_refusals(park_cli: Cli) -> None:
     terrain_error(
         park_cli, "member_not_active", "inspection-record", *attempt("M-02", "2026-01-03T08:00")
     )
-    terrain_error(
+    terrain_validation_error(
         park_cli,
         "inspection_before_built",
         "inspection-record",
         *attempt("M-01", "2025-12-31T08:00"),
-        exit_code=2,
     )
     inspect_feature(park_cli, "pass", "2026-01-03T08:00")
     terrain_error(
@@ -178,7 +178,7 @@ def test_feature_update_and_closure_sync(park_cli: Cli) -> None:
     assert updated["inspections_total"] == 1
     assert updated["inspections_failed"] == 1
     assert updated["last_inspection_result"] == "fail"
-    terrain_error(park_cli, "no_changes", "feature-update", "FEA-01", exit_code=2)
+    terrain_validation_error(park_cli, "no_changes", "feature-update", "FEA-01")
     add_closure(park_cli, "CLO-01", "2026-01-10", "2026-01-12")
     add_closure(park_cli, "CLO-02", "2026-01-05", "2026-01-06")
     synced = park_cli.ok("terrain", "closure-sync", "--on", "2026-01-11")

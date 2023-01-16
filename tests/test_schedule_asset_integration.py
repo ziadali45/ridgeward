@@ -141,7 +141,7 @@ def test_asset_export_register_inputs_and_status(zone_cli: Cli) -> None:
 
 
 def test_asset_export_csv_and_empty_refusal(cli: Cli) -> None:
-    assert cli.error("export", "assets", "--format", "csv", exit_code=2) == "empty_export"
+    assert cli.validation_error("export", "assets", "--format", "csv") == "empty_export"
     _asset(cli, "A-01")
     code, out, err = cli.run("export", "assets", "--format", "csv")
     assert code == 0, err

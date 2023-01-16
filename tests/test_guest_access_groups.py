@@ -7,6 +7,7 @@ from guest_support import (
     guest_answer,
     guest_error,
     guest_ok,
+    guest_validation_error,
     seed_access,
     seed_group,
     seed_sit_ski,
@@ -37,7 +38,7 @@ def test_access_sit_ski_inventory_link_and_overlap(guest_cli: Cli) -> None:
         guest_cli, "AC-12", starts_at="2027-01-10T11:00", ends_at="2027-01-10T12:30"
     )
     assert back_to_back["duration_minutes"] == 90
-    guest_error(
+    guest_validation_error(
         guest_cli,
         "equipment_required",
         "access-add",
@@ -48,7 +49,6 @@ def test_access_sit_ski_inventory_link_and_overlap(guest_cli: Cli) -> None:
             starts_at="2027-01-10T13:00",
             ends_at="2027-01-10T14:00",
         ),
-        exit_code=2,
     )
     guest_error(
         guest_cli,
@@ -95,14 +95,13 @@ def test_access_guide_assignment_overlap_and_earned_completion(guest_cli: Cli) -
     assert quiet == []
     confirmed = guest_ok(guest_cli, "access-advance", "AC-01", "confirmed")
     assert confirmed["status"] == "confirmed"
-    guest_error(
+    guest_validation_error(
         guest_cli,
         "timestamp_out_of_order",
         "access-advance",
         "AC-01",
         "completed",
         *flags(at="2027-01-10T08:00"),
-        exit_code=2,
     )
     completed = guest_ok(
         guest_cli, "access-advance", "AC-01", "completed", *flags(at="2027-01-10T11:05")
@@ -117,7 +116,7 @@ def test_access_guide_assignment_overlap_and_earned_completion(guest_cli: Cli) -
 
 def test_access_window_and_unavailable_inventory_refusals(guest_cli: Cli) -> None:
     for ends_at in ("2027-01-10T09:10", "2027-01-10T22:00"):
-        guest_error(
+        guest_validation_error(
             guest_cli,
             "invalid_duration",
             "access-add",
@@ -128,7 +127,6 @@ def test_access_window_and_unavailable_inventory_refusals(guest_cli: Cli) -> Non
                 starts_at="2027-01-10T09:00",
                 ends_at=ends_at,
             ),
-            exit_code=2,
         )
     guest_cli.ok("school", "item-status", "SITSKI-01", "maintenance")
     guest_error(
@@ -165,14 +163,13 @@ def test_group_chaperone_ratio_exact_and_earned_confirm(guest_cli: Cli) -> None:
     confirmed = guest_ok(guest_cli, "group-advance", "GRP-01", "confirmed")
     assert confirmed["status"] == "confirmed"
     guest_error(guest_cli, "group_locked", "group-update", "GRP-01", *flags(headcount="22"))
-    guest_error(
+    guest_validation_error(
         guest_cli,
         "completion_before_visit",
         "group-advance",
         "GRP-01",
         "completed",
         *flags(on="2027-01-14"),
-        exit_code=2,
     )
     completed = guest_ok(guest_cli, "group-advance", "GRP-01", "completed", *flags(on="2027-01-15"))
     assert completed["status"] == "completed"
@@ -217,8 +214,8 @@ def test_group_bundle_pricing_exact_cents_and_discounts(guest_cli: Cli) -> None:
     assert repriced["subtotal_cents"] == 50000
     assert repriced["discount_cents"] == 2500
     assert repriced["total_cents"] == 47500
-    guest_error(
-        guest_cli, "no_changes", "group-update", "GRP-10", *flags(headcount="25"), exit_code=2
+    guest_validation_error(
+        guest_cli, "no_changes", "group-update", "GRP-10", *flags(headcount="25")
     )
     guest_error(guest_cli, "invalid_state_transition", "group-advance", "GRP-10", "completed")
     cancelled = guest_ok(guest_cli, "group-advance", "GRP-10", "cancelled")

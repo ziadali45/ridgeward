@@ -87,7 +87,7 @@ def test_requirement_crud_and_filters(zone_cli: Cli) -> None:
     assert [row["code"] for row in active] == ["R-01"]
     assert zone_cli.ok("schedule", "requirement-status", "R-02", "active")["status"] == "active"
     assert (
-        zone_cli.error("schedule", "requirement-status", "R-02", "active", exit_code=2)
+        zone_cli.validation_error("schedule", "requirement-status", "R-02", "active")
         == "no_changes"
     )
     assert zone_cli.error("schedule", "requirement-show", "R-99") == "requirement_not_found"
@@ -118,8 +118,8 @@ def test_requirement_validation(zone_cli: Cli) -> None:
     for index, (overrides, expected) in enumerate(cases):
         values: dict[str, str] = {"zone": "T-01", "role": "patroller"}
         values.update({key: value for key, value in overrides.items() if value})
-        error = zone_cli.error(
-            "schedule", "requirement-add", f"R-{index:02d}", *flags(**values), exit_code=2
+        error = zone_cli.validation_error(
+            "schedule", "requirement-add", f"R-{index:02d}", *flags(**values)
         )
         assert error == expected, overrides
     missing_zone = zone_cli.error(
@@ -152,18 +152,16 @@ def test_availability_declarations_and_conflicts(zone_cli: Cli) -> None:
         zone_cli.error("schedule", "availability-remove", str(morning["id"]))
         == "availability_not_found"
     )
-    incomplete = zone_cli.error(
+    incomplete = zone_cli.validation_error(
         "schedule",
         "availability-add",
         *flags(member="M-01", date=FRI, kind="available", start_time="06:00"),
-        exit_code=2,
     )
     assert incomplete == "availability_window_incomplete"
-    backwards = zone_cli.error(
+    backwards = zone_cli.validation_error(
         "schedule",
         "availability-add",
         *flags(member="M-01", date=FRI, kind="available", start_time="12:00", end_time="06:00"),
-        exit_code=2,
     )
     assert backwards == "availability_window_invalid"
     unknown = zone_cli.error(
@@ -198,11 +196,11 @@ def test_rest_rules_seeded_partial_and_role_override(cli: Cli) -> None:
     listed = {row["role"]: row for row in cli.ok("schedule", "rest-list")}
     assert listed["lead"]["min_rest_hours"] == 10
     assert listed["lead"]["source"] == "global"
-    assert cli.error("schedule", "rest-set", exit_code=2) == "no_changes"
-    assert cli.error("schedule", "rest-set", "--min-rest-hours", "10", exit_code=2) == "no_changes"
-    assert cli.error("schedule", "rest-set", "--max-hours-7d", "200", exit_code=2) == "out_of_range"
+    assert cli.validation_error("schedule", "rest-set") == "no_changes"
+    assert cli.validation_error("schedule", "rest-set", "--min-rest-hours", "10") == "no_changes"
+    assert cli.validation_error("schedule", "rest-set", "--max-hours-7d", "200") == "out_of_range"
     assert (
-        cli.error("schedule", "rest-set", "--max-consecutive-days", "0", exit_code=2)
+        cli.validation_error("schedule", "rest-set", "--max-consecutive-days", "0")
         == "out_of_range"
     )
 
@@ -229,13 +227,12 @@ def test_full_weekday_names_and_notes_stored(zone_cli: Cli) -> None:
 
 
 def test_mutations_require_actor(zone_cli: Cli) -> None:
-    error = zone_cli.error(
+    error = zone_cli.validation_error(
         "schedule",
         "requirement-add",
         "R-01",
         *flags(zone="T-01", role="patroller", weekdays="thu"),
         actor=None,
-        exit_code=2,
     )
     assert error == "actor_required"
     code, payload, _ = zone_cli.json("schedule", "rest-list", actor=None)
@@ -246,12 +243,11 @@ def test_mutations_require_actor(zone_cli: Cli) -> None:
 def test_requirement_window_sixteen_hour_boundary(zone_cli: Cli) -> None:
     created = _requirement(zone_cli, start_time="00:00", end_time="16:00")
     assert created["end_time"] == "16:00"
-    too_long = zone_cli.error(
+    too_long = zone_cli.validation_error(
         "schedule",
         "requirement-add",
         "R-02",
         *flags(zone="T-01", role="patroller", weekdays="thu", start_time="00:00", end_time="16:30"),
-        exit_code=2,
     )
     assert too_long == "requirement_window_too_long"
 

@@ -9,6 +9,7 @@ from parking_support import (
     finish_run,
     parking_error,
     parking_ok,
+    parking_validation_error,
     seed_entry,
     seed_incident,
     seed_route,
@@ -79,7 +80,7 @@ def test_schedule_headway_departures_and_overlap(parking: Cli) -> None:
     # 1080..1320 every 45: departures at 1080,1125,...,1305.
     assert evening["departures"] == 6
     assert evening["last_departure_minute"] == 1305
-    parking_error(
+    parking_validation_error(
         parking,
         "invalid_schedule_window",
         "schedule-add",
@@ -91,7 +92,6 @@ def test_schedule_headway_departures_and_overlap(parking: Cli) -> None:
             last_minute="900",
             headway_minutes="30",
         ),
-        exit_code=2,
     )
     assert parking_ok(parking, "route-list")[0]["schedules_count"] == 2
 
@@ -147,13 +147,12 @@ def test_run_driver_vehicle_overlap_and_suspended_route(parking: Cli) -> None:
 def test_run_completion_delay_passengers_and_cancel(parking: Cli) -> None:
     seed_route(parking)
     seed_run(parking)
-    parking_error(
+    parking_validation_error(
         parking,
         "alighted_exceeds_boarded",
         "run-complete",
         "RUN-01",
         *flags(actual_start=f"{DAY}T08:20", actual_end=f"{DAY}T09:05", boarded="10", alighted="11"),
-        exit_code=2,
     )
     done = finish_run(parking)
     assert done["status"] == "completed"
@@ -175,7 +174,7 @@ def test_run_completion_delay_passengers_and_cancel(parking: Cli) -> None:
     early = finish_early_run(parking)
     assert early["delay_minutes"] == -5
     seed_run(parking, "RUN-03", scheduled_start=f"{DAY}T11:00", scheduled_end=f"{DAY}T11:40")
-    parking_error(
+    parking_validation_error(
         parking,
         "cancelled_run_passengers",
         "run-complete",
@@ -183,7 +182,6 @@ def test_run_completion_delay_passengers_and_cancel(parking: Cli) -> None:
         "--cancelled",
         "--boarded",
         "3",
-        exit_code=2,
     )
     cancelled = parking_ok(parking, "run-complete", "RUN-03", "--cancelled")
     assert cancelled["status"] == "cancelled"
@@ -197,7 +195,7 @@ def test_incident_resolve_and_tow_closes_entry(parking: Cli) -> None:
     incident = seed_incident(parking, plate="XY987", severity="major")
     assert incident["status"] == "open"
     assert parking_ok(parking, "lot-show", "LOT-A")["incidents_open"][0]["code"] == "INC-P1"
-    parking_error(
+    parking_validation_error(
         parking,
         "tow_company_required",
         "incident-resolve",
@@ -206,7 +204,6 @@ def test_incident_resolve_and_tow_closes_entry(parking: Cli) -> None:
         "towed",
         "--resolution",
         "Removed by tow",
-        exit_code=2,
     )
     towed = parking_ok(
         parking,
