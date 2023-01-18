@@ -24,8 +24,7 @@ _SELECT = (
     "JOIN members m ON m.id = i.inspector_id "
 )
 __FIELDS_TEXT = (
-    "id code facility_code inspector_code on_date kind result findings_count "
-    "next_due_on notes"
+    "id code facility_code inspector_code on_date kind result findings_count next_due_on notes"
 )
 _FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 

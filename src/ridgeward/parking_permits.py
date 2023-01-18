@@ -246,7 +246,11 @@ def refund_permit(
                 code="permit_no_refund_value",
             )
         cents = refund_cents(num(permit, "price_cents"), valid_from, valid_until, refund_day)
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "refund",
+            "parking_permit",
+            records.record_id(permit),
             "UPDATE parking_permits SET status = 'refunded', refund_cents = ?, "
             "refunded_on = ?, refund_reason = ?, updated_at = ? WHERE id = ?",
             (
@@ -256,12 +260,6 @@ def refund_permit(
                 timeutil.now_stamp(),
                 permit["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "refund",
-            "parking_permit",
-            records.record_id(permit),
             {"code": permit["code"], "refund_cents": cents, "reason": clean_reason},
         )
     return get_permit(store.conn, code, as_of=timeutil.format_date(refund_day))

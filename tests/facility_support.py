@@ -13,10 +13,6 @@ from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_mem
 fac_ok, _, fac_ans, fac_err = area_helpers("facility")
 
 
-
-
-
-
 def seed_base(cli: Cli) -> None:
     """Zone T-01, lead M-01, lodge LODGE-01 and patrol hut HUT-01."""
     seed_zone(cli)
@@ -26,25 +22,49 @@ def seed_base(cli: Cli) -> None:
     add_facility(cli, "HUT-01", name="Summit Hut", kind="patrol_hut", capacity="8")
 
 
-add_facility = coded_seed("facility", "add", None,
-    name="Facility {code}", kind="storage", opened_on="2020-01-01",
+add_facility = coded_seed(
+    "facility",
+    "add",
+    None,
+    name="Facility {code}",
+    kind="storage",
+    opened_on="2020-01-01",
 )
 
 
-add_system = coded_seed("facility", "system-add", "HEAT-01",
-    facility="LODGE-01", kind="heating", installed_on="2025-01-01", service_interval_days="90",
+add_system = coded_seed(
+    "facility",
+    "system-add",
+    "HEAT-01",
+    facility="LODGE-01",
+    kind="heating",
+    installed_on="2025-01-01",
+    service_interval_days="90",
 )
 
 
-add_contractor = coded_seed("facility", "contractor-add", "CON-01",
-    name="Contractor {code}", trade="hvac", insurance_expires_on="2027-01-01",
+add_contractor = coded_seed(
+    "facility",
+    "contractor-add",
+    "CON-01",
+    name="Contractor {code}",
+    trade="hvac",
+    insurance_expires_on="2027-01-01",
     email="crew@example.com",
 )
 
 
-add_work = coded_seed("facility", "work-add", "WO-01",
-    facility="LODGE-01", title="Work {code}", category="repair", requested_by="M-01",
-    opened_on="2026-01-01", due_on="2026-01-20", estimated_cost_cents="100000",
+add_work = coded_seed(
+    "facility",
+    "work-add",
+    "WO-01",
+    facility="LODGE-01",
+    title="Work {code}",
+    category="repair",
+    requested_by="M-01",
+    opened_on="2026-01-01",
+    due_on="2026-01-20",
+    estimated_cost_cents="100000",
 )
 
 

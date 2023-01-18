@@ -17,7 +17,7 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError, StateTransitionError, ValidationError
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.parking_common import (
     clean_notes,
     clean_plate,
@@ -218,10 +218,7 @@ def exit_entry(
     exited = moment(exited_at, "exited_at")
     with store.write_transaction():
         entry = get_entry(store.conn, code)
-        if entry["status"] != "inside":
-            raise StateTransitionError(
-                f"parking entry {entry['code']} is {entry['status']}, not inside"
-            )
+        records.require_status(entry, "inside", "parking entry")
         entered = timeutil.parse_stored_datetime(str(entry["entered_at"]))
         if exited < entered:
             raise ValidationError(
@@ -241,7 +238,11 @@ def exit_entry(
             permit_covered=bool(entry["permit_covered"]),
             lost_ticket=lost_ticket,
         )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "exit",
+            "parking_entry",
+            records.record_id(entry),
             "UPDATE parking_entries SET status = 'exited', exited_at = ?, "
             "duration_minutes = ?, base_cents = ?, overstay_minutes = ?, "
             "overstay_hours = ?, overstay_cents = ?, lost_ticket = ?, "
@@ -259,12 +260,6 @@ def exit_entry(
                 timeutil.now_stamp(),
                 entry["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "exit",
-            "parking_entry",
-            records.record_id(entry),
             {
                 "code": entry["code"],
                 "plate": entry["plate"],

@@ -209,7 +209,11 @@ def advance_mission(
         notes = mission["notes"]
         if clean_note:
             notes = f"{notes}\n{clean_note}".strip() if notes else clean_note
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "status",
+            "control_mission",
+            records.record_id(mission),
             "UPDATE control_missions SET status = ?, started_at = ?, completed_at = ?, "
             "result = COALESCE(?, result), crown_depth_cm = COALESCE(?, crown_depth_cm), "
             "release_width_m = COALESCE(?, release_width_m), notes = ?, updated_at = ? "
@@ -225,12 +229,6 @@ def advance_mission(
                 timeutil.now_stamp(),
                 records.record_id(mission),
             ),
-        )
-        store.audit(
-            actor,
-            "status",
-            "control_mission",
-            records.record_id(mission),
             {"code": mission["code"], "from": current, "to": clean_status, "result": clean_result},
         )
     return get_mission(store.conn, code)

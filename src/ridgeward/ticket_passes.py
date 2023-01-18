@@ -130,13 +130,7 @@ def set_pass_status(
     effective = terrain_common.as_of_date(on)
     with store.write_transaction():
         holder_pass = get_pass(store.conn, code)
-        records.require_transition(
-            vocab.PASS_TRANSITIONS,
-            str(holder_pass["status"]),
-            clean_status,
-            "ticket pass",
-            str(holder_pass["code"]),
-        )
+        records.require_transition(vocab.PASS_TRANSITIONS, holder_pass, clean_status, "ticket pass")
         if clean_status == "active" and effective > timeutil.parse_stored_date(
             str(holder_pass["valid_until"])
         ):
@@ -170,15 +164,13 @@ def expire_passes(store: Store, actor: str, *, as_of: str | None = None) -> dict
         ).fetchall()
         codes = [str(row["code"]) for row in rows]
         for row in rows:
-            store.conn.execute(
-                "UPDATE ticket_passes SET status = 'expired', updated_at = ? WHERE id = ?",
-                (stamp, row["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "expire",
                 "ticket_pass",
                 int(row["id"]),
+                "UPDATE ticket_passes SET status = 'expired', updated_at = ? WHERE id = ?",
+                (stamp, row["id"]),
                 {"code": row["code"], "as_of": timeutil.format_date(day)},
             )
     return {

@@ -257,7 +257,11 @@ def inspect_sign(
             new_status = "needs_repair"
         else:
             new_status = "in_place"
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "sign_inspection",
+            "sign",
+            records.record_id(sign),
             "UPDATE signs SET status = ?, condition = ?, last_inspected_on = ?, "
             "next_due_on = ?, updated_at = ? WHERE id = ?",
             (
@@ -268,12 +272,6 @@ def inspect_sign(
                 timeutil.now_stamp(),
                 sign["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "sign_inspection",
-            "sign",
-            records.record_id(sign),
             {
                 "code": sign["code"],
                 "condition": clean_condition,

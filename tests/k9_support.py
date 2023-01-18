@@ -10,6 +10,7 @@ sets so each test states only what makes its case different.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 
@@ -20,8 +21,15 @@ def seed_k9_people(cli: Cli) -> None:
     seed_member(cli, "M-ALT", role="patroller", certs=())
 
 
-add_dog = coded_seed("k9", "dog-add", "K9-01",
-    name="Bora", breed="Border Collie", born_on="2022-01-15", sex="female", handler="M-HAN",
+add_dog = coded_seed(
+    "k9",
+    "dog-add",
+    "K9-01",
+    name="Bora",
+    breed="Border Collie",
+    born_on="2022-01-15",
+    sex="female",
+    handler="M-HAN",
 )
 
 
@@ -76,6 +84,7 @@ def seed_deployable(cli: Cli) -> None:
 
 
 _, k9_error, _, _ = area_helpers("k9")
+k9_validation_error = validation_error(k9_error)
 
 
 def dog_add_error(

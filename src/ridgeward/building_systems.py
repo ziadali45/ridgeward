@@ -23,8 +23,7 @@ _SYSTEM_SELECT = (
     "FROM building_systems s JOIN facilities f ON f.id = s.facility_id "
 )
 _SYSTEM_FIELDS_TEXT = (
-    "id code facility_code kind installed_on service_interval_days status "
-    "last_serviced_on notes"
+    "id code facility_code kind installed_on service_interval_days status last_serviced_on notes"
 )
 _SYSTEM_FIELDS: tuple[str, ...] = tuple(_SYSTEM_FIELDS_TEXT.split())
 

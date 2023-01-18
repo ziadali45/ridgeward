@@ -221,7 +221,11 @@ def return_equipment(
             for kind in EQUIPMENT_KINDS
         )
         closed = outstanding == 0
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "update",
+            "tour_equipment_issue",
+            int(str(issue["id"])),
             "UPDATE tour_equipment_issues SET beacon_returned = ?, "
             "shovel_returned = ?, probe_returned = ?, beacon_lost = ?, "
             "shovel_lost = ?, probe_lost = ?, loss_fee_cents = ?, "
@@ -239,12 +243,6 @@ def return_equipment(
                 timeutil.now_stamp(),
                 issue["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "update",
-            "tour_equipment_issue",
-            int(str(issue["id"])),
             {
                 "booking": booking["code"],
                 "returned": returning,

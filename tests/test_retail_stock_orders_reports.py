@@ -9,6 +9,7 @@ from retail_support import (
     leaf_answer,
     leaf_error,
     leaf_ok,
+    leaf_validation_error,
     pay,
     ring,
     seed_sale,
@@ -16,13 +17,8 @@ from retail_support import (
 
 
 def test_stock_counts_book_exact_variance_and_shrinkage(retail_cli: Cli) -> None:
-    leaf_error(
-        retail_cli,
-        "reason_required",
-        "stock-count",
-        exit_code=2,
-        product="GLOVE-01",
-        counted_units="3",
+    leaf_validation_error(
+        retail_cli, "reason_required", "stock-count", product="GLOVE-01", counted_units="3"
     )
     counted = leaf_ok(
         retail_cli,
@@ -66,11 +62,10 @@ def test_stock_counts_book_exact_variance_and_shrinkage(retail_cli: Cli) -> None
         kind="receive",
     )
     leaf_error(retail_cli, "no_changes", "stock-adjust", product="WAX-01", delta_units="0")
-    leaf_error(
+    leaf_validation_error(
         retail_cli,
         "reason_required",
         "stock-adjust",
-        exit_code=2,
         product="WAX-01",
         delta_units="-4",
         kind="shrinkage",

@@ -76,31 +76,29 @@ def test_dispatch_requires_lead(zone_member_cli: Cli) -> None:
 
 def test_incident_validation(zone_cli: Cli) -> None:
     assert (
-        zone_cli.error(
+        zone_cli.validation_error(
             "incident",
             "report",
             "INC-02",
             *flags(title="Future", severity="minor", reported_at="2999-01-01T00:00"),
-            exit_code=2,
         )
         == "date_in_future"
     )
 
     assert (
-        zone_cli.error(
+        zone_cli.validation_error(
             "incident",
             "report",
             "INC-03",
             *flags(title="Negative", severity="minor", patient_count="-1"),
-            exit_code=2,
         )
         == "out_of_range"
     )
 
     _report(zone_cli)
     assert (
-        zone_cli.error(
-            "incident", "advance", "INC-01", "cancelled", "--at", "2026-01-10T09:00", exit_code=2
+        zone_cli.validation_error(
+            "incident", "advance", "INC-01", "cancelled", "--at", "2026-01-10T09:00"
         )
         == "date_before_report"
     )

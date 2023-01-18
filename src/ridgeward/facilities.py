@@ -22,10 +22,7 @@ from ridgeward.store import Store
 _FACILITY_SELECT = (
     "SELECT f.*, z.code AS zone_code FROM facilities f LEFT JOIN zones z ON z.id = f.zone_id "
 )
-_FACILITY_FIELDS_TEXT = (
-    "id code name kind status status_reason capacity zone_code opened_on "
-    "notes"
-)
+_FACILITY_FIELDS_TEXT = "id code name kind status status_reason capacity zone_code opened_on notes"
 _FACILITY_FIELDS: tuple[str, ...] = tuple(_FACILITY_FIELDS_TEXT.split())
 
 
@@ -100,15 +97,13 @@ def facility_id(conn: sqlite3.Connection, code: str) -> int:
 def apply_facility_status(
     store: Store, actor: str, facility: dict[str, object], status: str, reason: str
 ) -> None:
-    store.conn.execute(
-        "UPDATE facilities SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
-        (status, reason, timeutil.now_stamp(), facility["id"]),
-    )
-    store.audit(
+    store.execute_audited(
         actor,
         "status",
         "facility",
         records.record_id(facility),
+        "UPDATE facilities SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
+        (status, reason, timeutil.now_stamp(), facility["id"]),
         {"code": facility["code"], "status": status, "reason": reason},
     )
 
@@ -321,8 +316,13 @@ def update_facility(
             values.append(validation.optional_text(notes, "notes"))
         assignments.append("updated_at = ?")
         values.extend([timeutil.now_stamp(), facility["id"]])
-        store.conn.execute(
-            f"UPDATE facilities SET {', '.join(assignments)} WHERE id = ?", tuple(values)
+        store.execute_audited(
+            actor,
+            "update",
+            "facility",
+            records.record_id(facility),
+            f"UPDATE facilities SET {', '.join(assignments)} WHERE id = ?",
+            tuple(values),
+            {"code": code},
         )
-        store.audit(actor, "update", "facility", records.record_id(facility), {"code": code})
     return get_facility(store.conn, code)

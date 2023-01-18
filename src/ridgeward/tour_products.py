@@ -178,13 +178,7 @@ def update_product(
         product = get_product(store.conn, product_code)
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != product["status"]:
-            records.require_transition(
-                _PRODUCT_TRANSITIONS,
-                str(product["status"]),
-                new_status,
-                "tour product",
-                str(product["code"]),
-            )
+            records.require_transition(_PRODUCT_TRANSITIONS, product, new_status, "tour product")
         apply_updates(
             store,
             actor,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import members, records, searchareas, searchops, timeutil, validation, vocab
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 _CLUE_SELECT = (
@@ -52,12 +52,7 @@ def record_clue(
     if when > timeutil.now_utc():
         raise ValidationError("found_at must not be in the future", code="date_in_future")
     with store.write_transaction():
-        operation = searchops.get_operation(store.conn, operation_code)
-        if operation["status"] in ("completed", "cancelled"):
-            raise ConflictError(
-                f"search operation {operation['code']} is {operation['status']}",
-                code="search_closed",
-            )
+        operation = searchops.open_operation(store.conn, operation_code)
         area_pk = None
         if area_code:
             area = searchareas.get_area(store.conn, area_code)
@@ -73,8 +68,10 @@ def record_clue(
             if reported_by_member_code
             else None
         )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "clue",
+            "search_operation",
             "INSERT INTO search_clues(operation_id, area_id, kind, significance, "
             "found_at, location, description, reported_by_member_id, verified, "
             "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -90,13 +87,8 @@ def record_clue(
                 1 if verified else 0,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "clue",
-            "search_operation",
-            records.record_id(operation),
             {"code": operation["code"], "kind": clean_kind, "significance": clean_significance},
+            entity_id=records.record_id(operation),
         )
     return get_clue(store.conn, new_id)
 

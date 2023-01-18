@@ -9,29 +9,48 @@ steak 4200, salad 1500, cake 900.
 
 from __future__ import annotations
 
-from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
+from cli_support import validation_error
+from conftest import (
+    Cli,
+    area_helpers,
+    coded_seed,
+    flag_seed,
+    seed_member,
+    seed_zone,
+)
 
 DAY = "2026-01-10"
 
 
-def _seed(
-    cli: Cli, leaf: str, code: str, defaults: dict[str, str], overrides: dict[str, str | None]
-) -> object:
-    return cli.ok("dining", leaf, code, *flags(**{**defaults, **overrides}))
-
-
-seed_venue = coded_seed("dining", "venue-add", "SUMMIT",
-    name="Venue {code}", kind="restaurant", zone="BASE-01", seats="40",
+seed_venue = coded_seed(
+    "dining",
+    "venue-add",
+    "SUMMIT",
+    name="Venue {code}",
+    kind="restaurant",
+    zone="BASE-01",
+    seats="40",
 )
 
 
-seed_menu = coded_seed("dining", "menu-add", "SUMMIT-DINNER",
-    venue="SUMMIT", name="Menu {code}", service="dinner",
+seed_menu = coded_seed(
+    "dining",
+    "menu-add",
+    "SUMMIT-DINNER",
+    venue="SUMMIT",
+    name="Menu {code}",
+    service="dinner",
 )
 
 
-seed_item = coded_seed("dining", "item-add", "SOUP",
-    menu="SUMMIT-DINNER", name="Item {code}", category="starter", price_cents="1200",
+seed_item = coded_seed(
+    "dining",
+    "item-add",
+    "SOUP",
+    menu="SUMMIT-DINNER",
+    name="Item {code}",
+    category="starter",
+    price_cents="1200",
 )
 
 
@@ -73,36 +92,52 @@ def seed_dining_base(cli: Cli) -> None:
     cli.ok("dining", "venue-update", "SUMMIT", "--status", "open")
 
 
-seed_reservation = coded_seed("dining", "reservation-add", "RES-01",
-    venue="SUMMIT", guest="Ana Rey", party_size="4", starts_at=f"{DAY}T19:00",
+seed_reservation = coded_seed(
+    "dining",
+    "reservation-add",
+    "RES-01",
+    venue="SUMMIT",
+    guest="Ana Rey",
+    party_size="4",
+    starts_at=f"{DAY}T19:00",
 )
 
 
-seed_tab = coded_seed("dining", "tab-open", "TAB-01",
-    venue="SUMMIT", guest="Ana Rey", covers="4", table="T-7", opened_at=f"{DAY}T19:05",
+seed_tab = coded_seed(
+    "dining",
+    "tab-open",
+    "TAB-01",
+    venue="SUMMIT",
+    guest="Ana Rey",
+    covers="4",
+    table="T-7",
+    opened_at=f"{DAY}T19:05",
 )
 
 
-seed_ingredient = coded_seed("dining", "ingredient-add", "FLOUR",
-    venue="SUMMIT", name="Ingredient {code}", unit="gram", stock_units="5000", par_units="2000",
+seed_ingredient = coded_seed(
+    "dining",
+    "ingredient-add",
+    "FLOUR",
+    venue="SUMMIT",
+    name="Ingredient {code}",
+    unit="gram",
+    stock_units="5000",
+    par_units="2000",
     cost_cents_per_unit="2",
 )
 
 
 dining_ok, dining_error, dining_answer, _ = area_helpers("dining")
+dining_validation_error = validation_error(dining_error)
 
 
-
-
-
-
-def seed_roster_shift(cli: Cli, **overrides: str | None) -> object:
-    """M-01 serving the Summit dinner shift, 17:00-22:30."""
-    defaults = flag_values(
-        venue="SUMMIT",
-        member="M-01",
-        role="server",
-        starts_at=f"{DAY}T17:00",
-        ends_at=f"{DAY}T22:30",
-    )
-    return cli.ok("dining", "roster-add", *flags(**{**defaults, **overrides}))
+seed_roster_shift = flag_seed(
+    "dining",
+    "roster-add",
+    venue="SUMMIT",
+    member="M-01",
+    role="server",
+    starts_at=f"{DAY}T17:00",
+    ends_at=f"{DAY}T22:30",
+)

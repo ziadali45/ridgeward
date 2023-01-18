@@ -13,7 +13,7 @@ import contextlib
 import os
 import re
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol
@@ -104,13 +104,12 @@ class Store:
             return 0
         return int(row["value"])
 
+    def _table_names(self) -> set[str]:
+        rows = self.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+        return {str(row["name"]) for row in rows}
+
     def _verify_schema(self) -> None:
-        tables = {
-            row["name"]
-            for row in self.conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
-        }
+        tables = self._table_names()
         if "meta" not in tables:
             raise DatabaseNotInitializedError(
                 f"{self.db_path} is not a Ridgeward database; run 'ridgeward init' first"
@@ -128,12 +127,7 @@ class Store:
         versions = [version for version, _ in MIGRATIONS]
         if versions != list(range(1, len(versions) + 1)):
             raise EnvironmentError_("migration list is not contiguous")
-        tables = {
-            row["name"]
-            for row in self.conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
-        }
+        tables = self._table_names()
         current = self.schema_version() if "meta" in tables else 0
         # Migrations are schema mechanics, not domain mutations: they
         # run before any principal can exist.
@@ -195,19 +189,45 @@ class Store:
         entity: str,
         sql: str,
         values: tuple[object, ...],
-        detail: dict[str, object] | None = None,
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
+        *,
+        entity_id: int | None = None,
     ) -> int:
         """Insert one row and audit it as a single mechanics step.
 
-        Every create path used to repeat insert-then-audit with the new
-        id threaded between them; the literal SQL, values, and detail
-        stay explicit at the call site, only the pairing lives here.
-        Runs inside the caller's write transaction.
+        Every create path used to repeat insert-then-audit with the
+        ids threaded between them; the literal SQL, values, and
+        detail stay explicit at the call site, only the pairing
+        lives here. The audit names the new row unless the caller
+        states the parent entity it belongs to, and the detail may
+        be a function of the new id when the audit names it. Runs
+        inside the caller's write transaction.
         """
         cursor = self.conn.execute(sql, values)
         new_id = int(cursor.lastrowid or 0)
-        self.audit(actor, action, entity, new_id, detail)
+        resolved = detail(new_id) if callable(detail) else detail
+        self.audit(actor, action, entity, new_id if entity_id is None else entity_id, resolved)
         return new_id
+
+    def execute_audited(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int | None,
+        sql: str,
+        values: tuple[object, ...] = (),
+        detail: dict[str, object] | None = None,
+    ) -> None:
+        """Run one update and audit it as a single mechanics step.
+
+        The update counterpart of ``insert_audited``: domain writes
+        that moved a row and then audited the move state the SQL,
+        values, and detail once, in one call. Runs inside the
+        caller's write transaction.
+        """
+        self.conn.execute(sql, values)
+        self.audit(actor, action, entity, entity_id, detail)
 
     def insert_register(
         self,

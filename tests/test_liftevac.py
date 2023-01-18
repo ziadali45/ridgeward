@@ -24,8 +24,8 @@ def seed_evacuation(cli: Cli) -> None:
 
 def test_plan_requires_a_lift_zone(cli: Cli) -> None:
     seed_zone(cli, "T-01", kind="trail")
-    error = cli.error(
-        "lift", "plan-add", "PLAN-01", *flags(zone="T-01", name="Wrong", chairs="10"), exit_code=2
+    error = cli.validation_error(
+        "lift", "plan-add", "PLAN-01", *flags(zone="T-01", name="Wrong", chairs="10")
     )
     assert error == "zone_not_lift"
 
@@ -63,11 +63,11 @@ def test_chair_accounting_and_completion_gate(cli: Cli) -> None:
         == "duplicate_chair"
     )
     assert (
-        cli.error("lift", "batch", "EVAC-01", "--chair", "4", "--evacuees", "0", exit_code=2)
+        cli.validation_error("lift", "batch", "EVAC-01", "--chair", "4", "--evacuees", "0")
         == "out_of_range"
     )
     assert (
-        cli.error("lift", "batch", "EVAC-01", "--chair", "2", "--evacuees", "5", exit_code=2)
+        cli.validation_error("lift", "batch", "EVAC-01", "--chair", "2", "--evacuees", "5")
         == "out_of_range"
     )
     # Completion is refused while chairs remain unaccounted for.

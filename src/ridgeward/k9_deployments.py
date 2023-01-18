@@ -218,16 +218,14 @@ def close_deployment(
             outcome,
             area,
         )
-        store.conn.execute(
-            "UPDATE k9_deployments SET returned_at = ?, outcome = ?, "
-            "area_searched_m2 = ?, updated_at = ? WHERE id = ?",
-            (returned_stamp, clean_outcome, area, timeutil.now_stamp(), deployment["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "close",
             "k9_deployment",
             records.record_id(deployment),
+            "UPDATE k9_deployments SET returned_at = ?, outcome = ?, "
+            "area_searched_m2 = ?, updated_at = ? WHERE id = ?",
+            (returned_stamp, clean_outcome, area, timeutil.now_stamp(), deployment["id"]),
             {"code": deployment["code"], "outcome": clean_outcome, "area_m2": area},
         )
     return get_deployment(store.conn, code)

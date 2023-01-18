@@ -196,16 +196,14 @@ def close_open_operation(
             "UPDATE lift_holds SET ended_at = ?, updated_at = ? WHERE id = ?",
             (stamp, timeutil.now_stamp(), hold["id"]),
         )
-    store.conn.execute(
-        "UPDATE lift_operations SET status = 'closed', closed_at = ?, "
-        "close_reason = ?, updated_at = ? WHERE id = ?",
-        (stamp, reason, timeutil.now_stamp(), row["id"]),
-    )
-    store.audit(
+    store.execute_audited(
         actor,
         "close",
         "lift_operation",
         int(row["id"]),
+        "UPDATE lift_operations SET status = 'closed', closed_at = ?, "
+        "close_reason = ?, updated_at = ? WHERE id = ?",
+        (stamp, reason, timeutil.now_stamp(), row["id"]),
         {"lift": lift["code"], "reason": reason, "minutes": minutes_between(opened, at)},
     )
     return True
@@ -217,15 +215,13 @@ def set_status(
     """Move a lift's stored status with audit; no-op when already there."""
     if lift["status"] == status:
         return
-    store.conn.execute(
-        "UPDATE lifts SET status = ?, updated_at = ? WHERE id = ?",
-        (status, timeutil.now_stamp(), lift["id"]),
-    )
-    store.audit(
+    store.execute_audited(
         actor,
         "status",
         "lift",
         records.record_id(lift),
+        "UPDATE lifts SET status = ?, updated_at = ? WHERE id = ?",
+        (status, timeutil.now_stamp(), lift["id"]),
         {"code": lift["code"], "from": lift["status"], "to": status, "reason": reason},
     )
     lift["status"] = status

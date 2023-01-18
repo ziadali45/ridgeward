@@ -21,10 +21,7 @@ _POST_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM command_posts p "
     "JOIN incidents i ON i.id = p.incident_id "
 )
-_POST_FIELDS_TEXT = (
-    "id code incident_code name location status established_at demobilized_at "
-    "notes"
-)
+_POST_FIELDS_TEXT = "id code incident_code name location status established_at demobilized_at notes"
 _POST_FIELDS: tuple[str, ...] = tuple(_POST_FIELDS_TEXT.split())
 _ROLE_SELECT = (
     "SELECT r.*, p.code AS post_code, m.code AS member_code FROM command_roles r "
@@ -102,11 +99,7 @@ def set_post_status(store: Store, actor: str, code: str, status: str) -> dict[st
     with store.write_transaction():
         post = get_post(store.conn, code)
         records.require_transition(
-            vocab.COMMAND_POST_TRANSITIONS,
-            str(post["status"]),
-            clean_status,
-            "command post",
-            str(post["code"]),
+            vocab.COMMAND_POST_TRANSITIONS, post, clean_status, "command post"
         )
         if clean_status == "active":
             clash = store.conn.execute(
@@ -226,23 +219,20 @@ def assign_role(
                     f"member {member['code']} already holds {busy['role']} at {post['code']}",
                     code="member_already_in_command",
                 )
-        new_id = records.insert(
-            store.conn,
-            "INSERT INTO command_roles(post_id, role, member_id, agency, assigned_at, "
-            "notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (post["id"], clean_role, member_pk, clean_agency, stamp, clean_notes, stamp),
-        )
-        store.audit(
+        new_id = store.insert_audited(
             actor,
             "assign_role",
             "command_post",
-            records.record_id(post),
+            "INSERT INTO command_roles(post_id, role, member_id, agency, assigned_at, "
+            "notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (post["id"], clean_role, member_pk, clean_agency, stamp, clean_notes, stamp),
             {
                 "code": post["code"],
                 "role": clean_role,
                 "member": member_code,
                 "agency": clean_agency,
             },
+            entity_id=records.record_id(post),
         )
     row = store.conn.execute(_ROLE_SELECT + "WHERE r.id = ?", (new_id,)).fetchone()
     return records.row_dict(row, _ROLE_FIELDS)
@@ -262,14 +252,13 @@ def relieve_role(store: Store, actor: str, *, post_code: str, role: str) -> dict
                 f"role {clean_role} at {post['code']} has no active holder",
                 code="command_role_not_held",
             )
-        store.conn.execute(
-            "UPDATE command_roles SET relieved_at = ? WHERE id = ?", (stamp, row["id"])
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "relieve_role",
             "command_post",
             records.record_id(post),
+            "UPDATE command_roles SET relieved_at = ? WHERE id = ?",
+            (stamp, row["id"]),
             {"code": post["code"], "role": clean_role},
         )
     relieved = store.conn.execute(_ROLE_SELECT + "WHERE r.id = ?", (row["id"],)).fetchone()

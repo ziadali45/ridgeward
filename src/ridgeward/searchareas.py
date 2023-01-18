@@ -50,12 +50,7 @@ def create_area(
     clean_notes = validation.optional_text(notes, "notes")
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        operation = searchops.get_operation(store.conn, operation_code)
-        if operation["status"] in ("completed", "cancelled"):
-            raise ConflictError(
-                f"search operation {operation['code']} is {operation['status']}",
-                code="search_closed",
-            )
+        operation = searchops.open_operation(store.conn, operation_code)
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
             store.conn, "search_areas", clean_code, "search area", "duplicate_search_area_code"
@@ -109,16 +104,14 @@ def assign_area(store: Store, actor: str, *, area_code: str, team_code: str) -> 
                 f"team {team['code']} is {team['status']} and cannot search",
                 code="team_not_dispatchable",
             )
-        store.conn.execute(
-            "UPDATE search_areas SET status = 'assigned', assigned_team_id = ?, "
-            "updated_at = ? WHERE id = ?",
-            (records.record_id(team), timeutil.now_stamp(), records.record_id(area)),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "assign",
             "search_area",
             records.record_id(area),
+            "UPDATE search_areas SET status = 'assigned', assigned_team_id = ?, "
+            "updated_at = ? WHERE id = ?",
+            (records.record_id(team), timeutil.now_stamp(), records.record_id(area)),
             {"code": area["code"], "team": team["code"]},
         )
     return get_area(store.conn, area_code)

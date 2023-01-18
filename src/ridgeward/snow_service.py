@@ -185,11 +185,7 @@ def advance_service(
     with store.write_transaction():
         task = get_service(store.conn, code)
         records.require_transition(
-            vocab_snowmaking.SERVICE_TRANSITIONS,
-            str(task["status"]),
-            clean_status,
-            "service task",
-            str(task["code"]),
+            vocab_snowmaking.SERVICE_TRANSITIONS, task, clean_status, "service task"
         )
         completed_on: str | None = None
         if clean_status == "done":

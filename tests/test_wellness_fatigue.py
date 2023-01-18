@@ -10,10 +10,6 @@ ON = "2026-12-20"
 _ok, _, _ans, _err = area_helpers("wellness")
 
 
-
-
-
-
 def _checkin(cli: Cli, member: str, on: str, sleep: str, fatigue: str, **kw: str | bool) -> None:
     args = ["--member", member, "--on-date", on, "--sleep-minutes", sleep]
     args += ["--fatigue", fatigue, "--soreness", kw.get("soreness", "2")]

@@ -148,8 +148,7 @@ def test_region_lifecycle_and_zone_link(zone_cli: Cli) -> None:
     suspended = zone_cli.ok("forecast", "region-status", "FR-02", "suspended")
     assert suspended["status"] == "suspended"
     assert (
-        zone_cli.error("forecast", "region-status", "FR-02", "suspended", exit_code=2)
-        == "no_changes"
+        zone_cli.validation_error("forecast", "region-status", "FR-02", "suspended") == "no_changes"
     )
     assert [r["code"] for r in zone_cli.ok("forecast", "region-list", "--status", "active")] == [
         "FR-01"
@@ -178,7 +177,7 @@ def test_bulletin_draft_validation(forecast_cli: Cli) -> None:
 
 def test_bulletin_update_rules(forecast_cli: Cli) -> None:
     draft(forecast_cli)
-    assert forecast_cli.error("forecast", "update", "B-01", exit_code=2) == "no_changes"
+    assert forecast_cli.validation_error("forecast", "update", "B-01") == "no_changes"
     updated = forecast_cli.ok(
         "forecast", "update", "B-01", "--headline", "Danger easing by evening"
     )
@@ -198,8 +197,8 @@ def test_bulletin_update_rules(forecast_cli: Cli) -> None:
     moved = forecast_cli.ok("forecast", "update", "B-01", "--valid-until", "2027-01-11T18:00:00")
     assert moved["valid_until"] == "2027-01-11T18:00:00"
     assert (
-        forecast_cli.error(
-            "forecast", "update", "B-01", "--valid-until", "2027-01-09T06:00:00", exit_code=2
+        forecast_cli.validation_error(
+            "forecast", "update", "B-01", "--valid-until", "2027-01-09T06:00:00"
         )
         == "bulletin_window_invalid"
     )
@@ -255,14 +254,14 @@ def test_rating_upsert_and_overall_danger(forecast_cli: Cli) -> None:
     alpine = replaced["ratings"][0]
     assert (alpine["level"], alpine["trend"], alpine["label"]) == (3, "falling", "considerable")
     assert (
-        forecast_cli.error(
-            "forecast", "rating-set", "B-01", *flags(band="alpine", level="6"), exit_code=2
+        forecast_cli.validation_error(
+            "forecast", "rating-set", "B-01", *flags(band="alpine", level="6")
         )
         == "out_of_range"
     )
     assert (
-        forecast_cli.error(
-            "forecast", "rating-set", "B-01", *flags(band="alpine", level="0"), exit_code=2
+        forecast_cli.validation_error(
+            "forecast", "rating-set", "B-01", *flags(band="alpine", level="0")
         )
         == "out_of_range"
     )
@@ -370,7 +369,7 @@ def test_clone_refusals_and_missing_headline(forecast_cli: Cli) -> None:
     # Without a clone source, headline and summary are still required.
     values = {"region": "FR-01", "author": "M-01", **WINDOW}
     assert (
-        forecast_cli.error("forecast", "add", "B-02", *flags(**values), exit_code=2)
+        forecast_cli.validation_error("forecast", "add", "B-02", *flags(**values))
         == "missing_field"
     )
     plain = draft(forecast_cli, "B-02")

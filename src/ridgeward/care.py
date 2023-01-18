@@ -97,8 +97,10 @@ def record_assessment(
         assessor_pk = _checked_provider(store, assessor_member_code, when, "assessor")
         columns = ", ".join(VITAL_FIELDS)
         placeholders = ", ".join("?" for _ in VITAL_FIELDS)
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "assess",
+            "patient",
             f"INSERT INTO assessments(patient_id, assessed_at, assessor_member_id, kind, "
             f"{columns}, notes, created_at) VALUES (?, ?, ?, ?, {placeholders}, ?, ?)",
             (
@@ -110,13 +112,8 @@ def record_assessment(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "assess",
-            "patient",
-            records.record_id(patient),
             {"code": patient["code"], "kind": clean_kind},
+            entity_id=records.record_id(patient),
         )
     return get_assessment(store.conn, new_id)
 
@@ -172,8 +169,10 @@ def record_treatment(
         patient = _open_patient(store, patient_code)
         when = _care_time(store, patient, treated_at, "treated_at")
         provider_pk = _checked_provider(store, provider_member_code, when, "provider")
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "treat",
+            "patient",
             "INSERT INTO treatments(patient_id, treated_at, kind, detail, "
             "provider_member_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -184,13 +183,8 @@ def record_treatment(
                 provider_pk,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "treat",
-            "patient",
-            records.record_id(patient),
             {"code": patient["code"], "kind": clean_kind},
+            entity_id=records.record_id(patient),
         )
     row = store.conn.execute(
         "SELECT t.*, p.code AS patient_code, m.code AS provider_member_code "

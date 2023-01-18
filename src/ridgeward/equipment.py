@@ -128,7 +128,11 @@ def record_check(
         interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[str(item["kind"])]
         new_status = "in_service" if clean_result == "pass" else "out_of_service"
         next_due = checked + timedelta(days=interval)
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "check",
+            "equipment",
+            records.record_id(item),
             "UPDATE equipment SET status = ?, last_checked_on = ?, next_due_on = ?, "
             "updated_at = ? WHERE id = ?",
             (
@@ -138,12 +142,6 @@ def record_check(
                 stamp,
                 item["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "check",
-            "equipment",
-            records.record_id(item),
             {"code": item["code"], "result": clean_result, "check_id": new_id},
         )
     return get_equipment(store.conn, code)
@@ -154,11 +152,15 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
         item = get_equipment(store.conn, code)
         if item["status"] == "retired":
             raise ValidationError(f"equipment {item['code']} is already retired", code="no_changes")
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "retire",
+            "equipment",
+            records.record_id(item),
             "UPDATE equipment SET status = 'retired', updated_at = ? WHERE id = ?",
             (timeutil.now_stamp(), item["id"]),
+            {"code": item["code"]},
         )
-        store.audit(actor, "retire", "equipment", records.record_id(item), {"code": item["code"]})
     return get_equipment(store.conn, code)
 
 

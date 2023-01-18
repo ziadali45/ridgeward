@@ -9,6 +9,7 @@ from event_support import (
     enter_seniors,
     event_error,
     event_ok,
+    event_validation_error,
     file_protest,
     open_event,
     protest_error,
@@ -119,7 +120,7 @@ def test_protest_window_amendment_and_rejection(event_cli: Cli) -> None:
         "2026-02-14T12:30:00",
     )
     event_error(event_cli, "open_protests", "status", "RACE-01", "completed")
-    event_error(
+    event_validation_error(
         event_cli,
         "amendment_no_change",
         "protest-decide",
@@ -128,7 +129,6 @@ def test_protest_window_amendment_and_rejection(event_cli: Cli) -> None:
         "upheld",
         "--outcome",
         "dq",
-        exit_code=2,
     )
     decided = event_ok(
         event_cli,

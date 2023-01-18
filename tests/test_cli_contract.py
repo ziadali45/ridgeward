@@ -19,9 +19,7 @@ from ridgeward.cli import build_parser, main
 
 def test_mutation_requires_actor(cli: Cli) -> None:
     assert (
-        cli.error(
-            "member", "add", "M-01", "--name", "Ana", "--role", "lead", actor=None, exit_code=2
-        )
+        cli.validation_error("member", "add", "M-01", "--name", "Ana", "--role", "lead", actor=None)
         == "actor_required"
     )
     # Reads do not require an actor.
@@ -97,7 +95,7 @@ def test_leaf_command_count() -> None:
                 walk(sub_parser, f"{prefix} {name}".strip())
 
     walk(parser, "")
-    assert len(leaves) == 674
+    assert len(leaves) == 749
     assert "shift assign" in leaves
     assert "report coverage" in leaves
     assert "terrain readiness" in leaves
@@ -116,6 +114,8 @@ def test_leaf_command_count() -> None:
     assert "parking summary" in leaves
     assert "retail summary" in leaves
     assert "tour summary" in leaves
+    assert "kids summary" in leaves
+    assert "spa summary" in leaves
 
 
 def test_module_entry_point_subprocess(tmp_path: Path) -> None:

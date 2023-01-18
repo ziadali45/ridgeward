@@ -55,7 +55,7 @@ def test_weather_minima_gate_approval(cli: Cli) -> None:
     assert cli.error("heli", "flight-advance", "FL-04", "approved") == "weather_below_minima"
     # Declining needs a reason; with one it is terminal.
     assert (
-        cli.error("heli", "flight-advance", "FL-04", "declined", exit_code=2)
+        cli.validation_error("heli", "flight-advance", "FL-04", "declined")
         == "decision_reason_required"
     )
     declined = cli.ok(
@@ -102,9 +102,7 @@ def test_flight_legs_and_completion_rule(cli: Cli) -> None:
     assert cli.error("heli", "flight-advance", "FL-01", "completed") == "flight_leg_required"
     # Hoist load limit is exact.
     assert (
-        cli.error(
-            "heli", "leg-add", *flags(flight="FL-01", kind="hoist", load_kg="300"), exit_code=2
-        )
+        cli.validation_error("heli", "leg-add", *flags(flight="FL-01", kind="hoist", load_kg="300"))
         == "leg_load_exceeded"
     )
     leg = cli.ok(
@@ -143,7 +141,7 @@ def test_flight_legs_and_completion_rule(cli: Cli) -> None:
 def test_medevac_needs_a_patient(cli: Cli) -> None:
     seed_landing_zones(cli)
     assert (
-        cli.error("heli", "flight-add", "FL-01", "--kind", "medevac", exit_code=2)
+        cli.validation_error("heli", "flight-add", "FL-01", "--kind", "medevac")
         == "patient_count_required"
     )
 
@@ -177,12 +175,12 @@ def _launched(cli: Cli, code: str = "FL-01") -> None:
 def _leg_refusal(cli: Cli, **overrides: str) -> str:
     values = {"flight": "FL-01", "kind": "hoist", "started_at": "2026-01-10T10:00:00"}
     values.update(overrides)
-    return cli.error("heli", "leg-add", *flags(**values), exit_code=2)
+    return cli.validation_error("heli", "leg-add", *flags(**values))
 
 
 def test_landing_zone_close_blocked_by_open_flight(cli: Cli) -> None:
     _landing_zone(cli)
-    assert cli.error("heli", "lz-status", "LZ-01", "active", exit_code=2) == "no_changes"
+    assert cli.validation_error("heli", "lz-status", "LZ-01", "active") == "no_changes"
     _flight(cli)
     blocked = cli.error("heli", "lz-status", "LZ-01", "closed")
     assert blocked == "landing_zone_in_use"
@@ -206,12 +204,8 @@ def test_flight_terminal_incident_and_medevac_patients(zone_cli: Cli) -> None:
         "heli", "flight-add", "FL-01", *flags(kind="rescue", incident="INC-01", pickup_lz="LZ-01")
     )
     assert terminal == "incident_terminal"
-    no_patient = zone_cli.error(
-        "heli",
-        "flight-add",
-        "FL-02",
-        *flags(kind="medevac", patient_count="0", pickup_lz="LZ-01"),
-        exit_code=2,
+    no_patient = zone_cli.validation_error(
+        "heli", "flight-add", "FL-02", *flags(kind="medevac", patient_count="0", pickup_lz="LZ-01")
     )
     assert no_patient == "patient_count_required"
     assert zone_cli.ok("heli", "flight-list") == []
@@ -269,11 +263,8 @@ def test_leg_open_close_cycle(cli: Cli) -> None:
         *flags(flight="FL-01", kind="hover", started_at="2026-01-10T11:10:00"),
     )
     assert second_open == "flight_leg_open"
-    early_close = cli.error(
-        "heli",
-        "leg-close",
-        *flags(flight="FL-01", ended_at="2026-01-10T10:59:00"),
-        exit_code=2,
+    early_close = cli.validation_error(
+        "heli", "leg-close", *flags(flight="FL-01", ended_at="2026-01-10T10:59:00")
     )
     assert early_close == "leg_window_invalid"
     closed = cli.ok("heli", "leg-close", *flags(flight="FL-01", ended_at="2026-01-10T11:30:00"))

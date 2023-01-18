@@ -33,10 +33,10 @@ cmd_lift_add = hc.write(
     ),
 )
 cmd_lift_list = hc.read(lift_register.list_lifts, fields=("status kind", hc.ZONE, "search as_of"))
-cmd_lift_status = hc.write(lift_register.set_lift_status, positional=("code", "status"))
+cmd_lift_status = hc.write(lift_register.set_lift_status, positional="code status")
 cmd_lift_update = hc.write(
     lift_register.update_lift,
-    positional=("code",),
+    positional="code",
     fields=("name capacity_per_hour carriers wind_limit_kmh notes",),
 )
 
@@ -63,7 +63,7 @@ cmd_check_list = hc.read(
     lift_checks.list_checks,
     fields=(("lift_code", "lift"), "result from_on to_on"),
 )
-cmd_check_show = hc.read(lift_checks.get_check, positional=("check_id",))
+cmd_check_show = hc.read(lift_checks.get_check, positional="check_id")
 cmd_checks_missing = hc.read(
     lift_checks.checks_missing, fields=("as_of",), negative=hc.rows_negative
 )
@@ -84,9 +84,9 @@ cmd_defect_list = hc.read(
     fields=(("lift_code", "lift"), "status severity open_only search"),
     negative=hc.flag_rows_negative("open_only"),
 )
-cmd_defect_show = hc.read(lift_defects.get_defect, positional=("code",))
+cmd_defect_show = hc.read(lift_defects.get_defect, positional="code")
 cmd_defect_advance = hc.write(
-    lift_defects.advance_defect, positional=("code", "status"), fields=("at resolution",)
+    lift_defects.advance_defect, positional="code status", fields=("at resolution",)
 )
 
 cmd_inspection_record = hc.write(
@@ -108,12 +108,12 @@ cmd_inspections_due = hc.read(
 
 cmd_open = hc.write(
     lift_operations.open_lift,
-    positional=("code",),
+    positional="code",
     fields=(("operator_code", "operator"), "at wind_kmh", hc.NOTES),
 )
-cmd_close = hc.write(lift_operations.close_lift, positional=("code",), fields=("at reason",))
-cmd_hold = hc.write(lift_operations.hold_lift, positional=("code",), fields=("wind_kmh reason at",))
-cmd_resume = hc.write(lift_operations.resume_lift, positional=("code",), fields=("at",))
+cmd_close = hc.write(lift_operations.close_lift, positional="code", fields=("at reason",))
+cmd_hold = hc.write(lift_operations.hold_lift, positional="code", fields=("wind_kmh reason at",))
+cmd_resume = hc.write(lift_operations.resume_lift, positional="code", fields=("at",))
 cmd_log_list = hc.read(
     lift_operations.list_operations,
     fields=(("lift_code", "lift"), "status from_on to_on"),

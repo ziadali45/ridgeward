@@ -50,6 +50,11 @@ NOTES: Field = ("notes", "notes", text_or_blank)
 ZONE: Field = ("zone_code", "zone")
 
 
+def blank(field: str) -> Field:
+    """An optional text flag landing as the domain's empty string."""
+    return (field, field, text_or_blank)
+
+
 def split_csv(value: object) -> tuple[str, ...]:
     """A comma-separated CLI flag as a tuple of trimmed parts."""
     if not isinstance(value, str) or not value.strip():
@@ -67,6 +72,24 @@ def key_negative(key: str) -> Negative:
 
     def check(payload: object, _args: argparse.Namespace) -> bool:
         return isinstance(payload, dict) and bool(payload.get(key))
+
+    return check
+
+
+def keys_negative(*keys: str) -> Negative:
+    """A record answer is negative when any of its counts is non-zero."""
+
+    def check(payload: object, _args: argparse.Namespace) -> bool:
+        return isinstance(payload, dict) and any(payload.get(key) for key in keys)
+
+    return check
+
+
+def value_negative(key: str, value: object) -> Negative:
+    """A record answer is negative when one field holds a named value."""
+
+    def check(payload: object, _args: argparse.Namespace) -> bool:
+        return isinstance(payload, dict) and payload.get(key) == value
 
     return check
 
@@ -99,16 +122,17 @@ def _bound(args: argparse.Namespace, fields: tuple[Field, ...]) -> dict[str, obj
     return bound
 
 
-def _positional(args: argparse.Namespace, names: tuple[str, ...]) -> tuple[object, ...]:
+def _positional(args: argparse.Namespace, names: str) -> tuple[object, ...]:
+    """Positional argument attributes, declared space-separated."""
     values = vars(args)
-    return tuple(values[name] for name in names)
+    return tuple(values[name] for name in names.split())
 
 
 def _handler(
     call: Callable[..., object],
     *,
     mutate: bool,
-    positional: tuple[str, ...],
+    positional: str,
     fields: tuple[Field, ...],
     negative: Negative | None,
 ) -> Handler:
@@ -121,7 +145,7 @@ def _handler(
 
 
 class _Options(TypedDict, total=False):
-    positional: tuple[str, ...]
+    positional: str
     fields: tuple[Field, ...]
     negative: Negative | None
 
@@ -131,7 +155,7 @@ def write(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
     return _handler(
         call,
         mutate=True,
-        positional=options.get("positional", ()),
+        positional=options.get("positional", ""),
         fields=options.get("fields", ()),
         negative=options.get("negative"),
     )
@@ -142,7 +166,7 @@ def read(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
     return _handler(
         call,
         mutate=False,
-        positional=options.get("positional", ()),
+        positional=options.get("positional", ""),
         fields=options.get("fields", ()),
         negative=options.get("negative"),
     )

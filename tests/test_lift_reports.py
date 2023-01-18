@@ -69,15 +69,8 @@ def test_downtime_and_availability_exact(lift_cli: Cli) -> None:
         "availability_pct_x100": None,
     }
     ls.lift_error(lift_cli, "lift_not_found", "downtime", "--lift", "GHOST-01")
-    ls.lift_error(
-        lift_cli,
-        "invalid_interval",
-        "downtime",
-        "--from-on",
-        "2026-01-11",
-        "--to-on",
-        "2026-01-10",
-        exit_code=2,
+    ls.lift_validation_error(
+        lift_cli, "invalid_interval", "downtime", "--from-on", "2026-01-11", "--to-on", "2026-01-10"
     )
 
 
@@ -263,7 +256,7 @@ def test_audit_trail_for_lift_mutations(lift_cli: Cli) -> None:
 
 def test_mutations_require_actor(lift_cli: Cli) -> None:
     assert (
-        lift_cli.error("lift", "lift-status", "LIFT-01", "closed", actor=None, exit_code=2)
+        lift_cli.validation_error("lift", "lift-status", "LIFT-01", "closed", actor=None)
         == "actor_required"
     )
     code, payload, _err = lift_cli.json("lift", "lift-list", actor=None)

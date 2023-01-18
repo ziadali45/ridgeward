@@ -127,16 +127,24 @@ ridgeward debrief actions --overdue-only
 boundary checks, feature inspections, and repairs; overdue or
 unheld debrief work; fatigue flags; rostered members without a
 check-in; active stand-downs; full parking lots and open lot
-incidents; low retail stock and overdue purchase orders; and tour
+incidents; low retail stock and overdue purchase orders; tour
 departures on weather hold or live bookings without a signed
-waiver. A quiet briefing (exit 0) means none of those queues has
-work. Follow up in the owning area command (`terrain`, `debrief`,
-`wellness`, `parking`, `retail`, `tour`) rather than editing data
-by hand. The dashboard carries the matching counts (`lots_full`,
+waiver; kids rooms breaching their carer ratio and incidents
+whose parents are not yet notified; open spa pools without an
+in-range water check today and bookings still unconfirmed; and
+fleet service past its meter interval with critical work orders
+standing open. A quiet briefing (exit 0) means none of those
+queues has work. Follow up in the owning area command
+(`terrain`, `debrief`, `wellness`, `parking`, `retail`, `tour`,
+`kids`, `spa`, `fleet`) rather than editing data by hand. The
+dashboard carries the matching counts (`lots_full`,
 `vehicles_inside`, `shops_open`, `low_stock_products`,
-`tour_departures_today`, and their neighbours), and `metrics`
-gauges open parking incidents, low-stock products, and today's
-weather holds for alerting.
+`tour_departures_today`, `kids_enrolled_today`,
+`spa_bookings_today`, `fleet_service_overdue`, and their
+neighbours), and `metrics` gauges open parking incidents,
+low-stock products, today's weather holds, unnotified kids
+incidents, unchecked open pools, open fleet work orders, and
+overdue fleet service for alerting.
 
 ## Error journal
 

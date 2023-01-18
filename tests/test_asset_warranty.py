@@ -31,8 +31,8 @@ def test_warranty_claim_lifecycle(cli: Cli) -> None:
     approved = cli.ok("asset", "warranty-advance", "WC-01", "approved", "--on", "2025-08-03")
     assert approved["status"] == "approved"
     assert approved["resolved_on"] is None
-    no_note = cli.error(
-        "asset", "warranty-advance", "WC-01", "resolved", "--on", "2025-08-10", exit_code=2
+    no_note = cli.validation_error(
+        "asset", "warranty-advance", "WC-01", "resolved", "--on", "2025-08-10"
     )
     assert no_note == "missing_field"
     resolved = cli.ok(
@@ -57,24 +57,21 @@ def test_warranty_window_and_coverage_refusals(cli: Cli) -> None:
         *claim_args("WC-01", claimed_on="2026-01-15", description="Last covered day"),
     )
     assert expiry_day["claimed_on"] == "2026-01-15"
-    too_late = cli.error(
-        *claim_args("WC-02", claimed_on="2026-01-16", description="One day late"),
-        exit_code=2,
+    too_late = cli.validation_error(
+        *claim_args("WC-02", claimed_on="2026-01-16", description="One day late")
     )
     assert too_late == "outside_warranty_window"
-    too_early = cli.error(
-        *claim_args("WC-02", claimed_on="2025-01-14", description="Before purchase"),
-        exit_code=2,
+    too_early = cli.validation_error(
+        *claim_args("WC-02", claimed_on="2025-01-14", description="Before purchase")
     )
     assert too_early == "outside_warranty_window"
-    over_cover = cli.error(
+    over_cover = cli.validation_error(
         *claim_args(
             "WC-02",
             claimed_on="2025-06-01",
             description="Gold-plated repair",
             cost_covered_cents="120001",
-        ),
-        exit_code=2,
+        )
     )
     assert over_cover == "coverage_exceeds_cost"
     denied = cli.ok(
@@ -127,13 +124,12 @@ def test_warranty_approval_adjusts_covered_cost(cli: Cli) -> None:
             "WC-01", claimed_on="2025-08-01", description="Battery", cost_covered_cents="10000"
         )
     )
-    over = cli.error(
+    over = cli.validation_error(
         "asset",
         "warranty-advance",
         "WC-01",
         "approved",
         *flags(on="2025-08-03", cost_covered_cents="120001"),
-        exit_code=2,
     )
     assert over == "coverage_exceeds_cost"
     approved = cli.ok(

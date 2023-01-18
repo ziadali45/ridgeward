@@ -27,26 +27,17 @@ from ridgeward.store import Store
 
 cmd_dog_add = hc.write(
     k9_dogs.create_dog,
-    fields=(
-        "code name breed",
-        ("born_on", "born_on"),
-        "sex",
-        "handler_code",
-        "status",
-        hc.NOTES,
-    ),
+    fields=("code name breed", ("born_on", "born_on"), "sex handler_code status", hc.NOTES),
 )
 cmd_dog_list = hc.read(
     k9_dogs.list_dogs,
-    fields=("status", "handler_code", "search as_of"),
+    fields=("status handler_code", "search as_of"),
 )
-cmd_dog_status = hc.write(
-    k9_dogs.change_dog_status, positional=("code", "status"), fields=("on_date",)
-)
+cmd_dog_status = hc.write(k9_dogs.change_dog_status, positional="code status", fields=("on_date",))
 cmd_dog_update = hc.write(
     k9_dogs.update_dog,
-    positional=("code",),
-    fields=("name breed", "handler_code", "notes"),
+    positional="code",
+    fields=("name breed", "handler_code notes"),
 )
 cmd_cert_add = hc.write(
     k9_dogs.add_certification,
@@ -101,7 +92,7 @@ cmd_deploy_add = hc.write(
 )
 cmd_deploy_close = hc.write(
     k9_deployments.close_deployment,
-    positional=("code",),
+    positional="code",
     fields=("returned_at outcome area_searched_m2",),
 )
 cmd_deploy_list = hc.read(
@@ -112,7 +103,7 @@ cmd_deploy_list = hc.read(
         "handler_code outcome open_only",
     ),
 )
-cmd_deploy_show = hc.read(k9_deployments.get_deployment, positional=("code",))
+cmd_deploy_show = hc.read(k9_deployments.get_deployment, positional="code")
 cmd_deploy_stats = hc.read(k9_deployments.deployment_stats, fields=("from_on to_on",))
 
 cmd_vet_add = hc.write(
@@ -131,7 +122,7 @@ cmd_weight_add = hc.write(
     k9_health.add_weight,
     fields=(("dog_code", "dog"), "on_date kg_x10", hc.NOTES),
 )
-cmd_weight_list = hc.read(k9_health.list_weights, positional=("dog_code",))
+cmd_weight_list = hc.read(k9_health.list_weights, positional="dog_code")
 cmd_readiness = hc.read(
     k9_readiness.readiness,
     fields=("at rest_hours target_minutes dog_code",),

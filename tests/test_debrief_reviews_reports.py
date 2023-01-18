@@ -92,7 +92,7 @@ def test_review_of_terminal_action_refused(held: Cli) -> None:
     assert code == "action_terminal"
     missing = held.error("debrief", "review-list", "--action", "ACT-99")
     assert missing == "action_not_found"
-    future = held.error(
+    future = held.validation_error(
         "debrief",
         "review-add",
         *flags(
@@ -101,7 +101,6 @@ def test_review_of_terminal_action_refused(held: Cli) -> None:
             verdict="blocked",
             reviewed_at="2999-01-20T10:00",
         ),
-        exit_code=2,
     )
     assert future == "date_in_future"
 
@@ -251,14 +250,8 @@ def test_coverage_report_and_exit_code(people: Cli) -> None:
     )
     assert empty["resolved_incidents"] == 0
     assert empty["coverage_percent"] == 100.0
-    backwards = people.error(
-        "debrief",
-        "coverage",
-        "--from-on",
-        "2026-02-01",
-        "--to-on",
-        "2026-01-01",
-        exit_code=2,
+    backwards = people.validation_error(
+        "debrief", "coverage", "--from-on", "2026-02-01", "--to-on", "2026-01-01"
     )
     assert backwards == "invalid_window"
 

@@ -19,7 +19,19 @@ from ridgeward import __version__, timeutil
 from ridgeward.config import LOG_LEVELS
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
-from ridgeward.records import DINING_CODE_TABLES, TOUR_CODE_TABLES
+from ridgeward.records import (
+    DINING_CODE_TABLES,
+    FLEET_CODE_TABLES,
+    KIDS_CODE_TABLES,
+    SPA_CODE_TABLES,
+    TOUR_CODE_TABLES,
+)
+from ridgeward.reports import (
+    FLEET_SERVICE_OVERDUE_SQL,
+    FLEET_WORK_OPEN_SQL,
+    KIDS_UNNOTIFIED_TODAY_SQL,
+    SPA_POOLS_WITHOUT_CHECK_SQL,
+)
 
 # Tables counted by the metrics command. A closed allowlist: table names
 # are identifiers and cannot be bound parameters, so they never come from
@@ -152,6 +164,19 @@ METRIC_TABLES = (
     "retail_po_lines",
     *TOUR_CODE_TABLES,
     "tour_equipment_issues",
+    *KIDS_CODE_TABLES,
+    "kids_pickups",
+    "kids_carers",
+    "kids_attendance",
+    *SPA_CODE_TABLES,
+    "spa_booking_addons",
+    "spa_water_checks",
+    *FLEET_CODE_TABLES,
+    "fleet_service_completions",
+    "fleet_work_parts",
+    "fleet_work_labour",
+    "fleet_inspection_items",
+    "fleet_wear_measurements",
 )
 
 
@@ -271,7 +296,11 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "(SELECT COUNT(*) FROM retail_products WHERE status = 'active' "
         "  AND stock_units <= reorder_point) AS low_stock_products, "
         "(SELECT COUNT(*) FROM tour_departures WHERE date(starts_at) = :today "
-        "  AND status = 'weather_hold') AS tour_weather_holds_today",
+        "  AND status = 'weather_hold') AS tour_weather_holds_today, "
+        f"{KIDS_UNNOTIFIED_TODAY_SQL}, "
+        f"{SPA_POOLS_WITHOUT_CHECK_SQL}, "
+        f"{FLEET_WORK_OPEN_SQL}, "
+        f"{FLEET_SERVICE_OVERDUE_SQL}",
         {
             "moment": timeutil.now_stamp(),
             "today": timeutil.format_date(timeutil.today_utc()),
@@ -306,6 +335,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "parking_incidents_open",
                 "low_stock_products",
                 "tour_weather_holds_today",
+                "kids_unnotified_incidents_today",
+                "spa_pools_open_without_check",
+                "fleet_work_orders_open",
+                "fleet_service_overdue",
             )
         },
     }

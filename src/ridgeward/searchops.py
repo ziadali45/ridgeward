@@ -34,6 +34,17 @@ get_operation = records.code_getter(
 )
 
 
+def open_operation(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:
+    """Fetch a search operation that still accepts areas and clues."""
+    operation = get_operation(conn, operation_code)
+    if operation["status"] in ("completed", "cancelled"):
+        raise ConflictError(
+            f"search operation {operation['code']} is {operation['status']}",
+            code="search_closed",
+        )
+    return operation
+
+
 def create_operation(
     store: Store,
     actor: str,
@@ -130,7 +141,11 @@ def advance_operation(
         notes = operation["notes"]
         if clean_note:
             notes = f"{notes}\n{clean_note}".strip() if notes else clean_note
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "status",
+            "search_operation",
+            records.record_id(operation),
             "UPDATE search_operations SET status = ?, started_at = ?, ended_at = ?, "
             "notes = ?, updated_at = ? WHERE id = ?",
             (
@@ -141,12 +156,6 @@ def advance_operation(
                 timeutil.now_stamp(),
                 records.record_id(operation),
             ),
-        )
-        store.audit(
-            actor,
-            "status",
-            "search_operation",
-            records.record_id(operation),
             {"code": operation["code"], "from": current, "to": clean_status},
         )
     return get_operation(store.conn, code)

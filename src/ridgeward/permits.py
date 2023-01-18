@@ -124,13 +124,7 @@ def advance_permit(
     stamp = timeutil.now_stamp()
     with store.write_transaction():
         permit = get_permit(store.conn, code)
-        records.require_transition(
-            vocab.PERMIT_TRANSITIONS,
-            str(permit["status"]),
-            clean_status,
-            "permit",
-            str(permit["code"]),
-        )
+        records.require_transition(vocab.PERMIT_TRANSITIONS, permit, clean_status, "permit")
         returned = int(str(permit["members_returned"]))
         checked_in = permit["checked_in_at"]
         returned_at = permit["returned_at"]
@@ -153,16 +147,14 @@ def advance_permit(
                     code="party_not_accounted",
                 )
             returned_at = stamp
-        store.conn.execute(
-            "UPDATE backcountry_permits SET status = ?, members_returned = ?, "
-            "checked_in_at = ?, returned_at = ?, updated_at = ? WHERE id = ?",
-            (clean_status, returned, checked_in, returned_at, stamp, permit["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "permit",
             records.record_id(permit),
+            "UPDATE backcountry_permits SET status = ?, members_returned = ?, "
+            "checked_in_at = ?, returned_at = ?, updated_at = ? WHERE id = ?",
+            (clean_status, returned, checked_in, returned_at, stamp, permit["id"]),
             {
                 "code": permit["code"],
                 "from": permit["status"],
@@ -192,15 +184,13 @@ def record_partial_return(
             raise ValidationError(
                 "members_returned cannot go backwards", code="returned_count_regressed"
             )
-        store.conn.execute(
-            "UPDATE backcountry_permits SET members_returned = ?, updated_at = ? WHERE id = ?",
-            (returned, timeutil.now_stamp(), permit["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "partial_return",
             "permit",
             records.record_id(permit),
+            "UPDATE backcountry_permits SET members_returned = ?, updated_at = ? WHERE id = ?",
+            (returned, timeutil.now_stamp(), permit["id"]),
             {"code": permit["code"], "members_returned": returned},
         )
     return get_permit(store.conn, code)
@@ -247,11 +237,15 @@ def mark_overdue(store: Store, actor: str) -> dict[str, object]:
             (timeutil.format_datetime(timeutil.now_utc()),),
         ).fetchall()
         for row in rows:
-            store.conn.execute(
+            store.execute_audited(
+                actor,
+                "overdue",
+                "permit",
+                int(row["id"]),
                 "UPDATE backcountry_permits SET status = 'overdue', updated_at = ? WHERE id = ?",
                 (stamp, row["id"]),
+                {"code": row["code"]},
             )
-            store.audit(actor, "overdue", "permit", int(row["id"]), {"code": row["code"]})
     return {"marked_overdue": [row["code"] for row in rows], "count": len(rows)}
 
 

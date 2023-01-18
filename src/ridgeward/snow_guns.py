@@ -144,13 +144,7 @@ def set_gun_status(store: Store, actor: str, code: str, status: str) -> dict[str
     clean_status = validation.require_choice(status, "status", vocab_snowmaking.GUN_STATUSES)
     with store.write_transaction():
         gun = get_gun(store.conn, code)
-        records.require_transition(
-            vocab_snowmaking.GUN_TRANSITIONS,
-            str(gun["status"]),
-            clean_status,
-            "snow gun",
-            str(gun["code"]),
-        )
+        records.require_transition(vocab_snowmaking.GUN_TRANSITIONS, gun, clean_status, "snow gun")
         if clean_status == "ready" and int(str(gun["open_critical_service"])) > 0:
             raise ConflictError(
                 f"snow gun {gun['code']} has open critical service and stays in maintenance",

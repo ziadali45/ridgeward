@@ -9,6 +9,7 @@ from parking_support import (
     parking_answer,
     parking_error,
     parking_ok,
+    parking_validation_error,
     seed_entry,
     seed_lot,
     seed_lot_b,
@@ -167,14 +168,8 @@ def test_entry_refusals_and_exit_state(parking: Cli) -> None:
     )
     seed_lot_b(parking)
     seed_entry(parking, "ENT-03", lot="LOT-B", plate="ZZ444", entered_at=f"{DAY}T09:00")
-    parking_error(
-        parking,
-        "invalid_exit_time",
-        "entry-exit",
-        "ENT-03",
-        "--exited-at",
-        f"{DAY}T08:00",
-        exit_code=2,
+    parking_validation_error(
+        parking, "invalid_exit_time", "entry-exit", "ENT-03", "--exited-at", f"{DAY}T08:00"
     )
     inside = parking_ok(parking, "entry-list", "--status", "inside")
     assert [row["code"] for row in inside] == ["ENT-03"]

@@ -13,6 +13,7 @@ from retail_support import (
     completed_sale,
     leaf_error,
     leaf_ok,
+    leaf_validation_error,
     pay,
     ring,
     seed_product,
@@ -70,24 +71,17 @@ def test_sale_money_discount_tax_and_earned_completion(retail_cli: Cli) -> None:
 def test_sale_guards_discount_cap_stock_and_void(retail_cli: Cli) -> None:
     seed_shop(retail_cli, "ANNEX", kind="souvenir")
     leaf_error(retail_cli, "shop_not_open", "sale-add", "SALE-X", shop="ANNEX")
-    leaf_error(
+    leaf_validation_error(
         retail_cli,
         "out_of_range",
         "sale-add",
         "SALE-X",
-        exit_code=2,
         shop="SUMMIT-SHOP",
         discount_pct="51",
         discount_reason="boss said",
     )
-    leaf_error(
-        retail_cli,
-        "reason_required",
-        "sale-add",
-        "SALE-X",
-        exit_code=2,
-        shop="SUMMIT-SHOP",
-        discount_pct="20",
+    leaf_validation_error(
+        retail_cli, "reason_required", "sale-add", "SALE-X", shop="SUMMIT-SHOP", discount_pct="20"
     )
     seed_sale(retail_cli, "SALE-02", discount_pct="20", discount_reason="patrol staff")
     leaf_error(retail_cli, "sale_empty", "sale-pay", "SALE-02", amount_cents="100")
@@ -109,7 +103,7 @@ def test_sale_guards_discount_cap_stock_and_void(retail_cli: Cli) -> None:
     assert isinstance(merged, dict) and merged["quantity"] == 5
     assert merged["stock_units"] == 15
     # A void needs a reason, then puts every unit back.
-    leaf_error(retail_cli, "reason_required", "sale-void", "SALE-02", exit_code=2)
+    leaf_validation_error(retail_cli, "reason_required", "sale-void", "SALE-02")
     voided = leaf_ok(retail_cli, "sale-void", "SALE-02", reason="wrong size")
     assert isinstance(voided, dict)
     assert voided["status"] == "voided" and voided["void_reason"] == "wrong size"

@@ -125,13 +125,7 @@ def set_item_status(store: Store, actor: str, code: str, status: str) -> dict[st
     clean_status = validation.require_choice(status, "status", vocab_school.ITEM_STATUSES)
     with store.write_transaction():
         item = get_item(store.conn, code)
-        records.require_transition(
-            vocab_school.ITEM_TRANSITIONS,
-            str(item["status"]),
-            clean_status,
-            "rental item",
-            str(item["code"]),
-        )
+        records.require_transition(vocab_school.ITEM_TRANSITIONS, item, clean_status, "rental item")
         records.apply_status(store, actor, "rental_items", "rental_item", item, clean_status)
     return get_item(store.conn, code)
 
@@ -244,15 +238,13 @@ def rent_in(store: Store, actor: str, code: str, *, in_at: str | None = None) ->
                 rental["id"],
             ),
         )
-        store.conn.execute(
-            "UPDATE rental_items SET status = 'available', updated_at = ? WHERE code = ?",
-            (timeutil.now_stamp(), rental["item_code"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "return",
             "rental",
             records.record_id(rental),
+            "UPDATE rental_items SET status = 'available', updated_at = ? WHERE code = ?",
+            (timeutil.now_stamp(), rental["item_code"]),
             {
                 "code": rental["code"],
                 "periods": periods,

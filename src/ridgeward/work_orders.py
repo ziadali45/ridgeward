@@ -211,13 +211,7 @@ def advance_work_order(
     clean_note = validation.optional_text(completion_note, "completion_note", max_length=500)
     with store.write_transaction():
         order = get_work_order(store.conn, code)
-        records.require_transition(
-            vocab.WORK_TRANSITIONS,
-            str(order["status"]),
-            clean_status,
-            "work order",
-            str(order["code"]),
-        )
+        records.require_transition(vocab.WORK_TRANSITIONS, order, clean_status, "work order")
         assignments = ["status = ?"]
         values: list[object] = [clean_status]
         if clean_status == "blocked":
@@ -258,14 +252,13 @@ def advance_work_order(
             )
         assignments.append("updated_at = ?")
         values.extend([timeutil.now_stamp(), order["id"]])
-        store.conn.execute(
-            f"UPDATE work_orders SET {', '.join(assignments)} WHERE id = ?", tuple(values)
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "work_order",
             records.record_id(order),
+            f"UPDATE work_orders SET {', '.join(assignments)} WHERE id = ?",
+            tuple(values),
             {"code": order["code"], "status": clean_status},
         )
     return get_work_order(store.conn, code)

@@ -7,6 +7,7 @@ from parking_support import (
     DAY,
     parking_error,
     parking_ok,
+    parking_validation_error,
     seed_lot_b,
     seed_permit,
 )
@@ -20,13 +21,12 @@ def test_lot_space_mix_is_subsets_of_capacity(parking: Cli) -> None:
     assert lot["free_spaces"] == 10
     assert lot["is_full"] is False
     assert lot["occupancy_pct_x10"] == 0
-    parking_error(
+    parking_validation_error(
         parking,
         "spaces_exceed_capacity",
         "lot-add",
         "LOT-X",
         *flags(name="Lot X", zone="BASE-01", capacity="5", ev_spaces="4", accessible_spaces="2"),
-        exit_code=2,
     )
     parking_error(
         parking,
@@ -42,27 +42,24 @@ def test_lot_space_mix_is_subsets_of_capacity(parking: Cli) -> None:
         "LOT-Y",
         *flags(name="Lot Y", zone="NOPE-01", capacity="5"),
     )
-    parking_error(
+    parking_validation_error(
         parking,
         "out_of_range",
         "lot-add",
         "LOT-Z",
         *flags(name="Lot Z", zone="BASE-01", capacity="5", max_stay_minutes="30"),
-        exit_code=2,
     )
 
 
 def test_lot_update_reprices_and_refuses_no_change(parking: Cli) -> None:
     updated = parking_ok(parking, "lot-update", "LOT-A", "--hourly-cents", "600")
     assert updated["hourly_cents"] == 600
-    parking_error(
-        parking, "no_changes", "lot-update", "LOT-A", "--hourly-cents", "600", exit_code=2
-    )
+    parking_validation_error(parking, "no_changes", "lot-update", "LOT-A", "--hourly-cents", "600")
     # The merged mix must fit: 9 EV + 1 accessible in a 10-space lot
     # leaves zero standard spaces, which is allowed; 10 EV is not.
     assert parking_ok(parking, "lot-update", "LOT-A", "--ev-spaces", "9")["standard_spaces"] == 0
-    parking_error(
-        parking, "spaces_exceed_capacity", "lot-update", "LOT-A", "--ev-spaces", "10", exit_code=2
+    parking_validation_error(
+        parking, "spaces_exceed_capacity", "lot-update", "LOT-A", "--ev-spaces", "10"
     )
     shown = parking_ok(parking, "lot-show", "LOT-A")
     assert shown["permits"] == []
@@ -111,7 +108,7 @@ def test_permit_windows_overlap_and_plate_rules(parking: Cli) -> None:
         ),
     )
     # A day permit spanning two days is not a day permit.
-    parking_error(
+    parking_validation_error(
         parking,
         "invalid_permit_window",
         "permit-add",
@@ -124,9 +121,8 @@ def test_permit_windows_overlap_and_plate_rules(parking: Cli) -> None:
             valid_until="2026-01-16",
             price_cents="1500",
         ),
-        exit_code=2,
     )
-    parking_error(
+    parking_validation_error(
         parking,
         "invalid_plate",
         "permit-add",
@@ -139,7 +135,6 @@ def test_permit_windows_overlap_and_plate_rules(parking: Cli) -> None:
             valid_until="2026-01-15",
             price_cents="1500",
         ),
-        exit_code=2,
     )
     # Lot-bound permits for one plate at different lots may overlap;
     # an all-lots permit for that plate may not join them.
@@ -180,14 +175,8 @@ def test_permit_windows_overlap_and_plate_rules(parking: Cli) -> None:
 
 def test_permit_refund_is_pro_rata_over_remaining_days(parking: Cli) -> None:
     seed_permit(parking)
-    parking_error(
-        parking,
-        "reason_required",
-        "permit-refund",
-        "PER-01",
-        "--refund-on",
-        "2026-01-15",
-        exit_code=2,
+    parking_validation_error(
+        parking, "reason_required", "permit-refund", "PER-01", "--refund-on", "2026-01-15"
     )
     refunded = parking_ok(
         parking,

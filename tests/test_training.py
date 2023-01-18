@@ -36,16 +36,8 @@ def test_training_to_certification_eligibility(cli: Cli) -> None:
     assert cli.error("training", "attendance", "SES-01", "M-03") == "session_full"
     # Scores belong to attended members only.
     assert (
-        cli.error(
-            "training",
-            "attendance",
-            "SES-01",
-            "M-01",
-            "--status",
-            "absent",
-            "--score",
-            "50",
-            exit_code=2,
+        cli.validation_error(
+            "training", "attendance", "SES-01", "M-01", "--status", "absent", "--score", "50"
         )
         == "score_without_attendance"
     )
@@ -54,12 +46,11 @@ def test_training_to_certification_eligibility(cli: Cli) -> None:
     # No eligibility before the sign-off, and no self sign-off.
     assert cli.ok("training", "eligibility", "--as-of", "2026-12-24") == []
     assert (
-        cli.error(
+        cli.validation_error(
             "training",
             "signoff",
             "M-01",
             *flags(certification_kind="rope_rescue", assessor="M-01", result="pass"),
-            exit_code=2,
         )
         == "self_signoff"
     )

@@ -178,11 +178,14 @@ def create_closure(
                 stamp,
             ),
         )
-        store.conn.execute(
-            "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?", (stamp, zone["id"])
-        )
-        store.audit(
-            actor, "create", "closure", new_id, {"zone": zone["code"], "reason": clean_reason}
+        store.execute_audited(
+            actor,
+            "create",
+            "closure",
+            new_id,
+            "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?",
+            (stamp, zone["id"]),
+            {"zone": zone["code"], "reason": clean_reason},
         )
     row = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (new_id,)).fetchone()
     return _closure_dict(row)

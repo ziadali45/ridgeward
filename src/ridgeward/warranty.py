@@ -126,7 +126,7 @@ def advance_claim(
     with store.write_transaction():
         claim = get_claim(store.conn, code)
         records.require_transition(
-            vocab.WARRANTY_TRANSITIONS, str(claim["status"]), target, "warranty claim", code
+            vocab.WARRANTY_TRANSITIONS, claim, target, "warranty claim", code
         )
         if when < timeutil.parse_stored_date(str(claim["claimed_on"])):
             raise ValidationError(
@@ -137,16 +137,14 @@ def advance_claim(
             asset = assets.get_asset(store.conn, str(claim["asset_code"]))
             _require_coverage(asset, covered)
         resolved_on = timeutil.format_date(when) if target in ("denied", "resolved") else None
-        store.conn.execute(
-            "UPDATE warranty_claims SET status = ?, resolution_note = ?, resolved_on = ?, "
-            "cost_covered_cents = COALESCE(?, cost_covered_cents), updated_at = ? WHERE id = ?",
-            (target, clean_note, resolved_on, covered, timeutil.now_stamp(), claim["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "warranty_advance",
             "warranty_claim",
             records.record_id(claim),
+            "UPDATE warranty_claims SET status = ?, resolution_note = ?, resolved_on = ?, "
+            "cost_covered_cents = COALESCE(?, cost_covered_cents), updated_at = ? WHERE id = ?",
+            (target, clean_note, resolved_on, covered, timeutil.now_stamp(), claim["id"]),
             {"code": claim["code"], "from": claim["status"], "to": target},
         )
     return get_claim(store.conn, code)

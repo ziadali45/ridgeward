@@ -49,8 +49,10 @@ def add_period(
             (post["id"],),
         ).fetchone()
         number = int(row["n"]) + 1
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "add_period",
+            "command_post",
             "INSERT INTO operational_periods(post_id, number, starts_at, ends_at, status, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'planned', ?, ?)",
             (
@@ -61,13 +63,8 @@ def add_period(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "add_period",
-            "command_post",
-            records.record_id(post),
             {"code": post["code"], "number": number},
+            entity_id=records.record_id(post),
         )
     period = store.conn.execute(_PERIOD_SELECT + "WHERE op.id = ?", (new_id,)).fetchone()
     return records.row_dict(period, _PERIOD_FIELDS)
@@ -95,7 +92,7 @@ def set_period_status(
         period = _get_period(store.conn, post_code, number)
         records.require_transition(
             vocab.PERIOD_TRANSITIONS,
-            str(period["status"]),
+            period,
             clean_status,
             "operational period",
             str(period["number"]),
@@ -124,15 +121,13 @@ def set_period_status(
                     "objective(s); mark them met or dropped before closing",
                     code="open_objectives",
                 )
-        store.conn.execute(
-            "UPDATE operational_periods SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), period["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "period_status",
             "command_post",
             None,
+            "UPDATE operational_periods SET status = ?, updated_at = ? WHERE id = ?",
+            (clean_status, timeutil.now_stamp(), period["id"]),
             {"post": post_code, "number": period["number"], "to": clean_status},
         )
     return _get_period(store.conn, post_code, number)
@@ -200,15 +195,13 @@ def set_objective_status(
             )
         if clean_status == "open":
             raise ValidationError("objective is already open", code="no_changes")
-        store.conn.execute(
-            "UPDATE period_objectives SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), clean_id),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "objective_status",
             "command_post",
             None,
+            "UPDATE period_objectives SET status = ?, updated_at = ? WHERE id = ?",
+            (clean_status, timeutil.now_stamp(), clean_id),
             {"objective": clean_id, "to": clean_status},
         )
     updated = store.conn.execute(

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from ridgeward import timeutil, validation
 from ridgeward.errors import (
+    ConflictError,
     DuplicateError,
     EnvironmentError_,
     NotFoundError,
@@ -45,6 +46,27 @@ TOUR_CODE_TABLES = (
     "tour_departures",
     "tour_bookings",
     "tour_incidents",
+)
+KIDS_CODE_TABLES = (
+    "kids_rooms",
+    "kids_programmes",
+    "kids_enrolments",
+    "kids_incidents",
+)
+SPA_CODE_TABLES = (
+    "spa_rooms",
+    "spa_treatments",
+    "spa_therapists",
+    "spa_shifts",
+    "spa_packages",
+    "spa_bookings",
+)
+FLEET_CODE_TABLES = (
+    "fleet_service_schedules",
+    "fleet_work_orders",
+    "fleet_inspections",
+    "fleet_licences",
+    "fleet_operator_assignments",
 )
 
 # Tables whose rows carry a unique human code. Identifiers cannot be bound
@@ -151,6 +173,9 @@ CODE_TABLES = frozenset(
         "retail_purchase_orders",
         *DINING_CODE_TABLES,
         *TOUR_CODE_TABLES,
+        *KIDS_CODE_TABLES,
+        *SPA_CODE_TABLES,
+        *FLEET_CODE_TABLES,
     }
 )
 
@@ -187,15 +212,51 @@ def ensure_code_available(
 
 
 def require_transition(
-    transitions: Mapping[str, tuple[str, ...]], current: str, new_status: str, label: str, code: str
+    transitions: Mapping[str, tuple[str, ...]],
+    current: Mapping[str, object] | str,
+    new_status: str,
+    label: str,
+    code: str | None = None,
 ) -> None:
-    """Refuse a state-machine move the transition table does not allow."""
+    """Refuse a state-machine move the transition table does not allow.
+
+    The current state may be stated as the record itself, whose
+    status and code name the refusal, or as the bare status with
+    the code beside it.
+    """
+    if not isinstance(current, str):
+        code = str(current["code"]) if code is None else code
+        current = str(current["status"])
     allowed = transitions[current]
     if new_status not in allowed:
         raise StateTransitionError(
             f"{label} {code} cannot move from {current} to {new_status}; "
             f"allowed: {', '.join(allowed) or 'none (terminal)'}"
         )
+
+
+def require_status(
+    record: dict[str, object],
+    status: str,
+    label: str,
+    code: str | None = None,
+    *,
+    item: object = None,
+    field: str = "status",
+) -> None:
+    """Refuse work on a record that is not in the required state.
+
+    The refusal names the record by its code unless the caller
+    states the identifier it was addressed by. A named code
+    raises the coded conflict; without one the refusal is a
+    plain state-transition error, as the parking guards state.
+    """
+    if record[field] != status:
+        named = record["code"] if item is None else item
+        message = f"{label} {named} is {record[field]}, not {status}"
+        if code is None:
+            raise StateTransitionError(message)
+        raise ConflictError(message, code=code)
 
 
 def insert(conn: sqlite3.Connection, sql: str, values: tuple[object, ...]) -> int:
@@ -298,9 +359,7 @@ def require_status_change(record: Mapping[str, object], status: str, label: str)
     the ``no_changes`` code live here once.
     """
     if record["status"] == status:
-        raise ValidationError(
-            f"{label} {record['code']} is already {status}", code="no_changes"
-        )
+        raise ValidationError(f"{label} {record['code']} is already {status}", code="no_changes")
 
 
 def apply_status(
@@ -321,14 +380,12 @@ def apply_status(
     """
     if not _IDENTIFIER.fullmatch(table):
         raise ValidationError(f"invalid table identifier {table!r}", code="invalid_table")
-    store.conn.execute(
-        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",
-        (status, timeutil.now_stamp(), record["id"]),
-    )
-    store.audit(
+    store.execute_audited(
         actor,
         "status",
         entity,
         record_id(record),
+        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",
+        (status, timeutil.now_stamp(), record["id"]),
         {"code": record["code"], "from": record["status"], "to": status},
     )

@@ -138,7 +138,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, dining, parking, retail, and tours (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, dining, parking, retail, tours, kids club, spa, and fleet workshop (exit 1 when not quiet) |
 
 ## Facilities and work orders
 
@@ -182,8 +182,8 @@ expiry date and lapses the day after.
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, or `tourproducts` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, or `groups`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, or `fleetlicences` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, or `fleetlicences`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -217,7 +217,18 @@ receipts, never through import), and an `active` tour product
 (retirement is terminal) import back. A lot and a shuttle route
 have no earned status and import exactly as recorded -- with no
 vehicles inside, no sales at the till, and no bookings behind
-them, because live work never travels with a register row.
+them, because live work never travels with a register row. The
+round-11 registers follow the same rule: only a `closed` kids
+room (open is earned by ratio-satisfying carers with a lead, and
+maintenance needs its stated reason), a `closed` spa room (a
+pool opens on an in-range water check that day), and `active`
+kids programmes, spa treatments, spa therapists, fleet service
+schedules, and fleet licences import back, because retired,
+leave, and revoked states are audited decisions. Contraindication
+and qualification sets travel as comma lists. Fleet vehicles
+keep their established `vehicles` kind; `fleetservices` and
+`fleetlicences` are the workshop registers beside them, and no
+enrolments, bookings, or work orders travel with any of them.
 
 ## Health, metrics, logging
 
@@ -385,8 +396,29 @@ availability is hundredths of a percent (`9063` is 90.63%).
 | `fleet maintenance-schedule --vehicle V --kind K [--due-on D] [--due-odometer-km N]` | Schedule by date and/or odometer |
 | `fleet maintenance-complete ID --cost-cents N [--odometer-km N]` | Complete with exact cost |
 | `fleet maintenance-list` / `maintenance-due [--within-days N]` | Records; due/overdue exits 1 |
-| `fleet fuel-log --vehicle V --litres-tenths N --odometer-km N --cost-cents N` | Fuel; odometer only moves forward |
+| `fleet fuel-log --vehicle V --litres-tenths N --odometer-km N --cost-cents N [--engine-hours N]` | Fuel; meters only move forward |
 | `fleet summary` | Fleet status, spend, due work |
+| `fleet vehicle-reading CODE [--odometer-km N] [--engine-hours N]` | Exact meter readings, forward only |
+| `fleet service-add CODE --vehicle V --kind K [--interval-hours N] [--interval-km N]` | Recurring service interval |
+| `fleet service-list [--vehicle V] [--state S]` / `service-complete CODE --cost-cents N` | Derived due state; completion advances the baseline |
+| `fleet service-due [--vehicle V]` | Due soon or overdue; exits 1 when any |
+| `fleet work-add CODE --vehicle V --fault F [--priority P]` | Open a work order |
+| `fleet work-list` / `work-show CODE` | Orders, critical first, exact totals |
+| `fleet work-part-add CODE --name N --quantity N --unit-cents N` | Parts line at exact unit cents |
+| `fleet work-labour-add CODE --minutes N --rate-cents-per-hour N [--member M]` | Labour line, exact minutes |
+| `fleet work-close CODE --resolution R [--none-parts] [--none-labour]` | Earned closure; both sides accounted |
+| `fleet fuel-report [--vehicle V] [--from-on D] [--to-on D]` | Consumption per hour and per 100 km, exact |
+| `fleet inspection-add CODE --vehicle V --inspector M` | Open a daily inspection |
+| `fleet inspection-item-add CODE --item I --result R [--severity S]` | One daily-check item, defect severity |
+| `fleet inspection-list` / `inspection-complete CODE` | Derived verdict; critical defect pulls the vehicle out |
+| `fleet wear-add --vehicle V --component C --position P --remaining-tenths-mm N --limit-tenths-mm N` | Tyre/track wear measurement |
+| `fleet wear-list [--latest-only] [--state S]` | Wear with ok/worn/critical state |
+| `fleet licence-add CODE --member M --vehicle-kind K --licence-number N --issued-on D --expires-on D` | Operator licence |
+| `fleet licence-list [--member M]` | Licences by member and kind |
+| `fleet operator-assign CODE --vehicle V --member M --starts-at T --ends-at T` | Licensed operator; overlaps refused |
+| `fleet operator-list [--on D]` | Assignments by vehicle, member, or day |
+| `fleet availability [--kind K]` | Readiness with every hold named; exits 1 when held |
+| `fleet cost-report [--vehicle V] [--from-on D] [--to-on D]` | Settled spend and open commitments, exact cents |
 
 ## Radio and billing
 
@@ -1391,3 +1423,148 @@ kinds: `incident`, `turnaround`, `weather`, `medical`,
 `moderate`, `serious`, `critical`; a turnaround states the exact
 minutes it cost. A guide over 600 tour minutes in a day is
 overloaded in `tour guide-load`.
+
+## Childcare and kids club
+
+| Command | Purpose |
+|---|---|
+| `kids room-add CODE --name N --zone Z --age-band B --capacity N [--notes T]` | Register a room for one age band; capacity capped by the band |
+| `kids room-list [--zone Z] [--age-band B] [--status S] [--search T]` | Rooms with present children and live enrolment counts |
+| `kids room-update CODE [--name N] [--capacity N] [--notes T]` | Rename or resize a room inside its band ceiling |
+| `kids room-status CODE STATUS [--reason T] [--on D]` | Open earned by ratio cover, close, or maintenance with reason |
+| `kids programme-add CODE --name N --kind K --price-cents N --min-age-months N --max-age-months N --start-minute N --end-minute N [--late-fee-cents N] [--notes T]` | Register a half or full day; price and late fee exact cents |
+| `kids programme-list [--kind K] [--status S] [--search T]` | Programmes with enrolment and net revenue counts |
+| `kids programme-update CODE [--name N] [--price-cents N] [--min-age-months N] [--max-age-months N] [--start-minute N] [--end-minute N] [--late-fee-cents N] [--status S] [--notes T]` | Reprice, retime, or retire a programme; kind is identity |
+| `kids enrolment-add CODE --programme P --room R --child N --birth-date D --session-date D --guardian N [--guardian-contact T] [--allergies T] [--medical-notes T] [--notes T]` | Enrol a child; exact age months, seat, sibling discount exact |
+| `kids enrolment-list [--programme P] [--room R] [--status S] [--from-on D] [--to-on D] [--search T]` | Enrolments with exact money, pickups, and attendance state |
+| `kids enrolment-show CODE` | One enrolment with pickups, attendance, and incidents |
+| `kids enrolment-cancel CODE [--reason T] [--at T]` | Cancel on the exact day tier, reason required |
+| `kids pickup-add --enrolment E --name N [--relationship R] [--phone T] [--notes T]` | Authorise one more person to collect a child |
+| `kids pickup-remove --enrolment E --name N [--reason T]` | Withdraw a pickup's authority at once, reason required |
+| `kids carer-assign --room R --member M [--role R] [--duty-date D] [--at T] [--notes T]` | Sign a qualified member in to a room for a duty day |
+| `kids carer-list [--room R] [--member M] [--role R] [--status S] [--from-on D] [--to-on D]` | Carer duty rows with required certifications |
+| `kids carer-sign-out --room R --member M [--duty-date D] [--at T]` | Sign a carer out unless children still need their cover |
+| `kids check-in CODE [--at T] [--notes T]` | Check a child in to an open, ratio-covered room |
+| `kids check-out CODE --pickup N [--at T]` | Release only to an authorised pickup; late fee exact |
+| `kids attendance-list [--room R] [--status S] [--from-on D] [--to-on D] [--search T]` | Attendance rows; `--status present` exits 1 while any child is in |
+| `kids incident-add CODE --enrolment E --kind K --severity S --description T [--occurred-at T] [--action-taken T] [--parent-notified] [--notes T]` | Log an incident or illness against an enrolment |
+| `kids incident-list [--enrolment E] [--kind K] [--severity S] [--unnotified-only] [--from-on D] [--to-on D]` | Incident log; exits 1 on serious or unnotified entries |
+| `kids incident-notify CODE [--at T]` | Mark the parent told about an incident |
+| `kids summary [--as-of D]` | Club day counts, revenue, incidents; exits 1 on problems |
+| `kids attendance-report [--from-on D] [--to-on D]` | Per-day arrivals, collections, lateness; exits 1 on problems |
+| `kids ratio-report [--as-of D]` | Per-room ratio cover for a day; exits 1 on breaches |
+| `kids revenue [--by programme\|kind\|room\|day] [--from-on D] [--to-on D]` | Enrolment revenue with discounts, refunds, late fees; exits 1 on refunds |
+
+Age bands: `infant` (6-17 months, 3 children per carer, rooms to
+9), `toddler` (18-35, 4 per carer, to 12), `preschool` (36-71, 8
+per carer, to 24), and `junior` (72-143, 12 per carer, to 36).
+Age is exact whole calendar months on the session date, checked
+against the programme bounds (`age_out_of_bounds`) and the room's
+band (`age_band_mismatch`). Programmes are `half_day` (60-300
+minutes) or `full_day` (360-720), with the session window in
+minutes after midnight; enrolling snapshots price, window, and
+late rate. The second live child of one guardian on one day earns
+10 percent off and the third 15, rounded half up to exact cents.
+A full room refuses with `room_full`; cancellation is free at
+least a day ahead and keeps half on the session day, fee plus
+refund always equalling the total.
+
+Rooms start `closed`. `open` is earned: carers signed in that day
+must ratio-cover the day's enrolled children with a lead among
+them (`ratio_not_met`), and a room with children present cannot
+close or enter maintenance (`room_occupied`). Carers are
+member-linked: every carer holds `first_aid` valid on the duty
+date and a lead also `advanced_medical` (`carer_not_qualified`),
+nobody is present in two rooms at once (`carer_double_booked`),
+and signing out is refused while it would leave present children
+below ratio or without a lead. Check-in re-gates on the same
+cover, so a child enrolled after opening cannot break the ratio.
+
+Check-out releases a child only to the guardian or an active
+authorised pickup (`pickup_not_authorised`); removing a pickup
+bites at once. Minutes present are exact, and every started 15
+minutes past the snapshotted session end settles at the
+snapshotted late rate. Incident kinds: `incident`, `illness`,
+`injury`, `behaviour`, `other`, with severities `minor`,
+`moderate`, `serious`, `critical`; parent notification is its own
+audited step, and unnotified entries keep the summary and the
+incident list answering negative until marked.
+## Spa and wellness centre
+
+| Command | Purpose |
+|---|---|
+| `spa room-add CODE --name N --zone Z --kind K --capacity N [--notes T]` | Register a room; starts closed |
+| `spa room-list [--kind K] [--zone Z] [--status S] [--search T]` | Rooms with booking, minute, and water-check counts |
+| `spa room-update CODE [--name N] [--capacity N] [--status S] [--reason T] [--at T] [--notes T]` | Open (pool earned by water check), close, maintain, retire |
+| `spa treatment-add CODE --name N --kind K --duration-minutes N --price-cents N --qualification Q [--contraindications a,b] [--notes T]` | Register a treatment; price is exact cents per guest |
+| `spa treatment-list [--kind K] [--qualification Q] [--status S] [--search T]` | Treatments with booking, revenue, and package counts |
+| `spa treatment-update CODE [--name N] [--duration-minutes N] [--price-cents N] [--qualification Q] [--contraindications a,b] [--status S] [--notes T]` | Reprice, retime, requalify, or retire; kind is identity |
+| `spa therapist-add CODE --member M [--qualifications a,b] [--turnaround-minutes N] [--notes T]` | Link a member as therapist with a turnaround buffer |
+| `spa therapist-list [--status S] [--qualification Q] [--search T]` | Therapists with shift, booking, and minute counts |
+| `spa therapist-update CODE [--qualifications a,b] [--turnaround-minutes N] [--status S] [--notes T]` | Requalify, retune buffer, leave, return, or retire |
+| `spa shift-add CODE --therapist T --starts-at T --ends-at T [--notes T]` | Schedule a shift window; overlaps refused, touching fine |
+| `spa shift-list [--therapist T] [--from-on D] [--to-on D]` | Shift windows with booking counts |
+| `spa booking-add CODE --treatment T --room R --therapist T --guest N --starts-at T [--party-size N] [--conditions a,b] [--member-discount] [--package P] [--contact T] [--notes T]` | Book a guest; qualified therapist, buffer, exact money |
+| `spa booking-list [--therapist T] [--room R] [--treatment T] [--status S] [--from-on D] [--to-on D] [--search T]` | Bookings with exact money and guest no-show history |
+| `spa booking-show CODE` | One booking with its add-on lines |
+| `spa booking-status CODE STATUS [--reason T] [--at T]` | Confirm (earned), complete, cancel on tier, or no-show |
+| `spa package-add CODE --guest N --sessions-total N --price-cents N --expires-on D [--treatment T] [--purchased-on D] [--notes T]` | Sell a session package with exact expiry |
+| `spa package-list [--status S] [--guest N] [--from-on D] [--to-on D] [--search T]` | Packages with exact sessions used and remaining |
+| `spa package-cancel CODE [--reason T]` | Cancel a package terminally, reason required |
+| `spa addon-add --booking B --name N [--kind K] [--quantity N] [--unit-price-cents N] [--notes T]` | Ring a retail add-on onto a live booking, exact cents |
+| `spa water-check-add --room R --chlorine-x10 N --ph-x10 N [--temperature-x10 N] [--at T] [--notes T]` | Record pool chemistry in tenths; out of range closes it |
+| `spa water-check-list [--room R] [--out-of-range-only] [--from-on D] [--to-on D]` | Water checks; `--out-of-range-only` exits 1 when any |
+| `spa summary [--as-of D]` | Day counts, revenue, pools, packages; exits 1 on problems |
+| `spa revenue [--by treatment\|therapist\|room\|day] [--from-on D] [--to-on D]` | Booking revenue with refunds and fees shown; exits 1 on any refund |
+| `spa utilisation [--from-on D] [--to-on D]` | Booked minutes vs room/shift capacity; exits 1 on maintenance |
+| `spa quality [--from-on D] [--to-on D]` | Pool chemistry averages, unchecked pools; exits 1 on problems |
+
+Room kinds: `treatment`, `couples`, `sauna`, `pool`, `hydro`,
+`relaxation`, in `wet`, `dry`, `quiet`, `thermal`, or `garden`
+zones, with exact guest capacity. Rooms start `closed`;
+maintenance returns through `closed`, and retiring is terminal.
+Opening a pool is earned: the latest water check on the day
+must be in range (`pool_water_check_missing`,
+`pool_water_out_of_range`). Treatment kinds: `massage`,
+`facial`, `body`, `hydro`, `manicure`, `pedicure`, `ritual`,
+each with exact duration minutes, exact-cent price, one
+required therapist qualification (`massage`, `facial`,
+`hydrotherapy`, `nail`, `body_wrap`, `aromatherapy`,
+`physiotherapy`), and contraindications a guest must not attest
+(`contraindication_present`). Hydro treatments need a pool or
+hydro room (`room_kind_mismatch`).
+
+A therapist is one active member with qualifications and an
+exact turnaround buffer in minutes (default 15) that stays
+occupied after every treatment. Shifts hold at most 960
+minutes and never overlap for one therapist (`shift_overlap`).
+A booking snapshots duration, price, and buffer; confirmation
+is earned -- therapist active and qualified
+(`therapist_not_active`, `therapist_not_qualified`), on shift
+for treatment plus buffer (`therapist_not_on_shift`), room
+open with pool chemistry in range that day, and no overlapping
+booking for therapist or room inside the buffer (`spa_overlap`;
+a start exactly at the previous buffered end is fine). Money
+is exact integer cents: gross is price times party size, the
+member discount is 10 percent rounded half up, a redeemed
+package session covers the whole gross for one guest, and
+retail add-ons add quantity times unit price on top. Guest
+cancellation tiers by whole hours before the start: free at
+48 or more, 25 percent kept from 24, 50 percent inside the
+last day, refused at or after the start
+(`cancellation_after_start`); fee plus refund always equals
+the total. A no-show keeps 75 percent. A redeemed package
+session returns only when cancelling at least 24 hours ahead;
+inside that window and on a no-show it is forfeited. Packages
+redeem only for their guest, their treatment scope, before
+expiry on the booking date, and with sessions remaining
+(`package_guest_mismatch`, `package_treatment_mismatch`,
+`package_expired`, `package_exhausted`).
+
+Water chemistry is exact integer tenths: chlorine 10 to 30
+(1.0 to 3.0 mg/L) and pH 72 to 78 (7.2 to 7.8), both
+inclusive, keep a pool open. An out-of-range check closes an
+open pool in the same transaction; an in-range check never
+opens one by itself. Utilisation divides booked minutes by
+720 operating minutes per room-day and by exact shift minutes
+per therapist, in tenths of a percent.

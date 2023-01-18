@@ -348,17 +348,15 @@ def _cancel_with_refunds(
     for booking in live:
         refund = int(booking["total_cents"])
         refund_total += refund
-        store.conn.execute(
-            "UPDATE tour_bookings SET status = 'cancelled', refund_cents = ?, "
-            "cancellation_fee_cents = 0, cancel_reason = ?, settled_at = ?, "
-            "updated_at = ? WHERE id = ?",
-            (refund, reason, stamp, stamp, booking["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "tour_booking",
             int(booking["id"]),
+            "UPDATE tour_bookings SET status = 'cancelled', refund_cents = ?, "
+            "cancellation_fee_cents = 0, cancel_reason = ?, settled_at = ?, "
+            "updated_at = ? WHERE id = ?",
+            (refund, reason, stamp, stamp, booking["id"]),
             {
                 "code": booking["code"],
                 "from": "live",
@@ -392,13 +390,7 @@ def set_departure_status(
     )
     with store.write_transaction():
         departure = get_departure(store.conn, code)
-        records.require_transition(
-            DEPARTURE_TRANSITIONS,
-            str(departure["status"]),
-            clean_status,
-            "tour departure",
-            str(departure["code"]),
-        )
+        records.require_transition(DEPARTURE_TRANSITIONS, departure, clean_status, "tour departure")
         extra: dict[str, object] = {}
         if clean_status == "confirmed":
             _confirm(store, departure)

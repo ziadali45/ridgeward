@@ -32,9 +32,9 @@ cmd_gun_add = hc.write(
     ),
 )
 cmd_gun_list = hc.read(snow_guns.list_guns, fields=("status kind", hc.ZONE, "search"))
-cmd_gun_status = hc.write(snow_guns.set_gun_status, positional=("code", "status"))
+cmd_gun_status = hc.write(snow_guns.set_gun_status, positional="code status")
 cmd_gun_update = hc.write(
-    snow_guns.update_gun, positional=("code",), fields=("name rated_flow_lpm notes",)
+    snow_guns.update_gun, positional="code", fields=("name rated_flow_lpm notes",)
 )
 cmd_source_add = hc.write(
     snow_sources.create_source,
@@ -50,7 +50,7 @@ cmd_source_list = hc.read(
 )
 cmd_source_adjust = hc.write(
     snow_sources.adjust_source,
-    positional=("code",),
+    positional="code",
     fields=("kind litres reason at",),
 )
 cmd_window_add = hc.write(
@@ -91,13 +91,13 @@ cmd_run_plan = hc.write(
         hc.NOTES,
     ),
 )
-cmd_run_start = hc.write(snow_runs.start_run, positional=("code",), fields=("at",))
+cmd_run_start = hc.write(snow_runs.start_run, positional="code", fields=("at",))
 cmd_run_complete = hc.write(
     snow_production.complete_run,
-    positional=("code",),
+    positional="code",
     fields=("ended_at wet_bulb_c_x10 water_litres energy_kwh_x10 snow_depth_cm",),
 )
-cmd_run_cancel = hc.write(snow_runs.cancel_run, positional=("code",))
+cmd_run_cancel = hc.write(snow_runs.cancel_run, positional="code")
 cmd_run_record = hc.write(
     snow_production.record_run,
     fields=(
@@ -119,7 +119,7 @@ cmd_run_list = hc.read(
         "status from_on to_on",
     ),
 )
-cmd_run_show = hc.read(snow_runs.get_run, positional=("code",))
+cmd_run_show = hc.read(snow_runs.get_run, positional="code")
 
 cmd_service_add = hc.write(
     snow_service.create_service,
@@ -143,7 +143,7 @@ cmd_service_list = hc.read(
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_service_advance = hc.write(
-    snow_service.advance_service, positional=("code", "status"), fields=("on",)
+    snow_service.advance_service, positional="code status", fields=("on",)
 )
 cmd_service_overdue = hc.read(
     snow_service.overdue_service, fields=("as_of",), negative=hc.rows_negative

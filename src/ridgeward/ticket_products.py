@@ -333,12 +333,13 @@ def remove_blackout(
                 code="blackout_not_found",
             )
         removed = records.row_dict(row, _BLACKOUT_FIELDS)
-        store.conn.execute("DELETE FROM ticket_blackouts WHERE id = ?", (removed["id"],))
-        store.audit(
+        store.execute_audited(
             actor,
             "remove",
             "ticket_blackout",
             records.record_id(removed),
+            "DELETE FROM ticket_blackouts WHERE id = ?",
+            (removed["id"],),
             {"product": product["code"], "blackout_on": timeutil.format_date(on)},
         )
     removed["removed"] = True

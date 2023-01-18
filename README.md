@@ -17,7 +17,10 @@ incident command posts with operational periods and resource
 orders, helicopter flight requests gated on weather minima with
 hoist/short-haul legs, backcountry permits with party accounting
 and overdue detection, parking and shuttle transport, retail
-shops, guided tours, operational reports, import/export, and
+shops, guided tours, a kids club with ratio-gated rooms, a spa and
+wellness centre with water-checked pools, a vehicle fleet workshop
+with meter-based service schedules, operational reports,
+import/export, and
 backup/restore. It stores everything in a single SQLite database file
 and needs no server and no third-party runtime dependencies.
 
@@ -140,8 +143,8 @@ as success.
   `report briefing` composes the morning attention list across
   terrain, debrief, wellness, snowmaking, facilities, K9, lifts,
   the ski school, ticketing, events, guest services, dining,
-  parking, retail, and tours;
-  the local error journal
+  parking, retail, tours, the kids club, the spa, and the fleet
+  workshop; the local error journal
   (`errors list|summary|prune`) records every typed refusal.
 - **Snowmaking.** Guns earn `running` only through a production run;
   runs respect a -2.0 C wet-bulb floor, per-gun overlap refusal, and
@@ -231,6 +234,22 @@ as success.
   departure refunds every live booking in full. Avalanche kit
   issues track beacon, shovel, and probe counts with exact
   replacement fees for lost units.
+- **Kids club.** Rooms earn `open` only with ratio-satisfying
+  carers present and a lead among them; enrolments check exact
+  age in months against programme bounds and room band, snapshot
+  price and late rate, and check out only to the guardian or an
+  authorised pickup, settling exact minutes and late fees.
+  Incidents stand in the briefing until the parent is notified.
+- **Spa and wellness centre.** A pool earns `open` only on an
+  in-range latest water check that day; bookings confirm only
+  with a qualified therapist on shift, an open room, in-range
+  pool chemistry, and no overlap inside the turnaround buffer,
+  with exact member-discount and package money.
+- **Fleet workshop.** Vehicles return to `in_service` only on a
+  passing daily inspection inside its validity window with no
+  unresolved critical defect; service schedules fall due on
+  engine hours or kilometres, whichever reaches its interval
+  first, and critical work orders hold their vehicle.
 
 ## Output and exit codes
 

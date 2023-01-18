@@ -48,8 +48,10 @@ def record_signoff(
                 f"certification on {signed.isoformat()}",
                 code="certification_not_valid",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "signoff",
+            "member",
             "INSERT INTO competency_signoffs(member_id, certification_kind, "
             "assessor_member_id, signed_off_on, result, notes, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -62,13 +64,8 @@ def record_signoff(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "signoff",
-            "member",
-            records.record_id(member),
             {"member": member["code"], "kind": clean_kind, "result": clean_result},
+            entity_id=records.record_id(member),
         )
     row = store.conn.execute(
         "SELECT s.*, m.code AS member_code, a.code AS assessor_member_code "

@@ -47,15 +47,8 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         == "duplicate_frequency"
     )
     assert (
-        cli.error(
-            "radio",
-            "channel-add",
-            "CH-02",
-            "--name",
-            "Bad",
-            "--frequency",
-            "channel nine",
-            exit_code=2,
+        cli.validation_error(
+            "radio", "channel-add", "CH-02", "--name", "Bad", "--frequency", "channel nine"
         )
         == "invalid_frequency"
     )
@@ -69,12 +62,7 @@ def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
         == "channel_restricted"
     )
     assert (
-        cli.error(
-            "radio",
-            "log-add",
-            *_message_flags("Mayday", kind="emergency"),
-            exit_code=2,
-        )
+        cli.validation_error("radio", "log-add", *_message_flags("Mayday", kind="emergency"))
         == "incident_required"
     )
 
@@ -127,7 +115,7 @@ def test_invoice_lifecycle_exact_cents(zone_cli: Cli) -> None:
         *flags(payer="Alex Skier", incident="INC-01", payer_email="alex@example.com"),
     )
     assert isinstance(invoice, dict) and invoice["balance_cents"] == 0
-    assert zone_cli.error("billing", "invoice-issue", "INV-01", exit_code=2) == "invoice_empty"
+    assert zone_cli.validation_error("billing", "invoice-issue", "INV-01") == "invoice_empty"
     line = zone_cli.ok(
         "billing",
         "line-add",
@@ -167,11 +155,8 @@ def test_invoice_lifecycle_exact_cents(zone_cli: Cli) -> None:
         == "invoice_not_draft"
     )
     assert (
-        zone_cli.error(
-            "billing",
-            "invoice-pay",
-            *flags(invoice="INV-01", amount_cents="37501", method="card"),
-            exit_code=2,
+        zone_cli.validation_error(
+            "billing", "invoice-pay", *flags(invoice="INV-01", amount_cents="37501", method="card")
         )
         == "payment_exceeds_balance"
     )
@@ -207,13 +192,12 @@ def test_rate_card_mismatch_and_void(cli: Cli) -> None:
     _seed_rescue_rate(cli)
     cli.ok("billing", "invoice-add", "INV-02", "--payer", "Sam")
     assert (
-        cli.error(
+        cli.validation_error(
             "billing",
             "line-add",
             *flags(
                 invoice="INV-02", service="search", description="Search hours", rate_card="RATE-RES"
             ),
-            exit_code=2,
         )
         == "rate_card_service_mismatch"
     )
@@ -261,7 +245,7 @@ def test_channel_status_filters_and_no_changes(cli: Cli) -> None:
     _channel(cli, "CH-01")
     _channel(cli, "CH-02", frequency="147.100", purpose="emergency", status="restricted")
     _channel(cli, "CH-03", frequency="148.250", purpose="lift")
-    assert cli.error("radio", "channel-status", "CH-01", "active", exit_code=2) == "no_changes"
+    assert cli.validation_error("radio", "channel-status", "CH-01", "active") == "no_changes"
     restricted = cli.ok("radio", "channel-list", "--status", "restricted")
     assert [row["code"] for row in restricted] == ["CH-02"]
     lift = cli.ok("radio", "channel-list", "--purpose", "lift")
@@ -358,11 +342,10 @@ def test_radio_log_and_check_filters(zone_cli: Cli) -> None:
     assert mine[0]["location"] == "Summit"
     weak = zone_cli.ok("radio", "check-list", "--result", "weak")
     assert [row["member_code"] for row in weak] == ["M-02"]
-    future_check = zone_cli.error(
+    future_check = zone_cli.validation_error(
         "radio",
         "check-add",
         *flags(channel="CH-01", member="M-01", result="clear", at="2999-01-10T08:00:00"),
-        exit_code=2,
     )
     assert future_check == "date_in_future"
 

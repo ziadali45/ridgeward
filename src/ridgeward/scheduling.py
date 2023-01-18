@@ -364,12 +364,13 @@ def remove_availability(store: Store, actor: str, declaration_id: int) -> dict[s
                 f"no availability declaration with id {clean_id}",
                 code="availability_not_found",
             )
-        store.conn.execute("DELETE FROM schedule_availability WHERE id = ?", (clean_id,))
-        store.audit(
+        store.execute_audited(
             actor,
             "remove",
             "schedule_availability",
             clean_id,
+            "DELETE FROM schedule_availability WHERE id = ?",
+            (clean_id,),
             {"member": row["member_code"], "date": row["on_date"], "kind": row["kind"]},
         )
     return {"id": clean_id, "member_code": row["member_code"], "removed": True}

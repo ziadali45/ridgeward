@@ -11,6 +11,7 @@ from ticketing_support import (
     ticket_answer,
     ticket_error,
     ticket_ok,
+    ticket_validation_error,
 )
 
 
@@ -309,7 +310,7 @@ def test_refund_season_cutoff_and_used_season(ticket_cli: Cli) -> None:
 
 def test_refund_refusals(ticket_cli: Cli) -> None:
     sell_pass(ticket_cli, product="MULTI5")
-    ticket_error(
+    ticket_validation_error(
         ticket_cli,
         "refund_before_sale",
         "refund",
@@ -318,7 +319,6 @@ def test_refund_refusals(ticket_cli: Cli) -> None:
         "2026-01-04",
         "--reason",
         "Early",
-        exit_code=2,
     )
     ticket_error(
         ticket_cli,

@@ -10,6 +10,7 @@ passing pre-operation check.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 ITEMS = (
@@ -41,9 +42,19 @@ def _seed(
     return cli.ok("lift", leaf, code, *flags(**{**defaults, **overrides}))
 
 
-seed_lift = coded_seed("lift", "lift-add", "LIFT-01",
-    zone="T-01", name="Lift {code}", kind="chairlift", capacity_per_hour="2400", length_m="1800",
-    vertical_m="450", carriers="90", wind_limit_kmh="55", installed_on="2015-06-01",
+seed_lift = coded_seed(
+    "lift",
+    "lift-add",
+    "LIFT-01",
+    zone="T-01",
+    name="Lift {code}",
+    kind="chairlift",
+    capacity_per_hour="2400",
+    length_m="1800",
+    vertical_m="450",
+    carriers="90",
+    wind_limit_kmh="55",
+    installed_on="2015-06-01",
 )
 
 
@@ -166,6 +177,7 @@ def lift_show(cli: Cli, code: str = "LIFT-01") -> dict[str, object]:
 
 
 _, lift_error, _, _ = area_helpers("lift")
+lift_validation_error = validation_error(lift_error)
 
 
 def cannot_open(
