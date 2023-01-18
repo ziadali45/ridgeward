@@ -19,8 +19,7 @@ _ORDER_SELECT = (
     "JOIN command_posts p ON p.id = o.post_id "
 )
 _ORDER_FIELDS_TEXT = (
-    "id code post_code kind description quantity priority status needed_by "
-    "filled_at notes"
+    "id code post_code kind description quantity priority status needed_by filled_at notes"
 )
 _ORDER_FIELDS: tuple[str, ...] = tuple(_ORDER_FIELDS_TEXT.split())
 
@@ -95,11 +94,7 @@ def advance_order(store: Store, actor: str, *, code: str, status: str) -> dict[s
     with store.write_transaction():
         order = get_order(store.conn, code)
         records.require_transition(
-            vocab.RESOURCE_ORDER_TRANSITIONS,
-            str(order["status"]),
-            clean_status,
-            "resource order",
-            str(order["code"]),
+            vocab.RESOURCE_ORDER_TRANSITIONS, order, clean_status, "resource order"
         )
         if clean_status == "filled":
             store.conn.execute(

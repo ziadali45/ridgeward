@@ -39,8 +39,8 @@ def test_grooming_run_lifecycle_and_overlap(zone_member_cli: Cli) -> None:
         == "grooming_overlap"
     )
     assert (
-        zone_member_cli.error(
-            "grooming", "run-advance", "GR-01", "completed", "--at", "2026-01-10T21:00", exit_code=2
+        zone_member_cli.validation_error(
+            "grooming", "run-advance", "GR-01", "completed", "--at", "2026-01-10T21:00"
         )
         == "pass_count_required"
     )
@@ -66,25 +66,17 @@ def test_grooming_rejects_wrong_zone_and_vehicle(cli: Cli) -> None:
     seed_zone(cli)
     cli.ok("fleet", "vehicle-add", "SM-01", "--name", "Sled", "--kind", "snowmobile")
     assert (
-        cli.error(
-            "grooming",
-            "run-add",
-            "GR-01",
-            "--zone",
-            "L-01",
-            "--planned-start",
-            "2026-01-10T18:00",
-            exit_code=2,
+        cli.validation_error(
+            "grooming", "run-add", "GR-01", "--zone", "L-01", "--planned-start", "2026-01-10T18:00"
         )
         == "zone_not_groomable"
     )
     assert (
-        cli.error(
+        cli.validation_error(
             "grooming",
             "run-add",
             "GR-01",
             *flags(zone="T-01", planned_start="2026-01-10T18:00", vehicle="SM-01"),
-            exit_code=2,
         )
         == "vehicle_not_groomer"
     )
@@ -95,11 +87,8 @@ def test_grooming_rejects_wrong_zone_and_vehicle(cli: Cli) -> None:
     )
     assert isinstance(plan, dict) and plan["target_time"] == "17:30"
     assert (
-        cli.error(
-            "grooming",
-            "plan-set",
-            *flags(zone="T-01", weekday="friday", target_time="25:00"),
-            exit_code=2,
+        cli.validation_error(
+            "grooming", "plan-set", *flags(zone="T-01", weekday="friday", target_time="25:00")
         )
         == "invalid_time"
     )
@@ -108,8 +97,8 @@ def test_grooming_rejects_wrong_zone_and_vehicle(cli: Cli) -> None:
 def test_maintenance_due_and_completion(cli: Cli) -> None:
     seed_cat(cli)
     assert (
-        cli.error(
-            "fleet", "maintenance-schedule", "--vehicle", "CAT-01", "--kind", "service", exit_code=2
+        cli.validation_error(
+            "fleet", "maintenance-schedule", "--vehicle", "CAT-01", "--kind", "service"
         )
         == "maintenance_due_required"
     )
@@ -155,11 +144,10 @@ def test_fuel_log_odometer_only_moves_forward(cli: Cli) -> None:
     )
     assert isinstance(entry, dict) and entry["litres_tenths"] == 800
     assert (
-        cli.error(
+        cli.validation_error(
             "fleet",
             "fuel-log",
             *flags(vehicle="CAT-01", litres_tenths="100", odometer_km="12000", cost_cents="1200"),
-            exit_code=2,
         )
         == "odometer_backwards"
     )
@@ -213,7 +201,7 @@ def test_retired_vehicle_refuses_everything(cli: Cli) -> None:
     assert retired["status"] == "retired"
     assert cli.error("fleet", "vehicle-status", "V-01", "in_service") == "vehicle_retired"
     assert cli.error("fleet", "vehicle-status", "V-01", "maintenance") == "vehicle_retired"
-    assert cli.error("fleet", "vehicle-status", "V-01", "retired", exit_code=2) == "no_changes"
+    assert cli.validation_error("fleet", "vehicle-status", "V-01", "retired") == "no_changes"
     schedule = cli.error(
         "fleet",
         "maintenance-schedule",
@@ -230,7 +218,7 @@ def test_vehicle_status_and_list_filters(cli: Cli) -> None:
     _vehicle(cli, "V-01")
     _vehicle(cli, "V-02", kind="truck", odometer_km="80000")
     _vehicle(cli, "V-03", kind="snowmobile", odometer_km="3000")
-    assert cli.error("fleet", "vehicle-status", "V-01", "in_service", exit_code=2) == "no_changes"
+    assert cli.validation_error("fleet", "vehicle-status", "V-01", "in_service") == "no_changes"
     cli.ok("fleet", "vehicle-status", "V-02", "maintenance")
     cli.ok("fleet", "vehicle-status", "V-03", "out_of_service")
     in_service = cli.ok("fleet", "vehicle-list", "--status", "in_service")
@@ -245,15 +233,14 @@ def test_vehicle_status_and_list_filters(cli: Cli) -> None:
 
 def test_maintenance_schedule_validation(cli: Cli) -> None:
     _vehicle(cli)
-    no_due = cli.error(
-        "fleet", "maintenance-schedule", *flags(vehicle="V-01", kind="service"), exit_code=2
+    no_due = cli.validation_error(
+        "fleet", "maintenance-schedule", *flags(vehicle="V-01", kind="service")
     )
     assert no_due == "maintenance_due_required"
-    behind = cli.error(
+    behind = cli.validation_error(
         "fleet",
         "maintenance-schedule",
         *flags(vehicle="V-01", kind="track", due_odometer_km="11999"),
-        exit_code=2,
     )
     assert behind == "due_odometer_behind"
     at_current = _maintenance(cli, kind="track", due_on=None, due_odometer_km="12000")
@@ -292,20 +279,18 @@ def test_complete_maintenance_paths(cli: Cli) -> None:
     record = _maintenance(cli)
     missing = cli.error("fleet", "maintenance-complete", "999", "--cost-cents", "1000")
     assert missing == "maintenance_not_found"
-    future = cli.error(
+    future = cli.validation_error(
         "fleet",
         "maintenance-complete",
         str(record["id"]),
         *flags(cost_cents="1000", completed_on="2999-01-01"),
-        exit_code=2,
     )
     assert future == "date_in_future"
-    backwards = cli.error(
+    backwards = cli.validation_error(
         "fleet",
         "maintenance-complete",
         str(record["id"]),
         *flags(cost_cents="1000", completed_on="2026-01-20", odometer_km="11900"),
-        exit_code=2,
     )
     assert backwards == "odometer_backwards"
     # Completing without an odometer leaves the vehicle reading untouched.

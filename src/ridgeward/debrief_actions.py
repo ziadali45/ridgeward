@@ -209,14 +209,12 @@ def advance_action(
         raise ValidationError("completed_on must not be in the future", code="date_in_future")
     with store.write_transaction():
         action = get_action(store.conn, code)
-        records.require_transition(
-            vocab_debrief.ACTION_TRANSITIONS,
-            str(action["status"]),
-            clean_status,
-            "action",
-            str(action["code"]),
-        )
-        store.conn.execute(
+        records.require_transition(vocab_debrief.ACTION_TRANSITIONS, action, clean_status, "action")
+        store.execute_audited(
+            actor,
+            "advance",
+            "debrief_action",
+            records.record_id(action),
             "UPDATE debrief_actions SET status = ?, "
             "completed_on = CASE WHEN ? = 'done' THEN ? ELSE completed_on END, "
             "evidence = CASE WHEN ? = 'done' THEN ? ELSE evidence END, "
@@ -233,12 +231,6 @@ def advance_action(
                 timeutil.now_stamp(),
                 action["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "advance",
-            "debrief_action",
-            records.record_id(action),
             {"code": action["code"], "from": action["status"], "to": clean_status},
         )
     return get_action(store.conn, code)

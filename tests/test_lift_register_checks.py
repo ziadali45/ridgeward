@@ -157,12 +157,12 @@ def test_update_corrections_and_freezes(lift_cli: Cli) -> None:
         "capacity_per_hour": 2600,
         "wind_limit_kmh": 50,
     }
-    ls.lift_error(lift_cli, "no_changes", "lift-update", "LIFT-01", exit_code=2)
-    ls.lift_error(
-        lift_cli, "no_changes", "lift-update", "LIFT-01", "--wind-limit-kmh", "50", exit_code=2
+    ls.lift_validation_error(lift_cli, "no_changes", "lift-update", "LIFT-01")
+    ls.lift_validation_error(
+        lift_cli, "no_changes", "lift-update", "LIFT-01", "--wind-limit-kmh", "50"
     )
-    ls.lift_error(
-        lift_cli, "out_of_range", "lift-update", "LIFT-01", "--carriers", "401", exit_code=2
+    ls.lift_validation_error(
+        lift_cli, "out_of_range", "lift-update", "LIFT-01", "--carriers", "401"
     )
     lift_cli.ok("lift", "lift-status", "LIFT-01", "retired")
     ls.lift_error(lift_cli, "lift_retired", "lift-update", "LIFT-01", "--name", "Ghost")
@@ -242,12 +242,11 @@ def test_check_critical_failure_drops_to_maintenance(lift_cli: Cli) -> None:
     ],
 )
 def test_check_results_must_cover_every_item(lift_cli: Cli, bad: str) -> None:
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "invalid_check_results",
         "check-record",
         *flags(lift="LIFT-01", checker="M-01", results=bad, checked_at="2026-01-10T07:30"),
-        exit_code=2,
     )
     assert ls.lift_show(lift_cli)["checks_total"] == 0
 
@@ -261,12 +260,11 @@ def test_check_guards(lift_cli: Cli) -> None:
             lift="LIFT-01", checker="GHOST", results=ls.results(), checked_at="2026-01-10T07:30"
         ),
     )
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "date_in_future",
         "check-record",
         *flags(lift="LIFT-01", checker="M-01", results=ls.results(), checked_at="2999-01-10T07:30"),
-        exit_code=2,
     )
     lift_cli.ok("lift", "lift-status", "LIFT-01", "retired")
     ls.lift_error(
@@ -289,7 +287,7 @@ def test_check_list_filters_and_missing(lift_cli: Cli) -> None:
     }
     window = lift_cli.ok("lift", "check-list", "--from-on", "2026-01-09", "--to-on", "2026-01-09")
     assert isinstance(window, list) and len(window) == 1
-    ls.lift_error(
+    ls.lift_validation_error(
         lift_cli,
         "invalid_interval",
         "check-list",
@@ -297,7 +295,6 @@ def test_check_list_filters_and_missing(lift_cli: Cli) -> None:
         "2026-01-10",
         "--to-on",
         "2026-01-09",
-        exit_code=2,
     )
     # LIFT-01 is in maintenance after the failed check and owes no
     # daily check; LIFT-02 in standby does.

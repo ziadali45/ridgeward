@@ -30,7 +30,7 @@ cmd_shop_add = hc.write(
 )
 cmd_shop_list = hc.read(retail_shops.list_shops, fields=("status kind", hc.ZONE, "search"))
 cmd_shop_update = hc.write(
-    retail_shops.update_shop, positional=("code",), fields=("name kind status notes",)
+    retail_shops.update_shop, positional="code", fields=("name kind status notes",)
 )
 cmd_product_add = hc.write(
     retail_products.create_product,
@@ -48,7 +48,7 @@ cmd_product_list = hc.read(
 )
 cmd_product_update = hc.write(
     retail_products.update_product,
-    positional=("code",),
+    positional="code",
     fields=("name category price_cents cost_cents tax_bps reorder_point status notes",),
 )
 cmd_sale_add = hc.write(
@@ -70,10 +70,10 @@ cmd_sale_list = hc.read(
 )
 cmd_sale_pay = hc.write(
     retail_sales.pay_sale,
-    positional=("code",),
+    positional="code",
     fields=("amount_cents method", ("reference", "reference", hc.text_or_blank), "paid_at"),
 )
-cmd_sale_void = hc.write(retail_sales.void_sale, positional=("code",), fields=("reason at",))
+cmd_sale_void = hc.write(retail_sales.void_sale, positional="code", fields=("reason at",))
 cmd_return_add = hc.write(
     retail_returns.create_return,
     fields=(
@@ -110,7 +110,7 @@ cmd_po_list = hc.read(
 )
 cmd_po_receive = hc.write(
     retail_orders.receive_order,
-    positional=("code",),
+    positional="code",
     fields=(("product_code", "product"), "quantity actual_unit_cost_cents at"),
 )
 cmd_summary = hc.read(

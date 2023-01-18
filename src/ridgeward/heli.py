@@ -108,15 +108,13 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
                     "open flight request(s); resolve them before closing",
                     code="landing_zone_in_use",
                 )
-        store.conn.execute(
-            "UPDATE landing_zones SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), landing_zone["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "landing_zone",
             records.record_id(landing_zone),
+            "UPDATE landing_zones SET status = ?, updated_at = ? WHERE id = ?",
+            (clean_status, timeutil.now_stamp(), landing_zone["id"]),
             {"code": landing_zone["code"], "to": clean_status},
         )
     return get_landing_zone(store.conn, code)
@@ -285,13 +283,7 @@ def advance_flight(
     stamp = timeutil.now_stamp()
     with store.write_transaction():
         flight = get_flight(store.conn, code)
-        records.require_transition(
-            vocab.FLIGHT_TRANSITIONS,
-            str(flight["status"]),
-            clean_status,
-            "flight request",
-            str(flight["code"]),
-        )
+        records.require_transition(vocab.FLIGHT_TRANSITIONS, flight, clean_status, "flight request")
         if clean_status == "approved":
             _check_minima(flight)
             _check_weight(store.conn, flight)
@@ -312,16 +304,14 @@ def advance_flight(
         launched_at = stamp if clean_status == "launched" else flight["launched_at"]
         completed_at = stamp if clean_status == "completed" else flight["completed_at"]
         decision = clean_reason or str(flight["decision_reason"])
-        store.conn.execute(
-            "UPDATE flight_requests SET status = ?, launched_at = ?, completed_at = ?, "
-            "decision_reason = ?, updated_at = ? WHERE id = ?",
-            (clean_status, launched_at, completed_at, decision, stamp, flight["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "flight_request",
             records.record_id(flight),
+            "UPDATE flight_requests SET status = ?, launched_at = ?, completed_at = ?, "
+            "decision_reason = ?, updated_at = ? WHERE id = ?",
+            (clean_status, launched_at, completed_at, decision, stamp, flight["id"]),
             {"code": flight["code"], "from": flight["status"], "to": clean_status},
         )
     return get_flight(store.conn, code)

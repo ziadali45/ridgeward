@@ -41,14 +41,8 @@ def test_mission_lifecycle_requires_result(cli: Cli) -> None:
     )
     cli.ok("avalanche", "mission-advance", "MIS-01", "in_progress", "--at", "2026-12-23T05:35:00")
     assert (
-        cli.error(
-            "avalanche",
-            "mission-advance",
-            "MIS-01",
-            "completed",
-            "--at",
-            "2026-12-23T06:00:00",
-            exit_code=2,
+        cli.validation_error(
+            "avalanche", "mission-advance", "MIS-01", "completed", "--at", "2026-12-23T06:00:00"
         )
         == "missing_field"
     )
@@ -91,7 +85,7 @@ def test_materials_ledger_arithmetic(cli: Cli) -> None:
 
     # Used movements must name their mission.
     assert (
-        cli.error("avalanche", "material-move", "MAT-01", "used", "--quantity", "3", exit_code=2)
+        cli.validation_error("avalanche", "material-move", "MAT-01", "used", "--quantity", "3")
         == "missing_field"
     )
     used = cli.ok(

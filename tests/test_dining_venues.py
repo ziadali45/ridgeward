@@ -7,6 +7,7 @@ from dining_support import (
     DAY,
     dining_error,
     dining_ok,
+    dining_validation_error,
     seed_item,
     seed_menu,
     seed_reservation,
@@ -81,13 +82,12 @@ def test_menu_windows_and_item_sets(dining: Cli) -> None:
     assert dinner[0]["priciest_cents"] == 4200
     lunch = seed_menu(dining, "SUMMIT-LUNCH", service="lunch")
     assert (lunch["starts_minute"], lunch["ends_minute"]) == (660, 930)
-    dining_error(
+    dining_validation_error(
         dining,
         "invalid_menu_window",
         "menu-add",
         "BAD-WINDOW",
         *flags(venue="SUMMIT", name="Bad", service="bar", starts_minute="900", ends_minute="900"),
-        exit_code=2,
     )
     cake = next(
         row for row in dining_ok(dining, "item-list", "--venue", "SUMMIT") if row["code"] == "CAKE"
@@ -99,7 +99,7 @@ def test_menu_windows_and_item_sets(dining: Cli) -> None:
     assert [row["code"] for row in vegan] == ["SALAD"]
     dairy_free = dining_ok(dining, "item-list", "--exclude-allergen", "dairy")
     assert [row["code"] for row in dairy_free] == ["SALAD"]
-    dining_error(
+    dining_validation_error(
         dining,
         "invalid_choice",
         "item-add",
@@ -111,9 +111,8 @@ def test_menu_windows_and_item_sets(dining: Cli) -> None:
             price_cents="100",
             allergens="dust",
         ),
-        exit_code=2,
     )
-    dining_error(
+    dining_validation_error(
         dining,
         "duplicate_choice",
         "item-add",
@@ -125,7 +124,6 @@ def test_menu_windows_and_item_sets(dining: Cli) -> None:
             price_cents="100",
             allergens="egg,egg",
         ),
-        exit_code=2,
     )
 
 
@@ -136,16 +134,10 @@ def test_item_reprice_and_availability_filters(dining: Cli) -> None:
     assert [row["code"] for row in available] == ["STEAK", "SALAD", "SOUP"]
     soup = next(row for row in available if row["code"] == "SOUP")
     assert soup["price_cents"] == 1350
-    dining_error(
-        dining,
-        "conflicting_flags",
-        "item-update",
-        "SOUP",
-        "--available",
-        "--unavailable",
-        exit_code=2,
+    dining_validation_error(
+        dining, "conflicting_flags", "item-update", "SOUP", "--available", "--unavailable"
     )
-    dining_error(dining, "no_changes", "item-update", "SOUP", "--price-cents", "1350", exit_code=2)
+    dining_validation_error(dining, "no_changes", "item-update", "SOUP", "--price-cents", "1350")
 
 
 def test_reservation_capacity_is_shared_across_overlaps(dining: Cli) -> None:
@@ -187,9 +179,7 @@ def test_reservation_capacity_is_shared_across_overlaps(dining: Cli) -> None:
 
 def test_reservation_statuses_and_no_show_history(dining: Cli) -> None:
     seed_reservation(dining, "RES-01")
-    dining_error(
-        dining, "reason_required", "reservation-status", "RES-01", "cancelled", exit_code=2
-    )
+    dining_validation_error(dining, "reason_required", "reservation-status", "RES-01", "cancelled")
     dining_error(dining, "invalid_state_transition", "reservation-status", "RES-01", "completed")
     seated = dining_ok(dining, "reservation-status", "RES-01", "seated")
     assert seated["status"] == "seated"

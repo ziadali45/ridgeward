@@ -151,13 +151,7 @@ def list_debriefs(
 def _checked_debrief(conn: sqlite3.Connection, code: str, target: str) -> dict[str, object]:
     """Fetch a debrief and refuse a lifecycle move it cannot make."""
     debrief = get_debrief(conn, code)
-    records.require_transition(
-        vocab_debrief.DEBRIEF_TRANSITIONS,
-        str(debrief["status"]),
-        target,
-        "debrief",
-        str(debrief["code"]),
-    )
+    records.require_transition(vocab_debrief.DEBRIEF_TRANSITIONS, debrief, target, "debrief")
     return debrief
 
 
@@ -177,16 +171,14 @@ def hold_debrief(
     )
     with store.write_transaction():
         debrief = _checked_debrief(store.conn, code, "held")
-        store.conn.execute(
-            "UPDATE debriefs SET status = 'held', held_at = ?, "
-            "summary = COALESCE(?, summary), updated_at = ? WHERE id = ?",
-            (timeutil.format_datetime(when), clean_summary, timeutil.now_stamp(), debrief["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "hold",
             "debrief",
             records.record_id(debrief),
+            "UPDATE debriefs SET status = 'held', held_at = ?, "
+            "summary = COALESCE(?, summary), updated_at = ? WHERE id = ?",
+            (timeutil.format_datetime(when), clean_summary, timeutil.now_stamp(), debrief["id"]),
             {"code": debrief["code"], "held_at": timeutil.format_datetime(when)},
         )
     return get_debrief(store.conn, code)
@@ -196,16 +188,14 @@ def cancel_debrief(store: Store, actor: str, code: str, *, reason: str) -> dict[
     clean_reason = validation.require_text(reason, "reason", max_length=500)
     with store.write_transaction():
         debrief = _checked_debrief(store.conn, code, "cancelled")
-        store.conn.execute(
-            "UPDATE debriefs SET status = 'cancelled', cancelled_at = ?, "
-            "cancel_reason = ?, updated_at = ? WHERE id = ?",
-            (timeutil.now_stamp(), clean_reason, timeutil.now_stamp(), debrief["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "cancel",
             "debrief",
             records.record_id(debrief),
+            "UPDATE debriefs SET status = 'cancelled', cancelled_at = ?, "
+            "cancel_reason = ?, updated_at = ? WHERE id = ?",
+            (timeutil.now_stamp(), clean_reason, timeutil.now_stamp(), debrief["id"]),
             {"code": debrief["code"], "reason": clean_reason},
         )
     return get_debrief(store.conn, code)
@@ -263,7 +253,11 @@ def close_debrief(
                 f"debrief {debrief['code']} cannot close: " + "; ".join(blockers),
                 code="debrief_close_blocked",
             )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "close",
+            "debrief",
+            records.record_id(debrief),
             "UPDATE debriefs SET status = 'closed', closed_at = ?, summary = ?, "
             "no_lessons_statement = ?, updated_at = ? WHERE id = ?",
             (
@@ -273,12 +267,6 @@ def close_debrief(
                 timeutil.now_stamp(),
                 debrief["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "close",
-            "debrief",
-            records.record_id(debrief),
             {
                 "code": debrief["code"],
                 "lessons": debrief["lesson_count"],

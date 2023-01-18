@@ -228,11 +228,7 @@ def set_feature_status(store: Store, actor: str, code: str, status: str) -> dict
     with store.write_transaction():
         feature = get_feature(store.conn, code)
         records.require_transition(
-            vocab_terrain.FEATURE_TRANSITIONS,
-            str(feature["status"]),
-            clean_status,
-            "feature",
-            str(feature["code"]),
+            vocab_terrain.FEATURE_TRANSITIONS, feature, clean_status, "feature"
         )
         if clean_status == "open":
             blocking = blocking_closures(store.conn, records.record_id(feature))

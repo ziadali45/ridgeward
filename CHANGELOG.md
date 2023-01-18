@@ -5,10 +5,85 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-24
+
+### Added
+
+- Childcare and kids club (schema 39): rooms in zones for one age
+  band (infant, toddler, preschool, junior) with capacity capped
+  by the band and `open` earned by ratio-satisfying carers present
+  with a lead among them; half- and full-day programmes with
+  exact-cent price, exact age bounds in months, session windows
+  in minutes after midnight, and a late fee per started 15
+  minutes; enrolments checking exact age in whole calendar
+  months against programme bounds and room band, snapshotting
+  price, window, and late rate, with sibling discounts of 10 then
+  15 percent in exact cents, guardian, authorised pickups,
+  allergies, and medical notes; member-linked carers holding
+  first aid (leads also advanced medical) whose sign-out cannot
+  strand present children below ratio; check-in gated by the
+  same ratio cover and check-out only to the guardian or an
+  active authorised pickup, settling exact minutes present and
+  late fees; an incident and illness log with audited parent
+  notification; and summary, attendance, ratio, and revenue
+  reports under `kids` (26 leaves). Problem reports exit 1.
+- Spa and wellness centre (schema 39): treatment rooms by zone
+  and kind with exact capacity, starting closed, maintenance
+  returning through closed, and pool opening earned by an
+  in-range latest water check that day; treatments with exact
+  duration minutes, exact-cent price, one required therapist
+  qualification, and contraindications a guest must not attest;
+  member-linked therapists with qualifications and an exact
+  turnaround buffer, and shift windows that never overlap;
+  bookings snapshotting duration, price, and buffer, confirmed
+  only as an earned state (qualified therapist on shift for
+  treatment plus buffer, room open, pool chemistry in range,
+  no overlap inside the buffer), with exact member-discount
+  and package-redemption money, cancellation tiers at 48/24
+  hours, and a 75 percent no-show fee; session packages with
+  exact remaining counts, expiry, guest and treatment scope,
+  and sessions returned only on 24-hour notice; retail add-ons
+  moving booking totals to the cent; pool water checks in
+  exact chlorine and pH tenths, out-of-range chemistry closing
+  an open pool in the same transaction; and summary, revenue,
+  utilisation, and quality reports under `spa` (25 leaves).
+  Problem reports exit 1.
+- Vehicle and groomer fleet workshop (schema 39): exact
+  forward-only meter readings; recurring service schedules by
+  engine-hour and kilometre intervals with due state derived
+  from the register meters, completions advancing baselines at
+  exact cost, and a service-due attention report; work orders
+  with exact-cent parts lines and exact-minute labour lines
+  whose closure is earned only when both sides are recorded or
+  explicitly declared none; fuel logs carrying engine hours and
+  a consumption report per hour and per 100 km in exact scaled
+  integers; daily inspections recording every check item once
+  with defect severities, a derived verdict, critical defects
+  pulling vehicles out of service in the same transaction, and
+  return to service earned by a current passing inspection;
+  tyre and track wear in tenths of a millimetre with derived
+  ok/worn/critical state; operator licences per vehicle kind
+  and timed assignments refusing operator and vehicle overlaps;
+  and availability (every hold named) and cost reports under
+  `fleet` (24 new leaves). Problem reports exit 1.
+
 ## [0.10.0] - 2026-12-24
 
 ### Added
 
+- Kids, spa, and fleet integration: `kidsrooms`,
+  `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`,
+  `fleetservices`, and `fleetlicences` export and import behind
+  earned-status gates (closed rooms and active registers only;
+  no live enrolments, bookings, or work orders travel, and fleet
+  vehicles keep the established `vehicles` kind); dashboard
+  counts and metrics gauges for enrolments, present children,
+  unnotified incidents, open pools without a water check, live
+  spa bookings, vehicle states, open and critical fleet work,
+  overdue service, and open inspections; and briefing attention
+  for kids ratio breaches and unnotified incidents, unchecked
+  open pools and unconfirmed spa bookings, and overdue fleet
+  service with critical open work orders.
 - Parking, retail, and tour integration: `lots`, `routes`,
   `shops`, `retailproducts`, and `tourproducts` export and import
   as registers behind earned-status gates (a shop imports closed

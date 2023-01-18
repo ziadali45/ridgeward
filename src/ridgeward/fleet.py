@@ -21,11 +21,18 @@ _MAINTENANCE_SELECT = (
     "JOIN vehicles v ON v.id = m.vehicle_id "
 )
 _MAINTENANCE_FIELDS_TEXT = (
-    "id vehicle_code kind status due_on due_odometer_km completed_on "
-    "cost_cents vendor notes"
+    "id vehicle_code kind status due_on due_odometer_km completed_on cost_cents vendor notes"
 )
 _MAINTENANCE_FIELDS: tuple[str, ...] = tuple(_MAINTENANCE_FIELDS_TEXT.split())
-_FUEL_FIELDS = ("id", "vehicle_code", "logged_at", "litres_tenths", "odometer_km", "cost_cents")
+_FUEL_FIELDS = (
+    "id",
+    "vehicle_code",
+    "logged_at",
+    "litres_tenths",
+    "odometer_km",
+    "engine_hours",
+    "cost_cents",
+)
 
 
 get_vehicle = records.code_getter(
@@ -98,6 +105,10 @@ def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict
                 code="vehicle_retired",
             )
         records.require_status_change(vehicle, clean_status, "vehicle")
+        if clean_status == "in_service":
+            from ridgeward import fleet_common
+
+            fleet_common.require_in_service_gate(store.conn, vehicle)
         records.apply_status(store, actor, "vehicles", "vehicle", vehicle, clean_status)
     return get_vehicle(store.conn, code)
 
@@ -152,8 +163,10 @@ def schedule_maintenance(
                 f"{vehicle['odometer_km']}",
                 code="due_odometer_behind",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "maintenance_schedule",
+            "vehicle",
             "INSERT INTO maintenance_records(vehicle_id, kind, status, due_on, "
             "due_odometer_km, vendor, notes, created_at, updated_at) "
             "VALUES (?, ?, 'scheduled', ?, ?, ?, ?, ?, ?)",
@@ -167,13 +180,8 @@ def schedule_maintenance(
                 stamp,
                 stamp,
             ),
-        )
-        store.audit(
-            actor,
-            "maintenance_schedule",
-            "vehicle",
-            records.record_id(vehicle),
-            {"code": vehicle["code"], "kind": clean_kind, "maintenance_id": new_id},
+            lambda new_id: {"code": vehicle["code"], "kind": clean_kind, "maintenance_id": new_id},
+            entity_id=records.record_id(vehicle),
         )
     row = store.conn.execute(_MAINTENANCE_SELECT + "WHERE m.id = ?", (new_id,)).fetchone()
     return records.row_dict(row, _MAINTENANCE_FIELDS)
@@ -205,11 +213,9 @@ def complete_maintenance(
                 f"no maintenance record with id {clean_id}", code="maintenance_not_found"
             )
         record = records.row_dict(row, _MAINTENANCE_FIELDS)
-        if record["status"] != "scheduled":
-            raise ConflictError(
-                f"maintenance {clean_id} is {record['status']}, not scheduled",
-                code="maintenance_not_scheduled",
-            )
+        records.require_status(
+            record, "scheduled", "maintenance", "maintenance_not_scheduled", item=clean_id
+        )
         vehicle = get_vehicle(store.conn, str(record["vehicle_code"]))
         if clean_odometer is not None and clean_odometer < int(str(vehicle["odometer_km"])):
             raise ValidationError("odometer_km must not go backwards", code="odometer_backwards")
@@ -284,6 +290,7 @@ def log_fuel(
     odometer_km: int,
     cost_cents: int,
     logged_at: str | None = None,
+    engine_hours: int | None = None,
 ) -> dict[str, object]:
     clean_litres = validation.require_int(
         litres_tenths, "litres_tenths", minimum=1, maximum=100_000
@@ -292,6 +299,9 @@ def log_fuel(
         odometer_km, "odometer_km", minimum=0, maximum=10_000_000
     )
     clean_cost = validation.require_int(cost_cents, "cost_cents", minimum=0, maximum=100_000_000)
+    clean_hours = validation.optional_int(
+        engine_hours, "engine_hours", minimum=0, maximum=1_000_000
+    )
     logged = timeutil.parse_datetime(logged_at, "logged_at") if logged_at else timeutil.now_utc()
     if logged > timeutil.now_utc():
         raise ValidationError("logged_at must not be in the future", code="date_in_future")
@@ -304,28 +314,33 @@ def log_fuel(
                 f"odometer_km {clean_odometer} is behind the recorded {vehicle['odometer_km']}",
                 code="odometer_backwards",
             )
+        if clean_hours is not None and clean_hours < int(str(vehicle["engine_hours"])):
+            raise ValidationError(
+                f"engine_hours {clean_hours} is behind the recorded {vehicle['engine_hours']}",
+                code="engine_hours_backwards",
+            )
         new_id = records.insert(
             store.conn,
             "INSERT INTO fuel_logs(vehicle_id, logged_at, litres_tenths, odometer_km, "
-            "cost_cents, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            "engine_hours, cost_cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 vehicle["id"],
                 logged.strftime("%Y-%m-%dT%H:%M:%S"),
                 clean_litres,
                 clean_odometer,
+                clean_hours,
                 clean_cost,
                 timeutil.now_stamp(),
             ),
         )
-        store.conn.execute(
-            "UPDATE vehicles SET odometer_km = ?, updated_at = ? WHERE id = ?",
-            (clean_odometer, timeutil.now_stamp(), vehicle["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "fuel",
             "vehicle",
             records.record_id(vehicle),
+            "UPDATE vehicles SET odometer_km = ?, "
+            "engine_hours = COALESCE(?, engine_hours), updated_at = ? WHERE id = ?",
+            (clean_odometer, clean_hours, timeutil.now_stamp(), vehicle["id"]),
             {"code": vehicle["code"], "litres_tenths": clean_litres, "cost_cents": clean_cost},
         )
     row = store.conn.execute(

@@ -124,7 +124,7 @@ def advance_run(
     with store.write_transaction():
         run = get_run(store.conn, code)
         records.require_transition(
-            vocab.GROOMING_TRANSITIONS, str(run["status"]), clean_status, "grooming run", code
+            vocab.GROOMING_TRANSITIONS, run, clean_status, "grooming run", code
         )
         if clean_status == "in_progress":
             clash = store.conn.execute(
@@ -211,8 +211,10 @@ def set_plan(
         )
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
-        new_id = records.insert(
-            store.conn,
+        store.insert_audited(
+            actor,
+            "grooming_plan",
+            "zone",
             "INSERT INTO grooming_plans(zone_id, weekday, target_time, pattern, priority, "
             "active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?) "
             "ON CONFLICT(zone_id, weekday) DO UPDATE SET target_time = excluded.target_time, "
@@ -225,13 +227,8 @@ def set_plan(
                 clean_priority,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "grooming_plan",
-            "zone",
-            records.record_id(zone),
-            {"zone": zone["code"], "weekday": clean_weekday, "plan_id": new_id},
+            lambda new_id: {"zone": zone["code"], "weekday": clean_weekday, "plan_id": new_id},
+            entity_id=records.record_id(zone),
         )
     row = store.conn.execute(
         "SELECT p.*, z.code AS zone_code FROM grooming_plans p "

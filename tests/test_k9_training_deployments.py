@@ -8,6 +8,7 @@ from k9_support import (
     deploy_dog,
     deploy_error,
     k9_error,
+    k9_validation_error,
     open_incident,
     seed_operational_dog,
     training_error,
@@ -78,13 +79,8 @@ def test_weekly_training_target_report(dog_cli: Cli) -> None:
         dog_cli, 0, "k9", "training-weekly", "--week-start", "2026-01-12", "--target-minutes", "45"
     )
     assert [row["met"] for row in lowered] == [True, True]
-    k9_error(
-        dog_cli,
-        "week_start_not_monday",
-        "training-weekly",
-        "--week-start",
-        "2026-01-13",
-        exit_code=2,
+    k9_validation_error(
+        dog_cli, "week_start_not_monday", "training-weekly", "--week-start", "2026-01-13"
     )
 
 
@@ -107,13 +103,12 @@ def test_deployment_lifecycle_exact(deployable_cli: Cli) -> None:
         "open": True,
     }
     assert [r["code"] for r in deployable_cli.ok("k9", "deploy-list", "--open-only")] == ["DEP-01"]
-    k9_error(
+    k9_validation_error(
         deployable_cli,
         "area_searched_required",
         "deploy-close",
         "DEP-01",
         *flags(returned_at="2026-01-12T11:30", outcome="find"),
-        exit_code=2,
     )
     closed = deployable_cli.ok(
         "k9",
@@ -231,7 +226,7 @@ def test_training_window_and_deployment_filters(deployable_cli: Cli) -> None:
         "k9", "training-list", "--from-on", "2026-01-13", "--to-on", "2026-01-31"
     )
     assert [(row["on_date"], row["kind"]) for row in windowed] == [("2026-01-20", "agility")]
-    k9_error(
+    k9_validation_error(
         deployable_cli,
         "date_window_invalid",
         "training-list",
@@ -239,7 +234,6 @@ def test_training_window_and_deployment_filters(deployable_cli: Cli) -> None:
         "2026-03-01",
         "--to-on",
         "2026-02-01",
-        exit_code=2,
     )
     deploy_dog(
         deployable_cli,

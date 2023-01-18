@@ -136,11 +136,7 @@ def set_product_status(store: Store, actor: str, code: str, status: str) -> dict
     with store.write_transaction():
         product = get_product(store.conn, code)
         records.require_transition(
-            vocab_school.PRODUCT_TRANSITIONS,
-            str(product["status"]),
-            clean_status,
-            "lesson product",
-            str(product["code"]),
+            vocab_school.PRODUCT_TRANSITIONS, product, clean_status, "lesson product"
         )
         if int(str(product["bookings_live"])) > 0:
             raise ConflictError(

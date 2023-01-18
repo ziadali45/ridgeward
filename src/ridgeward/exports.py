@@ -30,11 +30,15 @@ from ridgeward import (
     facilities,
     facility_contractors,
     fleet,
+    fleet_ops,
+    fleet_service,
     forecast,
     guest_groups,
     guest_lost,
     k9_deployments,
     k9_dogs,
+    kids_programmes,
+    kids_rooms,
     lift_register,
     materials,
     members,
@@ -52,6 +56,9 @@ from ridgeward import (
     snow_guns,
     snow_runs,
     snow_sources,
+    spa_rooms,
+    spa_therapists,
+    spa_treatments,
     standdowns,
     teams,
     telemetry,
@@ -84,9 +91,13 @@ from ridgeward.export_fields import (
     EXPOSURE_FIELDS,
     FACILITY_FIELDS,
     FEATURE_FIELDS,
+    FLEET_LICENCE_FIELDS,
+    FLEET_SERVICE_FIELDS,
     GATE_FIELDS,
     GROUP_FIELDS,
     INSTRUCTOR_FIELDS,
+    KIDS_PROGRAMME_FIELDS,
+    KIDS_ROOM_FIELDS,
     LESSON_FIELDS,
     LESSON_PRODUCT_FIELDS,
     LIFT_FIELDS,
@@ -104,6 +115,9 @@ from ridgeward.export_fields import (
     SNOWGUN_FIELDS,
     SNOWRUN_FIELDS,
     SNOWSOURCE_FIELDS,
+    SPA_ROOM_FIELDS,
+    SPA_THERAPIST_FIELDS,
+    SPA_TREATMENT_FIELDS,
     STANDDOWN_FIELDS,
     STATION_FIELDS,
     TEAM_FIELDS,
@@ -169,6 +183,13 @@ EXPORT_KINDS = (
     "shops",
     "retailproducts",
     "tourproducts",
+    "kidsrooms",
+    "kidsprogrammes",
+    "sparooms",
+    "spatreatments",
+    "spatherapists",
+    "fleetservices",
+    "fleetlicences",
 )
 
 # Kinds that export as one list call projected onto a field tuple.
@@ -213,15 +234,38 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "shops": (retail_shops.list_shops, SHOP_FIELDS),
     "retailproducts": (retail_products.list_products, RETAIL_PRODUCT_FIELDS),
     "tourproducts": (tour_products.list_products, TOUR_PRODUCT_FIELDS),
+    "requirements": (scheduling.list_requirements, REQUIREMENT_FIELDS),
+    "menuitems": (dining_menus.list_items, MENU_ITEM_FIELDS),
+    "kidsrooms": (kids_rooms.list_rooms, KIDS_ROOM_FIELDS),
+    "kidsprogrammes": (kids_programmes.list_programmes, KIDS_PROGRAMME_FIELDS),
+    "sparooms": (spa_rooms.list_rooms, SPA_ROOM_FIELDS),
+    "spatreatments": (spa_treatments.list_treatments, SPA_TREATMENT_FIELDS),
+    "spatherapists": (spa_therapists.list_therapists, SPA_THERAPIST_FIELDS),
+    "fleetservices": (fleet_service.list_schedules, FLEET_SERVICE_FIELDS),
+    "fleetlicences": (fleet_ops.list_licences, FLEET_LICENCE_FIELDS),
 }
+
+
+def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, object]:
+    """One register row on its export fields.
+
+    Set fields (weekdays, allergens, contraindications,
+    qualifications) travel as the comma lists the CLI accepts and
+    the importer reads back, so they join here once for every
+    kind instead of each kind reshaping its own sets.
+    """
+    record: dict[str, object] = {}
+    for field in fields:
+        value = row[field]
+        record[field] = ",".join(value) if isinstance(value, list) else value
+    return record
 
 
 def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
     projected = _PROJECTED.get(kind)
     if projected is not None:
         list_rows, fields = projected
-        rows = list_rows(conn)
-        return [{field: row[field] for field in fields} for row in rows]
+        return [_project(row, fields) for row in list_rows(conn)]
     if kind == "members":
         rows = members.list_members(conn, limit=100000)
         return [{field: row[field] for field in MEMBER_FIELDS} for row in rows]
@@ -257,23 +301,6 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
         return permits.list_permits(conn)
     if kind == "alerts":
         return weather_alerts.list_alerts(conn)
-    if kind == "requirements":
-        exported: list[dict[str, object]] = []
-        for row in scheduling.list_requirements(conn):
-            record = {field: row[field] for field in REQUIREMENT_FIELDS}
-            weekdays = row["weekdays"]
-            record["weekdays"] = ",".join(weekdays) if isinstance(weekdays, list) else ""
-            exported.append(record)
-        return exported
-    if kind == "menuitems":
-        items: list[dict[str, object]] = []
-        for row in dining_menus.list_items(conn):
-            record = {field: row[field] for field in MENU_ITEM_FIELDS}
-            for field in ("allergens", "dietary"):
-                values = row[field]
-                record[field] = ",".join(values) if isinstance(values, list) else ""
-            items.append(record)
-        return items
     if kind == "errors":
         rows = error_journal.list_events(conn, limit=error_journal.MAX_LIMIT)
         return [{field: row[field] for field in ERROR_FIELDS} for row in rows]

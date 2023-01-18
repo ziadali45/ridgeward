@@ -29,8 +29,7 @@ def cmd_init(store: Store, settings: Settings, args: argparse.Namespace) -> Resu
     return ({"database": str(settings.db_path), "schema_version": store.schema_version()}, 0)
 
 
-def cmd_dashboard(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return reports.dashboard(store.conn), 0
+cmd_dashboard = hc.read(reports.dashboard)
 
 
 def cmd_health(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -45,27 +44,19 @@ def cmd_metrics(store: Store, settings: Settings, args: argparse.Namespace) -> R
     return payload, 0
 
 
-def cmd_incident_report(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    incident = incidents.report_incident(
-        store,
-        actor(settings),
-        code=args.code,
-        title=args.title,
-        severity=args.severity,
-        reported_at=args.reported_at,
-        zone_code=args.zone,
-        mechanism=args.mechanism,
-        patient_count=args.patient_count,
-        lead_member_code=args.lead,
-        description=args.description or "",
-    )
-    return incident, 0
-
-
-def cmd_incident_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return incidents.list_incidents(
-        store.conn, status=args.status, severity=args.severity, zone_code=args.zone
-    ), 0
+cmd_incident_report = hc.write(
+    incidents.report_incident,
+    fields=(
+        "code title severity reported_at",
+        ("zone_code", "zone"),
+        "mechanism patient_count",
+        ("lead_member_code", "lead"),
+        hc.blank("description"),
+    ),
+)
+cmd_incident_list = hc.read(
+    incidents.list_incidents, fields=("status severity", ("zone_code", "zone"))
+)
 
 
 def cmd_incident_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -74,39 +65,18 @@ def cmd_incident_show(store: Store, settings: Settings, args: argparse.Namespace
     return incident, 0
 
 
-def cmd_incident_advance(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    incident = incidents.advance_incident(
-        store, actor(settings), args.code, args.status, at=args.at, note=args.note or ""
-    )
-    return incident, 0
-
-
-def cmd_incident_lead(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return incidents.assign_lead(store, actor(settings), args.code, args.member), 0
-
-
-def cmd_incident_note(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return incidents.add_note(store, actor(settings), args.code, args.note), 0
-
-
-def cmd_equipment_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    item = equipment.create_equipment(
-        store,
-        actor(settings),
-        code=args.code,
-        name=args.name,
-        kind=args.kind,
-        zone_code=args.zone,
-        serial=args.serial or "",
-        last_checked_on=args.last_checked_on,
-    )
-    return item, 0
-
-
-def cmd_equipment_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return equipment.list_equipment(
-        store.conn, status=args.status, kind=args.kind, zone_code=args.zone
-    ), 0
+cmd_incident_advance = hc.write(
+    incidents.advance_incident, positional="code status", fields=("at", hc.blank("note"))
+)
+cmd_incident_lead = hc.write(incidents.assign_lead, positional="code member")
+cmd_incident_note = hc.write(incidents.add_note, positional="code note")
+cmd_equipment_add = hc.write(
+    equipment.create_equipment,
+    fields=("code name kind", ("zone_code", "zone"), hc.blank("serial"), "last_checked_on"),
+)
+cmd_equipment_list = hc.read(
+    equipment.list_equipment, fields=("status kind", ("zone_code", "zone"))
+)
 
 
 def cmd_equipment_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -128,74 +98,34 @@ def cmd_equipment_check(store: Store, settings: Settings, args: argparse.Namespa
     return item, 0 if args.result == "pass" else 1
 
 
-def cmd_equipment_retire(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return equipment.retire_equipment(store, actor(settings), args.code), 0
-
-
-def cmd_observation_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    observation = conditions.add_observation(
-        store,
-        actor(settings),
-        kind=args.kind,
-        summary=args.summary,
-        observer=args.observer,
-        observed_at=args.observed_at,
-        zone_code=args.zone,
-        temperature_c=args.temperature_c,
-        wind_kph=args.wind_kph,
-        new_snow_cm=args.new_snow_cm,
-        danger_level=args.danger_level,
-    )
-    return observation, 0
-
-
-def cmd_observation_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return conditions.list_observations(
-        store.conn, kind=args.kind, zone_code=args.zone, limit=args.limit
-    ), 0
-
-
-def cmd_closure_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    closure = conditions.create_closure(
-        store,
-        actor(settings),
-        zone_code=args.zone,
-        reason=args.reason,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
-        note=args.note or "",
-    )
-    return closure, 0
-
-
-def cmd_closure_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return conditions.list_closures(store.conn, zone_code=args.zone, status=args.status), 0
-
-
-def cmd_closure_lift(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return conditions.lift_closure(store, actor(settings), args.closure_id), 0
-
-
-def cmd_report_coverage(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    gaps = reports.coverage_gaps(store.conn, from_at=args.from_at, to_at=args.to_at)
-    return gaps, 1 if gaps else 0
-
-
-def cmd_report_certs(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = reports.expiring_certifications(
-        store.conn, within_days=args.within_days, as_of=args.as_of
-    )
-    return rows, 1 if rows else 0
-
-
-def cmd_report_expired_certs(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = reports.expired_certifications(store.conn, as_of=args.as_of)
-    return rows, 1 if rows else 0
-
-
-def cmd_report_incidents(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    summary = reports.incident_summary(store.conn, from_at=args.from_at, to_at=args.to_at)
-    return summary, 0
+cmd_equipment_retire = hc.write(equipment.retire_equipment, positional="code")
+cmd_observation_add = hc.write(
+    conditions.add_observation,
+    fields=(
+        "kind summary observer observed_at",
+        ("zone_code", "zone"),
+        "temperature_c wind_kph new_snow_cm danger_level",
+    ),
+)
+cmd_observation_list = hc.read(
+    conditions.list_observations, fields=("kind", ("zone_code", "zone"), "limit")
+)
+cmd_closure_add = hc.write(
+    conditions.create_closure,
+    fields=(("zone_code", "zone"), "reason starts_at ends_at", hc.blank("note")),
+)
+cmd_closure_list = hc.read(conditions.list_closures, fields=(("zone_code", "zone"), "status"))
+cmd_closure_lift = hc.write(conditions.lift_closure, positional="closure_id")
+cmd_report_coverage = hc.read(
+    reports.coverage_gaps, fields=("from_at to_at",), negative=hc.rows_negative
+)
+cmd_report_certs = hc.read(
+    reports.expiring_certifications, fields=("within_days as_of",), negative=hc.rows_negative
+)
+cmd_report_expired_certs = hc.read(
+    reports.expired_certifications, fields=("as_of",), negative=hc.rows_negative
+)
+cmd_report_incidents = hc.read(reports.incident_summary, fields=("from_at to_at",))
 
 
 def cmd_report_equipment(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -204,16 +134,9 @@ def cmd_report_equipment(store: Store, settings: Settings, args: argparse.Namesp
     return rows, 1 if overdue else 0
 
 
-def cmd_report_workload(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return reports.member_workload(store.conn, from_at=args.from_at, to_at=args.to_at), 0
-
-
-def cmd_report_zones(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return reports.zone_status_summary(store.conn), 0
-
-
-def cmd_audit_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    return audit.list_audit(store.conn, entity=args.entity, limit=args.limit), 0
+cmd_report_workload = hc.read(reports.member_workload, fields=("from_at to_at",))
+cmd_report_zones = hc.read(reports.zone_status_summary)
+cmd_audit_list = hc.read(audit.list_audit, fields=("entity limit",))
 
 
 def cmd_export(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -246,7 +169,7 @@ def cmd_backup(store: Store, settings: Settings, args: argparse.Namespace) -> Re
     return backup.backup_database(store, Path(args.destination), force=args.force), 0
 
 
-cmd_errors_list = hc.read(error_journal.list_events, fields=("code", "command", "since", "limit"))
+cmd_errors_list = hc.read(error_journal.list_events, fields=("code command since limit",))
 cmd_errors_summary = hc.read(
     error_journal.summary, fields=("days",), negative=hc.key_negative("total")
 )

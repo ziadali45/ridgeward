@@ -132,13 +132,7 @@ def advance_defect(
         )
     with store.write_transaction():
         defect = get_defect(store.conn, code)
-        records.require_transition(
-            vocab.DEFECT_TRANSITIONS,
-            str(defect["status"]),
-            clean_status,
-            "lift defect",
-            str(defect["code"]),
-        )
+        records.require_transition(vocab.DEFECT_TRANSITIONS, defect, clean_status, "lift defect")
         reported = timeutil.parse_stored_datetime(str(defect["reported_at"]))
         if when < reported:
             raise ValidationError(
@@ -146,16 +140,14 @@ def advance_defect(
                 code="invalid_interval",
             )
         resolved_at = timeutil.format_datetime(when) if clean_status == "resolved" else None
-        store.conn.execute(
-            "UPDATE lift_defects SET status = ?, resolved_at = ?, resolution = ?, "
-            "updated_at = ? WHERE id = ?",
-            (clean_status, resolved_at, clean_resolution, timeutil.now_stamp(), defect["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "advance",
             "lift_defect",
             records.record_id(defect),
+            "UPDATE lift_defects SET status = ?, resolved_at = ?, resolution = ?, "
+            "updated_at = ? WHERE id = ?",
+            (clean_status, resolved_at, clean_resolution, timeutil.now_stamp(), defect["id"]),
             {"code": defect["code"], "from": defect["status"], "to": clean_status},
         )
         if clean_status == "resolved" and defect["severity"] == "critical":

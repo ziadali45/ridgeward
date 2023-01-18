@@ -10,6 +10,7 @@ from 10 January, so every derived date is exact.
 
 from __future__ import annotations
 
+from cli_support import validation_error
 from conftest import Cli, answer, area_helpers, coded_seed, flag_values, flags, seed_zone
 
 ADULT_BIRTH = "1990-06-15"
@@ -20,13 +21,23 @@ SOLD_ON = "2026-01-05"
 VALID_FROM = "2026-01-10"
 
 
-seed_product = coded_seed("ticket", "product-add", "DAY-ADULT",
-    name="Product {code}", kind="day", price_cents="8000",
+seed_product = coded_seed(
+    "ticket",
+    "product-add",
+    "DAY-ADULT",
+    name="Product {code}",
+    kind="day",
+    price_cents="8000",
 )
 
 
-seed_gate = coded_seed("ticket", "gate-add", "GATE-01",
-    zone="LIFT-01", name="Gate {code}", points_cost="2",
+seed_gate = coded_seed(
+    "ticket",
+    "gate-add",
+    "GATE-01",
+    zone="LIFT-01",
+    name="Gate {code}",
+    points_cost="2",
 )
 
 
@@ -53,8 +64,14 @@ def seed_ticket_base(cli: Cli) -> None:
     seed_gate(cli, "GATE-02", zone="BOWL-01", points_cost="3")
 
 
-sell_pass = coded_seed("ticket", "sell", "PASS-01",
-    product="DAY-ADULT", holder="Ana Rey", birth_date=ADULT_BIRTH, sold_on=SOLD_ON,
+sell_pass = coded_seed(
+    "ticket",
+    "sell",
+    "PASS-01",
+    product="DAY-ADULT",
+    holder="Ana Rey",
+    birth_date=ADULT_BIRTH,
+    sold_on=SOLD_ON,
     valid_from=VALID_FROM,
 )
 
@@ -71,10 +88,7 @@ def scan_pass(
 
 
 ticket_ok, ticket_error, ticket_answer, _ = area_helpers("ticket")
-
-
-
-
+ticket_validation_error = validation_error(ticket_error)
 
 
 def sale_flags(**overrides: str | None) -> tuple[str, ...]:

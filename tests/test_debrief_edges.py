@@ -10,13 +10,12 @@ from ridgeward.cli import main
 
 
 def test_mutations_require_actor_reads_do_not(resolved: Cli) -> None:
-    refused = resolved.error(
+    refused = resolved.validation_error(
         "debrief",
         "add",
         "DB-01",
         *flags(incident="INC-01", facilitator="M-FAC", scheduled_at="2026-01-12T10:00"),
         actor=None,
-        exit_code=2,
     )
     assert refused == "actor_required"
     code, payload, _ = resolved.json("debrief", "list", actor=None)
@@ -25,20 +24,18 @@ def test_mutations_require_actor_reads_do_not(resolved: Cli) -> None:
 
 
 def test_invalid_inputs_exit_2(resolved: Cli) -> None:
-    bad_code = resolved.error(
+    bad_code = resolved.validation_error(
         "debrief",
         "add",
         "x",
         *flags(incident="INC-01", facilitator="M-FAC", scheduled_at="2026-01-12T10:00"),
-        exit_code=2,
     )
     assert bad_code == "invalid_code"
-    bad_time = resolved.error(
+    bad_time = resolved.validation_error(
         "debrief",
         "add",
         "DB-01",
         *flags(incident="INC-01", facilitator="M-FAC", scheduled_at="next Tuesday"),
-        exit_code=2,
     )
     assert bad_time == "invalid_datetime"
     with pytest.raises(SystemExit) as excinfo:
@@ -67,13 +64,12 @@ def test_invalid_inputs_exit_2(resolved: Cli) -> None:
 
 def test_completed_on_must_not_be_future(held: Cli) -> None:
     add_action(held)
-    code = held.error(
+    code = held.validation_error(
         "debrief",
         "action-advance",
         "ACT-01",
         "done",
         *flags(evidence="Claimed", completed_on="2999-01-01"),
-        exit_code=2,
     )
     assert code == "date_in_future"
     listed = held.ok("debrief", "action-list")
@@ -112,7 +108,7 @@ def test_metrics_count_debrief_tables(held: Cli) -> None:
     assert counts["debrief_actions"] == 1
     assert counts["debrief_action_reviews"] == 1
     health = held.ok("health")
-    assert health["schema_version"] == 38
+    assert health["schema_version"] == 41
     assert health["status"] == "ok"
 
 

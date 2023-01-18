@@ -11,38 +11,63 @@ SKI-01 at 2500 cents a day and helmet HEL-01 at 700.
 
 from __future__ import annotations
 
-from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member
+from cli_support import validation_error
+from conftest import Cli, area_helpers, coded_seed, flag_seed, flag_values, flags, seed_member
 
-
-def _seed(
-    cli: Cli, leaf: str, code: str, defaults: dict[str, str], overrides: dict[str, str | None]
-) -> object:
-    return cli.ok("school", leaf, code, *flags(**{**defaults, **overrides}))
-
-
-seed_instructor = coded_seed("school", "instructor-add", "INS-01",
-    member="M-01", cert_level="level3", languages="en,de", disciplines="ski,snowboard",
+seed_instructor = coded_seed(
+    "school",
+    "instructor-add",
+    "INS-01",
+    member="M-01",
+    cert_level="level3",
+    languages="en,de",
+    disciplines="ski,snowboard",
 )
 
 
-seed_product = coded_seed("school", "product-add", "GRP-01",
-    name="Product {code}", kind="group", discipline="ski", duration_minutes="120", max_students="6",
-    price_cents="4500", cancel_fee_pct="50",
+seed_product = coded_seed(
+    "school",
+    "product-add",
+    "GRP-01",
+    name="Product {code}",
+    kind="group",
+    discipline="ski",
+    duration_minutes="120",
+    max_students="6",
+    price_cents="4500",
+    cancel_fee_pct="50",
 )
 
 
-seed_booking = coded_seed("school", "booking-add", "BKG-01",
-    product="GRP-01", instructor="INS-01", starts_at="2026-01-15T09:00", students_count="4",
+seed_booking = coded_seed(
+    "school",
+    "booking-add",
+    "BKG-01",
+    product="GRP-01",
+    instructor="INS-01",
+    starts_at="2026-01-15T09:00",
+    students_count="4",
 )
 
 
-seed_item = coded_seed("school", "item-add", "SKI-01",
-    kind="skis", size="170cm", daily_rate_cents="2500",
+seed_item = coded_seed(
+    "school",
+    "item-add",
+    "SKI-01",
+    kind="skis",
+    size="170cm",
+    daily_rate_cents="2500",
 )
 
 
-seed_rental = coded_seed("school", "rental-out", "RNT-01",
-    item="SKI-01", customer_name="Walk In", out_at="2026-01-15T08:00", due_at="2026-01-16T08:00",
+seed_rental = coded_seed(
+    "school",
+    "rental-out",
+    "RNT-01",
+    item="SKI-01",
+    customer_name="Walk In",
+    out_at="2026-01-15T08:00",
+    due_at="2026-01-16T08:00",
 )
 
 
@@ -90,17 +115,17 @@ def seed_school_base(cli: Cli) -> None:
 
 
 _, school_error, _, _ = area_helpers("school")
+school_validation_error = validation_error(school_error)
 
 
-def add_student(cli: Cli, booking: str = "BKG-01", **overrides: str | None) -> object:
-    values = flag_values(
-        overrides,
-        booking=booking,
-        name="Adult Student",
-        age="30",
-        ability_level="beginner",
-    )
-    return cli.ok("school", "student-add", *flags(**values))
+add_student = flag_seed(
+    "school",
+    "student-add",
+    booking="BKG-01",
+    name="Adult Student",
+    age="30",
+    ability_level="beginner",
+)
 
 
 def _refused(

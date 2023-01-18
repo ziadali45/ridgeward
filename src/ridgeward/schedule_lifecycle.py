@@ -18,21 +18,21 @@ from ridgeward.store import Store
 
 
 def _require_draft(plan: dict[str, object], target: str) -> None:
-    records.require_transition(
-        vocab.PLAN_TRANSITIONS, str(plan["status"]), target, "schedule plan", str(plan["code"])
-    )
+    records.require_transition(vocab.PLAN_TRANSITIONS, plan, target, "schedule plan")
 
 
 def discard_plan(store: Store, actor: str, code: str) -> dict[str, object]:
     with store.write_transaction():
         plan = schedule_plan.get_plan(store.conn, code)
         _require_draft(plan, "discarded")
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "discard",
+            "schedule_plan",
+            records.record_id(plan),
             "UPDATE schedule_plans SET status = 'discarded', updated_at = ? WHERE id = ?",
             (timeutil.now_stamp(), plan["id"]),
-        )
-        store.audit(
-            actor, "discard", "schedule_plan", records.record_id(plan), {"code": plan["code"]}
+            {"code": plan["code"]},
         )
     return schedule_plan.show_plan(store.conn, code)
 
@@ -110,16 +110,14 @@ def approve_plan(store: Store, actor: str, code: str, *, force: bool = False) ->
                     "UPDATE plan_assignments SET shift_code = ? WHERE id = ?",
                     (shift_code, seat["id"]),
                 )
-        store.conn.execute(
-            "UPDATE schedule_plans SET status = 'approved', force_approved = ?, "
-            "approved_at = ?, updated_at = ? WHERE id = ?",
-            (1 if force and blocking else 0, stamp, stamp, plan["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "approve",
             "schedule_plan",
             records.record_id(plan),
+            "UPDATE schedule_plans SET status = 'approved', force_approved = ?, "
+            "approved_at = ?, updated_at = ? WHERE id = ?",
+            (1 if force and blocking else 0, stamp, stamp, plan["id"]),
             {"code": plan["code"], "force": force, "shifts": created_shifts},
         )
     approved = schedule_plan.show_plan(store.conn, code)

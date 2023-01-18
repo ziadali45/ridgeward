@@ -35,13 +35,11 @@ cmd_debrief_list = hc.read(
     ),
     negative=hc.flag_rows_negative("overdue_only"),
 )
-cmd_debrief_hold = hc.write(
-    debriefs.hold_debrief, positional=("code",), fields=("held_at", "summary")
-)
+cmd_debrief_hold = hc.write(debriefs.hold_debrief, positional="code", fields=("held_at summary",))
 cmd_debrief_close = hc.write(
-    debriefs.close_debrief, positional=("code",), fields=("summary", "no_lessons")
+    debriefs.close_debrief, positional="code", fields=("summary no_lessons",)
 )
-cmd_debrief_cancel = hc.write(debriefs.cancel_debrief, positional=("code",), fields=("reason",))
+cmd_debrief_cancel = hc.write(debriefs.cancel_debrief, positional="code", fields=("reason",))
 cmd_attendee_add = hc.write(
     debriefs.add_attendee,
     fields=(
@@ -97,8 +95,8 @@ cmd_action_list = hc.read(
 )
 cmd_action_advance = hc.write(
     debrief_actions.advance_action,
-    positional=("code", "status"),
-    fields=("evidence", "reason", "completed_on"),
+    positional="code status",
+    fields=("evidence reason completed_on",),
 )
 
 
@@ -125,7 +123,7 @@ cmd_stale = hc.read(debrief_actions.stale_actions, fields=("as_of",), negative=h
 cmd_summary = hc.read(debrief_reports.summary, fields=("as_of",))
 cmd_coverage = hc.read(
     debrief_reports.coverage,
-    fields=("from_on", "to_on"),
+    fields=("from_on to_on",),
     negative=hc.key_negative("missing_count"),
 )
 cmd_facilitator_load = hc.read(debrief_reports.facilitator_load)

@@ -61,14 +61,12 @@ def apply_updates(
             f"{entity} {record['code']} already has those values", code="no_changes"
         )
     assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.conn.execute(
-        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), record["id"]),
-    )
-    store.audit(
+    store.execute_audited(
         actor,
         "update",
         entity,
         records.record_id(record),
+        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
+        (*updates.values(), timeutil.now_stamp(), record["id"]),
         {"code": record["code"], "fields": sorted(updates)},
     )

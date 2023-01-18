@@ -174,9 +174,7 @@ def update_segment(
         (
             "check_interval_days",
             check_interval_days,
-            validation.bounded(
-                "check_interval_days", vocab_terrain.MAX_CHECK_INTERVAL_DAYS, 1
-            ),
+            validation.bounded("check_interval_days", vocab_terrain.MAX_CHECK_INTERVAL_DAYS, 1),
         ),
         ("notes", notes, validation.optional("notes")),
     )
@@ -202,11 +200,7 @@ def set_segment_status(store: Store, actor: str, code: str, status: str) -> dict
     with store.write_transaction():
         segment = get_segment(store.conn, code)
         records.require_transition(
-            vocab_terrain.SEGMENT_TRANSITIONS,
-            str(segment["status"]),
-            clean_status,
-            "segment",
-            str(segment["code"]),
+            vocab_terrain.SEGMENT_TRANSITIONS, segment, clean_status, "segment"
         )
         # Reopening a closed segment makes its check due immediately:
         # nobody has verified the line while it was out of service.
@@ -215,15 +209,13 @@ def set_segment_status(store: Store, actor: str, code: str, status: str) -> dict
             if clean_status == "needs_repair"
             else segment["next_due_on"]
         )
-        store.conn.execute(
-            "UPDATE boundary_segments SET status = ?, next_due_on = ?, updated_at = ? WHERE id = ?",
-            (clean_status, due, timeutil.now_stamp(), segment["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "boundary_segment",
             records.record_id(segment),
+            "UPDATE boundary_segments SET status = ?, next_due_on = ?, updated_at = ? WHERE id = ?",
+            (clean_status, due, timeutil.now_stamp(), segment["id"]),
             {"code": segment["code"], "from": segment["status"], "to": clean_status},
         )
     return get_segment(store.conn, code)

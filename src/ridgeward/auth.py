@@ -94,7 +94,11 @@ def _insert_credential(
     salt = os.urandom(_SALT_BYTES)
     stamp = timeutil.now_stamp()
     with store.write_transaction():
-        store.conn.execute(
+        store.execute_audited(
+            audit_actor,
+            "create",
+            "actor_credential",
+            None,
             "INSERT INTO actor_credentials(actor, role, salt, secret_hash, "
             "iterations, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
             (
@@ -106,8 +110,8 @@ def _insert_credential(
                 stamp,
                 stamp,
             ),
+            {"actor": actor, "role": role},
         )
-        store.audit(audit_actor, "create", "actor_credential", None, {"actor": actor, "role": role})
     return {"actor": actor, "role": role, "enabled": True, "created_at": stamp}
 
 
@@ -191,15 +195,13 @@ def set_enabled(store: Store, actor: str, *, enabled: bool) -> dict[str, object]
             ).fetchone()
             if int(others["n"]) == 0:
                 raise ConflictError("the last enabled admin cannot be disabled", code="last_admin")
-        store.conn.execute(
-            "UPDATE actor_credentials SET enabled = ?, updated_at = ? WHERE actor = ?",
-            (1 if enabled else 0, timeutil.now_stamp(), clean_actor),
-        )
-        store.audit(
+        store.execute_audited(
             admin.actor,
             "enable" if enabled else "disable",
             "actor_credential",
             None,
+            "UPDATE actor_credentials SET enabled = ?, updated_at = ? WHERE actor = ?",
+            (1 if enabled else 0, timeutil.now_stamp(), clean_actor),
             {"actor": clean_actor},
         )
     _VERIFIED.clear()
@@ -309,6 +311,20 @@ def whoami(store: Store) -> dict[str, object]:
     }
 
 
+def _readonly_conn(path: Path) -> sqlite3.Connection:
+    """A read-only connection to a database file, rows as mappings."""
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _has_credentials_table(conn: sqlite3.Connection) -> bool:
+    table = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
+    ).fetchone()
+    return table is not None
+
+
 def _credentialled_admin(path: Path, actor: str | None, secret: str | None) -> Principal | None:
     """Admin principal for a credentialled database file, else None.
 
@@ -317,13 +333,9 @@ def _credentialled_admin(path: Path, actor: str | None, secret: str | None) -> P
     """
     if not path.exists():
         return None
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
+    conn = _readonly_conn(path)
     try:
-        table = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
-        ).fetchone()
-        if table is None or credential_count(conn) == 0:
+        if not _has_credentials_table(conn) or credential_count(conn) == 0:
             return None
         return authenticate_conn(conn, actor, secret, db_identity=str(path))
     except sqlite3.Error:
@@ -371,13 +383,9 @@ def authorize_restore(
 def _is_credentialled(path: Path) -> bool:
     if not path.exists():
         return False
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
+    conn = _readonly_conn(path)
     try:
-        table = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'actor_credentials'"
-        ).fetchone()
-        return table is not None and credential_count(conn) > 0
+        return _has_credentials_table(conn) and credential_count(conn) > 0
     except sqlite3.Error:
         return False
     finally:

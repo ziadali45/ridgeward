@@ -20,14 +20,10 @@ _PIT_SELECT = (
     "LEFT JOIN members m ON m.id = p.observer_member_id "
 )
 _PIT_FIELDS_TEXT = (
-    "id code zone_code observer_code dug_at elevation_m aspect slope_degrees "
-    "total_depth_cm notes"
+    "id code zone_code observer_code dug_at elevation_m aspect slope_degrees total_depth_cm notes"
 )
 _PIT_FIELDS: tuple[str, ...] = tuple(_PIT_FIELDS_TEXT.split())
-_LAYER_FIELDS_TEXT = (
-    "id pit_code depth_top_cm thickness_cm hardness grain_type temperature_c "
-    "notes"
-)
+_LAYER_FIELDS_TEXT = "id pit_code depth_top_cm thickness_cm hardness grain_type temperature_c notes"
 _LAYER_FIELDS: tuple[str, ...] = tuple(_LAYER_FIELDS_TEXT.split())
 _TEST_FIELDS = ("id", "pit_code", "kind", "result", "score", "fracture_depth_cm", "notes")
 # Weak-layer grain types a forecaster watches; used by the summary.
@@ -140,8 +136,10 @@ def add_layer(
                 f"layer {clean_top}-{bottom} cm overlaps an existing layer in pit {pit['code']}",
                 code="layer_overlap",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "layer",
+            "snow_pit",
             "INSERT INTO snow_layers(pit_id, depth_top_cm, thickness_cm, hardness, "
             "grain_type, temperature_c, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -154,13 +152,8 @@ def add_layer(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "layer",
-            "snow_pit",
-            records.record_id(pit),
             {"code": pit["code"], "depth_top_cm": clean_top, "grain_type": clean_grain},
+            entity_id=records.record_id(pit),
         )
     row = store.conn.execute(
         "SELECT l.*, p.code AS pit_code FROM snow_layers l JOIN snow_pits p ON p.id = l.pit_id "
@@ -215,8 +208,10 @@ def add_stability_test(
                 f"fracture depth {clean_fracture} cm exceeds pit depth {pit['total_depth_cm']} cm",
                 code="fracture_below_pit",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "stability_test",
+            "snow_pit",
             "INSERT INTO stability_tests(pit_id, kind, result, score, fracture_depth_cm, "
             "notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -228,13 +223,8 @@ def add_stability_test(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "stability_test",
-            "snow_pit",
-            records.record_id(pit),
             {"code": pit["code"], "kind": clean_kind, "result": clean_result},
+            entity_id=records.record_id(pit),
         )
     row = store.conn.execute(
         "SELECT t.*, p.code AS pit_code FROM stability_tests t "

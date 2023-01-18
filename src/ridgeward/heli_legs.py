@@ -66,8 +66,10 @@ def add_leg(
                 "close it before starting another",
                 code="flight_leg_open",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "add_leg",
+            "flight_request",
             "INSERT INTO flight_legs(request_id, kind, started_at, ended_at, load_kg, "
             "notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -79,13 +81,8 @@ def add_leg(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "add_leg",
-            "flight_request",
-            records.record_id(flight),
             {"code": flight["code"], "kind": clean_kind, "load_kg": clean_load},
+            entity_id=records.record_id(flight),
         )
     row = store.conn.execute(_LEG_SELECT + "WHERE l.id = ?", (new_id,)).fetchone()
     return records.row_dict(row, _LEG_FIELDS)
@@ -108,15 +105,13 @@ def close_leg(
             )
         if timeutil.format_datetime(ended) < str(row["started_at"]):
             raise ValidationError("ended_at must not precede started_at", code="leg_window_invalid")
-        store.conn.execute(
-            "UPDATE flight_legs SET ended_at = ? WHERE id = ?",
-            (timeutil.format_datetime(ended), row["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "close_leg",
             "flight_request",
             records.record_id(flight),
+            "UPDATE flight_legs SET ended_at = ? WHERE id = ?",
+            (timeutil.format_datetime(ended), row["id"]),
             {"code": flight["code"], "leg": row["id"]},
         )
     closed = store.conn.execute(_LEG_SELECT + "WHERE l.id = ?", (row["id"],)).fetchone()

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from cli_support import Cli, area_error, flags, seed_member, seed_zone
+from cli_support import Cli, area_error, flags, seed_member, seed_zone, validation_error
 
 
 def seed_terrain_base(cli: Cli) -> None:
@@ -111,3 +111,4 @@ def add_closure(cli: Cli, code: str, starts: str, ends: str) -> object:
 
 
 terrain_error = area_error("terrain")
+terrain_validation_error = validation_error(terrain_error)

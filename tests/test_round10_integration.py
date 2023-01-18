@@ -368,11 +368,13 @@ def test_export_and_import_kind_registries_are_exact() -> None:
         "requirements assets segments features checkins standdowns actions "
         "snowguns snowsources facilities contractors dogs gates instructors "
         "lessonproducts lifts rentalitems ticketproducts events groups "
-        "lostitems menuitems venues lots routes shops retailproducts tourproducts"
+        "lostitems menuitems venues lots routes shops retailproducts tourproducts "
+        "kidsrooms kidsprogrammes sparooms spatreatments spatherapists "
+        "fleetservices fleetlicences"
     )
     assert tuple(import_text.split()) == transfer.IMPORT_KINDS
-    assert len(exports.EXPORT_KINDS) == 52
-    assert len(transfer.IMPORT_KINDS) == 36
+    assert len(exports.EXPORT_KINDS) == 59
+    assert len(transfer.IMPORT_KINDS) == 43
     for kind in ("lots", "routes", "shops", "retailproducts", "tourproducts"):
         assert kind in exports.EXPORT_KINDS, kind
         assert kind in transfer.IMPORT_KINDS, kind

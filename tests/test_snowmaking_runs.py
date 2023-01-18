@@ -10,6 +10,7 @@ from snowmaking_support import (
     seed_source,
     seed_window,
     snow_error,
+    snow_validation_error,
 )
 
 _complete = coded_seed(
@@ -53,7 +54,7 @@ def _record_error(cli: Cli, expected: str, **overrides: str) -> None:
         for k, v in {**_RECORD_DEFAULTS, **overrides}.items()
         if k not in ("starts_at", "ends_at")
     }
-    snow_error(cli, expected, "run-record", "RUN-01", *flags(**values), exit_code=2)
+    snow_validation_error(cli, expected, "run-record", "RUN-01", *flags(**values))
 
 
 def test_record_run_derives_rates_and_draws_water(snow_cli: Cli) -> None:
@@ -106,8 +107,8 @@ def test_plan_start_complete_lifecycle(snow_cli: Cli) -> None:
     assert started["gun_status"] == "running"
     assert snow_cli.ok("snowmaking", "gun-show", "GUN-01")["status"] == "running"
     snow_error(snow_cli, "invalid_state_transition", "gun-status", "GUN-01", "maintenance")
-    snow_error(
-        snow_cli, "gun_running", "gun-update", "GUN-01", "--rated-flow-lpm", "450", exit_code=2
+    snow_validation_error(
+        snow_cli, "gun_running", "gun-update", "GUN-01", "--rated-flow-lpm", "450"
     )
     completed = _complete(snow_cli)
     assert completed["status"] == "completed"

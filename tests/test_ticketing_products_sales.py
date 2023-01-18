@@ -15,6 +15,7 @@ from ticketing_support import (
     sell_pass,
     ticket_error,
     ticket_ok,
+    ticket_validation_error,
 )
 
 
@@ -85,16 +86,13 @@ def test_product_shape_refusals(ticket_cli: Cli) -> None:
         ("BAD-08", "invalid_age_bounds", {"kind": "day", "min_age": "30", "max_age": "20"}),
     ]
     for code, expected, extra in cases:
-        ticket_error(
-            ticket_cli, expected, "product-add", code, *flags(**base, **extra), exit_code=2
-        )
-    ticket_error(
+        ticket_validation_error(ticket_cli, expected, "product-add", code, *flags(**base, **extra))
+    ticket_validation_error(
         ticket_cli,
         "out_of_range",
         "product-add",
         "BAD-09",
         *flags(name="Bad", kind="day", price_cents="-1"),
-        exit_code=2,
     )
     ticket_error(
         ticket_cli,
@@ -117,14 +115,8 @@ def test_product_update_retire_and_reactivate(ticket_cli: Cli) -> None:
         "Adult day pass",
     )
     assert (updated["price_cents"], updated["name"]) == (8500, "Adult day pass")
-    ticket_error(
-        ticket_cli,
-        "no_changes",
-        "product-update",
-        "DAY-ADULT",
-        "--price-cents",
-        "8500",
-        exit_code=2,
+    ticket_validation_error(
+        ticket_cli, "no_changes", "product-update", "DAY-ADULT", "--price-cents", "8500"
     )
     retired = ticket_ok(ticket_cli, "product-update", "DAY-ADULT", "--status", "retired")
     assert retired["status"] == "retired"
@@ -233,7 +225,7 @@ def test_gate_register_and_update(ticket_cli: Cli) -> None:
         flags(zone="LIFT-01", name="Free", points_cost="0"),
         flags(zone="LIFT-01", name="Slow", duplicate_window_minutes="241"),
     ):
-        ticket_error(ticket_cli, "out_of_range", "gate-add", "GATE-09", *gate_flags, exit_code=2)
+        ticket_validation_error(ticket_cli, "out_of_range", "gate-add", "GATE-09", *gate_flags)
     updated = ticket_ok(
         ticket_cli, "gate-update", "GATE-01", "--points-cost", "4", "--status", "closed"
     )
@@ -289,41 +281,37 @@ def test_sell_age_band_boundaries(ticket_cli: Cli) -> None:
     # Turning thirteen on the sale date is a youth; the day before is not.
     teen = sell_pass(ticket_cli, "PASS-10", product="DAY-YOUTH", birth_date="2013-01-05")
     assert teen["age_at_sale"] == 13
-    ticket_error(
+    ticket_validation_error(
         ticket_cli,
         "age_outside_band",
         "sell",
         "PASS-11",
         *flags(product="DAY-YOUTH", holder="Kid", birth_date="2013-01-06", sold_on="2026-01-05"),
-        exit_code=2,
     )
     child = sell_pass(ticket_cli, "PASS-12", product="DAY-CHILD", birth_date=CHILD_BIRTH)
     assert child["age_at_sale"] == 5
     senior = sell_pass(ticket_cli, "PASS-13", product="DAY-SENIOR", birth_date="1961-01-05")
     assert senior["age_at_sale"] == 65
-    ticket_error(
+    ticket_validation_error(
         ticket_cli,
         "age_outside_band",
         "sell",
         "PASS-14",
         *flags(product="DAY-ADULT", holder="Old", birth_date=SENIOR_BIRTH, sold_on="2026-01-05"),
-        exit_code=2,
     )
-    ticket_error(
+    ticket_validation_error(
         ticket_cli,
         "age_outside_band",
         "sell",
         "PASS-15",
         *flags(product="DAY-ADULT", holder="Young", birth_date=YOUTH_BIRTH, sold_on="2026-01-05"),
-        exit_code=2,
     )
-    ticket_error(
+    ticket_validation_error(
         ticket_cli,
         "invalid_birth_date",
         "sell",
         "PASS-16",
         *flags(product="DAY-ADULT", holder="Future", birth_date="2027-01-01", sold_on="2026-01-05"),
-        exit_code=2,
     )
 
 
@@ -359,7 +347,7 @@ def test_sell_channel_discount_and_commission_exact_cents(ticket_cli: Cli) -> No
         ),
     )
     for code, expected, overrides in refusals:
-        ticket_error(ticket_cli, expected, "sell", code, *sale_flags(**overrides), exit_code=2)
+        ticket_validation_error(ticket_cli, expected, "sell", code, *sale_flags(**overrides))
 
 
 def test_sell_refusals_and_sale_views(ticket_cli: Cli) -> None:
@@ -379,7 +367,7 @@ def test_sell_refusals_and_sale_views(ticket_cli: Cli) -> None:
         "PASS-30",
         *flags(product="NOPE", holder="Ana Rey", birth_date=ADULT_BIRTH, sold_on="2026-01-05"),
     )
-    ticket_error(
+    ticket_validation_error(
         ticket_cli,
         "valid_from_before_sale",
         "sell",
@@ -387,7 +375,6 @@ def test_sell_refusals_and_sale_views(ticket_cli: Cli) -> None:
         *sale_flags(
             valid_from="2026-01-04",
         ),
-        exit_code=2,
     )
     ticket_error(ticket_cli, "pass_not_found", "pass-show", "PASS-99")
     ticket_error(ticket_cli, "pass_not_found", "sale-show", "PASS-99")

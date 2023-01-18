@@ -36,7 +36,7 @@ cmd_product_list = hc.read(
 )
 cmd_product_update = hc.write(
     ticket_products.update_product,
-    positional=("code",),
+    positional="code",
     fields=("name price_cents status notes",),
 )
 cmd_blackout_add = hc.write(
@@ -58,12 +58,12 @@ cmd_gate_add = hc.write(
 cmd_gate_list = hc.read(ticket_gates.list_gates, fields=("status", hc.ZONE, "search"))
 cmd_gate_update = hc.write(
     ticket_gates.update_gate,
-    positional=("code",),
+    positional="code",
     fields=("name points_cost duplicate_window_minutes status notes",),
 )
 cmd_sell = hc.write(
     ticket_sales.sell_pass,
-    positional=("code",),
+    positional="code",
     fields=(
         ("product_code", "product"),
         ("holder_name", "holder"),
@@ -80,9 +80,7 @@ cmd_pass_list = hc.read(
         "kind age_band channel search",
     ),
 )
-cmd_pass_status = hc.write(
-    ticket_passes.set_pass_status, positional=("code", "status"), fields=("on",)
-)
+cmd_pass_status = hc.write(ticket_passes.set_pass_status, positional="code status", fields=("on",))
 cmd_pass_expire = hc.write(
     ticket_passes.expire_passes, fields=("as_of",), negative=hc.key_negative("expired_count")
 )
@@ -90,8 +88,8 @@ cmd_sale_list = hc.read(
     ticket_sales.list_sales,
     fields=("channel", ("product_code", "product"), "from_on to_on search"),
 )
-cmd_sale_show = hc.read(ticket_sales.get_sale, positional=("code",))
-cmd_refund = hc.write(ticket_sales.refund_pass, positional=("code",), fields=("on reason",))
+cmd_sale_show = hc.read(ticket_sales.get_sale, positional="code")
+cmd_refund = hc.write(ticket_sales.refund_pass, positional="code", fields=("on reason",))
 
 
 def _scan_refused(payload: object, _args: argparse.Namespace) -> bool:

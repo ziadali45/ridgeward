@@ -19,15 +19,9 @@ _INVOICE_SELECT = (
     "SELECT i.*, inc.code AS incident_code FROM invoices i "
     "LEFT JOIN incidents inc ON inc.id = i.incident_id "
 )
-_INVOICE_FIELDS_TEXT = (
-    "id code incident_code payer_name payer_email status issued_on due_on "
-    "notes"
-)
+_INVOICE_FIELDS_TEXT = "id code incident_code payer_name payer_email status issued_on due_on notes"
 _INVOICE_FIELDS: tuple[str, ...] = tuple(_INVOICE_FIELDS_TEXT.split())
-_LINE_FIELDS_TEXT = (
-    "id invoice_code service description quantity unit_rate_cents "
-    "amount_cents"
-)
+_LINE_FIELDS_TEXT = "id invoice_code service description quantity unit_rate_cents amount_cents"
 _LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
 
 
@@ -136,8 +130,10 @@ def add_line(
                 )
             clean_rate = int(str(card["rate_cents"]))
         amount = clean_quantity * clean_rate
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "invoice_line",
+            "invoice",
             "INSERT INTO invoice_lines(invoice_id, service, description, quantity, "
             "unit_rate_cents, amount_cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -149,13 +145,8 @@ def add_line(
                 amount,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "invoice_line",
-            "invoice",
-            records.record_id(invoice),
             {"code": invoice["code"], "service": clean_service, "amount_cents": amount},
+            entity_id=records.record_id(invoice),
         )
     row = store.conn.execute(
         "SELECT l.*, i.code AS invoice_code FROM invoice_lines l "
@@ -189,14 +180,16 @@ def issue_invoice(
     due = issued + timedelta(days=clean_due_days)
     with store.write_transaction():
         invoice = get_invoice(store.conn, code)
-        records.require_transition(
-            vocab.INVOICE_TRANSITIONS, str(invoice["status"]), "issued", "invoice", code
-        )
+        records.require_transition(vocab.INVOICE_TRANSITIONS, invoice, "issued", "invoice", code)
         if int(str(invoice["total_cents"])) <= 0:
             raise ValidationError(
                 f"invoice {invoice['code']} has no billable lines", code="invoice_empty"
             )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "invoice_issue",
+            "invoice",
+            records.record_id(invoice),
             "UPDATE invoices SET status = 'issued', issued_on = ?, due_on = ?, "
             "updated_at = ? WHERE id = ?",
             (
@@ -205,12 +198,6 @@ def issue_invoice(
                 timeutil.now_stamp(),
                 invoice["id"],
             ),
-        )
-        store.audit(
-            actor,
-            "invoice_issue",
-            "invoice",
-            records.record_id(invoice),
             {"code": invoice["code"], "total_cents": invoice["total_cents"]},
         )
     return get_invoice(store.conn, code)
@@ -219,20 +206,20 @@ def issue_invoice(
 def void_invoice(store: Store, actor: str, code: str) -> dict[str, object]:
     with store.write_transaction():
         invoice = get_invoice(store.conn, code)
-        records.require_transition(
-            vocab.INVOICE_TRANSITIONS, str(invoice["status"]), "void", "invoice", code
-        )
+        records.require_transition(vocab.INVOICE_TRANSITIONS, invoice, "void", "invoice", code)
         if int(str(invoice["paid_cents"])) > 0:
             raise ConflictError(
                 f"invoice {invoice['code']} has payments and cannot be voided",
                 code="invoice_has_payments",
             )
-        store.conn.execute(
+        store.execute_audited(
+            actor,
+            "invoice_void",
+            "invoice",
+            records.record_id(invoice),
             "UPDATE invoices SET status = 'void', updated_at = ? WHERE id = ?",
             (timeutil.now_stamp(), invoice["id"]),
-        )
-        store.audit(
-            actor, "invoice_void", "invoice", records.record_id(invoice), {"code": invoice["code"]}
+            {"code": invoice["code"]},
         )
     return get_invoice(store.conn, code)
 

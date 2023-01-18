@@ -26,8 +26,7 @@ _SELECT = (
     "LEFT JOIN members c ON c.id = d.cleared_by_id "
 )
 __FIELDS_TEXT = (
-    "id code member_code ordered_by_code starts_on ends_on reason "
-    "cleared_by_code cleared_on notes"
+    "id code member_code ordered_by_code starts_on ends_on reason cleared_by_code cleared_on notes"
 )
 _FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
@@ -215,16 +214,14 @@ def clear_standdown(
                 f"member {cleared_by['code']} cannot clear their own stand-down",
                 code="standdown_self_clear",
             )
-        store.conn.execute(
-            "UPDATE stand_downs SET status = 'cleared', cleared_by_id = ?, cleared_on = ?, "
-            "updated_at = ? WHERE id = ?",
-            (cleared_by["id"], day.isoformat(), timeutil.now_stamp(), row["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "clear",
             "stand_down",
             int(row["id"]),
+            "UPDATE stand_downs SET status = 'cleared', cleared_by_id = ?, cleared_on = ?, "
+            "updated_at = ? WHERE id = ?",
+            (cleared_by["id"], day.isoformat(), timeutil.now_stamp(), row["id"]),
             {
                 "code": current["code"],
                 "member": current["member_code"],

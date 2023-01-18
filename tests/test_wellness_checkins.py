@@ -7,10 +7,6 @@ from conftest import Cli, area_helpers, flags, seed_member, seed_zone
 _ok, _, _ans, _err = area_helpers("wellness")
 
 
-
-
-
-
 def _window(start: str, end: str) -> tuple[str, ...]:
     return ("--from", start, "--to", end)
 
@@ -217,7 +213,7 @@ def test_checkin_text_output_and_actor(cli: Cli) -> None:
     assert "M-01" in out
     assert "480" in out
     assert (
-        cli.error(
+        cli.validation_error(
             "wellness",
             "checkin",
             *flags(
@@ -228,7 +224,6 @@ def test_checkin_text_output_and_actor(cli: Cli) -> None:
                 soreness="1",
             ),
             actor=None,
-            exit_code=2,
         )
         == "actor_required"
     )

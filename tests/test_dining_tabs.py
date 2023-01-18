@@ -7,6 +7,7 @@ from dining_support import (
     DAY,
     dining_error,
     dining_ok,
+    dining_validation_error,
     seed_item,
     seed_reservation,
     seed_tab,
@@ -174,13 +175,8 @@ def test_tax_rounds_half_up_per_tab(dining: Cli) -> None:
 def test_comp_and_void_rules(dining: Cli) -> None:
     seed_tab(dining)
     _order(dining, "TAB-01", "SALAD")
-    dining_error(
-        dining,
-        "reason_required",
-        "tab-adjust",
-        "TAB-01",
-        *flags(kind="comp", amount_cents="100"),
-        exit_code=2,
+    dining_validation_error(
+        dining, "reason_required", "tab-adjust", "TAB-01", *flags(kind="comp", amount_cents="100")
     )
     dining_error(
         dining,
@@ -217,13 +213,12 @@ def test_comp_and_void_rules(dining: Cli) -> None:
     )
     seed_tab(dining, "TAB-03", guest="Cid Fox", covers="2")
     _order(dining, "TAB-03", "CAKE")
-    dining_error(
+    dining_validation_error(
         dining,
         "void_amount_not_allowed",
         "tab-adjust",
         "TAB-03",
         *flags(kind="void", amount_cents="900", reason="Wrong table"),
-        exit_code=2,
     )
     voided = dining_ok(
         dining,

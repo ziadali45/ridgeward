@@ -250,15 +250,13 @@ def set_assignment_status(
             )
         if row["status"] == clean_status:
             raise ValidationError(f"assignment is already {clean_status}", code="no_changes")
-        store.conn.execute(
-            "UPDATE assignments SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), row["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "status",
             "assignment",
             int(row["id"]),
+            "UPDATE assignments SET status = ?, updated_at = ? WHERE id = ?",
+            (clean_status, timeutil.now_stamp(), row["id"]),
             {"shift": shift["code"], "member": member["code"], "to": clean_status},
         )
         role = str(row["assignment_role"])

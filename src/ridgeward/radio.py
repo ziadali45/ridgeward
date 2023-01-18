@@ -157,8 +157,10 @@ def log_message(
         incident_pk = None
         if incident_code:
             incident_pk = records.record_id(incidents.get_incident(store.conn, incident_code))
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "radio_log",
+            "radio_channel",
             "INSERT INTO radio_log(channel_id, incident_id, logged_at, from_call, to_call, "
             "kind, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -171,13 +173,8 @@ def log_message(
                 clean_message,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "radio_log",
-            "radio_channel",
-            records.record_id(channel),
-            {"code": channel["code"], "kind": clean_kind, "log_id": new_id},
+            lambda new_id: {"code": channel["code"], "kind": clean_kind, "log_id": new_id},
+            entity_id=records.record_id(channel),
         )
     row = store.conn.execute(_LOG_SELECT + "WHERE l.id = ?", (new_id,)).fetchone()
     return records.row_dict(row, _LOG_FIELDS)
@@ -234,8 +231,10 @@ def record_check(
     with store.write_transaction():
         channel = _usable_channel(store, channel_code, routine=False)
         member = members.get_member(store.conn, member_code)
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "radio_check",
+            "member",
             "INSERT INTO radio_checks(channel_id, member_id, checked_at, result, location, "
             "created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -246,13 +245,8 @@ def record_check(
                 clean_location,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "radio_check",
-            "member",
-            records.record_id(member),
             {"member": member["code"], "channel": channel["code"], "result": clean_result},
+            entity_id=records.record_id(member),
         )
     row = store.conn.execute(
         "SELECT c.*, ch.code AS channel_code, m.code AS member_code FROM radio_checks c "

@@ -15,8 +15,7 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
 _VOLUNTEER_FIELDS_TEXT = (
-    "id code name email phone status joined_on orientation_on waiver_on "
-    "emergency_contact notes"
+    "id code name email phone status joined_on orientation_on waiver_on emergency_contact notes"
 )
 _VOLUNTEER_FIELDS: tuple[str, ...] = tuple(_VOLUNTEER_FIELDS_TEXT.split())
 _HOURS_SELECT = (
@@ -116,17 +115,15 @@ def update_onboarding(
         raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         volunteer = get_volunteer(store.conn, code)
-        store.conn.execute(
-            "UPDATE volunteers SET orientation_on = COALESCE(?, orientation_on), "
-            "waiver_on = COALESCE(?, waiver_on), "
-            "emergency_contact = COALESCE(?, emergency_contact), updated_at = ? WHERE id = ?",
-            (clean_orientation, clean_waiver, clean_contact, timeutil.now_stamp(), volunteer["id"]),
-        )
-        store.audit(
+        store.execute_audited(
             actor,
             "volunteer_onboarding",
             "volunteer",
             records.record_id(volunteer),
+            "UPDATE volunteers SET orientation_on = COALESCE(?, orientation_on), "
+            "waiver_on = COALESCE(?, waiver_on), "
+            "emergency_contact = COALESCE(?, emergency_contact), updated_at = ? WHERE id = ?",
+            (clean_orientation, clean_waiver, clean_contact, timeutil.now_stamp(), volunteer["id"]),
             {"code": volunteer["code"]},
         )
     return get_volunteer(store.conn, code)
@@ -203,8 +200,10 @@ def log_hours(
                 f"on {timeutil.format_date(worked)}",
                 code="volunteer_day_too_long",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_audited(
+            actor,
+            "volunteer_hours",
+            "volunteer",
             "INSERT INTO volunteer_hours(volunteer_id, zone_id, worked_on, minutes, "
             "activity, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -216,13 +215,8 @@ def log_hours(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        store.audit(
-            actor,
-            "volunteer_hours",
-            "volunteer",
-            records.record_id(volunteer),
             {"code": volunteer["code"], "minutes": clean_minutes, "activity": clean_activity},
+            entity_id=records.record_id(volunteer),
         )
     row = store.conn.execute(_HOURS_SELECT + "WHERE h.id = ?", (new_id,)).fetchone()
     return records.row_dict(row, _HOURS_FIELDS)

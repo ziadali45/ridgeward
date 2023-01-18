@@ -18,6 +18,7 @@ from tour_support import (
     seed_snowcat,
     tour_error,
     tour_ok,
+    tour_validation_error,
 )
 from tour_support import check_in as check_in_guest
 
@@ -38,12 +39,12 @@ def test_product_register_update_and_retire(cli: Cli) -> None:
     bad = product_flags(
         name="Bad", kind="night", duration_minutes="10", capacity="4", price_cents="9000"
     )
-    tour_error(cli, "out_of_range", "product-add", "BAD", *bad, exit_code=2)
+    tour_validation_error(cli, "out_of_range", "product-add", "BAD", *bad)
     updated = as_dict(
         tour_ok(cli, "product-update", "POWDER", "--price-cents", "26000", "--capacity", "10")
     )
     assert (updated["price_cents"], updated["capacity"]) == (26000, 10)
-    tour_error(cli, "no_changes", "product-update", "POWDER", "--capacity", "10", exit_code=2)
+    tour_validation_error(cli, "no_changes", "product-update", "POWDER", "--capacity", "10")
     retired = as_dict(tour_ok(cli, "product-update", "POWDER", "--status", "retired"))
     assert retired["status"] == "retired"
     tour_error(cli, "product_retired", "departure-add", "DEP-X", *departure_flags())
@@ -102,9 +103,7 @@ def test_confirmation_is_earned(tour_cli: Cli) -> None:
     confirmed = as_dict(confirm_departure(tour_cli))
     assert confirmed["status"] == "confirmed"
     # Weather hold needs a reason and returns through scheduled.
-    tour_error(
-        tour_cli, "reason_required", "departure-status", "DEP-01", "weather_hold", exit_code=2
-    )
+    tour_validation_error(tour_cli, "reason_required", "departure-status", "DEP-01", "weather_hold")
     held = as_dict(
         tour_ok(tour_cli, "departure-status", "DEP-01", "weather_hold", "--reason", "wind 90 km/h")
     )

@@ -42,23 +42,21 @@ def test_shift_creation_and_roster(zone_member_cli: Cli) -> None:
 
 def test_shift_window_validation(zone_cli: Cli) -> None:
     assert (
-        zone_cli.error(
+        zone_cli.validation_error(
             "shift",
             "add",
             "S-01",
             *flags(zone="T-01", starts_at="2026-12-25T16:00", ends_at="2026-12-25T08:00"),
-            exit_code=2,
         )
         == "shift_window_invalid"
     )
 
     assert (
-        zone_cli.error(
+        zone_cli.validation_error(
             "shift",
             "add",
             "S-02",
             *flags(zone="T-01", starts_at="2026-12-25T00:00", ends_at="2026-12-26T01:00"),
-            exit_code=2,
         )
         == "shift_too_long"
     )

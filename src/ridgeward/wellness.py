@@ -24,8 +24,7 @@ _CHECKIN_SELECT = (
     "FROM wellness_checkins c JOIN members m ON m.id = c.member_id "
 )
 _CHECKIN_FIELDS_TEXT = (
-    "id member_code member_name on_date sleep_minutes fatigue soreness "
-    "illness notes"
+    "id member_code member_name on_date sleep_minutes fatigue soreness illness notes"
 )
 _CHECKIN_FIELDS: tuple[str, ...] = tuple(_CHECKIN_FIELDS_TEXT.split())
 
@@ -108,16 +107,14 @@ def submit_checkin(
             )
             action = "created"
         else:
-            store.conn.execute(
-                "UPDATE wellness_checkins SET sleep_minutes = ?, fatigue = ?, soreness = ?, "
-                "illness = ?, notes = ?, updated_at = ? WHERE id = ?",
-                (*values[1:], stamp, existing["id"]),
-            )
-            store.audit(
+            store.execute_audited(
                 actor,
                 "update",
                 "wellness_checkin",
                 int(existing["id"]),
+                "UPDATE wellness_checkins SET sleep_minutes = ?, fatigue = ?, soreness = ?, "
+                "illness = ?, notes = ?, updated_at = ? WHERE id = ?",
+                (*values[1:], stamp, existing["id"]),
                 {"member": member["code"], "on_date": values[0]},
             )
             action = "updated"

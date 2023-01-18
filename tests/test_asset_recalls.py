@@ -61,25 +61,23 @@ def test_recall_range_matching_skips_retired(cli: Cli) -> None:
 
 def test_recall_scope_refusals(cli: Cli) -> None:
     seed_asset(cli)
-    no_scope = cli.error(*recall_args(severity="low"), exit_code=2)
+    no_scope = cli.validation_error(*recall_args(severity="low"))
     assert no_scope == "serial_scope_required"
-    half_range = cli.error(
+    half_range = cli.validation_error(
         *recall_args(
             "RC-01",
             serial_from="CP-100",
             severity="low",
-        ),
-        exit_code=2,
+        )
     )
     assert half_range == "serial_range_incomplete"
-    reversed_range = cli.error(
+    reversed_range = cli.validation_error(
         *recall_args(
             "RC-01",
             serial_from="CP-200",
             serial_to="CP-100",
             severity="low",
-        ),
-        exit_code=2,
+        )
     )
     assert reversed_range == "serial_range_reversed"
     nobody = cli.ok(
@@ -93,7 +91,7 @@ def test_recall_scope_refusals(cli: Cli) -> None:
     cleared = cli.ok("asset", "recall-clear", "RC-01", "--note", "No units held")
     assert cleared["status"] == "cleared"
     assert cleared["cleared_count"] == 0
-    assert cli.error("asset", "recall-clear", "RC-01", "--note", "Again", exit_code=2) == (
+    assert cli.validation_error("asset", "recall-clear", "RC-01", "--note", "Again") == (
         "no_changes"
     )
     assert cli.error("asset", "recall-affected", "RC-99") == "recall_not_found"
@@ -173,7 +171,7 @@ def test_second_recall_on_quarantined_asset(cli: Cli) -> None:
 
 
 def test_asset_mutations_require_actor_and_audit(cli: Cli) -> None:
-    refused = cli.error("asset", "add", "A-01", *flags(**_add_values()), actor=None, exit_code=2)
+    refused = cli.validation_error("asset", "add", "A-01", *flags(**_add_values()), actor=None)
     assert refused == "actor_required"
     seed_asset(cli)
     cli.json(

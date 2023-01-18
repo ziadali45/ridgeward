@@ -9,6 +9,7 @@ from k9_support import (
     deploy_dog,
     deploy_error,
     k9_error,
+    k9_validation_error,
     seed_deployable,
     training_session,
     vet_error,
@@ -107,7 +108,7 @@ def test_weight_logs_exact_tenths(dog_cli: Cli) -> None:
     }
     second = add_weight(dog_cli, "2026-02-05", "238")
     assert second["change_kg_x10"] == -7
-    k9_error(
+    k9_validation_error(
         dog_cli,
         "out_of_range",
         "weight-add",
@@ -117,7 +118,6 @@ def test_weight_logs_exact_tenths(dog_cli: Cli) -> None:
         "2026-02-06",
         "--kg-x10",
         "2450",
-        exit_code=2,
     )
     shown = dog_cli.ok("k9", "dog-show", "K9-01", "--as-of", "2026-02-06")
     assert shown["latest_weight_kg_x10"] == 238

@@ -44,36 +44,29 @@ def test_equipment_retire_blocks_checks(cli: Cli) -> None:
     retired = cli.ok("equipment", "retire", "EQ-02")
     assert retired["status"] == "retired"
     assert cli.error("equipment", "check", "EQ-02", "pass") == "equipment_retired"
-    assert cli.error("equipment", "retire", "EQ-02", exit_code=2) == "no_changes"
+    assert cli.validation_error("equipment", "retire", "EQ-02") == "no_changes"
 
 
 def test_observation_rules(zone_cli: Cli) -> None:
     assert (
-        zone_cli.error(
-            "observation",
-            "add",
-            *flags(kind="avalanche", summary="Wind slab", observer="M-01"),
-            exit_code=2,
+        zone_cli.validation_error(
+            "observation", "add", *flags(kind="avalanche", summary="Wind slab", observer="M-01")
         )
         == "danger_level_required"
     )
 
     assert (
-        zone_cli.error(
-            "observation",
-            "add",
-            *flags(kind="weather", summary="Calm", observer="M-01"),
-            exit_code=2,
+        zone_cli.validation_error(
+            "observation", "add", *flags(kind="weather", summary="Calm", observer="M-01")
         )
         == "weather_reading_required"
     )
 
     assert (
-        zone_cli.error(
+        zone_cli.validation_error(
             "observation",
             "add",
             *flags(kind="avalanche", summary="Extreme", observer="M-01", danger_level="9"),
-            exit_code=2,
         )
         == "out_of_range"
     )
@@ -125,7 +118,7 @@ def test_closure_drives_zone_status(zone_cli: Cli) -> None:
     assert lifted["status"] == "lifted"
     assert zone_cli.ok("zone", "show", "T-01")["status"] == "open"
 
-    assert zone_cli.error("closure", "lift", str(closure["id"]), exit_code=2) == "no_changes"
+    assert zone_cli.validation_error("closure", "lift", str(closure["id"])) == "no_changes"
 
     assert zone_cli.error("closure", "lift", "999") == "closure_not_found"
 
