@@ -218,3 +218,15 @@ def test_restore_preauth_backup_over_credentialled_db(
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
     assert restored["schema_version"] == 41
+
+
+def test_reads_are_open_local_trust_model(cli: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the documented boundary: reads need no credential.
+
+    SECURITY.md states the local-trust model explicitly; if reads ever
+    become authenticated, this test and that document change together.
+    """
+    monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET", raising=False)
+    monkeypatch.delenv("RIDGEWARD_ACTOR", raising=False)
+    assert "open_incidents" in cli.ok("dashboard")
+    assert cli.ok("auth", "whoami")["authenticated"] is False
