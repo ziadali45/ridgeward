@@ -360,7 +360,9 @@ def test_export_and_import_kind_registries_are_exact() -> None:
         "checkins repairs lessons exposure errors snowguns snowsources snowruns "
         "facilities workorders contractors dogs deployments lifts instructors "
         "lessonproducts rentalitems ticketproducts gates events venues menuitems "
-        "lostitems groups lots routes shops retailproducts tourproducts"
+        "lostitems groups lots routes shops retailproducts tourproducts "
+        "kidsrooms kidsprogrammes sparooms spatreatments spatherapists "
+        "fleetservices fleetlicences"
     )
     assert tuple(export_text.split()) == exports.EXPORT_KINDS
     import_text = (
