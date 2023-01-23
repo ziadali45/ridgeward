@@ -300,3 +300,141 @@ def require_active_room_type(conn: sqlite3.Connection, code: str) -> dict[str, o
     room_type = get_room_type(conn, code)
     records.require_status(room_type, "active", "lodge room type", "room_type_not_active")
     return room_type
+
+
+_SEASON_SELECT = (
+    "SELECT s.*, t.code AS room_type_code, "
+    "CAST(julianday(s.ends_on) - julianday(s.starts_on) + 1 AS INTEGER) AS days "
+    "FROM lodge_rate_seasons s JOIN lodge_room_types t ON t.id = s.room_type_id "
+)
+_SEASON_FIELDS = tuple(
+    "id code room_type_code name starts_on ends_on days multiplier_bps notes".split()
+)
+
+
+def _season_dict(row: sqlite3.Row) -> dict[str, object]:
+    season = records.row_dict(row, _SEASON_FIELDS)
+    bps = int(str(season["multiplier_bps"]))
+    season["multiplier_pct_x10"] = bps // 10
+    return season
+
+
+get_season = mapped_getter(
+    _SEASON_SELECT + "WHERE s.code = ?", "lodge rate season", "season_not_found", _season_dict
+)
+
+
+def create_season(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    room_type_code: str,
+    name: str,
+    starts_on: str,
+    ends_on: str,
+    multiplier_bps: int,
+    notes: str = "",
+) -> dict[str, object]:
+    """Register a rate season; overlaps for the type are refused.
+
+    Touching seasons are fine -- one ending 9 January and the
+    next starting 10 January share no night -- but sharing
+    even one night would make that night's rate ambiguous.
+    """
+    clean_code = validation.require_code(code, "season code")
+    starts = timeutil.parse_date(starts_on, "starts_on")
+    ends = timeutil.parse_date(ends_on, "ends_on")
+    if ends < starts:
+        raise ValidationError("ends_on must not be before starts_on", code="invalid_interval")
+    if (ends - starts).days + 1 > MAX_SEASON_DAYS:
+        raise ValidationError(
+            f"a season spans at most {MAX_SEASON_DAYS} days", code="interval_too_long"
+        )
+    clean_bps = validation.require_int(
+        multiplier_bps, "multiplier_bps",
+        minimum=MIN_MULTIPLIER_BPS, maximum=MAX_MULTIPLIER_BPS,
+    )
+    with store.write_transaction():
+        room_type = require_active_room_type(store.conn, room_type_code)
+        clash = store.conn.execute(
+            "SELECT code, starts_on, ends_on FROM lodge_rate_seasons "
+            "WHERE room_type_id = ? AND starts_on <= ? AND ends_on >= ? ORDER BY starts_on",
+            (
+                records.record_id(room_type),
+                timeutil.format_date(ends),
+                timeutil.format_date(starts),
+            ),
+        ).fetchone()
+        if clash is not None:
+            raise ConflictError(
+                f"season {clash['code']} already covers {clash['starts_on']} to "
+                f"{clash['ends_on']} for room type {room_type_code}",
+                code="season_overlap",
+            )
+        register(
+            store, actor, "season", clean_code,
+            sql=(
+                "INSERT INTO lodge_rate_seasons(code, room_type_id, name, starts_on, "
+                "ends_on, multiplier_bps, notes, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            ),
+            values=(
+                clean_code, records.record_id(room_type), clean_name(name),
+                timeutil.format_date(starts), timeutil.format_date(ends),
+                clean_bps, clean_notes(notes),
+            ),
+        )
+    season = get_season(store.conn, clean_code)
+    season["example_night_cents"] = (
+        int(str(room_type["base_rate_cents"])) * clean_bps + 5_000
+    ) // 10_000
+    return season
+
+
+def list_seasons(
+    conn: sqlite3.Connection,
+    *,
+    room_type_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> list[dict[str, object]]:
+    """Seasons overlapping an optional window, earliest first."""
+    type_pk = (
+        records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None
+    )
+    first = timeutil.parse_date(from_on, "from_on") if from_on else None
+    last = timeutil.parse_date(to_on, "to_on") if to_on else None
+    if first is not None and last is not None and last < first:
+        raise ValidationError("to_on must not be before from_on", code="invalid_interval")
+    rows = conn.execute(
+        _SEASON_SELECT
+        + "WHERE (? IS NULL OR s.room_type_id = ?) "
+        "AND (? IS NULL OR s.ends_on >= ?) AND (? IS NULL OR s.starts_on <= ?) "
+        "ORDER BY s.starts_on, s.code",
+        (
+            type_pk, type_pk,
+            timeutil.format_date(first) if first else None,
+            timeutil.format_date(first) if first else None,
+            timeutil.format_date(last) if last else None,
+            timeutil.format_date(last) if last else None,
+        ),
+    ).fetchall()
+    return [_season_dict(row) for row in rows]
+
+
+def season_covering(
+    conn: sqlite3.Connection, room_type_pk: int, night: str
+) -> dict[str, object] | None:
+    """The season pricing one night of a room type, if any."""
+    row = conn.execute(
+        _SEASON_SELECT + "WHERE s.room_type_id = ? AND s.starts_on <= ? AND s.ends_on >= ?",
+        (room_type_pk, night, night),
+    ).fetchone()
+    return _season_dict(row) if row is not None else None
+
+
+def season_span_days(starts_on: str, ends_on: str) -> int:
+    """Inclusive days in a stored season window."""
+    start = timeutil.parse_stored_date(starts_on)
+    return (timeutil.parse_stored_date(ends_on) - start + timedelta(days=1)).days
