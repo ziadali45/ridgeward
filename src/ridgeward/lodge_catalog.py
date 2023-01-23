@@ -154,3 +154,149 @@ def require_open_property(conn: sqlite3.Connection, code: str) -> dict[str, obje
     prop = get_property(conn, code)
     records.require_status(prop, "open", "lodge property", "property_not_open")
     return prop
+
+
+_ROOM_TYPE_SELECT = (
+    "SELECT t.*, p.code AS property_code, "
+    "(SELECT COUNT(*) FROM lodge_rooms r WHERE r.room_type_id = t.id "
+    "AND r.status != 'retired') AS rooms, "
+    "(SELECT COUNT(*) FROM lodge_rooms r WHERE r.room_type_id = t.id "
+    "AND r.status = 'ready') AS rooms_ready, "
+    "(SELECT COUNT(*) FROM lodge_rate_seasons s WHERE s.room_type_id = t.id) AS seasons, "
+    "(SELECT COUNT(*) FROM lodge_reservations v WHERE v.room_type_id = t.id "
+    "AND v.status IN ('held', 'confirmed', 'checked_in')) AS live_reservations, "
+    "(SELECT COALESCE(SUM(v.room_total_cents), 0) FROM lodge_reservations v "
+    "WHERE v.room_type_id = t.id AND v.status != 'cancelled') AS booked_cents "
+    "FROM lodge_room_types t JOIN lodge_properties p ON p.id = t.property_id "
+)
+_ROOM_TYPE_FIELDS = tuple(
+    "id code property_code name capacity base_rate_cents bed_kind status "
+    "status_reason rooms rooms_ready seasons live_reservations booked_cents notes".split()
+)
+get_room_type = mapped_getter(
+    _ROOM_TYPE_SELECT + "WHERE t.code = ?", "lodge room type", "room_type_not_found",
+    lambda row: records.row_dict(row, _ROOM_TYPE_FIELDS),
+)
+
+
+def create_room_type(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    property_code: str,
+    name: str,
+    capacity: int,
+    base_rate_cents: int,
+    bed_kind: str,
+    notes: str = "",
+) -> dict[str, object]:
+    clean_code = validation.require_code(code, "room type code")
+    clean_capacity = validation.require_int(
+        capacity, "capacity", minimum=1, maximum=MAX_ROOM_TYPE_CAPACITY
+    )
+    clean_rate = validation.require_int(
+        base_rate_cents, "base_rate_cents", minimum=1, maximum=MAX_BASE_RATE_CENTS
+    )
+    clean_bed = validation.require_choice(bed_kind, "bed_kind", BED_KINDS)
+    with store.write_transaction():
+        prop = require_open_property(store.conn, property_code)
+        register(
+            store, actor, "room_type", clean_code,
+            sql=(
+                "INSERT INTO lodge_room_types(code, property_id, name, capacity, "
+                "base_rate_cents, bed_kind, status, notes, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+            ),
+            values=(
+                clean_code, records.record_id(prop), clean_name(name),
+                clean_capacity, clean_rate, clean_bed, clean_notes(notes),
+            ),
+        )
+    return get_room_type(store.conn, clean_code)
+
+
+def list_room_types(
+    conn: sqlite3.Connection,
+    *,
+    property_code: str | None = None,
+    bed_kind: str | None = None,
+    status: str | None = None,
+    search: str | None = None,
+) -> list[dict[str, object]]:
+    property_pk = (
+        records.record_id(get_property(conn, property_code)) if property_code else None
+    )
+    return records.filtered_rows(
+        conn, _ROOM_TYPE_SELECT, _ROOM_TYPE_FIELDS,
+        (
+            ("t.property_id", property_pk),
+            ("t.bed_kind", validation.optional_choice(bed_kind, "bed_kind", BED_KINDS)),
+            ("t.status", validation.optional_choice(status, "status", ROOM_TYPE_STATUSES)),
+        ),
+        search_pattern=validation.search_pattern(search),
+        search_columns=("t.code", "t.name"),
+        order_by="t.code",
+    )
+
+
+def update_room_type(
+    store: Store,
+    actor: str,
+    room_type_code: str,
+    *,
+    name: str | None = None,
+    capacity: int | None = None,
+    base_rate_cents: int | None = None,
+    status: str | None = None,
+    reason: str | None = None,
+    notes: str | None = None,
+) -> dict[str, object]:
+    """Rename, resize, reprice, or retire a room type.
+
+    Repricing never rewrites sold reservations: they snapshot
+    their nightly rates at creation. Retiring is terminal and
+    states why; a retired type sells nothing new.
+    """
+    clean_status = (
+        validation.require_choice(status, "status", ROOM_TYPE_STATUSES) if status else None
+    )
+    clean_reason = (
+        require_reason(reason, "retire a room type")
+        if clean_status == "retired"
+        else validation.optional_text(reason, "reason", max_length=300)
+    )
+    updates = validation.collect_updates(
+        ("name", name, clean_name),
+        ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_TYPE_CAPACITY, 1)),
+        ("base_rate_cents", base_rate_cents,
+         validation.bounded("base_rate_cents", MAX_BASE_RATE_CENTS, 1)),
+        ("notes", notes, clean_notes),
+    )
+    if clean_status is None and not updates:
+        raise ValidationError("nothing to update", code="no_changes")
+    with store.write_transaction():
+        room_type = get_room_type(store.conn, room_type_code)
+        if clean_status == "active" and room_type["status"] == "retired":
+            raise ConflictError(
+                f"lodge room type {room_type_code} is retired and cannot reactivate",
+                code="invalid_state_transition",
+            )
+        if updates:
+            apply_updates(
+                store, actor, table="lodge_room_types", entity="lodge_room_type",
+                record=room_type, updates=updates,
+            )
+            room_type = get_room_type(store.conn, room_type_code)
+        if clean_status == "retired" and room_type["status"] != "retired":
+            move_status(store, actor, "room_type", room_type, "retired", clean_reason)
+        elif clean_status is not None and not updates:
+            raise ValidationError("nothing to update", code="no_changes")
+    return get_room_type(store.conn, room_type_code)
+
+
+def require_active_room_type(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+    """A room type that may sell stays: exists and active."""
+    room_type = get_room_type(conn, code)
+    records.require_status(room_type, "active", "lodge room type", "room_type_not_active")
+    return room_type
