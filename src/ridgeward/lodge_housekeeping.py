@@ -207,3 +207,70 @@ def raise_turnover(
         values=(code, room["id"], reservation["id"], due_on, TURNOVER_ESTIMATED_MINUTES),
     )
     return code
+
+
+def set_task_status(
+    store: Store, actor: str, code: str, status: str, *,
+    at: str | None = None, reason: str | None = None,
+    actual_minutes: int | None = None, assigned_to: str | None = None,
+) -> dict[str, object]:
+    """Start, clean, inspect, fail, or cancel a housekeeping task.
+
+    Inspection is the earned step: passing a cleaned task
+    readies a dirty room in the same transaction, failing it
+    returns the task to ``pending`` with the attempt counted,
+    and neither outcome can be asserted by skipping cleaning.
+    """
+    clean_status = validation.require_choice(status, "status", HOUSEKEEPING_STATUSES)
+    when = moment(at, "at")
+    actual = validation.optional_int(
+        actual_minutes, "actual_minutes", minimum=1, maximum=MAX_ACTUAL_MINUTES
+    )
+    with store.write_transaction():
+        task = get_task(store.conn, code)
+        records.require_transition(
+            HOUSEKEEPING_TRANSITIONS, task, clean_status, "lodge housekeeping task"
+        )
+        failed = clean_status == "pending" and task["status"] == "cleaned"
+        clean_reason = (
+            require_reason(reason, "fail a housekeeping inspection")
+            if failed
+            else require_reason(reason, "cancel a housekeeping task")
+            if clean_status == "cancelled"
+            else validation.optional_text(reason, "reason", max_length=300)
+        )
+        extra: dict[str, object] = {}
+        if clean_status == "cleaned":
+            extra = {"cleaned_at": timeutil.format_datetime(when)}
+            if actual is not None:
+                extra["actual_minutes"] = actual
+        if failed:
+            extra = {"cleaned_at": None,
+                     "inspection_attempts": int(str(task["inspection_attempts"])) + 1}
+        if clean_status == "inspected":
+            extra = {"inspected_at": timeutil.format_datetime(when),
+                     "inspection_attempts": int(str(task["inspection_attempts"])) + 1}
+        if assigned_to is not None and assigned_to.strip():
+            extra["assigned_to"] = clean_name(assigned_to, "assigned_to")
+        assignments = "".join(f"{field} = ?, " for field in extra)
+        store.execute_audited(
+            actor, "status", "lodge_housekeeping_task", records.record_id(task),
+            f"UPDATE lodge_housekeeping_tasks SET {assignments}status = ?, "
+            "status_reason = ?, updated_at = ? WHERE id = ?",
+            (*extra.values(), clean_status, clean_reason, timeutil.now_stamp(), task["id"]),
+            {"code": code, "from": task["status"], "to": clean_status,
+             "reason": clean_reason, "room": task["room_code"]},
+        )
+        room_ready = False
+        if clean_status == "inspected":
+            room = get_room(store.conn, str(task["room_code"]))
+            if room["status"] == "dirty":
+                move_status(
+                    store, actor, "room", room, "ready",
+                    f"inspected clean by task {code}",
+                )
+                room_ready = True
+    view = get_task(store.conn, code)
+    view["room_ready"] = room_ready or view["room_status"] == "ready"
+    view["inspection_failed"] = failed
+    return view
