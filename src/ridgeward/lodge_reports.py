@@ -103,3 +103,79 @@ def _window(from_on: str | None, to_on: str | None) -> tuple[str, str, int]:
     if end and not start:
         first = last
     return timeutil.format_date(first), timeutil.format_date(last), (last - first).days + 1
+
+
+def occupancy(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Room-nights sold against room-nights available, per room type.
+
+    A stay contributes only its nights inside the window, so
+    a ten-night stay in a three-night window counts three.
+    Held, confirmed, in-house, and completed stays count as
+    sold; cancelled and no-show nights were never occupied.
+    A type selling every available room-night is attention:
+    the next guest for it is turned away.
+    """
+    start, end, days = _window(from_on, to_on)
+    first = timeutil.parse_stored_date(start)
+    last_exclusive = timeutil.parse_stored_date(end) + timedelta(days=1)
+    sold: dict[int, dict[str, int]] = {}
+    for row in conn.execute(
+        "SELECT room_type_id, check_in_on, check_out_on, party_size, room_total_cents "
+        "FROM lodge_reservations WHERE status IN "
+        "('held', 'confirmed', 'checked_in', 'checked_out') "
+        "AND check_in_on < ? AND check_out_on > ?",
+        (timeutil.format_date(last_exclusive), start),
+    ).fetchall():
+        stay_in = max(timeutil.parse_stored_date(str(row["check_in_on"])), first)
+        stay_out = min(timeutil.parse_stored_date(str(row["check_out_on"])), last_exclusive)
+        nights = max(0, (stay_out - stay_in).days)
+        bucket = sold.setdefault(
+            int(row["room_type_id"]),
+            {"stays": 0, "room_nights_sold": 0, "guest_nights": 0, "room_cents": 0},
+        )
+        bucket["stays"] += 1
+        bucket["room_nights_sold"] += nights
+        bucket["guest_nights"] += nights * int(row["party_size"])
+        total_nights = (
+            timeutil.parse_stored_date(str(row["check_out_on"]))
+            - timeutil.parse_stored_date(str(row["check_in_on"]))
+        ).days
+        bucket["room_cents"] += ratio_round(
+            int(row["room_total_cents"]) * nights, total_nights
+        ) if total_nights else 0
+    rows: list[dict[str, object]] = []
+    sold_out = 0
+    for row in conn.execute(
+        "SELECT t.id, t.code, t.status, p.code AS property_code, "
+        "(SELECT COUNT(*) FROM lodge_rooms r WHERE r.room_type_id = t.id "
+        "AND r.status != 'retired') AS rooms FROM lodge_room_types t "
+        "JOIN lodge_properties p ON p.id = t.property_id ORDER BY t.code"
+    ).fetchall():
+        rooms = int(row["rooms"])
+        available = rooms * days
+        bucket = sold.get(int(row["id"]), {"stays": 0, "room_nights_sold": 0,
+                                          "guest_nights": 0, "room_cents": 0})
+        full = available > 0 and bucket["room_nights_sold"] >= available
+        sold_out += 1 if full else 0
+        rows.append({
+            "room_type_code": str(row["code"]), "property_code": str(row["property_code"]),
+            "status": str(row["status"]), "rooms": rooms, "days": days,
+            "room_nights_available": available, **bucket,
+            "occupancy_pct_x10": (
+                ratio_round(bucket["room_nights_sold"] * 1_000, available) if available else 0
+            ),
+            "sold_out": full,
+        })
+    available_total = sum(num(row, "room_nights_available") for row in rows)
+    sold_total = sum(num(row, "room_nights_sold") for row in rows)
+    return {
+        "from_on": start, "to_on": end, "days": days, "rows": rows,
+        "room_nights_available": available_total, "room_nights_sold": sold_total,
+        "guest_nights": sum(num(row, "guest_nights") for row in rows),
+        "occupancy_pct_x10": (
+            ratio_round(sold_total * 1_000, available_total) if available_total else 0
+        ),
+        "sold_out_types": sold_out, "attention": sold_out,
+    }
