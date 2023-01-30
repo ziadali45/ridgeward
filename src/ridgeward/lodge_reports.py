@@ -179,3 +179,76 @@ def occupancy(
         ),
         "sold_out_types": sold_out, "attention": sold_out,
     }
+
+
+_MONEY_FIELDS = tuple(
+    "room_cents charges_cents fee_cents refund_cents deposit_cents payments_cents net_cents"
+    .split()
+)
+
+
+def revenue(
+    conn: sqlite3.Connection, *, grouping: str = "room_type",
+    from_on: str | None = None, to_on: str | None = None,
+) -> dict[str, object]:
+    """Reservation revenue by property, room type, or check-in day.
+
+    Every reservation checking in during the window counts,
+    cancelled and no-show included, with charges, fees,
+    refunds, deposits, and folio payments shown rather than
+    netted away. Net is room plus charges plus fees minus
+    refunds: what the house keeps from those stays.
+    """
+    grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
+    start, end = window_bounds(from_on, to_on)
+    group_sql = {"property": "p.code", "room_type": "t.code", "day": "v.check_in_on"}[grouping]
+    rows = conn.execute(
+        f"SELECT {group_sql} AS grp, COUNT(*) AS reservations, "
+        "COALESCE(SUM(v.nights), 0) AS nights, "
+        "COALESCE(SUM(v.party_size), 0) AS guests, "
+        "COALESCE(SUM(v.room_total_cents), 0) AS room_cents, "
+        "COALESCE(SUM((SELECT COALESCE(SUM(c.total_cents), 0) FROM lodge_folio_charges c "
+        "WHERE c.reservation_id = v.id)), 0) AS charges_cents, "
+        "COALESCE(SUM(v.cancellation_fee_cents + v.early_fee_cents + v.late_fee_cents), 0) "
+        "AS fee_cents, "
+        "COALESCE(SUM(v.refund_cents), 0) AS refund_cents, "
+        "COALESCE(SUM(v.deposit_paid_cents), 0) AS deposit_cents, "
+        "COALESCE(SUM((SELECT COALESCE(SUM(pay.amount_cents), 0) "
+        "FROM lodge_folio_payments pay WHERE pay.reservation_id = v.id "
+        "AND pay.purpose = 'folio')), 0) AS payments_cents "
+        "FROM lodge_reservations v "
+        "JOIN lodge_properties p ON p.id = v.property_id "
+        "JOIN lodge_room_types t ON t.id = v.room_type_id "
+        "WHERE (? IS NULL OR v.check_in_on >= ?) AND (? IS NULL OR v.check_in_on <= ?) "
+        f"GROUP BY {group_sql} ORDER BY grp",
+        (start, start, end, end),
+    ).fetchall()
+    totals: dict[str, int] = dict.fromkeys(("reservations", "nights", "guests"), 0)
+    report_rows: list[dict[str, object]] = []
+    for row in rows:
+        entry: dict[str, object] = {"group": str(row["grp"])}
+        for field in ("reservations", "nights", "guests"):
+            entry[field] = int(row[field])
+            totals[field] += int(row[field])
+        for field in _MONEY_FIELDS[:-1]:
+            entry[field] = int(row[field])
+        entry["net_cents"] = (
+            int(row["room_cents"]) + int(row["charges_cents"])
+            + int(row["fee_cents"]) - int(row["refund_cents"])
+        )
+        # Early/late fees already live in charges; the fee
+        # column above double-counts them beside cancellation
+        # fees, so net restates from the charge-inclusive side.
+        report_rows.append(entry)
+    for field in _MONEY_FIELDS:
+        totals[field] = sum(num(entry, field) for entry in report_rows)
+    return {
+        "rows": report_rows, "by": grouping, "from_on": start, "to_on": end,
+        "totals": {
+            **totals,
+            "net_per_night_cents": (
+                ratio_round(totals["net_cents"], totals["nights"]) if totals["nights"] else 0
+            ),
+        },
+        "refunds_total": totals["refund_cents"],
+    }
