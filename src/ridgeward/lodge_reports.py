@@ -25,7 +25,6 @@ from ridgeward.lodge_common import (
 )
 from ridgeward.vocab_lodge import (
     HOUSEKEEPING_KINDS,
-    HOUSEKEEPING_STATUSES,
     RESERVATION_STATUSES,
     REVENUE_GROUPINGS,
     ROOM_STATUSES,
@@ -196,8 +195,8 @@ def revenue(
     Every reservation checking in during the window counts,
     cancelled and no-show included, with charges, fees,
     refunds, deposits, and folio payments shown rather than
-    netted away. Net is room plus charges plus fees minus
-    refunds: what the house keeps from those stays.
+    netted away. Net is room (cancelled and no-show stays excluded)
+    plus charges plus cancellation fees minus refunds.
     """
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
     start, end = window_bounds(from_on, to_on)
@@ -206,10 +205,11 @@ def revenue(
         f"SELECT {group_sql} AS grp, COUNT(*) AS reservations, "
         "COALESCE(SUM(v.nights), 0) AS nights, "
         "COALESCE(SUM(v.party_size), 0) AS guests, "
-        "COALESCE(SUM(v.room_total_cents), 0) AS room_cents, "
+        "COALESCE(SUM(CASE WHEN v.status IN ('cancelled', 'no_show') THEN 0 "
+        "ELSE v.room_total_cents END), 0) AS room_cents, "
         "COALESCE(SUM((SELECT COALESCE(SUM(c.total_cents), 0) FROM lodge_folio_charges c "
         "WHERE c.reservation_id = v.id)), 0) AS charges_cents, "
-        "COALESCE(SUM(v.cancellation_fee_cents + v.early_fee_cents + v.late_fee_cents), 0) "
+        "COALESCE(SUM(v.cancellation_fee_cents), 0) "
         "AS fee_cents, "
         "COALESCE(SUM(v.refund_cents), 0) AS refund_cents, "
         "COALESCE(SUM(v.deposit_paid_cents), 0) AS deposit_cents, "
@@ -236,9 +236,9 @@ def revenue(
             int(row["room_cents"]) + int(row["charges_cents"])
             + int(row["fee_cents"]) - int(row["refund_cents"])
         )
-        # Early/late fees already live in charges; the fee
-        # column above double-counts them beside cancellation
-        # fees, so net restates from the charge-inclusive side.
+        # Early/late fees live inside charges, so the fee
+        # column is cancellation/no-show money only and net
+        # counts every cent exactly once.
         report_rows.append(entry)
     for field in _MONEY_FIELDS:
         totals[field] = sum(num(entry, field) for entry in report_rows)
