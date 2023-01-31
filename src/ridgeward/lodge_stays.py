@@ -11,7 +11,7 @@ turnover task, all in one write transaction each.
 
 from __future__ import annotations
 
-from ridgeward import records, timeutil, validation
+from ridgeward import records, timeutil
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import require_open_property
 from ridgeward.lodge_common import early_fee_cents, late_fee_cents, moment, num, refresh_folio
