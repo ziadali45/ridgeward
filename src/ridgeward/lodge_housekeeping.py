@@ -44,11 +44,12 @@ _TASK_SELECT = (
     "JOIN lodge_rooms r ON r.id = h.room_id "
     "LEFT JOIN lodge_reservations v ON v.id = h.reservation_id "
 )
-_TASK_FIELDS = tuple(
+_TASK_FIELDS_TEXT = (
     "id code room_code room_status reservation_code kind priority status "
     "status_reason assigned_to due_on estimated_minutes actual_minutes "
-    "inspection_attempts cleaned_at inspected_at notes".split()
+    "inspection_attempts cleaned_at inspected_at notes"
 )
+_TASK_FIELDS = tuple(_TASK_FIELDS_TEXT.split())
 get_task = mapped_getter(
     _TASK_SELECT + "WHERE h.code = ?", "lodge housekeeping task",
     "housekeeping_not_found", lambda row: records.row_dict(row, _TASK_FIELDS),

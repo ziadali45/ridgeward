@@ -54,14 +54,15 @@ _RES_SELECT = (
     "JOIN lodge_room_types t ON t.id = v.room_type_id "
     "LEFT JOIN lodge_rooms r ON r.id = v.room_id "
 )
-_RES_FIELDS = tuple(
+_RES_FIELDS_TEXT = (
     "id code property_code room_type_code room_code guest_name contact party_size "
     "check_in_on check_out_on nights base_rate_cents first_night_cents "
     "last_night_cents room_total_cents deposit_due_cents deposit_paid_cents "
     "status status_reason cancellation_fee_cents refund_cents early_fee_cents "
     "late_fee_cents checked_in_at checked_out_at settled_at folio_status "
-    "guest_no_shows notes".split()
+    "guest_no_shows notes"
 )
+_RES_FIELDS = tuple(_RES_FIELDS_TEXT.split())
 
 
 def _res_dict(row: sqlite3.Row) -> dict[str, object]:
