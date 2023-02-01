@@ -180,10 +180,10 @@ def occupancy(
     }
 
 
-_MONEY_FIELDS = tuple(
+_MONEY_FIELDS_TEXT = (
     "room_cents charges_cents fee_cents refund_cents deposit_cents payments_cents net_cents"
-    .split()
 )
+_MONEY_FIELDS = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def revenue(
