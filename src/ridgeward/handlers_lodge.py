@@ -117,7 +117,9 @@ cmd_payment_add = hc.write(
     fields=(("reservation_code", "reservation"), "method amount_cents",
             ("reference", "reference", hc.text_or_blank), hc.NOTES),
 )
-cmd_summary = hc.read(lodge_reports.summary, fields=("as_of",), negative=hc.key_negative("attention"))
+cmd_summary = hc.read(
+    lodge_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
+)
 cmd_occupancy = hc.read(
     lodge_reports.occupancy, fields=("from_on to_on",), negative=hc.key_negative("attention")
 )
