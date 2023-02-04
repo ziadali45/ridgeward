@@ -117,9 +117,6 @@ def create_reservation(
                 f"party needs {party}",
                 code="capacity_exceeded",
             )
-        inventory = require_inventory(
-            store.conn, records.record_id(room_type), room_type_code, check_in, check_out
-        )
         rates = nightly_rates(
             store.conn, records.record_id(room_type),
             num(room_type, "base_rate_cents"), check_in, nights,
@@ -130,6 +127,9 @@ def create_reservation(
                 f"deposit_cents {deposit} exceeds the room total {room_total}",
                 code="deposit_exceeds_total",
             )
+        inventory = require_inventory(
+            store.conn, records.record_id(room_type), room_type_code, check_in, check_out
+        )
         register(
             store, actor, "reservation", clean_code,
             sql=(
