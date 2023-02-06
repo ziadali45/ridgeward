@@ -1568,3 +1568,74 @@ open pool in the same transaction; an in-range check never
 opens one by itself. Utilisation divides booked minutes by
 720 operating minutes per room-day and by exact shift minutes
 per therapist, in tenths of a percent.
+
+## Lodging
+
+| Command | Purpose |
+|---|---|
+| `lodge property-add CODE --name N --kind K [--notes T]` | Register a property; starts open |
+| `lodge property-list [--kind K] [--status S] [--search T]` | Properties with room and reservation counts |
+| `lodge property-update CODE [--name N] [--status S] [--reason T] [--notes T]` | Close, maintain, reopen, or retire a property |
+| `lodge room-type-add CODE --property P --name N --capacity N --base-rate-cents N --bed-kind K [--notes T]` | Register a room type; base rate is exact cents per night |
+| `lodge room-type-list [--property P] [--bed-kind K] [--status S] [--search T]` | Room types with room, season, and booking counts |
+| `lodge room-type-update CODE [--name N] [--capacity N] [--base-rate-cents N] [--status S] [--reason T] [--notes T]` | Resize, reprice, or retire; sold stays keep their rates |
+| `lodge room-add CODE --property P --room-type T --floor N [--features a,b] [--notes T]` | Register a room; starts dirty |
+| `lodge room-list [--property P] [--room-type T] [--status S] [--floor N] [--search T]` | Rooms with task and stay counts |
+| `lodge room-update CODE [--floor N] [--features a,b] [--status S] [--reason T] [--notes T]` | Dirty, maintain, shelve, or retire; ready is earned |
+| `lodge season-add CODE --room-type T --name N --starts-on D --ends-on D --multiplier-bps N [--notes T]` | Rate season at exact basis points; overlaps refused |
+| `lodge season-list [--room-type T] [--from-on D] [--to-on D]` | Rate seasons overlapping a window |
+| `lodge reservation-add CODE --room-type T --guest N --check-in-on D --check-out-on D [--party-size N] [--deposit-cents N] [--deposit-method M] [--contact T] [--notes T]` | Hold a stay; nightly rates and deposit snapshotted |
+| `lodge reservation-list [--property P] [--room-type T] [--status S] [--from-on D] [--to-on D] [--search T]` | Reservations with folio totals |
+| `lodge reservation-show CODE` | One reservation with folio charges and payments |
+| `lodge reservation-status CODE STATUS [--reason T] [--at T]` | Confirm (earned), cancel on tier, or no-show |
+| `lodge reservation-checkin CODE --room R [--at T]` | Assign an inspected-ready room; early fee exact |
+| `lodge reservation-checkout CODE [--at T]` | Late fee, dirty room, turnover task raised |
+| `lodge housekeeping-add CODE --room R --kind K [--due-on D] [--priority P] [--assigned N] [--estimated-minutes N] [--reservation R] [--notes T]` | Raise a cleaning task for a room |
+| `lodge housekeeping-list [--room R] [--kind K] [--status S] [--priority P] [--assigned N] [--from-on D] [--to-on D] [--overdue-only] [--as-of D]` | Tasks; `--overdue-only` exits 1 when any |
+| `lodge housekeeping-status CODE STATUS [--reason T] [--at T] [--actual-minutes N] [--assigned N]` | Start, clean, inspect (earned), fail, or cancel |
+| `lodge charge-add --reservation R [--kind K] --description T [--quantity N] --unit-cents N [--notes T]` | Ring a folio charge onto a live stay, exact cents |
+| `lodge payment-add --reservation R --method M --amount-cents N [--reference T] [--notes T]` | Record deposit or folio money, exact cents |
+| `lodge summary [--as-of D]` | Day counts, rooms, tasks, deposits; exits 1 on problems |
+| `lodge occupancy [--from-on D] [--to-on D]` | Room-nights sold vs available per type; exits 1 when sold out |
+| `lodge revenue [--by property\|room_type\|day] [--from-on D] [--to-on D]` | Revenue with fees and refunds shown; exits 1 on any refund |
+| `lodge housekeeping-report [--from-on D] [--to-on D] [--as-of D]` | Task load, minutes, overdue; exits 1 on problems |
+
+Property kinds: `hotel`, `lodge`, `chalet`, `hostel`,
+`apartment`. A room type carries an exact guest capacity, a
+base rate in exact cents per night, and a bed kind; a physical
+room belongs to one property and one of its room types, with a
+floor and a feature set (`ensuite`, `balcony`, `fireplace`,
+`kitchenette`, `accessible`, `ski_storage`, `lake_view`,
+`mountain_view`, `bathtub`, `workspace`). Rooms start `dirty`;
+`ready` is earned only by a cleaned housekeeping task passing
+inspection (`room_ready_earned` refuses the manual move) and
+`occupied` only by check-in (`room_occupied_earned`).
+
+A rate season multiplies the base rate by exact basis points
+over an inclusive date range -- 15,000 bps is one and a half
+times -- and seasons for one room type never overlap
+(`season_overlap`), so each night prices unambiguously: 9,999
+cents at 15,000 bps is 14,999 that night. A reservation
+snapshots its nightly rates, room total, and deposit due (25
+percent of the total, half up), and starts `held`;
+`confirmed` is earned only with the deposit rule met
+(`deposit_not_met`), the property open, the room type active,
+and a physical room free on every night
+(`room_type_sold_out`). Cancellation tiers by whole days
+before check-in: free at seven or more, 25 percent from
+three, 50 percent at two, 75 percent the day before, refused
+on or after the check-in date (`cancellation_after_checkin`);
+the fee settles against the deposit held, leaving an exact
+refund or balance due. A no-show keeps the whole first night.
+
+Check-in assigns one inspected-ready room of the reserved type
+(`room_not_ready`, `room_overlap`, `room_assignment_mismatch`);
+arriving before 15:00 on the check-in date rings an early fee
+of 50, 25, or 10 percent of the first night by arrival hour.
+Check-out after 11:00 rings a late fee of 10, 25, 50, or 100
+percent of the last night by minutes late, plus a whole
+last-night rate per further day, dirties the room, and raises
+its turnover task in the same transaction. Folio charges and
+payments are exact cents; pre-arrival payments are deposit
+money, and the folio is `settled` only as an earned state --
+stay over and balance exactly zero.
