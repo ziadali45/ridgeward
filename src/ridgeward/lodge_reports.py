@@ -196,7 +196,9 @@ def revenue(
     cancelled and no-show included, with charges, fees,
     refunds, deposits, and folio payments shown rather than
     netted away. Net is room (cancelled and no-show stays excluded)
-    plus charges plus cancellation fees minus refunds.
+    plus charges plus cancellation fees; refunds are
+    deposit money returned, shown beside the net, not
+    subtracted from revenue that never included it.
     """
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
     start, end = window_bounds(from_on, to_on)
@@ -233,8 +235,7 @@ def revenue(
         for field in _MONEY_FIELDS[:-1]:
             entry[field] = int(row[field])
         entry["net_cents"] = (
-            int(row["room_cents"]) + int(row["charges_cents"])
-            + int(row["fee_cents"]) - int(row["refund_cents"])
+            int(row["room_cents"]) + int(row["charges_cents"]) + int(row["fee_cents"])
         )
         # Early/late fees live inside charges, so the fee
         # column is cancellation/no-show money only and net
