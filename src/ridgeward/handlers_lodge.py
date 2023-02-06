@@ -128,7 +128,7 @@ cmd_revenue = hc.read(
     negative=hc.key_negative("refunds_total"),
 )
 cmd_housekeeping_report = hc.read(
-    lodge_reports.housekeeping, fields=("from_on to_on as_of"),
+    lodge_reports.housekeeping, fields=("from_on to_on as_of",),
     negative=hc.key_negative("attention"),
 )
 
