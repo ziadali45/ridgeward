@@ -61,6 +61,14 @@ SPA_CODE_TABLES = (
     "spa_packages",
     "spa_bookings",
 )
+LODGE_CODE_TABLES = (
+    "lodge_properties",
+    "lodge_room_types",
+    "lodge_rooms",
+    "lodge_rate_seasons",
+    "lodge_reservations",
+    "lodge_housekeeping_tasks",
+)
 FLEET_CODE_TABLES = (
     "fleet_service_schedules",
     "fleet_work_orders",
@@ -176,6 +184,7 @@ CODE_TABLES = frozenset(
         *KIDS_CODE_TABLES,
         *SPA_CODE_TABLES,
         *FLEET_CODE_TABLES,
+        *LODGE_CODE_TABLES,
     }
 )
 

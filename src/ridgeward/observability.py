@@ -23,6 +23,7 @@ from ridgeward.records import (
     DINING_CODE_TABLES,
     FLEET_CODE_TABLES,
     KIDS_CODE_TABLES,
+    LODGE_CODE_TABLES,
     SPA_CODE_TABLES,
     TOUR_CODE_TABLES,
 )
@@ -177,6 +178,9 @@ METRIC_TABLES = (
     "fleet_work_labour",
     "fleet_inspection_items",
     "fleet_wear_measurements",
+    *LODGE_CODE_TABLES,
+    "lodge_folio_charges",
+    "lodge_folio_payments",
 )
 
 
