@@ -20,6 +20,7 @@ from ridgeward.config import LOG_LEVELS
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
 from ridgeward.records import (
+    BANQUET_CODE_TABLES,
     DINING_CODE_TABLES,
     FLEET_CODE_TABLES,
     KIDS_CODE_TABLES,
@@ -177,6 +178,12 @@ METRIC_TABLES = (
     "fleet_work_labour",
     "fleet_inspection_items",
     "fleet_wear_measurements",
+    *BANQUET_CODE_TABLES,
+    "banquet_payments",
+    "banquet_menu_lines",
+    "banquet_tastings",
+    "banquet_vendors",
+    "banquet_staffing",
 )
 
 
