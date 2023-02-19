@@ -9,8 +9,8 @@ transaction as its version bump.
 from __future__ import annotations
 
 from ridgeward.migrations_asset import ASSET_MIGRATIONS
-from ridgeward.migrations_banquet import BANQUET_MIGRATIONS
 from ridgeward.migrations_auth import AUTH_MIGRATIONS
+from ridgeward.migrations_banquet import BANQUET_MIGRATIONS
 from ridgeward.migrations_command import COMMAND_MIGRATIONS
 from ridgeward.migrations_core import CORE_MIGRATIONS
 from ridgeward.migrations_debrief import DEBRIEF_MIGRATIONS

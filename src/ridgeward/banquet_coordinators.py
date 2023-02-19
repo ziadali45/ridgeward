@@ -127,9 +127,7 @@ def list_coordinators(
     if wanted is None:
         return rows
     return [
-        row
-        for row in rows
-        if isinstance(row["specialties"], list) and wanted in row["specialties"]
+        row for row in rows if isinstance(row["specialties"], list) and wanted in row["specialties"]
     ]
 
 
