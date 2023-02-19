@@ -63,7 +63,9 @@ _CAPACITY_FIELDS = tuple(LAYOUT_CAPACITY_COLUMNS[layout] for layout in LAYOUTS)
 
 def _space_dict(row: sqlite3.Row) -> dict[str, object]:
     space = records.row_dict(row, _SPACE_FIELDS)
-    space["capacities"] = {layout: num(space, LAYOUT_CAPACITY_COLUMNS[layout]) for layout in LAYOUTS}
+    space["capacities"] = {
+        layout: num(space, LAYOUT_CAPACITY_COLUMNS[layout]) for layout in LAYOUTS
+    }
     return space
 
 
@@ -159,9 +161,7 @@ def list_spaces(
     elif wanted is not None:
         rows = [row for row in rows if layout_capacity(row, wanted) > 0]
     elif floor is not None:
-        rows = [
-            row for row in rows if max(layout_capacity(row, item) for item in LAYOUTS) >= floor
-        ]
+        rows = [row for row in rows if max(layout_capacity(row, item) for item in LAYOUTS) >= floor]
     return rows
 
 
@@ -217,7 +217,11 @@ def update_space(
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),
-        ("seated_capacity", seated_capacity, validation.bounded("seated_capacity", MAX_SPACE_CAPACITY)),
+        (
+            "seated_capacity",
+            seated_capacity,
+            validation.bounded("seated_capacity", MAX_SPACE_CAPACITY),
+        ),
         (
             "standing_capacity",
             standing_capacity,
@@ -249,8 +253,12 @@ def update_space(
                     code="space_capacity_empty",
                 )
             apply_updates(
-                store, actor, table="banquet_spaces", entity="banquet_space",
-                record=space, updates=updates,
+                store,
+                actor,
+                table="banquet_spaces",
+                entity="banquet_space",
+                record=space,
+                updates=updates,
             )
             space = get_space(store.conn, space_code)
         if clean_status is not None and clean_status != space["status"]:
@@ -273,8 +281,7 @@ def require_layout_capacity(space: dict[str, object], layout: str, guests: int) 
     capacity = layout_capacity(space, layout)
     if guests > capacity:
         raise ConflictError(
-            f"space {space['code']} holds {capacity} guest(s) {layout}, "
-            f"booking needs {guests}",
+            f"space {space['code']} holds {capacity} guest(s) {layout}, booking needs {guests}",
             code="capacity_exceeded",
         )
     return capacity

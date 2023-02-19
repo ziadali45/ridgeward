@@ -137,9 +137,7 @@ def list_packages(
     if wanted is None:
         return rows
     return [
-        row
-        for row in rows
-        if isinstance(row["inclusions"], list) and wanted in row["inclusions"]
+        row for row in rows if isinstance(row["inclusions"], list) and wanted in row["inclusions"]
     ]
 
 
@@ -164,7 +162,11 @@ def update_package(
     """
     updates = validation.collect_updates(
         ("name", name, clean_name),
-        ("per_head_cents", per_head_cents, validation.bounded("per_head_cents", MAX_PER_HEAD_CENTS)),
+        (
+            "per_head_cents",
+            per_head_cents,
+            validation.bounded("per_head_cents", MAX_PER_HEAD_CENTS),
+        ),
         (
             "minimum_guests",
             minimum_guests,
@@ -184,9 +186,7 @@ def update_package(
         comparable["inclusions"] = ",".join(stored) if isinstance(stored, list) else ""
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != package["status"]:
-            records.require_transition(
-                _PACKAGE_TRANSITIONS, package, new_status, "banquet package"
-            )
+            records.require_transition(_PACKAGE_TRANSITIONS, package, new_status, "banquet package")
         apply_updates(
             store,
             actor,
@@ -214,7 +214,6 @@ def require_minimum_guests(package: dict[str, object], guests: int) -> None:
     minimum = int(str(package["minimum_guests"]))
     if guests < minimum:
         raise ConflictError(
-            f"package {package['code']} serves at least {minimum} guests, "
-            f"booking has {guests}",
+            f"package {package['code']} serves at least {minimum} guests, booking has {guests}",
             code="below_minimum_guests",
         )
