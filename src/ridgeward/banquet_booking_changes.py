@@ -54,7 +54,7 @@ def planned_staffing(conn: sqlite3.Connection, booking_pk: int) -> dict[str, int
     return {role: int(row[role]) for role in ("servers", "bartenders", "chefs")}
 
 
-def _require_live(booking: dict[str, object], action: str) -> None:
+def require_live_booking(booking: dict[str, object], action: str) -> None:
     if booking["status"] not in ("enquiry", "confirmed"):
         raise ConflictError(
             f"booking {booking['code']} is {booking['status']} and cannot {action}",
@@ -91,7 +91,7 @@ def update_booking(
         raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         booking = get_booking(store.conn, booking_code)
-        _require_live(booking, "be updated")
+        require_live_booking(booking, "be updated")
         new_guests = (
             validation.require_int(guests, "guests", minimum=1, maximum=MAX_GUESTS)
             if guests is not None
