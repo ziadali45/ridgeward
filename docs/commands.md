@@ -1568,3 +1568,69 @@ open pool in the same transaction; an in-range check never
 opens one by itself. Utilisation divides booked minutes by
 720 operating minutes per room-day and by exact shift minutes
 per therapist, in tenths of a percent.
+
+## Weddings and banquets
+
+| Command | Purpose |
+|---|---|
+| `banquet space-add CODE --name N --kind K --seated-capacity N --standing-capacity N --theatre-capacity N --cabaret-capacity N --rental-cents N [--notes T]` | Register a space; starts closed |
+| `banquet space-list [--kind K] [--status S] [--layout L] [--min-capacity N] [--search T]` | Spaces with booking and guest counts |
+| `banquet space-update CODE [--name N] [--seated-capacity N] [--standing-capacity N] [--theatre-capacity N] [--cabaret-capacity N] [--rental-cents N] [--status S] [--reason T] [--notes T]` | Resize, reprice, open, close, maintain, retire |
+| `banquet package-add CODE --name N --kind K --per-head-cents N --minimum-guests N [--inclusions a,b] [--notes T]` | Register a package; price is exact cents per head |
+| `banquet package-list [--kind K] [--status S] [--inclusion I] [--search T]` | Packages with booking, guest, booked-cent counts |
+| `banquet package-update CODE [--name N] [--per-head-cents N] [--minimum-guests N] [--inclusions a,b] [--status S] [--notes T]` | Reprice, reminimum, or retire; kind is identity |
+| `banquet coordinator-add CODE --member M [--specialties a,b] [--notes T]` | Link a member as coordinator |
+| `banquet coordinator-list [--status S] [--specialty S] [--search T]` | Coordinators with booking and milestone counts |
+| `banquet coordinator-update CODE [--specialties a,b] [--status S] [--notes T]` | Respecialise, leave, return, or retire |
+| `banquet booking-add CODE --space S --package P --client N --starts-at T --ends-at T [--kind K] [--layout L] [--guests N] [--coordinator C] [--contact T] [--notes T]` | Enquire; snapshots rental and per-head price |
+| `banquet booking-list [--space S] [--package P] [--coordinator C] [--status S] [--kind K] [--from-on D] [--to-on D] [--search T]` | Bookings with exact money, paid, balance |
+| `banquet booking-show CODE` | One booking: schedule, payments, menu, tastings, vendors, timeline, staffing, invoice |
+| `banquet booking-update CODE [--guests N] [--layout L] [--coordinator C] [--starts-at T] [--ends-at T] [--contact T] [--notes T]` | Resize, relayout, reassign, reschedule; money re-derives |
+| `banquet booking-status CODE STATUS [--reason T] [--at T]` | Confirm (earned), complete, or cancel on tier |
+| `banquet deposit-add --booking B --amount-cents N [--kind K] [--method M] [--paid-on D] [--notes T]` | Record a payment; never past the balance |
+| `banquet menu-add --booking B --course C --name N --per-head-cents N [--notes T]` | Per-head menu upgrade on a live booking |
+| `banquet tasting-add --booking B --scheduled-on D --attendees N [--fee-cents N] [--outcome O] [--notes T]` | Menu tasting before the event day |
+| `banquet vendor-add --booking B --kind K --name N --fee-cents N [--status S] [--contact T] [--notes T]` | Coordinate a vendor at an exact fee |
+| `banquet milestone-add CODE --booking B --kind K --title T --due-on D [--notes T]` | Dated timeline step, due by the event day |
+| `banquet milestone-complete CODE [--at T] [--notes T]` | Record a timeline step done |
+| `banquet staffing-set --booking B --servers N --bartenders N --chefs N [--notes T]` | Roster staff against exact ratios |
+| `banquet invoice-settle CODE [--at T]` | Settle a completed invoice paid in full |
+| `banquet summary [--as-of D]` | Day counts, pipeline, overdue steps; exits 1 on problems |
+| `banquet revenue [--by space\|package\|kind\|month] [--from-on D] [--to-on D]` | Booking revenue with refunds and fees; exits 1 on any refund |
+| `banquet pipeline [--from-on D] [--to-on D] [--as-of D]` | Live bookings, balances, blocking gaps; exits 1 on problems |
+
+Space kinds: `ballroom`, `lodge`, `terrace`, `barn`, `garden`,
+`pavilion`, each with an exact guest capacity per layout
+(`seated`, `standing`, `theatre`, `cabaret`) and an exact-cent
+rental. Spaces start `closed`; maintenance returns through
+`closed`, retiring is terminal, and a layout capacity never
+shrinks below live bookings in that layout
+(`capacity_below_bookings`). Packages carry an exact-cent
+per-head price, a minimum guest count (`below_minimum_guests`),
+and inclusions (`ceremony`, `catering`, `bar`, `cake`,
+`flowers`, `music`, `rentals`, `lighting`, `coordinator`,
+`tasting`); retiring is terminal (`package_retired`).
+
+A coordinator is one active member with specialties
+(`weddings`, `corporate`, `ceremony`, `catering`, `vendors`,
+`timeline`). A booking snapshots rental, per-head price, and
+minimum; its total is rental plus per-head times guests plus
+per-head menu upgrades times guests, and the deposit schedule
+splits it 25/50/25 exact cents due at booking, 90 days
+before, and 14 days before the event. An enquiry holds its
+space and coordinator: overlaps refuse (`banquet_overlap`), a
+start exactly at the previous end is fine. Confirmation is
+earned -- first deposit tranche paid (`deposit_shortfall`),
+coordinator assigned and active (`coordinator_missing`,
+`coordinator_not_active`), staffing at ratio, one server per
+15 guests, one bartender per 50, one chef per 75
+(`staffing_shortfall`), space open and holding the layout
+(`space_not_open`, `capacity_exceeded`), package active.
+Cancellation tiers by whole days of notice: 10 percent kept
+from 180 days, 25 from 90, 50 from 30, 75 inside the last
+month, refused at or after the start
+(`cancellation_after_start`); the refund is what was paid
+beyond the fee. Payments never exceed the balance
+(`payment_exceeds_balance`). The final invoice settles only
+when the event completed and payments equal the total to the
+cent (`invoice_not_completed`, `invoice_balance_outstanding`).
