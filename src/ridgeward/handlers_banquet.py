@@ -13,13 +13,12 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import handlers_common as hc
 from ridgeward import (
     banquet_booking_changes,
     banquet_bookings,
     banquet_catering,
-    banquet_coordinators,
     banquet_coordination,
+    banquet_coordinators,
     banquet_invoice,
     banquet_packages,
     banquet_payments,
@@ -27,6 +26,7 @@ from ridgeward import (
     banquet_spaces,
     banquet_staffing,
 )
+from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -57,9 +57,7 @@ cmd_package_add = hc.write(
         hc.NOTES,
     ),
 )
-cmd_package_list = hc.read(
-    banquet_packages.list_packages, fields=("kind status inclusion search",)
-)
+cmd_package_list = hc.read(banquet_packages.list_packages, fields=("kind status inclusion search",))
 cmd_package_update = hc.write(
     banquet_packages.update_package,
     positional="code",
@@ -168,9 +166,7 @@ cmd_staffing_set = hc.write(
     banquet_staffing.set_staffing,
     fields=(("booking_code", "booking"), "servers bartenders chefs", hc.NOTES),
 )
-cmd_invoice_settle = hc.write(
-    banquet_invoice.settle_invoice, positional="code", fields=("at",)
-)
+cmd_invoice_settle = hc.write(banquet_invoice.settle_invoice, positional="code", fields=("at",))
 cmd_summary = hc.read(
     banquet_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
 )
@@ -192,9 +188,7 @@ def cmd_booking_show(store: Store, settings: Settings, args: argparse.Namespace)
     booking["menu_lines"] = banquet_catering.list_menu_lines(store.conn, booking_code=args.code)
     booking["tastings"] = banquet_catering.list_tastings(store.conn, booking_code=args.code)
     booking["vendors"] = banquet_coordination.list_vendors(store.conn, booking_code=args.code)
-    booking["milestones"] = banquet_coordination.list_milestones(
-        store.conn, booking_code=args.code
-    )
+    booking["milestones"] = banquet_coordination.list_milestones(store.conn, booking_code=args.code)
     booking["staffing"] = banquet_staffing.get_staffing(store.conn, booking_code=args.code)
     booking["invoice"] = banquet_invoice.get_invoice(store.conn, booking_code=args.code)
     return booking, 0
