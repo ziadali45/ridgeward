@@ -29,8 +29,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "space-list",
         "spaces with booking and guest counts, layout filter",
         h.cmd_space_list,
-        "--kind:SPACE_KINDS --status:SPACE_STATUSES --layout:LAYOUTS "
-        "--min-capacity:int --search",
+        "--kind:SPACE_KINDS --status:SPACE_STATUSES --layout:LAYOUTS --min-capacity:int --search",
     ),
     (
         "space-update",
@@ -51,8 +50,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "package-list",
         "packages with booking, guest, and booked-cent counts",
         h.cmd_package_list,
-        "--kind:PACKAGE_KINDS --status:PACKAGE_STATUSES "
-        "--inclusion:INCLUSIONS --search",
+        "--kind:PACKAGE_KINDS --status:PACKAGE_STATUSES --inclusion:INCLUSIONS --search",
     ),
     (
         "package-update",
@@ -104,8 +102,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "booking-update",
         "resize guests, relayout, reassign, reschedule; money re-derives",
         h.cmd_booking_update,
-        "code --guests:int --layout:LAYOUTS --coordinator "
-        "--starts-at --ends-at --contact --notes",
+        "code --guests:int --layout:LAYOUTS --coordinator --starts-at --ends-at --contact --notes",
     ),
     (
         "booking-status",
