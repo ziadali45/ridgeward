@@ -5,6 +5,29 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Weddings and banquets (schema 42): event spaces with an
+  exact guest capacity per layout (seated, standing, theatre,
+  cabaret) and an exact-cent rental, starting closed with
+  maintenance returning through closed; packages with an
+  exact-cent per-head price, a minimum guest count, and
+  inclusions; member-linked coordinators with specialties;
+  bookings snapshotting rental, per-head price, and minimum,
+  confirmed only as an earned state (first deposit tranche
+  paid, coordinator assigned and active, staffing at the
+  exact server/bartender/chef ratios, space open and holding
+  the layout, no space or coordinator overlap), with a
+  25/50/25 deposit schedule in exact cents and cancellation
+  tiers at 180/90/30 days settled against what was paid;
+  per-head menu upgrades moving totals to the cent, menu
+  tastings before the event day, vendor coordination at
+  exact fees, dated timeline milestones, staffing plans
+  against ratio, a final invoice settled only when the event
+  completed and payments equal the total, and summary,
+  revenue, and pipeline reports under `banquet` (25 leaves).
+  Problem reports exit 1.
+
 ## [0.11.0] - 2023-12-24
 
 ### Added
