@@ -177,7 +177,7 @@ cmd_revenue = hc.read(
 )
 cmd_pipeline = hc.read(
     banquet_reports.pipeline,
-    fields=("from_on to_on as_of"),
+    fields=("from_on to_on as_of",),
     negative=hc.key_negative("attention"),
 )
 
