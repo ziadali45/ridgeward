@@ -191,6 +191,7 @@ _SEEDED_FIXTURES = (
     ),
     ("kids_cli", "kids_support", "seed_kids_base", "The kids club base."),
     ("fleet", "fleet_support", "seed_fleet_base", "The fleet workshop base yard."),
+    ("banquet_cli", "banquet_support", "seed_banquet_base", "The banquet base venue."),
 )
 
 
