@@ -23,64 +23,33 @@ from __future__ import annotations
 SPACE_KINDS = ("ballroom", "lodge", "terrace", "barn", "garden", "pavilion")
 LAYOUTS = ("seated", "standing", "theatre", "cabaret")
 # The capacity column each layout reads on a space record.
-LAYOUT_CAPACITY_COLUMNS = {
-    "seated": "seated_capacity",
-    "standing": "standing_capacity",
-    "theatre": "theatre_capacity",
-    "cabaret": "cabaret_capacity",
-}
+LAYOUT_CAPACITY_COLUMNS = {"seated": "seated_capacity",
+    "standing": "standing_capacity", "theatre": "theatre_capacity", "cabaret": "cabaret_capacity"}
 SPACE_STATUSES = ("open", "closed", "maintenance", "retired")
 # Maintenance returns through ``closed`` so reopening is a
 # deliberate move; retiring is terminal.
-SPACE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("closed", "maintenance", "retired"),
-    "closed": ("open", "maintenance", "retired"),
-    "maintenance": ("closed", "retired"),
-    "retired": (),
-}
+SPACE_TRANSITIONS: dict[str, tuple[str, ...]] = {"open": ("closed", "maintenance", "retired"),
+    "closed": ("open", "maintenance", "retired"), "maintenance": ("closed", "retired"),
+    "retired": ()}
 MAX_SPACE_CAPACITY = 2_000
 MAX_RENTAL_CENTS = 10_000_000
 
 PACKAGE_KINDS = ("wedding", "corporate", "gala", "social")
 PACKAGE_STATUSES = ("active", "retired")
-INCLUSIONS = (
-    "ceremony",
-    "catering",
-    "bar",
-    "cake",
-    "flowers",
-    "music",
-    "rentals",
-    "lighting",
-    "coordinator",
-    "tasting",
-)
+INCLUSIONS = ("ceremony", "catering", "bar", "cake", "flowers", "music", "rentals",
+    "lighting", "coordinator", "tasting")
 MAX_PER_HEAD_CENTS = 1_000_000
 MAX_MINIMUM_GUESTS = 2_000
 
-COORDINATOR_SPECIALTIES = (
-    "weddings",
-    "corporate",
-    "ceremony",
-    "catering",
-    "vendors",
-    "timeline",
-)
+COORDINATOR_SPECIALTIES = ("weddings", "corporate", "ceremony", "catering", "vendors", "timeline")
 COORDINATOR_STATUSES = ("active", "leave", "retired")
-COORDINATOR_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "active": ("leave", "retired"),
-    "leave": ("active", "retired"),
-    "retired": (),
-}
+COORDINATOR_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("leave", "retired"),
+    "leave": ("active", "retired"), "retired": ()}
 
 EVENT_KINDS = ("wedding", "reception", "corporate", "gala", "social", "ceremony")
 BOOKING_STATUSES = ("enquiry", "confirmed", "completed", "cancelled")
-BOOKING_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "enquiry": ("confirmed", "cancelled"),
-    "confirmed": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
+BOOKING_TRANSITIONS: dict[str, tuple[str, ...]] = {"enquiry": ("confirmed", "cancelled"),
+    "confirmed": ("completed", "cancelled"), "completed": (), "cancelled": ()}
 # Statuses that still hold the space (and coordinator) for
 # overlap purposes: an enquiry is a tentative hold, a completed
 # event held its slot, a cancellation frees both at once.
@@ -111,32 +80,13 @@ TASTING_OUTCOMES = ("pending", "approved", "changes_requested")
 MAX_TASTING_ATTENDEES = 20
 MAX_TASTING_FEE_CENTS = 1_000_000
 
-VENDOR_KINDS = (
-    "florist",
-    "photographer",
-    "videographer",
-    "dj",
-    "band",
-    "cake",
-    "officiant",
-    "rentals",
-    "transport",
-    "decor",
-)
+VENDOR_KINDS = ("florist", "photographer", "videographer", "dj", "band", "cake", "officiant",
+    "rentals", "transport", "decor")
 VENDOR_STATUSES = ("booked", "confirmed")
 MAX_VENDOR_FEE_CENTS = 100_000_000
 
-MILESTONE_KINDS = (
-    "contract",
-    "deposit",
-    "menu_final",
-    "headcount",
-    "seating",
-    "vendor_final",
-    "rehearsal",
-    "payment_final",
-    "other",
-)
+MILESTONE_KINDS = ("contract", "deposit", "menu_final",
+    "headcount", "seating", "vendor_final", "rehearsal", "payment_final", "other")
 
 # Exact staffing ratios: one server per 15 guests, one
 # bartender per 50, one chef per 75, each rounded up, so 121

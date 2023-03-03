@@ -17,30 +17,11 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 
-from ridgeward import timeutil
-from ridgeward.dining_common import (
-    apply_updates,
-    as_of_date,
-    clean_guest,
-    clean_name,
-    clean_notes,
-    clean_set,
-    date_range,
-    day_summary,
-    list_params,
-    moment,
-    ratio_round,
-    require_reason,
-    status_counts,
-    stored_list,
-    window_bounds,
-)
-from ridgeward.dining_common import create_coded as _create_coded
+from ridgeward import dining_common as _dining
+from ridgeward import ticketing_common as _ticketing
+from ridgeward import timeutil, tour_common
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
-from ridgeward.ticketing_common import num, pct_of_cents
-from ridgeward.tour_common import audit_status as _audit_status
-from ridgeward.tour_common import window_rows
 from ridgeward.vocab_banquet import (
     BOOKING_OCCUPYING_STATUSES,
     CANCELLATION_TIERS,
@@ -52,39 +33,38 @@ from ridgeward.vocab_banquet import (
     LAYOUT_CAPACITY_COLUMNS,
 )
 
-__all__ = [
-    "apply_updates",
-    "as_of_date",
-    "booking_money",
-    "cancellation_terms",
-    "clean_guest",
-    "clean_name",
-    "clean_notes",
-    "clean_set",
-    "date_range",
-    "day_summary",
-    "deposit_schedule",
-    "layout_capacity",
-    "list_params",
-    "moment",
-    "move_status",
-    "num",
-    "pct_of_cents",
-    "ratio_round",
-    "register",
-    "require_no_overlap",
-    "require_reason",
-    "required_staffing",
-    "staffing_shortfalls",
-    "status_counts",
-    "stored_list",
-    "window_bounds",
-    "window_rows",
-]
+# Generic register mechanics re-exported under banquet names:
+# the dining/tour commons own the rules, this module owns the
+# banquet money, schedule, ratio, and overlap rules below.
+apply_updates = _dining.apply_updates
+as_of_date = _dining.as_of_date
+clean_guest = _dining.clean_guest
+clean_name = _dining.clean_name
+clean_notes = _dining.clean_notes
+clean_set = _dining.clean_set
+day_summary = _dining.day_summary
+moment = _dining.moment
+ratio_round = _dining.ratio_round
+require_reason = _dining.require_reason
+status_counts = _dining.status_counts
+stored_list = _dining.stored_list
+window_bounds = _dining.window_bounds
+num = _ticketing.num
+pct_of_cents = _ticketing.pct_of_cents
+window_rows = tour_common.window_rows
+_create_coded = _dining.create_coded
+_audit_status = tour_common.audit_status
+
+__all__ = ["apply_updates", "as_of_date", "booking_money",
+    "cancellation_terms", "clean_guest", "clean_name", "clean_notes",
+    "clean_set", "day_summary", "deposit_schedule",
+    "layout_capacity", "moment", "move_status",
+    "num", "pct_of_cents", "ratio_round", "register",
+    "require_no_overlap", "require_reason", "required_staffing", "staffing_shortfalls",
+    "status_counts", "stored_list", "window_bounds", "window_rows"]
 
 
-def register(
-    store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
+def register(store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
 ) -> None:
     """Create one coded banquet register row, names from its stem.
 
@@ -94,39 +74,17 @@ def register(
     the literal SQL, and the values, inside their write
     transaction.
     """
-    _create_coded(
-        store,
-        actor,
-        table=f"banquet_{stem}s",
-        entity=f"banquet_{stem}",
-        label=f"banquet {stem}",
-        duplicate_code=f"duplicate_{stem}_code",
-        code=code,
-        sql=sql,
-        values=values,
-    )
+    _create_coded(store, actor, table=f"banquet_{stem}s",
+        entity=f"banquet_{stem}", label=f"banquet {stem}",
+        duplicate_code=f"duplicate_{stem}_code", code=code, sql=sql, values=values)
 
 
-def move_status(
-    store: Store,
-    actor: str,
-    stem: str,
-    record: dict[str, object],
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
+def move_status(store: Store, actor: str, stem: str,
+    record: dict[str, object], status: str, reason: str, extra: dict[str, object] | None = None
 ) -> None:
     """Move one coded banquet row's status, audited, names from its stem."""
-    _audit_status(
-        store,
-        actor,
-        table=f"banquet_{stem}s",
-        entity=f"banquet_{stem}",
-        record=record,
-        status=status,
-        reason=reason,
-        extra=extra,
-    )
+    _audit_status(store, actor, table=f"banquet_{stem}s",
+        entity=f"banquet_{stem}", record=record, status=status, reason=reason, extra=extra)
 
 
 def layout_capacity(space: dict[str, object], layout: str) -> int:
@@ -134,8 +92,7 @@ def layout_capacity(space: dict[str, object], layout: str) -> int:
     return num(space, LAYOUT_CAPACITY_COLUMNS[layout])
 
 
-def booking_money(
-    rental_cents: int, per_head_cents: int, guests: int, menu_cents: int = 0
+def booking_money(rental_cents: int, per_head_cents: int, guests: int, menu_cents: int = 0
 ) -> dict[str, int]:
     """The exact-cent money block a booking carries.
 
@@ -146,13 +103,9 @@ def booking_money(
     re-derives package and menu money from the same snapshots.
     """
     package = per_head_cents * guests
-    return {
-        "rental_cents": rental_cents,
-        "per_head_cents": per_head_cents,
-        "package_cents": package,
-        "menu_cents": menu_cents,
-        "total_cents": rental_cents + package + menu_cents,
-    }
+    return {"rental_cents": rental_cents,
+        "per_head_cents": per_head_cents, "package_cents": package,
+        "menu_cents": menu_cents, "total_cents": rental_cents + package + menu_cents}
 
 
 def deposit_schedule(total_cents: int, starts_at: datetime) -> list[dict[str, object]]:
@@ -171,24 +124,13 @@ def deposit_schedule(total_cents: int, starts_at: datetime) -> list[dict[str, ob
     schedule: list[dict[str, object]] = []
     cumulative = 0
     for label, pct, amount, days_before in zip(
-        labels, DEPOSIT_SCHEDULE_PCTS, amounts, DEPOSIT_DUE_DAYS_BEFORE, strict=True
-    ):
+        labels, DEPOSIT_SCHEDULE_PCTS, amounts, DEPOSIT_DUE_DAYS_BEFORE, strict=True):
         cumulative += amount
-        due_on = (
-            None
-            if days_before is None
-            else timeutil.format_date((starts_at - timedelta(days=days_before)).date())
-        )
-        schedule.append(
-            {
-                "label": label,
-                "pct": pct,
-                "amount_cents": amount,
-                "cumulative_cents": cumulative,
-                "due_days_before": days_before,
-                "due_on": due_on,
-            }
-        )
+        due_on = (None if days_before is None
+            else timeutil.format_date((starts_at - timedelta(days=days_before)).date()))
+        schedule.append({"label": label, "pct": pct,
+                "amount_cents": amount, "cumulative_cents": cumulative,
+                "due_days_before": days_before, "due_on": due_on})
     return schedule
 
 
@@ -207,13 +149,8 @@ def cancellation_terms(
     notice_days = int((starts_at - cancelled_at).total_seconds()) // 86_400
     fee_pct = next(pct for days, pct in CANCELLATION_TIERS if notice_days >= days)
     fee = pct_of_cents(total_cents, fee_pct)
-    return {
-        "days_before": notice_days,
-        "fee_pct": fee_pct,
-        "cancellation_fee_cents": fee,
-        "refund_cents": max(0, paid_cents - fee),
-        "amount_due_cents": max(0, fee - paid_cents),
-    }
+    return {"days_before": notice_days, "fee_pct": fee_pct, "cancellation_fee_cents": fee,
+        "refund_cents": max(0, paid_cents - fee), "amount_due_cents": max(0, fee - paid_cents)}
 
 
 def _ceil_div(guests: int, per: int) -> int:
@@ -227,11 +164,9 @@ def required_staffing(guests: int) -> dict[str, int]:
     per 75, each rounded up: 120 guests need exactly 8, 3, and
     2, and the 121st guest pushes servers to 9.
     """
-    return {
-        "servers": _ceil_div(guests, GUESTS_PER_SERVER),
+    return {"servers": _ceil_div(guests, GUESTS_PER_SERVER),
         "bartenders": _ceil_div(guests, GUESTS_PER_BARTENDER),
-        "chefs": _ceil_div(guests, GUESTS_PER_CHEF),
-    }
+        "chefs": _ceil_div(guests, GUESTS_PER_CHEF)}
 
 
 def staffing_shortfalls(guests: int, planned: dict[str, int]) -> dict[str, int]:
@@ -240,16 +175,9 @@ def staffing_shortfalls(guests: int, planned: dict[str, int]) -> dict[str, int]:
     return {role: max(0, required[role] - planned.get(role, 0)) for role in required}
 
 
-def require_no_overlap(
-    conn: sqlite3.Connection,
-    *,
-    column: str,
-    owner_pk: int,
-    owner_label: str,
-    starts_at: datetime,
-    ends_at: datetime,
-    exclude_booking_pk: int | None = None,
-) -> None:
+def require_no_overlap(conn: sqlite3.Connection, *, column: str,
+    owner_pk: int, owner_label: str, starts_at: datetime, ends_at: datetime,
+    exclude_booking_pk: int | None = None) -> None:
     """Refuse double-booking a space or coordinator for one slot.
 
     Every occupying booking -- enquiry hold, confirmed, or
@@ -259,21 +187,13 @@ def require_no_overlap(
     name comes only from literal call sites; values stay bound.
     """
     occupying = ", ".join(f"'{status}'" for status in BOOKING_OCCUPYING_STATUSES)
-    rows = conn.execute(
-        f"SELECT id, code, starts_at, ends_at FROM banquet_bookings "
+    rows = conn.execute(f"SELECT id, code, starts_at, ends_at FROM banquet_bookings "
         f"WHERE {column} = ? AND status IN ({occupying}) "
-        "AND starts_at < ? AND ends_at > ? ORDER BY starts_at",
-        (
-            owner_pk,
-            timeutil.format_datetime(ends_at),
-            timeutil.format_datetime(starts_at),
-        ),
-    ).fetchall()
+        "AND starts_at < ? AND ends_at > ? ORDER BY starts_at", (
+            owner_pk, timeutil.format_datetime(ends_at), timeutil.format_datetime(starts_at))
+   ).fetchall()
     for row in rows:
         if exclude_booking_pk is not None and int(row["id"]) == exclude_booking_pk:
             continue
-        raise ConflictError(
-            f"{owner_label} already held by booking {row['code']} "
-            f"{row['starts_at']} to {row['ends_at']}",
-            code="banquet_overlap",
-        )
+        raise ConflictError(f"{owner_label} already held by booking {row['code']} "
+            f"{row['starts_at']} to {row['ends_at']}", code="banquet_overlap")
