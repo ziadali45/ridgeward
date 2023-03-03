@@ -32,11 +32,7 @@ def test_booking_money_and_deposit_schedule_exact(banquet_cli: Cli) -> None:
     assert booking["deposit_paid"] is False
     schedule = as_list(booking["deposit_schedule"])
     assert [as_dict(row)["amount_cents"] for row in schedule] == [435936, 871873, 435936]
-    assert [as_dict(row)["cumulative_cents"] for row in schedule] == [
-        435936,
-        1307809,
-        1743745,
-    ]
+    assert [as_dict(row)["cumulative_cents"] for row in schedule] == [435936, 1307809, 1743745]
     assert [as_dict(row)["due_on"] for row in schedule] == [None, "2026-06-14", "2026-08-29"]
     assert booking["required_staffing"] == {"servers": 9, "bartenders": 3, "chefs": 2}
     shown = as_dict(banquet_ok(banquet_cli, "booking-show", "BK-01"))
@@ -61,42 +57,18 @@ def test_booking_refusals_capacity_minimum_closed_overlap(banquet_cli: Cli) -> N
 def test_space_and_coordinator_overlap_exact_boundary(banquet_cli: Cli) -> None:
     seed_booking(banquet_cli)  # HALL-01 + CO-01, 16:00-23:00
     booking_error(
-        banquet_cli, "banquet_overlap", starts_at=f"{DAY}T22:59", ends_at="2026-09-13T01:00"
-    )
-    boundary = as_dict(
-        seed_booking(
-            banquet_cli,
-            "BK-02",
-            client="Bo Lind",
-            starts_at=f"{DAY}T23:00",
-            ends_at="2026-09-13T01:00",
-            guests="80",
-        )
-    )
+        banquet_cli, "banquet_overlap", starts_at=f"{DAY}T22:59", ends_at="2026-09-13T01:00")
+    boundary = as_dict(seed_booking(banquet_cli, "BK-02",
+            client="Bo Lind", starts_at=f"{DAY}T23:00", ends_at="2026-09-13T01:00", guests="80"))
     assert boundary["starts_at"] == f"{DAY}T23:00:00"
     # Same slot, other space, same coordinator: still refused.
     open_space(banquet_cli, "BARN-01", kind="barn")
-    booking_error(
-        banquet_cli,
-        "banquet_overlap",
-        "BK-03",
-        space="BARN-01",
-        starts_at=f"{DAY}T18:00",
-        ends_at=f"{DAY}T20:00",
-        coordinator="CO-01",
-    )
+    booking_error(banquet_cli, "banquet_overlap", "BK-03",
+        space="BARN-01", starts_at=f"{DAY}T18:00", ends_at=f"{DAY}T20:00", coordinator="CO-01")
     # Cancelling frees the hold at once.
     cancel_booking(banquet_cli, "BK-02", "2026-01-01T09:00")
-    freed = as_dict(
-        seed_booking(
-            banquet_cli,
-            "BK-04",
-            client="Cy Fox",
-            starts_at=f"{DAY}T23:00",
-            ends_at="2026-09-13T01:00",
-            guests="80",
-        )
-    )
+    freed = as_dict(seed_booking(banquet_cli, "BK-04",
+            client="Cy Fox", starts_at=f"{DAY}T23:00", ends_at="2026-09-13T01:00", guests="80"))
     assert freed["status"] == "enquiry"
 
 
@@ -124,15 +96,8 @@ def test_confirmation_rechecks_coordinator_and_space(banquet_cli: Cli) -> None:
     banquet_ok(banquet_cli, "coordinator-update", "CO-01", "--status", "leave")
     banquet_error(banquet_cli, "coordinator_not_active", "booking-status", "BK-01", "confirmed")
     banquet_ok(banquet_cli, "coordinator-update", "CO-01", "--status", "active")
-    banquet_ok(
-        banquet_cli,
-        "space-update",
-        "HALL-01",
-        "--status",
-        "maintenance",
-        "--reason",
-        "roof work",
-    )
+    banquet_ok(banquet_cli, "space-update", "HALL-01",
+        "--status", "maintenance", "--reason", "roof work")
     banquet_error(banquet_cli, "space_not_open", "booking-status", "BK-01", "confirmed")
 
 
@@ -142,28 +107,13 @@ def test_deposit_payments_never_exceed_balance(banquet_cli: Cli) -> None:
     assert payment["paid_cents"] == 435936
     assert payment["balance_cents"] == 1307809
     assert payment["deposit_paid"] is True
-    banquet_error(
-        banquet_cli,
-        "payment_exceeds_balance",
-        "deposit-add",
-        "--booking",
-        "BK-01",
-        "--amount-cents",
-        "1307810",
-    )
+    banquet_error(banquet_cli, "payment_exceeds_balance", "deposit-add",
+        "--booking", "BK-01", "--amount-cents", "1307810")
     final = as_dict(
-        seed_deposit(banquet_cli, amount_cents="1307809", kind="final", method="transfer")
-    )
+        seed_deposit(banquet_cli, amount_cents="1307809", kind="final", method="transfer"))
     assert final["balance_cents"] == 0
-    banquet_error(
-        banquet_cli,
-        "payment_exceeds_balance",
-        "deposit-add",
-        "--booking",
-        "BK-01",
-        "--amount-cents",
-        "1",
-    )
+    banquet_error(banquet_cli, "payment_exceeds_balance", "deposit-add",
+        "--booking", "BK-01", "--amount-cents", "1")
     shown = as_dict(banquet_ok(banquet_cli, "booking-show", "BK-01"))
     assert len(as_list(shown["payments"])) == 2
     assert shown["payments_count"] == 2
@@ -171,18 +121,8 @@ def test_deposit_payments_never_exceed_balance(banquet_cli: Cli) -> None:
 
 def test_booking_update_rederives_money(banquet_cli: Cli) -> None:
     seed_booking(banquet_cli)
-    banquet_ok(
-        banquet_cli,
-        "menu-add",
-        "--booking",
-        "BK-01",
-        "--course",
-        "main",
-        "--name",
-        "Lamb upgrade",
-        "--per-head-cents",
-        "1500",
-    )
+    banquet_ok(banquet_cli, "menu-add", "--booking", "BK-01", "--course", "main", "--name",
+        "Lamb upgrade", "--per-head-cents", "1500")
     updated = as_dict(banquet_ok(banquet_cli, "booking-update", "BK-01", "--guests", "100"))
     # 100 x 12,345 = 1,234,500; menu 100 x 1,500 = 150,000.
     assert updated["package_cents"] == 1234500
@@ -204,15 +144,8 @@ def test_cancellation_tiers_exact(banquet_cli: Cli) -> None:
     assert cancelled["cancellation_fee_cents"] == 174375  # 174,374.5 half up
     assert cancelled["refund_cents"] == 1569370
     assert cancelled["balance_cents"] == 0
-    banquet_error(
-        banquet_cli,
-        "booking_cancelled",
-        "deposit-add",
-        "--booking",
-        "BK-01",
-        "--amount-cents",
-        "1",
-    )
+    banquet_error(banquet_cli, "booking_cancelled", "deposit-add",
+        "--booking", "BK-01", "--amount-cents", "1")
 
 
 def test_cancellation_inside_last_month_amount_due(banquet_cli: Cli) -> None:
@@ -230,36 +163,14 @@ def test_cancellation_inside_last_month_amount_due(banquet_cli: Cli) -> None:
 
 def test_complete_only_from_confirmed_after_start(banquet_cli: Cli) -> None:
     ready_booking(banquet_cli)
-    banquet_error(
-        banquet_cli,
-        "invalid_state_transition",
-        "booking-status",
-        "BK-01",
-        "completed",
-        "--at",
-        f"{DAY}T23:30",
-    )
+    banquet_error(banquet_cli, "invalid_state_transition", "booking-status",
+        "BK-01", "completed", "--at", f"{DAY}T23:30")
     confirm_booking(banquet_cli)
-    banquet_error(
-        banquet_cli,
-        "event_not_started",
-        "booking-status",
-        "BK-01",
-        "completed",
-        "--at",
-        f"{DAY}T15:59",
-    )
+    banquet_error(banquet_cli, "event_not_started", "booking-status",
+        "BK-01", "completed", "--at", f"{DAY}T15:59")
     completed = as_dict(
-        banquet_ok(banquet_cli, "booking-status", "BK-01", "completed", "--at", f"{DAY}T23:30")
-    )
+        banquet_ok(banquet_cli, "booking-status", "BK-01", "completed", "--at", f"{DAY}T23:30"))
     assert completed["status"] == "completed"
     assert completed["settled_at"] == f"{DAY}T23:30:00"
-    banquet_error(
-        banquet_cli,
-        "invalid_state_transition",
-        "booking-status",
-        "BK-01",
-        "cancelled",
-        "--reason",
-        "too late",
-    )
+    banquet_error(banquet_cli, "invalid_state_transition", "booking-status",
+        "BK-01", "cancelled", "--reason", "too late")
