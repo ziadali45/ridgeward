@@ -20,70 +20,25 @@ from tour_support import as_dict, as_list
 DAY = "2026-09-12"
 __all__ = ["DAY", "as_dict", "as_list"]
 
-seed_space = coded_seed(
-    "banquet",
-    "space-add",
-    "HALL-01",
-    name="Space {code}",
-    kind="ballroom",
-    seated_capacity="200",
-    standing_capacity="300",
-    theatre_capacity="250",
-    cabaret_capacity="160",
-    rental_cents="250000",
-)
-seed_package = coded_seed(
-    "banquet",
-    "package-add",
-    "PKG-01",
-    name="Package {code}",
-    kind="wedding",
-    per_head_cents="12345",
-    minimum_guests="50",
-    inclusions="ceremony,catering,bar,cake",
-)
-seed_coordinator = coded_seed(
-    "banquet",
-    "coordinator-add",
-    "CO-01",
-    member="M-01",
-    specialties="weddings,vendors,timeline",
-)
-seed_booking = coded_seed(
-    "banquet",
-    "booking-add",
-    "BK-01",
-    space="HALL-01",
-    package="PKG-01",
-    client="Ana Rey",
-    starts_at=f"{DAY}T16:00",
-    ends_at=f"{DAY}T23:00",
-    guests="121",
-    coordinator="CO-01",
-)
+seed_space = coded_seed("banquet", "space-add", "HALL-01",
+    name="Space {code}", kind="ballroom", seated_capacity="200", standing_capacity="300",
+    theatre_capacity="250", cabaret_capacity="160", rental_cents="250000")
+seed_package = coded_seed("banquet", "package-add", "PKG-01",
+    name="Package {code}", kind="wedding", per_head_cents="12345", minimum_guests="50",
+    inclusions="ceremony,catering,bar,cake")
+seed_coordinator = coded_seed("banquet", "coordinator-add", "CO-01",
+    member="M-01", specialties="weddings,vendors,timeline")
+seed_booking = coded_seed("banquet", "booking-add", "BK-01",
+    space="HALL-01", package="PKG-01", client="Ana Rey", starts_at=f"{DAY}T16:00",
+    ends_at=f"{DAY}T23:00", guests="121", coordinator="CO-01")
 seed_deposit = flag_seed(
-    "banquet", "deposit-add", booking="BK-01", amount_cents="435936", paid_on="2026-01-15"
-)
-seed_menu = flag_seed(
-    "banquet",
-    "menu-add",
-    booking="BK-01",
-    course="main",
-    name="Lamb upgrade",
-    per_head_cents="1500",
-)
+    "banquet", "deposit-add", booking="BK-01", amount_cents="435936", paid_on="2026-01-15")
+seed_menu = flag_seed("banquet", "menu-add", booking="BK-01",
+    course="main", name="Lamb upgrade", per_head_cents="1500")
 seed_staffing = flag_seed(
-    "banquet", "staffing-set", booking="BK-01", servers="9", bartenders="3", chefs="2"
-)
-seed_milestone = coded_seed(
-    "banquet",
-    "milestone-add",
-    "MS-01",
-    booking="BK-01",
-    kind="menu_final",
-    title="Final menu",
-    due_on="2026-08-29",
-)
+    "banquet", "staffing-set", booking="BK-01", servers="9", bartenders="3", chefs="2")
+seed_milestone = coded_seed("banquet", "milestone-add", "MS-01",
+    booking="BK-01", kind="menu_final", title="Final menu", due_on="2026-08-29")
 
 banquet_ok, banquet_error, banquet_answer, _ = area_helpers("banquet")
 banquet_validation_error = validation_error(banquet_error)
@@ -116,14 +71,9 @@ def ready_booking(cli: Cli, code: str = "BK-01", **overrides: str) -> object:
 
 def booking_error(cli: Cli, expected: str, code: str = "BK-02", **overrides: str) -> None:
     """A refused booking-add beside the base slot, overrides winning."""
-    values: dict[str, str | bool | None] = {
-        "space": "HALL-01",
-        "package": "PKG-01",
-        "client": "Bo Lind",
-        "starts_at": "2026-09-19T16:00",
-        "ends_at": "2026-09-19T23:00",
-        "guests": "80",
-    }
+    values: dict[str, str | bool | None] = {"space": "HALL-01",
+        "package": "PKG-01", "client": "Bo Lind",
+        "starts_at": "2026-09-19T16:00", "ends_at": "2026-09-19T23:00", "guests": "80"}
     values.update(overrides)
     banquet_error(cli, expected, "booking-add", code, *flags(**values))
 
