@@ -129,8 +129,14 @@ def move_status(
     """Move one coded lodge row's status, audited, names from its stem."""
     table, entity, _label = _STEMS[stem]
     _audit_status(
-        store, actor, table=table, entity=entity, record=record,
-        status=status, reason=reason, extra=extra,
+        store,
+        actor,
+        table=table,
+        entity=entity,
+        record=record,
+        status=status,
+        reason=reason,
+        extra=extra,
     )
 
 
@@ -262,8 +268,7 @@ def require_inventory(
     """
     inventory = int(
         conn.execute(
-            "SELECT COUNT(*) AS n FROM lodge_rooms "
-            "WHERE room_type_id = ? AND status != 'retired'",
+            "SELECT COUNT(*) AS n FROM lodge_rooms WHERE room_type_id = ? AND status != 'retired'",
             (room_type_pk,),
         ).fetchone()["n"]
     )
@@ -358,8 +363,11 @@ def refresh_folio(store: Store, actor: str, reservation: dict[str, object]) -> s
             int(str(reservation["id"])),
             "UPDATE lodge_reservations SET folio_status = ?, updated_at = ? WHERE id = ?",
             (settled, timeutil.now_stamp(), reservation["id"]),
-            {"code": reservation["code"], "folio_status": settled,
-             "balance_cents": totals["balance_cents"]},
+            {
+                "code": reservation["code"],
+                "folio_status": settled,
+                "balance_cents": totals["balance_cents"],
+            },
         )
         reservation["folio_status"] = settled
     return settled

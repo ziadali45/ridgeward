@@ -21,24 +21,53 @@ seed_property = coded_seed(
     "lodge", "property-add", "PROP-01", name="Alpine Lodge {code}", kind="lodge"
 )
 seed_room_type = coded_seed(
-    "lodge", "room-type-add", "DBL", property="PROP-01", name="Queen Double {code}",
-    capacity="2", base_rate_cents="9999", bed_kind="queen",
+    "lodge",
+    "room-type-add",
+    "DBL",
+    property="PROP-01",
+    name="Queen Double {code}",
+    capacity="2",
+    base_rate_cents="9999",
+    bed_kind="queen",
 )
 seed_room = coded_seed(
-    "lodge", "room-add", "RM-101", property="PROP-01", room_type="DBL",
-    floor="1", features="ensuite,mountain_view",
+    "lodge",
+    "room-add",
+    "RM-101",
+    property="PROP-01",
+    room_type="DBL",
+    floor="1",
+    features="ensuite,mountain_view",
 )
 seed_season = coded_seed(
-    "lodge", "season-add", "PEAK", room_type="DBL", name="Peak {code}",
-    starts_on="2026-01-11", ends_on="2026-01-11", multiplier_bps="15000",
+    "lodge",
+    "season-add",
+    "PEAK",
+    room_type="DBL",
+    name="Peak {code}",
+    starts_on="2026-01-11",
+    ends_on="2026-01-11",
+    multiplier_bps="15000",
 )
 seed_reservation = coded_seed(
-    "lodge", "reservation-add", "RES-01", room_type="DBL", guest="Ana Rey",
-    check_in_on=DAY, check_out_on="2026-01-12", party_size="2", deposit_cents="5000",
+    "lodge",
+    "reservation-add",
+    "RES-01",
+    room_type="DBL",
+    guest="Ana Rey",
+    check_in_on=DAY,
+    check_out_on="2026-01-12",
+    party_size="2",
+    deposit_cents="5000",
 )
 seed_task = coded_seed(
-    "lodge", "housekeeping-add", "HK-01", room="RM-101", kind="turnover",
-    due_on="2026-01-09", estimated_minutes="45",
+    "lodge",
+    "housekeeping-add",
+    "HK-01",
+    room="RM-101",
+    kind="turnover",
+    due_on="2026-01-09",
+    estimated_minutes="45",
 )
 
 lodge_ok, lodge_error, lodge_answer, _ = area_helpers("lodge")
@@ -59,8 +88,14 @@ def ready_room(cli: Cli, code: str = "RM-101", task: str | None = None) -> objec
     seed_task(cli, task_code, room=code)
     lodge_ok(cli, "housekeeping-status", task_code, "in_progress", "--at", f"{DAY}T08:00")
     lodge_ok(
-        cli, "housekeeping-status", task_code, "cleaned",
-        "--at", f"{DAY}T08:35", "--actual-minutes", "35",
+        cli,
+        "housekeeping-status",
+        task_code,
+        "cleaned",
+        "--at",
+        f"{DAY}T08:35",
+        "--actual-minutes",
+        "35",
     )
     return lodge_ok(cli, "housekeeping-status", task_code, "inspected", "--at", f"{DAY}T08:40")
 
@@ -69,13 +104,15 @@ def confirm(cli: Cli, code: str = "RES-01") -> object:
     return lodge_ok(cli, "reservation-status", code, "confirmed")
 
 
-def check_in(cli: Cli, code: str = "RES-01", room: str = "RM-101",
-             at: str = f"{DAY}T15:00") -> object:
+def check_in(
+    cli: Cli, code: str = "RES-01", room: str = "RM-101", at: str = f"{DAY}T15:00"
+) -> object:
     return lodge_ok(cli, "reservation-checkin", code, "--room", room, "--at", at)
 
 
-def flag_error(cli: Cli, expected: str, leaf: str, code: str | None = None,
-               exit_code: int = 1, **kw: str) -> None:
+def flag_error(
+    cli: Cli, expected: str, leaf: str, code: str | None = None, exit_code: int = 1, **kw: str
+) -> None:
     """A refused lodge leaf stated as flag keywords, not raw argv."""
     args = (code,) if code else ()
     lodge_error(cli, expected, leaf, *args, *flags(**kw), exit_code=exit_code)
@@ -85,8 +122,7 @@ def _refused(leaf: str, defaults: dict[str, str]):  # type: ignore[no-untyped-de
     """A refused-leaf helper stating only what differs from a seed."""
 
     def refused(cli: Cli, expected: str, code: str, exit_code: int = 1, **kw: str) -> None:
-        lodge_error(cli, expected, leaf, code, *flags(**{**defaults, **kw}),
-                    exit_code=exit_code)
+        lodge_error(cli, expected, leaf, code, *flags(**{**defaults, **kw}), exit_code=exit_code)
 
     return refused
 
@@ -94,21 +130,28 @@ def _refused(leaf: str, defaults: dict[str, str]):  # type: ignore[no-untyped-de
 property_refused = _refused("property-add", {"name": "Other", "kind": "hotel"})
 room_type_refused = _refused(
     "room-type-add",
-    {"property": "PROP-01", "name": "Bad", "capacity": "2",
-     "base_rate_cents": "100", "bed_kind": "queen"},
+    {
+        "property": "PROP-01",
+        "name": "Bad",
+        "capacity": "2",
+        "base_rate_cents": "100",
+        "bed_kind": "queen",
+    },
 )
-room_refused = _refused(
-    "room-add", {"property": "PROP-01", "room_type": "DBL", "floor": "1"}
-)
+room_refused = _refused("room-add", {"property": "PROP-01", "room_type": "DBL", "floor": "1"})
 season_refused = _refused(
     "season-add",
-    {"room_type": "DBL", "name": "Bad", "starts_on": "2026-02-01",
-     "ends_on": "2026-02-02", "multiplier_bps": "12000"},
+    {
+        "room_type": "DBL",
+        "name": "Bad",
+        "starts_on": "2026-02-01",
+        "ends_on": "2026-02-02",
+        "multiplier_bps": "12000",
+    },
 )
 reservation_refused = _refused(
     "reservation-add",
-    {"room_type": "DBL", "guest": "Ana Rey", "check_in_on": DAY,
-     "check_out_on": "2026-01-12"},
+    {"room_type": "DBL", "guest": "Ana Rey", "check_in_on": DAY, "check_out_on": "2026-01-12"},
 )
 task_refused = _refused(
     "housekeeping-add", {"room": "RM-101", "kind": "turnover", "due_on": "2026-01-09"}

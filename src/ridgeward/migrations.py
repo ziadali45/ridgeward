@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from ridgeward.migrations_asset import ASSET_MIGRATIONS
 from ridgeward.migrations_auth import AUTH_MIGRATIONS
+from ridgeward.migrations_banquet import BANQUET_MIGRATIONS
 from ridgeward.migrations_command import COMMAND_MIGRATIONS
 from ridgeward.migrations_core import CORE_MIGRATIONS
 from ridgeward.migrations_debrief import DEBRIEF_MIGRATIONS
@@ -66,6 +67,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + SPA_MIGRATIONS
     + FLEET_MIGRATIONS
     + LODGE_MIGRATIONS
+    + BANQUET_MIGRATIONS
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

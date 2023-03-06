@@ -65,35 +65,64 @@ def list_payments(
 
 
 def insert_charge(
-    store: Store, actor: str, res: dict[str, object], *, kind: str,
-    description: str, quantity: int, unit_cents: int, notes: str = "",
+    store: Store,
+    actor: str,
+    res: dict[str, object],
+    *,
+    kind: str,
+    description: str,
+    quantity: int,
+    unit_cents: int,
+    notes: str = "",
 ) -> dict[str, object]:
     """One audited charge line inside the caller's transaction."""
     total = quantity * unit_cents
     stamp = timeutil.now_stamp()
     charge_pk = store.insert_audited(
-        actor, "create", "lodge_folio_charge",
+        actor,
+        "create",
+        "lodge_folio_charge",
         "INSERT INTO lodge_folio_charges(reservation_id, kind, description, "
         "quantity, unit_cents, total_cents, notes, created_at, updated_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (res["id"], kind, description, quantity, unit_cents, total,
-         clean_notes(notes), stamp, stamp),
-        {"reservation": res["code"], "kind": kind, "quantity": quantity,
-         "total_cents": total},
+        (
+            res["id"],
+            kind,
+            description,
+            quantity,
+            unit_cents,
+            total,
+            clean_notes(notes),
+            stamp,
+            stamp,
+        ),
+        {"reservation": res["code"], "kind": kind, "quantity": quantity, "total_cents": total},
     )
-    return {"id": charge_pk, "reservation_code": res["code"], "kind": kind,
-            "description": description, "quantity": quantity,
-            "unit_cents": unit_cents, "total_cents": total, "notes": clean_notes(notes)}
+    return {
+        "id": charge_pk,
+        "reservation_code": res["code"],
+        "kind": kind,
+        "description": description,
+        "quantity": quantity,
+        "unit_cents": unit_cents,
+        "total_cents": total,
+        "notes": clean_notes(notes),
+    }
 
 
 def add_charge(
-    store: Store, actor: str, *, reservation_code: str, kind: str,
-    description: str, quantity: int = 1, unit_cents: int, notes: str = "",
+    store: Store,
+    actor: str,
+    *,
+    reservation_code: str,
+    kind: str,
+    description: str,
+    quantity: int = 1,
+    unit_cents: int,
+    notes: str = "",
 ) -> dict[str, object]:
     clean_kind = validation.require_choice(kind, "kind", MANUAL_CHARGE_KINDS)
-    clean_qty = validation.require_int(
-        quantity, "quantity", minimum=1, maximum=MAX_CHARGE_QUANTITY
-    )
+    clean_qty = validation.require_int(quantity, "quantity", minimum=1, maximum=MAX_CHARGE_QUANTITY)
     clean_unit = validation.require_int(
         unit_cents, "unit_cents", minimum=0, maximum=MAX_CHARGE_UNIT_CENTS
     )
@@ -106,19 +135,41 @@ def add_charge(
                 code="reservation_not_chargeable",
             )
         charge = insert_charge(
-            store, actor, res, kind=clean_kind, description=clean_desc,
-            quantity=clean_qty, unit_cents=clean_unit, notes=notes,
+            store,
+            actor,
+            res,
+            kind=clean_kind,
+            description=clean_desc,
+            quantity=clean_qty,
+            unit_cents=clean_unit,
+            notes=notes,
         )
         refresh_folio(store, actor, get_reservation(store.conn, reservation_code))
     view = reservation_view(store.conn, reservation_code)
-    charge.update({key: view[key] for key in (
-        "charges_cents", "folio_total_cents", "paid_cents", "balance_cents", "folio_status")})
+    charge.update(
+        {
+            key: view[key]
+            for key in (
+                "charges_cents",
+                "folio_total_cents",
+                "paid_cents",
+                "balance_cents",
+                "folio_status",
+            )
+        }
+    )
     return charge
 
 
 def add_payment(
-    store: Store, actor: str, *, reservation_code: str, method: str,
-    amount_cents: int, reference: str = "", notes: str = "",
+    store: Store,
+    actor: str,
+    *,
+    reservation_code: str,
+    method: str,
+    amount_cents: int,
+    reference: str = "",
+    notes: str = "",
 ) -> dict[str, object]:
     """Record money received; pre-arrival money is deposit money."""
     clean_method = validation.require_choice(method, "method", PAYMENT_METHODS)
@@ -139,28 +190,48 @@ def add_payment(
                 )
         stamp = timeutil.now_stamp()
         payment_pk = store.insert_audited(
-            actor, "create", "lodge_folio_payment",
+            actor,
+            "create",
+            "lodge_folio_payment",
             "INSERT INTO lodge_folio_payments(reservation_id, purpose, method, "
             "amount_cents, reference, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (res["id"], purpose, clean_method, amount, clean_reference,
-             clean_notes(notes), stamp, stamp),
+            (
+                res["id"],
+                purpose,
+                clean_method,
+                amount,
+                clean_reference,
+                clean_notes(notes),
+                stamp,
+                stamp,
+            ),
             {"reservation": res["code"], "purpose": purpose, "amount_cents": amount},
         )
         if purpose == "deposit":
             store.execute_audited(
-                actor, "update", "lodge_reservation", records.record_id(res),
-                "UPDATE lodge_reservations SET deposit_paid_cents = ?, "
-                "updated_at = ? WHERE id = ?",
+                actor,
+                "update",
+                "lodge_reservation",
+                records.record_id(res),
+                "UPDATE lodge_reservations SET deposit_paid_cents = ?, updated_at = ? WHERE id = ?",
                 (held, stamp, res["id"]),
                 {"code": res["code"], "deposit_paid_cents": held},
             )
         refresh_folio(store, actor, get_reservation(store.conn, reservation_code))
     view = reservation_view(store.conn, reservation_code)
-    return {"id": payment_pk, "reservation_code": reservation_code, "purpose": purpose,
-            "method": clean_method, "amount_cents": amount, "reference": clean_reference,
-            "deposit_paid_cents": view["deposit_paid_cents"],
-            "deposit_met": view["deposit_met"], "paid_cents": view["paid_cents"],
-            "balance_cents": view["balance_cents"],
-            "refund_due_cents": view["refund_due_cents"],
-            "folio_status": view["folio_status"], "notes": clean_notes(notes)}
+    return {
+        "id": payment_pk,
+        "reservation_code": reservation_code,
+        "purpose": purpose,
+        "method": clean_method,
+        "amount_cents": amount,
+        "reference": clean_reference,
+        "deposit_paid_cents": view["deposit_paid_cents"],
+        "deposit_met": view["deposit_met"],
+        "paid_cents": view["paid_cents"],
+        "balance_cents": view["balance_cents"],
+        "refund_due_cents": view["refund_due_cents"],
+        "folio_status": view["folio_status"],
+        "notes": clean_notes(notes),
+    }

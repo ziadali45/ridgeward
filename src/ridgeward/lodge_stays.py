@@ -41,8 +41,7 @@ def check_in(
             )
         if arrived.date() >= check_out_on:
             raise ConflictError(
-                f"reservation {code} checked out {res['check_out_on']}; "
-                "the stay is already over",
+                f"reservation {code} checked out {res['check_out_on']}; the stay is already over",
                 code="checkin_after_stay",
             )
         room = get_room(store.conn, room_code)
@@ -70,16 +69,26 @@ def check_in(
         records.require_status(room, "ready", "lodge room", "room_not_ready")
         fee = early_fee_cents(num(res, "first_night_cents"), arrived, check_in_on)
         store.execute_audited(
-            actor, "status", "lodge_reservation", records.record_id(res),
+            actor,
+            "status",
+            "lodge_reservation",
+            records.record_id(res),
             "UPDATE lodge_reservations SET status = 'checked_in', room_id = ?, "
             "checked_in_at = ?, early_fee_cents = ?, updated_at = ? WHERE id = ?",
-            (room["id"], timeutil.format_datetime(arrived), fee,
-             timeutil.now_stamp(), res["id"]),
-            {"code": code, "from": "confirmed", "to": "checked_in",
-             "room": room_code, "early_fee_cents": fee},
+            (room["id"], timeutil.format_datetime(arrived), fee, timeutil.now_stamp(), res["id"]),
+            {
+                "code": code,
+                "from": "confirmed",
+                "to": "checked_in",
+                "room": room_code,
+                "early_fee_cents": fee,
+            },
         )
         store.execute_audited(
-            actor, "status", "lodge_room", records.record_id(room),
+            actor,
+            "status",
+            "lodge_room",
+            records.record_id(room),
             "UPDATE lodge_rooms SET status = 'occupied', status_reason = ?, "
             "updated_at = ? WHERE id = ?",
             (f"checked in reservation {code}", timeutil.now_stamp(), room["id"]),
@@ -87,17 +96,19 @@ def check_in(
         )
         if fee:
             insert_charge(
-                store, actor, res, kind="early_checkin",
+                store,
+                actor,
+                res,
+                kind="early_checkin",
                 description=f"Early check-in {timeutil.format_datetime(arrived)}",
-                quantity=1, unit_cents=fee,
+                quantity=1,
+                unit_cents=fee,
             )
         refresh_folio(store, actor, get_reservation(store.conn, code))
     return reservation_view(store.conn, code)
 
 
-def check_out(
-    store: Store, actor: str, code: str, *, at: str | None = None
-) -> dict[str, object]:
+def check_out(store: Store, actor: str, code: str, *, at: str | None = None) -> dict[str, object]:
     """End an in-house stay: late fee, dirty room, turnover task.
 
     The folio settles in the same transaction only if the
@@ -116,37 +127,55 @@ def check_out(
                 code="checkout_before_checkin",
             )
         fee = late_fee_cents(
-            num(res, "last_night_cents"), left,
+            num(res, "last_night_cents"),
+            left,
             timeutil.parse_stored_date(str(res["check_out_on"])),
         )
         room = get_room(store.conn, str(res["room_code"]))
         store.execute_audited(
-            actor, "status", "lodge_reservation", records.record_id(res),
+            actor,
+            "status",
+            "lodge_reservation",
+            records.record_id(res),
             "UPDATE lodge_reservations SET status = 'checked_out', "
             "checked_out_at = ?, settled_at = ?, late_fee_cents = ?, "
             "updated_at = ? WHERE id = ?",
-            (timeutil.format_datetime(left), timeutil.format_datetime(left), fee,
-             timeutil.now_stamp(), res["id"]),
-            {"code": code, "from": "checked_in", "to": "checked_out",
-             "room": res["room_code"], "late_fee_cents": fee},
+            (
+                timeutil.format_datetime(left),
+                timeutil.format_datetime(left),
+                fee,
+                timeutil.now_stamp(),
+                res["id"],
+            ),
+            {
+                "code": code,
+                "from": "checked_in",
+                "to": "checked_out",
+                "room": res["room_code"],
+                "late_fee_cents": fee,
+            },
         )
         store.execute_audited(
-            actor, "status", "lodge_room", records.record_id(room),
+            actor,
+            "status",
+            "lodge_room",
+            records.record_id(room),
             "UPDATE lodge_rooms SET status = 'dirty', status_reason = ?, "
             "updated_at = ? WHERE id = ?",
             (f"checked out reservation {code}", timeutil.now_stamp(), room["id"]),
-            {"code": res["room_code"], "from": room["status"], "to": "dirty",
-             "reservation": code},
+            {"code": res["room_code"], "from": room["status"], "to": "dirty", "reservation": code},
         )
         if fee:
             insert_charge(
-                store, actor, res, kind="late_checkout",
+                store,
+                actor,
+                res,
+                kind="late_checkout",
                 description=f"Late check-out {timeutil.format_datetime(left)}",
-                quantity=1, unit_cents=fee,
+                quantity=1,
+                unit_cents=fee,
             )
-        task_code = raise_turnover(
-            store, actor, room, res, timeutil.format_date(left.date())
-        )
+        task_code = raise_turnover(store, actor, room, res, timeutil.format_date(left.date()))
         refresh_folio(store, actor, get_reservation(store.conn, code))
     view = reservation_view(store.conn, code)
     view["turnover_task"] = task_code

@@ -88,10 +88,19 @@ def reservation_view(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def create_reservation(
-    store: Store, actor: str, *, code: str, room_type_code: str, guest_name: str,
-    check_in_on: str, check_out_on: str, party_size: int = 1,
-    deposit_cents: int = 0, deposit_method: str = "card",
-    contact: str = "", notes: str = "",
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    room_type_code: str,
+    guest_name: str,
+    check_in_on: str,
+    check_out_on: str,
+    party_size: int = 1,
+    deposit_cents: int = 0,
+    deposit_method: str = "card",
+    contact: str = "",
+    notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "reservation code")
     guest = clean_guest(guest_name)
@@ -102,9 +111,7 @@ def create_reservation(
     check_out = timeutil.parse_date(check_out_on, "check_out_on")
     nights = (check_out - check_in).days
     if nights < 1:
-        raise ValidationError(
-            "check_out_on must be after check_in_on", code="invalid_interval"
-        )
+        raise ValidationError("check_out_on must be after check_in_on", code="invalid_interval")
     if nights > MAX_NIGHTS:
         raise ValidationError(f"a stay spans at most {MAX_NIGHTS} nights", code="stay_too_long")
     with store.write_transaction():
@@ -118,8 +125,11 @@ def create_reservation(
                 code="capacity_exceeded",
             )
         rates = nightly_rates(
-            store.conn, records.record_id(room_type),
-            num(room_type, "base_rate_cents"), check_in, nights,
+            store.conn,
+            records.record_id(room_type),
+            num(room_type, "base_rate_cents"),
+            check_in,
+            nights,
         )
         room_total = sum(rates)
         if deposit > room_total:
@@ -131,7 +141,10 @@ def create_reservation(
             store.conn, records.record_id(room_type), room_type_code, check_in, check_out
         )
         register(
-            store, actor, "reservation", clean_code,
+            store,
+            actor,
+            "reservation",
+            clean_code,
             sql=(
                 "INSERT INTO lodge_reservations(code, property_id, room_type_id, "
                 "guest_name, contact, party_size, check_in_on, check_out_on, nights, "
@@ -141,11 +154,22 @@ def create_reservation(
                 "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'held', ?, ?, ?)"
             ),
             values=(
-                clean_code, records.record_id(prop), records.record_id(room_type), guest,
-                validation.optional_text(contact, "contact", max_length=120), party,
-                timeutil.format_date(check_in), timeutil.format_date(check_out), nights,
-                num(room_type, "base_rate_cents"), ",".join(str(rate) for rate in rates),
-                rates[0], rates[-1], room_total, deposit_due_cents(room_total), deposit,
+                clean_code,
+                records.record_id(prop),
+                records.record_id(room_type),
+                guest,
+                validation.optional_text(contact, "contact", max_length=120),
+                party,
+                timeutil.format_date(check_in),
+                timeutil.format_date(check_out),
+                nights,
+                num(room_type, "base_rate_cents"),
+                ",".join(str(rate) for rate in rates),
+                rates[0],
+                rates[-1],
+                room_total,
+                deposit_due_cents(room_total),
+                deposit,
                 clean_notes(notes),
             ),
         )
@@ -153,7 +177,9 @@ def create_reservation(
             res = get_reservation(store.conn, clean_code)
             stamp = timeutil.now_stamp()
             store.insert_audited(
-                actor, "create", "lodge_folio_payment",
+                actor,
+                "create",
+                "lodge_folio_payment",
                 "INSERT INTO lodge_folio_payments(reservation_id, purpose, method, "
                 "amount_cents, reference, notes, created_at, updated_at) "
                 "VALUES (?, 'deposit', ?, ?, '', '', ?, ?)",
@@ -166,21 +192,34 @@ def create_reservation(
 
 
 def list_reservations(
-    conn: sqlite3.Connection, *, property_code: str | None = None,
-    room_type_code: str | None = None, status: str | None = None,
-    from_on: str | None = None, to_on: str | None = None, search: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    property_code: str | None = None,
+    room_type_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     rows = window_rows(
-        conn, _RES_SELECT,
+        conn,
+        _RES_SELECT,
         equals=(
-            ("v.property_id",
-             records.record_id(get_property(conn, property_code)) if property_code else None),
-            ("v.room_type_id",
-             records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None),
+            (
+                "v.property_id",
+                records.record_id(get_property(conn, property_code)) if property_code else None,
+            ),
+            (
+                "v.room_type_id",
+                records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None,
+            ),
             ("v.status", validation.optional_choice(status, "status", RESERVATION_STATUSES)),
         ),
-        date_column="v.check_in_on", from_on=from_on, to_on=to_on,
-        order_by="v.check_in_on, v.code", search=search,
+        date_column="v.check_in_on",
+        from_on=from_on,
+        to_on=to_on,
+        order_by="v.check_in_on, v.code",
+        search=search,
         search_columns=("v.code", "v.guest_name"),
     )
     views = []
@@ -210,7 +249,9 @@ def _confirm(store: Store, res: dict[str, object]) -> None:
             code="capacity_exceeded",
         )
     require_inventory(
-        store.conn, records.record_id(room_type), str(res["room_type_code"]),
+        store.conn,
+        records.record_id(room_type),
+        str(res["room_type_code"]),
         timeutil.parse_stored_date(str(res["check_in_on"])),
         timeutil.parse_stored_date(str(res["check_out_on"])),
         exclude_pk=records.record_id(res),
@@ -218,27 +259,52 @@ def _confirm(store: Store, res: dict[str, object]) -> None:
 
 
 def _settle(
-    store: Store, actor: str, res: dict[str, object], status: str,
-    terms: dict[str, int], reason: str, at_text: str,
+    store: Store,
+    actor: str,
+    res: dict[str, object],
+    status: str,
+    terms: dict[str, int],
+    reason: str,
+    at_text: str,
 ) -> None:
     """Settle a cancelled or no-show stay, audited with its money."""
     store.execute_audited(
-        actor, "status", "lodge_reservation", records.record_id(res),
+        actor,
+        "status",
+        "lodge_reservation",
+        records.record_id(res),
         "UPDATE lodge_reservations SET status = ?, status_reason = ?, "
         "cancellation_fee_cents = ?, refund_cents = ?, settled_at = ?, "
         "updated_at = ? WHERE id = ?",
-        (status, reason, terms["cancellation_fee_cents"], terms["refund_cents"],
-         at_text, timeutil.now_stamp(), res["id"]),
-        {"code": res["code"], "from": res["status"], "to": status, "reason": reason,
-         "cancellation_fee_cents": terms["cancellation_fee_cents"],
-         "refund_cents": terms["refund_cents"],
-         "balance_due_cents": terms["balance_due_cents"]},
+        (
+            status,
+            reason,
+            terms["cancellation_fee_cents"],
+            terms["refund_cents"],
+            at_text,
+            timeutil.now_stamp(),
+            res["id"],
+        ),
+        {
+            "code": res["code"],
+            "from": res["status"],
+            "to": status,
+            "reason": reason,
+            "cancellation_fee_cents": terms["cancellation_fee_cents"],
+            "refund_cents": terms["refund_cents"],
+            "balance_due_cents": terms["balance_due_cents"],
+        },
     )
 
 
 def set_reservation_status(
-    store: Store, actor: str, code: str, status: str, *,
-    at: str | None = None, reason: str | None = None,
+    store: Store,
+    actor: str,
+    code: str,
+    status: str,
+    *,
+    at: str | None = None,
+    reason: str | None = None,
 ) -> dict[str, object]:
     """Confirm earned, cancel on tier, or record a no-show.
 
@@ -276,11 +342,20 @@ def set_reservation_status(
                     code="cancellation_after_checkin",
                 )
             terms = cancellation_terms(
-                num(res, "room_total_cents"), num(res, "deposit_paid_cents"),
-                check_in, settled_at,
+                num(res, "room_total_cents"),
+                num(res, "deposit_paid_cents"),
+                check_in,
+                settled_at,
             )
-            _settle(store, actor, res, "cancelled", terms, clean_reason,
-                    timeutil.format_datetime(settled_at))
+            _settle(
+                store,
+                actor,
+                res,
+                "cancelled",
+                terms,
+                clean_reason,
+                timeutil.format_datetime(settled_at),
+            )
         else:  # no_show
             if settled_at.date() < timeutil.parse_stored_date(str(res["check_in_on"])):
                 raise ConflictError(
@@ -288,11 +363,16 @@ def set_reservation_status(
                     "a no-show cannot settle before that date",
                     code="no_show_before_checkin",
                 )
-            terms = no_show_terms(
-                num(res, "first_night_cents"), num(res, "deposit_paid_cents")
+            terms = no_show_terms(num(res, "first_night_cents"), num(res, "deposit_paid_cents"))
+            _settle(
+                store,
+                actor,
+                res,
+                "no_show",
+                terms,
+                clean_reason,
+                timeutil.format_datetime(settled_at),
             )
-            _settle(store, actor, res, "no_show", terms, clean_reason,
-                    timeutil.format_datetime(settled_at))
         settled = get_reservation(store.conn, code)
         refresh_folio(store, actor, settled)
     view = reservation_view(store.conn, code)
