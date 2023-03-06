@@ -75,18 +75,20 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     report["rooms_by_status"] = status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM lodge_rooms WHERE ? IS NOT NULL GROUP BY status",
-        day_text, ROOM_STATUSES,
+        day_text,
+        ROOM_STATUSES,
     )
     report["reservations_by_status"] = status_counts(
         conn,
-        "SELECT status, COUNT(*) AS n FROM lodge_reservations "
-        "WHERE ? IS NOT NULL GROUP BY status",
-        day_text, RESERVATION_STATUSES,
+        "SELECT status, COUNT(*) AS n FROM lodge_reservations WHERE ? IS NOT NULL GROUP BY status",
+        day_text,
+        RESERVATION_STATUSES,
     )
     total = num(report, "rooms_total")
     report["ready_pct_x10"] = ratio_round(num(report, "rooms_ready") * 1_000, total) if total else 0
     report["attention"] = (
-        num(report, "tasks_overdue") + num(report, "rooms_out_of_service")
+        num(report, "tasks_overdue")
+        + num(report, "rooms_out_of_service")
         + num(report, "no_shows_on_day")
     )
     return report
@@ -141,9 +143,9 @@ def occupancy(
             timeutil.parse_stored_date(str(row["check_out_on"]))
             - timeutil.parse_stored_date(str(row["check_in_on"]))
         ).days
-        bucket["room_cents"] += ratio_round(
-            int(row["room_total_cents"]) * nights, total_nights
-        ) if total_nights else 0
+        bucket["room_cents"] += (
+            ratio_round(int(row["room_total_cents"]) * nights, total_nights) if total_nights else 0
+        )
     rows: list[dict[str, object]] = []
     sold_out = 0
     for row in conn.execute(
@@ -154,29 +156,41 @@ def occupancy(
     ).fetchall():
         rooms = int(row["rooms"])
         available = rooms * days
-        bucket = sold.get(int(row["id"]), {"stays": 0, "room_nights_sold": 0,
-                                          "guest_nights": 0, "room_cents": 0})
+        bucket = sold.get(
+            int(row["id"]), {"stays": 0, "room_nights_sold": 0, "guest_nights": 0, "room_cents": 0}
+        )
         full = available > 0 and bucket["room_nights_sold"] >= available
         sold_out += 1 if full else 0
-        rows.append({
-            "room_type_code": str(row["code"]), "property_code": str(row["property_code"]),
-            "status": str(row["status"]), "rooms": rooms, "days": days,
-            "room_nights_available": available, **bucket,
-            "occupancy_pct_x10": (
-                ratio_round(bucket["room_nights_sold"] * 1_000, available) if available else 0
-            ),
-            "sold_out": full,
-        })
+        rows.append(
+            {
+                "room_type_code": str(row["code"]),
+                "property_code": str(row["property_code"]),
+                "status": str(row["status"]),
+                "rooms": rooms,
+                "days": days,
+                "room_nights_available": available,
+                **bucket,
+                "occupancy_pct_x10": (
+                    ratio_round(bucket["room_nights_sold"] * 1_000, available) if available else 0
+                ),
+                "sold_out": full,
+            }
+        )
     available_total = sum(num(row, "room_nights_available") for row in rows)
     sold_total = sum(num(row, "room_nights_sold") for row in rows)
     return {
-        "from_on": start, "to_on": end, "days": days, "rows": rows,
-        "room_nights_available": available_total, "room_nights_sold": sold_total,
+        "from_on": start,
+        "to_on": end,
+        "days": days,
+        "rows": rows,
+        "room_nights_available": available_total,
+        "room_nights_sold": sold_total,
         "guest_nights": sum(num(row, "guest_nights") for row in rows),
         "occupancy_pct_x10": (
             ratio_round(sold_total * 1_000, available_total) if available_total else 0
         ),
-        "sold_out_types": sold_out, "attention": sold_out,
+        "sold_out_types": sold_out,
+        "attention": sold_out,
     }
 
 
@@ -187,8 +201,11 @@ _MONEY_FIELDS = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def revenue(
-    conn: sqlite3.Connection, *, grouping: str = "room_type",
-    from_on: str | None = None, to_on: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    grouping: str = "room_type",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Reservation revenue by property, room type, or check-in day.
 
@@ -244,7 +261,10 @@ def revenue(
     for field in _MONEY_FIELDS:
         totals[field] = sum(num(entry, field) for entry in report_rows)
     return {
-        "rows": report_rows, "by": grouping, "from_on": start, "to_on": end,
+        "rows": report_rows,
+        "by": grouping,
+        "from_on": start,
+        "to_on": end,
         "totals": {
             **totals,
             "net_per_night_cents": (
@@ -256,7 +276,10 @@ def revenue(
 
 
 def housekeeping(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
     as_of: str | None = None,
 ) -> dict[str, object]:
     """Housekeeping load by kind over a due-date window.
@@ -290,38 +313,64 @@ def housekeeping(
         (day, start, start, end, end),
     ).fetchall():
         timed = int(row["timed_tasks"])
-        rows.append({
-            "kind": str(row["kind"]), "tasks": int(row["tasks"]),
-            "open_tasks": int(row["open_tasks"]), "awaiting_inspection": int(row["awaiting"]),
-            "inspected": int(row["inspected"]), "cancelled": int(row["cancelled"]),
-            "inspection_attempts": int(row["inspection_attempts"]),
-            "estimated_minutes": int(row["estimated_minutes"]),
-            "actual_minutes": int(row["actual_minutes"]), "timed_tasks": timed,
-            "avg_actual_minutes_x10": (
-                ratio_round(int(row["actual_minutes"]) * 10, timed) if timed else None
-            ),
-            "overdue": int(row["overdue"]),
-        })
+        rows.append(
+            {
+                "kind": str(row["kind"]),
+                "tasks": int(row["tasks"]),
+                "open_tasks": int(row["open_tasks"]),
+                "awaiting_inspection": int(row["awaiting"]),
+                "inspected": int(row["inspected"]),
+                "cancelled": int(row["cancelled"]),
+                "inspection_attempts": int(row["inspection_attempts"]),
+                "estimated_minutes": int(row["estimated_minutes"]),
+                "actual_minutes": int(row["actual_minutes"]),
+                "timed_tasks": timed,
+                "avg_actual_minutes_x10": (
+                    ratio_round(int(row["actual_minutes"]) * 10, timed) if timed else None
+                ),
+                "overdue": int(row["overdue"]),
+            }
+        )
     by_kind = {str(row["kind"]): row for row in rows}
     for kind in HOUSEKEEPING_KINDS:
-        by_kind.setdefault(kind, {"kind": kind, "tasks": 0, "open_tasks": 0,
-                                  "awaiting_inspection": 0, "inspected": 0, "cancelled": 0,
-                                  "inspection_attempts": 0, "estimated_minutes": 0,
-                                  "actual_minutes": 0, "timed_tasks": 0,
-                                  "avg_actual_minutes_x10": None, "overdue": 0})
+        by_kind.setdefault(
+            kind,
+            {
+                "kind": kind,
+                "tasks": 0,
+                "open_tasks": 0,
+                "awaiting_inspection": 0,
+                "inspected": 0,
+                "cancelled": 0,
+                "inspection_attempts": 0,
+                "estimated_minutes": 0,
+                "actual_minutes": 0,
+                "timed_tasks": 0,
+                "avg_actual_minutes_x10": None,
+                "overdue": 0,
+            },
+        )
     ordered = [by_kind[kind] for kind in HOUSEKEEPING_KINDS]
     overdue_total = sum(num(row, "overdue") for row in ordered)
     awaiting_total = sum(num(row, "awaiting_inspection") for row in ordered)
     return {
-        "from_on": start, "to_on": end, "as_of": day, "rows": ordered,
+        "from_on": start,
+        "to_on": end,
+        "as_of": day,
+        "rows": ordered,
         "tasks_total": sum(num(row, "tasks") for row in ordered),
         "inspected_total": sum(num(row, "inspected") for row in ordered),
-        "overdue_total": overdue_total, "awaiting_inspection": awaiting_total,
-        "rooms_dirty": int(conn.execute(
-            "SELECT COUNT(*) AS n FROM lodge_rooms WHERE status = 'dirty'"
-        ).fetchone()["n"]),
-        "rooms_ready": int(conn.execute(
-            "SELECT COUNT(*) AS n FROM lodge_rooms WHERE status = 'ready'"
-        ).fetchone()["n"]),
+        "overdue_total": overdue_total,
+        "awaiting_inspection": awaiting_total,
+        "rooms_dirty": int(
+            conn.execute("SELECT COUNT(*) AS n FROM lodge_rooms WHERE status = 'dirty'").fetchone()[
+                "n"
+            ]
+        ),
+        "rooms_ready": int(
+            conn.execute("SELECT COUNT(*) AS n FROM lodge_rooms WHERE status = 'ready'").fetchone()[
+                "n"
+            ]
+        ),
         "attention": overdue_total + awaiting_total,
     }

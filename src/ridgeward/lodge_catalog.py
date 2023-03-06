@@ -59,7 +59,9 @@ _PROPERTY_FIELDS_TEXT = (
 )
 _PROPERTY_FIELDS = tuple(_PROPERTY_FIELDS_TEXT.split())
 get_property = mapped_getter(
-    _PROPERTY_SELECT + "WHERE p.code = ?", "lodge property", "property_not_found",
+    _PROPERTY_SELECT + "WHERE p.code = ?",
+    "lodge property",
+    "property_not_found",
     lambda row: records.row_dict(row, _PROPERTY_FIELDS),
 )
 
@@ -76,7 +78,10 @@ def create_property(
     )
     with store.write_transaction():
         register(
-            store, actor, "property", clean_code,
+            store,
+            actor,
+            "property",
+            clean_code,
             sql=(
                 "INSERT INTO lodge_properties(code, name, kind, status, notes, "
                 "created_at, updated_at) VALUES (?, ?, ?, 'open', ?, ?, ?)"
@@ -94,7 +99,9 @@ def list_properties(
     search: str | None = None,
 ) -> list[dict[str, object]]:
     return records.filtered_rows(
-        conn, _PROPERTY_SELECT, _PROPERTY_FIELDS,
+        conn,
+        _PROPERTY_SELECT,
+        _PROPERTY_FIELDS,
         (
             ("p.kind", validation.optional_choice(kind, "kind", PROPERTY_KINDS)),
             ("p.status", validation.optional_choice(status, "status", PROPERTY_STATUSES)),
@@ -129,17 +136,19 @@ def update_property(
         if clean_status in ("closed", "maintenance", "retired")
         else validation.optional_text(reason, "reason", max_length=300)
     )
-    updates = validation.collect_updates(
-        ("name", name, clean_name), ("notes", notes, clean_notes)
-    )
+    updates = validation.collect_updates(("name", name, clean_name), ("notes", notes, clean_notes))
     if clean_status is None and not updates:
         raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         prop = get_property(store.conn, property_code)
         if updates:
             apply_updates(
-                store, actor, table="lodge_properties", entity="lodge_property",
-                record=prop, updates=updates,
+                store,
+                actor,
+                table="lodge_properties",
+                entity="lodge_property",
+                record=prop,
+                updates=updates,
             )
             prop = get_property(store.conn, property_code)
         if clean_status is not None and clean_status != prop["status"]:
@@ -176,7 +185,9 @@ _ROOM_TYPE_FIELDS_TEXT = (
 )
 _ROOM_TYPE_FIELDS = tuple(_ROOM_TYPE_FIELDS_TEXT.split())
 get_room_type = mapped_getter(
-    _ROOM_TYPE_SELECT + "WHERE t.code = ?", "lodge room type", "room_type_not_found",
+    _ROOM_TYPE_SELECT + "WHERE t.code = ?",
+    "lodge room type",
+    "room_type_not_found",
     lambda row: records.row_dict(row, _ROOM_TYPE_FIELDS),
 )
 
@@ -204,15 +215,23 @@ def create_room_type(
     with store.write_transaction():
         prop = require_open_property(store.conn, property_code)
         register(
-            store, actor, "room_type", clean_code,
+            store,
+            actor,
+            "room_type",
+            clean_code,
             sql=(
                 "INSERT INTO lodge_room_types(code, property_id, name, capacity, "
                 "base_rate_cents, bed_kind, status, notes, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
             ),
             values=(
-                clean_code, records.record_id(prop), clean_name(name),
-                clean_capacity, clean_rate, clean_bed, clean_notes(notes),
+                clean_code,
+                records.record_id(prop),
+                clean_name(name),
+                clean_capacity,
+                clean_rate,
+                clean_bed,
+                clean_notes(notes),
             ),
         )
     return get_room_type(store.conn, clean_code)
@@ -226,11 +245,11 @@ def list_room_types(
     status: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    property_pk = (
-        records.record_id(get_property(conn, property_code)) if property_code else None
-    )
+    property_pk = records.record_id(get_property(conn, property_code)) if property_code else None
     return records.filtered_rows(
-        conn, _ROOM_TYPE_SELECT, _ROOM_TYPE_FIELDS,
+        conn,
+        _ROOM_TYPE_SELECT,
+        _ROOM_TYPE_FIELDS,
         (
             ("t.property_id", property_pk),
             ("t.bed_kind", validation.optional_choice(bed_kind, "bed_kind", BED_KINDS)),
@@ -271,8 +290,11 @@ def update_room_type(
     updates = validation.collect_updates(
         ("name", name, clean_name),
         ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_TYPE_CAPACITY, 1)),
-        ("base_rate_cents", base_rate_cents,
-         validation.bounded("base_rate_cents", MAX_BASE_RATE_CENTS, 1)),
+        (
+            "base_rate_cents",
+            base_rate_cents,
+            validation.bounded("base_rate_cents", MAX_BASE_RATE_CENTS, 1),
+        ),
         ("notes", notes, clean_notes),
     )
     if clean_status is None and not updates:
@@ -286,8 +308,12 @@ def update_room_type(
             )
         if updates:
             apply_updates(
-                store, actor, table="lodge_room_types", entity="lodge_room_type",
-                record=room_type, updates=updates,
+                store,
+                actor,
+                table="lodge_room_types",
+                entity="lodge_room_type",
+                record=room_type,
+                updates=updates,
             )
             room_type = get_room_type(store.conn, room_type_code)
         if clean_status == "retired" and room_type["status"] != "retired":
@@ -353,8 +379,10 @@ def create_season(
             f"a season spans at most {MAX_SEASON_DAYS} days", code="interval_too_long"
         )
     clean_bps = validation.require_int(
-        multiplier_bps, "multiplier_bps",
-        minimum=MIN_MULTIPLIER_BPS, maximum=MAX_MULTIPLIER_BPS,
+        multiplier_bps,
+        "multiplier_bps",
+        minimum=MIN_MULTIPLIER_BPS,
+        maximum=MAX_MULTIPLIER_BPS,
     )
     with store.write_transaction():
         room_type = require_active_room_type(store.conn, room_type_code)
@@ -374,16 +402,23 @@ def create_season(
                 code="season_overlap",
             )
         register(
-            store, actor, "season", clean_code,
+            store,
+            actor,
+            "season",
+            clean_code,
             sql=(
                 "INSERT INTO lodge_rate_seasons(code, room_type_id, name, starts_on, "
                 "ends_on, multiplier_bps, notes, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
             ),
             values=(
-                clean_code, records.record_id(room_type), clean_name(name),
-                timeutil.format_date(starts), timeutil.format_date(ends),
-                clean_bps, clean_notes(notes),
+                clean_code,
+                records.record_id(room_type),
+                clean_name(name),
+                timeutil.format_date(starts),
+                timeutil.format_date(ends),
+                clean_bps,
+                clean_notes(notes),
             ),
         )
     season = get_season(store.conn, clean_code)
@@ -401,20 +436,18 @@ def list_seasons(
     to_on: str | None = None,
 ) -> list[dict[str, object]]:
     """Seasons overlapping an optional window, earliest first."""
-    type_pk = (
-        records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None
-    )
+    type_pk = records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None
     first = timeutil.parse_date(from_on, "from_on") if from_on else None
     last = timeutil.parse_date(to_on, "to_on") if to_on else None
     if first is not None and last is not None and last < first:
         raise ValidationError("to_on must not be before from_on", code="invalid_interval")
     rows = conn.execute(
-        _SEASON_SELECT
-        + "WHERE (? IS NULL OR s.room_type_id = ?) "
+        _SEASON_SELECT + "WHERE (? IS NULL OR s.room_type_id = ?) "
         "AND (? IS NULL OR s.ends_on >= ?) AND (? IS NULL OR s.starts_on <= ?) "
         "ORDER BY s.starts_on, s.code",
         (
-            type_pk, type_pk,
+            type_pk,
+            type_pk,
             timeutil.format_date(first) if first else None,
             timeutil.format_date(first) if first else None,
             timeutil.format_date(last) if last else None,

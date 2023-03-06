@@ -91,15 +91,22 @@ def create_room(
                 code="room_type_property_mismatch",
             )
         register(
-            store, actor, "room", clean_code,
+            store,
+            actor,
+            "room",
+            clean_code,
             sql=(
                 "INSERT INTO lodge_rooms(code, property_id, room_type_id, floor, "
                 "features, status, notes, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, 'dirty', ?, ?, ?)"
             ),
             values=(
-                clean_code, records.record_id(prop), records.record_id(room_type),
-                clean_floor, clean_features, clean_notes(notes),
+                clean_code,
+                records.record_id(prop),
+                records.record_id(room_type),
+                clean_floor,
+                clean_features,
+                clean_notes(notes),
             ),
         )
     return get_room(store.conn, clean_code)
@@ -114,15 +121,13 @@ def list_rooms(
     floor: int | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    property_pk = (
-        records.record_id(get_property(conn, property_code)) if property_code else None
-    )
-    type_pk = (
-        records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None
-    )
+    property_pk = records.record_id(get_property(conn, property_code)) if property_code else None
+    type_pk = records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None
     clean_floor = validation.optional_int(floor, "floor", minimum=MIN_FLOOR, maximum=MAX_FLOOR)
     return records.filtered_rows(
-        conn, _ROOM_SELECT, _ROOM_FIELDS,
+        conn,
+        _ROOM_SELECT,
+        _ROOM_FIELDS,
         (
             ("r.property_id", property_pk),
             ("r.room_type_id", type_pk),
@@ -153,9 +158,7 @@ def update_room(
     with their own codes, because both are earned states;
     every manual move away from service states why.
     """
-    clean_status = (
-        validation.require_choice(status, "status", ROOM_STATUSES) if status else None
-    )
+    clean_status = validation.require_choice(status, "status", ROOM_STATUSES) if status else None
     if clean_status == "ready":
         raise ConflictError(
             "a room becomes ready only after inspected cleaning", code="room_ready_earned"
@@ -188,14 +191,16 @@ def update_room(
             room = {**room, "features": str(stored["features"])}
         if updates:
             apply_updates(
-                store, actor, table="lodge_rooms", entity="lodge_room",
-                record=room, updates=updates,
+                store,
+                actor,
+                table="lodge_rooms",
+                entity="lodge_room",
+                record=room,
+                updates=updates,
             )
             room = get_room(store.conn, room_code)
         if clean_status is not None and clean_status != room["status"]:
-            records.require_transition(
-                ROOM_MANUAL_TRANSITIONS, room, clean_status, "lodge room"
-            )
+            records.require_transition(ROOM_MANUAL_TRANSITIONS, room, clean_status, "lodge room")
             move_status(store, actor, "room", room, clean_status, clean_reason)
         elif clean_status is not None and not updates:
             raise ValidationError("nothing to update", code="no_changes")
