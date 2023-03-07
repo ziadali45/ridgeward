@@ -61,6 +61,14 @@ SPA_CODE_TABLES = (
     "spa_packages",
     "spa_bookings",
 )
+LOYALTY_CODE_TABLES = (
+    "loyalty_tiers",
+    "loyalty_members",
+    "loyalty_rewards",
+    "loyalty_campaigns",
+    "loyalty_earns",
+    "loyalty_redemptions",
+)
 FLEET_CODE_TABLES = (
     "fleet_service_schedules",
     "fleet_work_orders",
@@ -176,6 +184,7 @@ CODE_TABLES = frozenset(
         *KIDS_CODE_TABLES,
         *SPA_CODE_TABLES,
         *FLEET_CODE_TABLES,
+        *LOYALTY_CODE_TABLES,
     }
 )
 
