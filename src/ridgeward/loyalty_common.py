@@ -22,7 +22,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import cast
 
-from ridgeward import timeutil
+from ridgeward import records, timeutil
 from ridgeward.dining_common import (
     apply_updates,
     as_of_date,
@@ -37,7 +37,7 @@ from ridgeward.dining_common import (
     window_bounds,
 )
 from ridgeward.dining_common import create_coded as _create_coded
-from ridgeward.errors import ConflictError
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.tour_common import audit_status as _audit_status
@@ -54,6 +54,7 @@ __all__ = [
     "account_states",
     "active_tiers",
     "add_months",
+    "apply_register_update",
     "apply_updates",
     "as_of_date",
     "best_campaign",
@@ -426,3 +427,40 @@ def fifo_plan(
             code="insufficient_points",
         )
     return plan
+
+
+def apply_register_update(
+    store: Store,
+    actor: str,
+    stem: str,
+    record: dict[str, object],
+    updates: dict[str, object],
+    *,
+    status: str | None,
+    reason: str,
+    transitions: dict[str, tuple[str, ...]],
+    label: str,
+) -> None:
+    """Field corrections plus an optional audited status move.
+
+    Restating the current status with no field change is a
+    no-op refusal; a real move follows the transition table
+    and records its reason. Runs in the caller's transaction,
+    after any domain check that must see the pre-update row.
+    """
+    if status is None and not updates:
+        raise ValidationError("nothing to update", code="no_changes")
+    if updates:
+        apply_updates(
+            store,
+            actor,
+            table=f"loyalty_{stem}s",
+            entity=f"loyalty_{stem}",
+            record=record,
+            updates=updates,
+        )
+    if status is not None and status != record["status"]:
+        records.require_transition(transitions, record, status, label)
+        move_status(store, actor, stem, record, status, reason)
+    elif status is not None and not updates:
+        raise ValidationError("nothing to update", code="no_changes")
