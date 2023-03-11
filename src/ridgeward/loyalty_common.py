@@ -74,6 +74,7 @@ __all__ = [
     "register",
     "require_active_member",
     "require_reason",
+    "state_or_blank",
     "stored_list",
     "window_bounds",
     "window_rows",
@@ -464,3 +465,17 @@ def apply_register_update(
         move_status(store, actor, stem, record, status, reason)
     elif status is not None and not updates:
         raise ValidationError("nothing to update", code="no_changes")
+
+
+def state_or_blank(
+    conn: sqlite3.Connection,
+    states: dict[int, dict[str, object]],
+    member_id: int,
+) -> dict[str, object]:
+    """A batch state, or the zero state for a lotless member."""
+    state = states.get(member_id)
+    if state is not None:
+        return dict(state)
+    blank = _blank_state()
+    _finish_state(blank, active_tiers(conn))
+    return blank

@@ -12,7 +12,7 @@ exit 1.
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import loyalty_tiers
+from ridgeward import loyalty_members, loyalty_tiers
 
 cmd_tier_add = hc.write(
     loyalty_tiers.create_tier,
@@ -34,4 +34,32 @@ cmd_tier_update = hc.write(
             lambda value: hc.split_csv(value) if isinstance(value, str) else None,
         ),
     ),
+)
+
+cmd_member_add = hc.write(
+    loyalty_members.create_member,
+    fields=(
+        "code name",
+        ("email", "email", hc.text_or_blank),
+        ("pass_code", "pass"),
+        "enrolled_on",
+        hc.NOTES,
+    ),
+)
+cmd_member_list = hc.read(
+    loyalty_members.list_members,
+    fields=("status search", ("tier_code", "tier"), "as_of"),
+)
+cmd_member_show = hc.read(
+    loyalty_members.member_view, positional="code", fields=("as_of",)
+)
+cmd_member_update = hc.write(
+    loyalty_members.update_member,
+    positional="code",
+    fields=("name email status reason as_of notes",),
+)
+cmd_member_link_pass = hc.write(
+    loyalty_members.link_pass,
+    positional="code",
+    fields=(("pass_code", "pass"), "clear"),
 )
