@@ -32,6 +32,36 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "--status:TIER_STATUSES --search --as-of",
     ),
     (
+        "member-add",
+        "enrol a member account, optionally linking a pass",
+        h.cmd_member_add,
+        "code --name! --email --pass --enrolled-on --notes",
+    ),
+    (
+        "member-list",
+        "accounts with derived tier and balance",
+        h.cmd_member_list,
+        "--status:MEMBER_STATUSES --tier --search --as-of",
+    ),
+    (
+        "member-show",
+        "one account: derived tier, balance, projection",
+        h.cmd_member_show,
+        "code --as-of",
+    ),
+    (
+        "member-update",
+        "correct, suspend, reactivate, or close an account",
+        h.cmd_member_update,
+        "code --name --email --status:MEMBER_STATUSES --reason --as-of --notes",
+    ),
+    (
+        "member-link-pass",
+        "link one active ticket pass, or clear the link",
+        h.cmd_member_link_pass,
+        "code --pass --clear:flag",
+    ),
+    (
         "tier-update",
         "correct threshold, multiplier, benefits, or retire",
         h.cmd_tier_update,
