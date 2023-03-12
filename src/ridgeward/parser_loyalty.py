@@ -62,6 +62,26 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "code --pass --clear:flag",
     ),
     (
+        "reward-add",
+        "catalogue a reward: points cost, cent value, tier gate",
+        h.cmd_reward_add,
+        "code --name! --kind!:REWARD_KINDS --points-cost!:int "
+        "--value-cents!:int --min-tier --notes",
+    ),
+    (
+        "reward-list",
+        "rewards with redemption totals and cents per point",
+        h.cmd_reward_list,
+        "--kind:REWARD_KINDS --status:REWARD_STATUSES --search",
+    ),
+    (
+        "reward-update",
+        "reprice, re-gate, or retire a reward",
+        h.cmd_reward_update,
+        "code --name --points-cost:int --value-cents:int --min-tier "
+        "--clear-min-tier:flag --status:REWARD_STATUSES --reason --notes",
+    ),
+    (
         "tier-update",
         "correct threshold, multiplier, benefits, or retire",
         h.cmd_tier_update,

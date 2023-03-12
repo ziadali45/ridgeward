@@ -12,7 +12,7 @@ exit 1.
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import loyalty_members, loyalty_tiers
+from ridgeward import loyalty_members, loyalty_rewards, loyalty_tiers
 
 cmd_tier_add = hc.write(
     loyalty_tiers.create_tier,
@@ -62,4 +62,23 @@ cmd_member_link_pass = hc.write(
     loyalty_members.link_pass,
     positional="code",
     fields=(("pass_code", "pass"), "clear"),
+)
+
+cmd_reward_add = hc.write(
+    loyalty_rewards.create_reward,
+    fields=(
+        "code name kind points_cost value_cents",
+        ("min_tier_code", "min_tier"),
+        hc.NOTES,
+    ),
+)
+cmd_reward_list = hc.read(loyalty_rewards.list_rewards, fields=("kind status search",))
+cmd_reward_update = hc.write(
+    loyalty_rewards.update_reward,
+    positional="code",
+    fields=(
+        "name points_cost value_cents",
+        ("min_tier_code", "min_tier"),
+        "clear_min_tier status reason notes",
+    ),
 )
