@@ -82,6 +82,27 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "--clear-min-tier:flag --status:REWARD_STATUSES --reason --notes",
     ),
     (
+        "campaign-add",
+        "bonus window: multiplier bps over exact dates",
+        h.cmd_campaign_add,
+        "code --name! --multiplier-bps!:int --starts-on! --ends-on! "
+        "--source:EARN_SOURCES --notes",
+    ),
+    (
+        "campaign-list",
+        "campaigns with earn and member totals",
+        h.cmd_campaign_list,
+        "--status:CAMPAIGN_STATUSES --source:EARN_SOURCES --from-on --to-on",
+    ),
+    (
+        "campaign-update",
+        "retune a window or cancel a campaign",
+        h.cmd_campaign_update,
+        "code --name --multiplier-bps:int --starts-on --ends-on "
+        "--source:EARN_SOURCES --clear-source:flag "
+        "--status:CAMPAIGN_STATUSES --reason --notes",
+    ),
+    (
         "tier-update",
         "correct threshold, multiplier, benefits, or retire",
         h.cmd_tier_update,
