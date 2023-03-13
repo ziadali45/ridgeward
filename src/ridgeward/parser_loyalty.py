@@ -103,6 +103,27 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "--status:CAMPAIGN_STATUSES --reason --notes",
     ),
     (
+        "earn-add",
+        "post an earn lot: spend or base points, exact expiry",
+        h.cmd_earn_add,
+        "code --member! --source!:EARN_SOURCES --spend-cents:int "
+        "--base-points:int --earned-on --expiry-months:int=24 "
+        "--reference --notes",
+    ),
+    (
+        "earn-list",
+        "earn lots with remaining points and expiry",
+        h.cmd_earn_list,
+        "--member --source:EARN_SOURCES --status:EARN_STATUSES "
+        "--from-on --to-on --as-of",
+    ),
+    (
+        "earn-void",
+        "void an unredeemed earn lot, reason required",
+        h.cmd_earn_void,
+        "code --reason",
+    ),
+    (
         "tier-update",
         "correct threshold, multiplier, benefits, or retire",
         h.cmd_tier_update,
