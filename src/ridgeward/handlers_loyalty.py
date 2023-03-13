@@ -12,7 +12,13 @@ exit 1.
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import loyalty_campaigns, loyalty_members, loyalty_rewards, loyalty_tiers
+from ridgeward import (
+    loyalty_campaigns,
+    loyalty_earns,
+    loyalty_members,
+    loyalty_rewards,
+    loyalty_tiers,
+)
 
 cmd_tier_add = hc.write(
     loyalty_tiers.create_tier,
@@ -104,3 +110,24 @@ cmd_campaign_update = hc.write(
         "clear_source status reason notes",
     ),
 )
+
+cmd_earn_add = hc.write(
+    loyalty_earns.create_earn,
+    fields=(
+        "code",
+        ("member_code", "member"),
+        ("source_kind", "source"),
+        "spend_cents base_points earned_on expiry_months",
+        ("reference", "reference", hc.text_or_blank),
+        hc.NOTES,
+    ),
+)
+cmd_earn_list = hc.read(
+    loyalty_earns.list_earns,
+    fields=(
+        ("member_code", "member"),
+        ("source_kind", "source"),
+        "status from_on to_on as_of",
+    ),
+)
+cmd_earn_void = hc.write(loyalty_earns.void_earn, positional="code", fields=("reason",))
