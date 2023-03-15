@@ -124,6 +124,24 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "code --reason",
     ),
     (
+        "redeem-add",
+        "redeem a reward FIFO from unexpired lots",
+        h.cmd_redeem_add,
+        "code --member! --reward! --redeemed-on --notes",
+    ),
+    (
+        "redeem-list",
+        "redemptions with their FIFO allocations",
+        h.cmd_redeem_list,
+        "--member --reward --status:REDEMPTION_STATUSES --from-on --to-on",
+    ),
+    (
+        "redeem-cancel",
+        "cancel a redemption, restoring its lots",
+        h.cmd_redeem_cancel,
+        "code --reason",
+    ),
+    (
         "tier-update",
         "correct threshold, multiplier, benefits, or retire",
         h.cmd_tier_update,
