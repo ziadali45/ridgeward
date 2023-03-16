@@ -142,6 +142,36 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "code --reason",
     ),
     (
+        "statement",
+        "one member statement: opening to closing, exact",
+        h.cmd_statement,
+        "code --from-on --to-on",
+    ),
+    (
+        "summary",
+        "programme counts, points, liability; exits 1",
+        h.cmd_summary,
+        "--as-of",
+    ),
+    (
+        "tier-report",
+        "members per derived tier, downgrade risk; exits 1",
+        h.cmd_tier_report,
+        "--as-of",
+    ),
+    (
+        "liability",
+        "points outstanding times cent value; exits 1",
+        h.cmd_liability,
+        "--as-of --point-value-cents:int=1",
+    ),
+    (
+        "expiry-report",
+        "lots expiring inside a window; exits 1 when any",
+        h.cmd_expiry_report,
+        "--as-of --within-days:int=90",
+    ),
+    (
         "tier-update",
         "correct threshold, multiplier, benefits, or retire",
         h.cmd_tier_update,
