@@ -1568,3 +1568,81 @@ open pool in the same transaction; an in-range check never
 opens one by itself. Utilisation divides booked minutes by
 720 operating minutes per room-day and by exact shift minutes
 per therapist, in tenths of a percent.
+## Loyalty and membership programme
+
+| Command | Purpose |
+|---|---|
+| `loyalty tier-add CODE --name N --threshold-points N --earn-multiplier-bps N [--benefits a,b] [--notes T]` | Register a tier rung: exact threshold, multiplier, benefits |
+| `loyalty tier-list [--status S] [--search T] [--as-of D]` | Tiers by threshold with derived member counts |
+| `loyalty tier-update CODE [--name N] [--threshold-points N] [--earn-multiplier-bps N] [--benefits a,b] [--status S] [--reason T] [--notes T]` | Correct a tier or retire it terminally |
+| `loyalty member-add CODE --name N [--email T] [--pass P] [--enrolled-on D] [--notes T]` | Enrol a member account, optionally linking a pass |
+| `loyalty member-list [--status S] [--tier T] [--search T] [--as-of D]` | Accounts with derived tier and balance |
+| `loyalty member-show CODE [--as-of D]` | One account: derived tier, balance, downgrade projection |
+| `loyalty member-update CODE [--name N] [--email T] [--status S] [--reason T] [--as-of D] [--notes T]` | Correct, suspend, reactivate, or close an account |
+| `loyalty member-link-pass CODE [--pass P] [--clear]` | Link one active ticket pass, or clear the link |
+| `loyalty reward-add CODE --name N --kind K --points-cost N --value-cents N [--min-tier T] [--notes T]` | Catalogue a reward: points cost, cent value, tier gate |
+| `loyalty reward-list [--kind K] [--status S] [--search T]` | Rewards with redemption totals and cents per point |
+| `loyalty reward-update CODE [--name N] [--points-cost N] [--value-cents N] [--min-tier T] [--clear-min-tier] [--status S] [--reason T] [--notes T]` | Reprice, re-gate, or retire a reward |
+| `loyalty campaign-add CODE --name N --multiplier-bps N --starts-on D --ends-on D [--source K] [--notes T]` | Bonus window: multiplier bps over exact dates |
+| `loyalty campaign-list [--status S] [--source K] [--from-on D] [--to-on D]` | Campaigns with earn and member totals |
+| `loyalty campaign-update CODE [--name N] [--multiplier-bps N] [--starts-on D] [--ends-on D] [--source K] [--clear-source] [--status S] [--reason T] [--notes T]` | Retune a window or cancel a campaign |
+| `loyalty earn-add CODE --member M --source K [--spend-cents N] [--base-points N] [--earned-on D] [--expiry-months N] [--reference T] [--notes T]` | Post an earn lot: spend or base points, exact expiry |
+| `loyalty earn-list [--member M] [--source K] [--status S] [--from-on D] [--to-on D] [--as-of D]` | Earn lots with remaining points and expiry |
+| `loyalty earn-void CODE [--reason T]` | Void an unredeemed earn lot, reason required |
+| `loyalty redeem-add CODE --member M --reward R [--redeemed-on D] [--notes T]` | Redeem a reward FIFO from unexpired lots |
+| `loyalty redeem-list [--member M] [--reward R] [--status S] [--from-on D] [--to-on D]` | Redemptions with their FIFO allocations |
+| `loyalty redeem-cancel CODE [--reason T]` | Cancel a redemption, restoring its lots |
+| `loyalty statement CODE [--from-on D] [--to-on D]` | One member statement: opening to closing, exact |
+| `loyalty summary [--as-of D]` | Programme counts, points, liability; exits 1 on problems |
+| `loyalty tier-report [--as-of D]` | Members per derived tier, downgrade risk; exits 1 |
+| `loyalty liability [--as-of D] [--point-value-cents N]` | Points outstanding times cent value; exits 1 on problems |
+| `loyalty expiry-report [--as-of D] [--within-days N]` | Lots expiring inside a window; exits 1 when any |
+
+Points are exact integers, money exact integer cents, and
+multipliers exact basis points (10,000 bps is 1.0x). A tier
+is a rung with an exact threshold and benefit set
+(`priority_booking`, `guest_pass`, `free_rental`,
+`lounge_access`, `lesson_discount`, `retail_discount`,
+`early_lifts`, `birthday_bonus`); two active tiers never
+share a threshold (`tier_threshold_taken`) and retiring is
+terminal. A member's tier is derived, never set: it is the
+highest active tier whose threshold the member's rolling
+twelve-month earn activity meets on the as-of date, voided
+earns excluded, redeemed and expired lots still counting as
+activity. When the window rolls past old earns the tier
+downgrades at once, with no grace period; `member-show` and
+`tier-report` project the downgrade ninety days ahead.
+Enrolment may link one ticket pass, which must exist, be
+active, and belong to no other account (`pass_not_found`,
+`pass_not_active`, `pass_already_linked`). Suspended accounts
+neither earn nor redeem; closing is refused while unexpired
+points remain (`member_has_balance`).
+
+Spend sources (`lift_ticket`, `rental`, `lesson`, `dining`,
+`retail`, `spa`, `lodging`, `other_spend`) earn one base
+point per 100 cents; bonus sources (`referral`, `birthday`,
+`survey`, `check_in`, `goodwill`) earn stated base points.
+The derived tier multiplier at the earn date and the best
+campaign covering the date and source apply together with a
+single half-up rounding, snapshotted on the lot; campaigns
+never stack and a cancelled campaign applies to nothing,
+even backdated earns. Lots expire a stated number of
+calendar months after earning (default 24), valid through
+the day before the same date that many months on. Voiding a
+lot is terminal and refused once a completed redemption took
+its points (`earn_already_redeemed`).
+
+Redemption is earned only with sufficient unexpired balance:
+lots are consumed earliest-expiry first, every allocation is
+recorded, partial redemption never happens
+(`insufficient_points`), and the balance never goes negative.
+A reward may gate on a minimum tier, whose threshold is
+snapshotted at catalogue time (`reward_tier_required`).
+Cancelling a redemption restores its lots, though a lot that
+expired meanwhile stays expired. Statements reconcile
+opening to closing through earn, redemption, and expiry
+entries. Liability is points outstanding times the stated
+cent value per point (default one), split by derived tier.
+Summary, tier, liability, and expiry reports exit 1 on
+points expiring inside thirty days, suspended or closed
+balances, projected downgrades, or lots found expiring.
