@@ -5,6 +5,25 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Loyalty and membership programme (schema 42): tiers with
+  exact threshold points, earn multiplier in basis points, and
+  benefit sets, two active tiers never sharing a threshold;
+  member accounts optionally linked to one active ticket pass,
+  tier and balance always derived from rolling twelve-month
+  earn activity and unexpired lots, downgrading at once when
+  the window rolls; a reward catalogue with exact points cost,
+  cent value, and snapshotted minimum-tier gates; bonus
+  campaigns over exact date windows that never stack; point
+  earn lots from exact spend or base points with tier and
+  campaign multipliers under one half-up rounding and
+  calendar-month expiry; FIFO redemptions earned only against
+  sufficient unexpired balance, allocations recorded and
+  restored on cancellation; and statement, summary, tier,
+  liability, and expiry reports under `loyalty` (25 leaves).
+  Problem reports exit 1.
+
 ## [0.11.0] - 2023-12-24
 
 ### Added
