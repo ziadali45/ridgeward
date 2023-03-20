@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from conftest import Cli, seed_zone
 from loyalty_support import (
     as_dict,
@@ -30,10 +32,9 @@ def test_enrol_derived_view_no_tier_set(cli: Cli) -> None:
     assert view["points_to_next_tier"] == 500
     assert view["downgrade_risk"] is False
     # Tier is derived, never set: the flag does not exist.
-    code, _, _ = cli.run(
-        "--json", "loyalty", "member-update", "ANA", "--tier", "GOLD"
-    )
-    assert code == 2
+    with pytest.raises(SystemExit) as excinfo:
+        cli.run("--json", "loyalty", "member-update", "ANA", "--tier", "GOLD")
+    assert excinfo.value.code == 2
 
 
 def test_enrol_refusals(cli: Cli) -> None:
