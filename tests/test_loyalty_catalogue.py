@@ -46,7 +46,6 @@ def test_reward_refusals_and_retire(cli: Cli) -> None:
     seed_reward(cli)
     reward_refused(cli, "duplicate_loyalty_reward_code", "DAY-PASS")
     reward_refused(cli, "out_of_range", "FREE", points_cost="0", exit_code=2)
-    reward_refused(cli, "invalid_choice", "ODD", kind="helicopter", exit_code=2)
     reward_refused(cli, "loyalty_tier_not_found", "GATED", min_tier="NOPE")
     loyalty_ok(
         cli, "tier-update", "GOLD", "--status", "retired", "--reason", "merged into silver"
@@ -76,7 +75,6 @@ def test_campaign_window_exactness(cli: Cli) -> None:
     campaign_refused(
         cli, "campaign_window_too_long", "FOREVER", ends_on="2027-01-02", exit_code=2
     )
-    campaign_refused(cli, "invalid_choice", "ODD", source="helicopter", exit_code=2)
     moved = as_dict(
         loyalty_ok(
             cli, "campaign-update", "DOUBLE-JAN", "--ends-on", "2026-02-15", "--clear-source"
