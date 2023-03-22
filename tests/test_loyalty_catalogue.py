@@ -31,8 +31,13 @@ def test_reward_exact_value_and_gate_snapshot(cli: Cli) -> None:
     assert rows[0]["min_threshold_points"] == 500
     updated = as_dict(
         loyalty_ok(
-            cli, "reward-update", "DAY-PASS", "--points-cost", "250",
-            "--value-cents", "7500",
+            cli,
+            "reward-update",
+            "DAY-PASS",
+            "--points-cost",
+            "250",
+            "--value-cents",
+            "7500",
         )
     )
     assert updated["cents_per_point_x100"] == 3000
@@ -47,9 +52,7 @@ def test_reward_refusals_and_retire(cli: Cli) -> None:
     reward_refused(cli, "duplicate_loyalty_reward_code", "DAY-PASS")
     reward_refused(cli, "out_of_range", "FREE", points_cost="0", exit_code=2)
     reward_refused(cli, "loyalty_tier_not_found", "GATED", min_tier="NOPE")
-    loyalty_ok(
-        cli, "tier-update", "GOLD", "--status", "retired", "--reason", "merged into silver"
-    )
+    loyalty_ok(cli, "tier-update", "GOLD", "--status", "retired", "--reason", "merged into silver")
     reward_refused(cli, "loyalty_tier_retired", "GATED", min_tier="GOLD")
     loyalty_validation_error(
         cli, "reason_required", "reward-update", "DAY-PASS", "--status", "retired"
@@ -72,9 +75,7 @@ def test_campaign_window_exactness(cli: Cli) -> None:
     assert campaign["earns_count"] == 0
     campaign_refused(cli, "duplicate_loyalty_campaign_code", "DOUBLE-JAN")
     campaign_refused(cli, "invalid_interval", "BACKWARD", ends_on="2025-12-31", exit_code=2)
-    campaign_refused(
-        cli, "campaign_window_too_long", "FOREVER", ends_on="2027-01-02", exit_code=2
-    )
+    campaign_refused(cli, "campaign_window_too_long", "FOREVER", ends_on="2027-01-02", exit_code=2)
     moved = as_dict(
         loyalty_ok(
             cli, "campaign-update", "DOUBLE-JAN", "--ends-on", "2026-02-15", "--clear-source"

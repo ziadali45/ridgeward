@@ -58,9 +58,7 @@ def test_tier_update_and_retire_terminal(cli: Cli) -> None:
     assert updated["threshold_points"] == 450
     assert updated["earn_multiplier_bps"] == 13000
     assert updated["benefits"] == ["retail_discount"]
-    loyalty_error(
-        cli, "tier_threshold_taken", "tier-update", "GOLD", "--threshold-points", "450"
-    )
+    loyalty_error(cli, "tier_threshold_taken", "tier-update", "GOLD", "--threshold-points", "450")
     loyalty_validation_error(cli, "no_changes", "tier-update", "GOLD")
     loyalty_validation_error(cli, "reason_required", "tier-update", "GOLD", "--status", "retired")
     retired = as_dict(

@@ -58,9 +58,7 @@ cmd_member_list = hc.read(
     loyalty_members.list_members,
     fields=("status search", ("tier_code", "tier"), "as_of"),
 )
-cmd_member_show = hc.read(
-    loyalty_members.member_view, positional="code", fields=("as_of",)
-)
+cmd_member_show = hc.read(loyalty_members.member_view, positional="code", fields=("as_of",))
 cmd_member_update = hc.write(
     loyalty_members.update_member,
     positional="code",
@@ -156,9 +154,7 @@ cmd_redeem_cancel = hc.write(
     loyalty_redemptions.cancel_redemption, positional="code", fields=("reason",)
 )
 
-cmd_statement = hc.read(
-    loyalty_reports.statement, positional="code", fields=("from_on to_on",)
-)
+cmd_statement = hc.read(loyalty_reports.statement, positional="code", fields=("from_on to_on",))
 cmd_summary = hc.read(
     loyalty_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
 )

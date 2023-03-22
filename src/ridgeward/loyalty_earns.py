@@ -65,24 +65,18 @@ _EARN_FIELDS: tuple[str, ...] = tuple(_EARN_FIELDS_TEXT.split())
 def _earn_view(row: dict[str, object], as_of: date) -> dict[str, object]:
     earn = {field: row[field] for field in _EARN_FIELDS}
     expires = timeutil.parse_stored_date(str(earn["expires_on"]))
-    earn["remaining_points"] = (
-        remaining_on(row, as_of) if earn["status"] == "posted" else 0
-    )
+    earn["remaining_points"] = remaining_on(row, as_of) if earn["status"] == "posted" else 0
     earn["is_expired"] = earn["status"] == "posted" and expires < as_of
     earn["days_to_expiry"] = (expires - as_of).days
     return earn
 
 
-def get_earn(
-    conn: sqlite3.Connection, code: str, as_of: str | None = None
-) -> dict[str, object]:
+def get_earn(conn: sqlite3.Connection, code: str, as_of: str | None = None) -> dict[str, object]:
     clean = validation.require_code(code, "earn code")
     for lot in lots_with_remaining(conn):
         if lot["code"] == clean:
             return _earn_view(lot, as_of_date(as_of))
-    raise NotFoundError(
-        f"no loyalty earn with code {clean}", code="loyalty_earn_not_found"
-    )
+    raise NotFoundError(f"no loyalty earn with code {clean}", code="loyalty_earn_not_found")
 
 
 def _base_points_x100(
@@ -104,9 +98,7 @@ def _base_points_x100(
             f"source {source} earns from base points, not spend",
             code="invalid_earn_basis",
         )
-    base = validation.require_int(
-        base_points, "base_points", minimum=1, maximum=MAX_BASE_POINTS
-    )
+    base = validation.require_int(base_points, "base_points", minimum=1, maximum=MAX_BASE_POINTS)
     return base * 100, 0
 
 
@@ -127,11 +119,7 @@ def create_earn(
     clean_code = validation.require_code(code, "earn code")
     source = validation.require_choice(source_kind, "source_kind", EARN_SOURCES)
     base_x100, spend = _base_points_x100(source, spend_cents, base_points)
-    earned = (
-        timeutil.parse_date(earned_on, "earned_on")
-        if earned_on
-        else timeutil.today_utc()
-    )
+    earned = timeutil.parse_date(earned_on, "earned_on") if earned_on else timeutil.today_utc()
     months = validation.require_int(
         expiry_months,
         "expiry_months",
@@ -150,9 +138,7 @@ def create_earn(
         state = account_state(store.conn, int(str(member["id"])), earned)
         tier_bps = num(state, "tier_multiplier_bps")
         campaign = best_campaign(store.conn, source, earned)
-        campaign_bps = (
-            num(campaign, "multiplier_bps") if campaign else BASE_MULTIPLIER_BPS
-        )
+        campaign_bps = num(campaign, "multiplier_bps") if campaign else BASE_MULTIPLIER_BPS
         points = points_for(base_x100, tier_bps, campaign_bps)
         if points < 1:
             raise ValidationError(

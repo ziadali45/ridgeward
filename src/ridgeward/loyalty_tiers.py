@@ -172,9 +172,7 @@ def update_tier(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct a tier or retire it terminally, stating why."""
-    clean_status = (
-        validation.require_choice(status, "status", TIER_STATUSES) if status else None
-    )
+    clean_status = validation.require_choice(status, "status", TIER_STATUSES) if status else None
     clean_reason = (
         require_reason(reason, "retire a loyalty tier")
         if clean_status == "retired"
@@ -190,9 +188,7 @@ def update_tier(
         (
             "earn_multiplier_bps",
             earn_multiplier_bps,
-            validation.bounded(
-                "earn_multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS
-            ),
+            validation.bounded("earn_multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
         ),
         ("notes", notes, clean_notes),
     )

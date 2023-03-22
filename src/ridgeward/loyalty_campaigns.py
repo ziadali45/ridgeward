@@ -78,8 +78,7 @@ def _require_window(starts: date, ends: date) -> None:
         )
     if (ends - starts).days + 1 > MAX_CAMPAIGN_DAYS:
         raise ValidationError(
-            f"campaign window {(ends - starts).days + 1} days exceeds "
-            f"{MAX_CAMPAIGN_DAYS}",
+            f"campaign window {(ends - starts).days + 1} days exceeds {MAX_CAMPAIGN_DAYS}",
             code="campaign_window_too_long",
         )
 
@@ -175,13 +174,9 @@ def update_campaign(
 ) -> dict[str, object]:
     """Retune a window or cancel terminally, stating why."""
     if clear_source and source_kind:
-        raise ValidationError(
-            "state only one of --source or --clear-source", code="invalid_source"
-        )
+        raise ValidationError("state only one of --source or --clear-source", code="invalid_source")
     clean_status = (
-        validation.require_choice(status, "status", CAMPAIGN_STATUSES)
-        if status
-        else None
+        validation.require_choice(status, "status", CAMPAIGN_STATUSES) if status else None
     )
     clean_reason = (
         require_reason(reason, "cancel a loyalty campaign")
@@ -198,27 +193,19 @@ def update_campaign(
         ("notes", notes, clean_notes),
     )
     if starts_on:
-        updates["starts_on"] = timeutil.format_date(
-            timeutil.parse_date(starts_on, "starts_on")
-        )
+        updates["starts_on"] = timeutil.format_date(timeutil.parse_date(starts_on, "starts_on"))
     if ends_on:
         updates["ends_on"] = timeutil.format_date(timeutil.parse_date(ends_on, "ends_on"))
     if clear_source:
         updates["source_kind"] = None
     elif source_kind:
-        updates["source_kind"] = validation.require_choice(
-            source_kind, "source_kind", EARN_SOURCES
-        )
+        updates["source_kind"] = validation.require_choice(source_kind, "source_kind", EARN_SOURCES)
     with store.write_transaction():
         campaign = get_campaign(store.conn, campaign_code)
-        starts = timeutil.parse_stored_date(
-            str(updates.get("starts_on", campaign["starts_on"]))
-        )
+        starts = timeutil.parse_stored_date(str(updates.get("starts_on", campaign["starts_on"])))
         ends = timeutil.parse_stored_date(str(updates.get("ends_on", campaign["ends_on"])))
         _require_window(starts, ends)
-        comparable = {
-            key: campaign[key] for key in _CAMPAIGN_FIELDS if key in campaign
-        }
+        comparable = {key: campaign[key] for key in _CAMPAIGN_FIELDS if key in campaign}
         apply_register_update(
             store,
             actor,
@@ -231,4 +218,3 @@ def update_campaign(
             label="loyalty campaign",
         )
     return get_campaign(store.conn, campaign_code)
-

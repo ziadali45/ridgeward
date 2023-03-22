@@ -183,9 +183,7 @@ def active_tiers(conn: sqlite3.Connection) -> list[dict[str, object]]:
     ]
 
 
-def derive_tier(
-    tiers: list[dict[str, object]], rolling_points: int
-) -> dict[str, object] | None:
+def derive_tier(tiers: list[dict[str, object]], rolling_points: int) -> dict[str, object] | None:
     """Highest active tier whose threshold rolling points meet."""
     earned: dict[str, object] | None = None
     for tier in tiers:
@@ -260,9 +258,7 @@ def _blank_state() -> dict[str, object]:
     }
 
 
-def account_states(
-    conn: sqlite3.Connection, as_of: date
-) -> dict[int, dict[str, object]]:
+def account_states(conn: sqlite3.Connection, as_of: date) -> dict[int, dict[str, object]]:
     """Derived tier and balance figures for every member account.
 
     One pass over lots and allocations, no per-member queries.
@@ -292,23 +288,17 @@ def account_states(
         if earned_on >= start:
             state["rolling_points"] = num(state, "rolling_points") + points
         if earned_on >= projected_start:
-            state["rolling_projected_points"] = (
-                num(state, "rolling_projected_points") + points
-            )
+            state["rolling_projected_points"] = num(state, "rolling_projected_points") + points
         remaining = remaining_on(lot, as_of)
-        state["lifetime_redeemed_points"] = num(
-            state, "lifetime_redeemed_points"
-        ) + (points - remaining)
+        state["lifetime_redeemed_points"] = num(state, "lifetime_redeemed_points") + (
+            points - remaining
+        )
         if expires_on >= as_of:
             state["balance_points"] = num(state, "balance_points") + remaining
             if expires_on <= warning_end:
-                state["expiring_soon_points"] = (
-                    num(state, "expiring_soon_points") + remaining
-                )
+                state["expiring_soon_points"] = num(state, "expiring_soon_points") + remaining
         else:
-            state["expired_points"] = num(state, "expired_points") + remaining_on(
-                lot, expires_on
-            )
+            state["expired_points"] = num(state, "expired_points") + remaining_on(lot, expires_on)
     for state in states.values():
         _finish_state(state, tiers)
     return states
@@ -322,13 +312,9 @@ def _finish_state(state: dict[str, object], tiers: list[dict[str, object]]) -> N
     state["tier_code"] = tier["code"] if tier else None
     state["tier_name"] = tier["name"] if tier else None
     state["tier_threshold_points"] = tier["threshold_points"] if tier else None
-    state["tier_multiplier_bps"] = (
-        tier["earn_multiplier_bps"] if tier else BASE_MULTIPLIER_BPS
-    )
+    state["tier_multiplier_bps"] = tier["earn_multiplier_bps"] if tier else BASE_MULTIPLIER_BPS
     state["benefits"] = tier["benefits"] if tier else []
-    following = next(
-        (t for t in tiers if num(t, "threshold_points") > rolling), None
-    )
+    following = next((t for t in tiers if num(t, "threshold_points") > rolling), None)
     state["next_tier_code"] = following["code"] if following else None
     state["points_to_next_tier"] = (
         num(following, "threshold_points") - rolling if following else None
@@ -339,9 +325,7 @@ def _finish_state(state: dict[str, object], tiers: list[dict[str, object]]) -> N
     state["downgrade_risk"] = projected_threshold < current_threshold
 
 
-def account_state(
-    conn: sqlite3.Connection, member_id: int, as_of: date
-) -> dict[str, object]:
+def account_state(conn: sqlite3.Connection, member_id: int, as_of: date) -> dict[str, object]:
     """One member's derived figures, zero-filled with no lots."""
     states = account_states(conn, as_of)
     state = states.get(member_id)

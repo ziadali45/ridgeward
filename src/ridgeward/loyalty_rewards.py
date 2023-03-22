@@ -91,12 +91,8 @@ def create_reward(
         clean_code,
         clean_name(name),
         validation.require_choice(kind, "kind", REWARD_KINDS),
-        validation.require_int(
-            points_cost, "points_cost", minimum=1, maximum=MAX_POINTS_COST
-        ),
-        validation.require_int(
-            value_cents, "value_cents", minimum=0, maximum=MAX_VALUE_CENTS
-        ),
+        validation.require_int(points_cost, "points_cost", minimum=1, maximum=MAX_POINTS_COST),
+        validation.require_int(value_cents, "value_cents", minimum=0, maximum=MAX_VALUE_CENTS),
     )
     with store.write_transaction():
         tier = require_active_tier(store.conn, min_tier_code) if min_tier_code else None
@@ -162,9 +158,7 @@ def update_reward(
         raise ValidationError(
             "state only one of --min-tier or --clear-min-tier", code="invalid_min_tier"
         )
-    clean_status = (
-        validation.require_choice(status, "status", REWARD_STATUSES) if status else None
-    )
+    clean_status = validation.require_choice(status, "status", REWARD_STATUSES) if status else None
     clean_reason = (
         require_reason(reason, "retire a loyalty reward")
         if clean_status == "retired"

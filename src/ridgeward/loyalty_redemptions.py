@@ -73,9 +73,7 @@ def _redemption_view(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, ob
 
 def get_redemption(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     clean = validation.require_code(code, "redemption code")
-    row = conn.execute(
-        _REDEMPTION_SELECT + "WHERE d.code = ?", (clean,)
-    ).fetchone()
+    row = conn.execute(_REDEMPTION_SELECT + "WHERE d.code = ?", (clean,)).fetchone()
     if row is None:
         raise NotFoundError(
             f"no loyalty redemption with code {clean}",
@@ -116,9 +114,7 @@ def create_redemption(
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "redemption code")
     redeemed = (
-        timeutil.parse_date(redeemed_on, "redeemed_on")
-        if redeemed_on
-        else timeutil.today_utc()
+        timeutil.parse_date(redeemed_on, "redeemed_on") if redeemed_on else timeutil.today_utc()
     )
     with store.write_transaction():
         member = get_member(store.conn, member_code)
@@ -177,8 +173,7 @@ def create_redemption(
                 "reward": reward["code"],
                 "points": cost,
                 "allocations": [
-                    {"earn": entry["earn_code"], "points": entry["points"]}
-                    for entry in plan
+                    {"earn": entry["earn_code"], "points": entry["points"]} for entry in plan
                 ],
             },
         )
@@ -200,9 +195,7 @@ def list_redemptions(
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> list[dict[str, object]]:
-    member_id = (
-        int(str(get_member(conn, member_code)["id"])) if member_code else None
-    )
+    member_id = int(str(get_member(conn, member_code)["id"])) if member_code else None
     reward_id = int(str(get_reward(conn, reward_code)["id"])) if reward_code else None
     rows = window_rows(
         conn,
