@@ -18,7 +18,7 @@ from loyalty_support import (
 
 
 def _seed_activity(cli: Cli) -> None:
-    """ANA: 600 earned, 300 redeemed, 100 short lot expiring."""
+    """ANA: 500 then 125 at SILVER, 300 redeemed FIFO."""
     seed_programme(cli)
     seed_reward(cli)
     seed_campaign(cli, source="dining")
@@ -43,21 +43,21 @@ def test_statement_reconciles_opening_to_closing(cli: Cli) -> None:
         loyalty_ok(cli, "statement", "ANA", "--from-on", "2026-01-01", "--to-on", "2026-03-01")
     )
     assert statement["opening_balance_points"] == 0
-    assert statement["earned_points"] == 600
+    assert statement["earned_points"] == 625
     assert statement["redeemed_points"] == 300
     # FIFO took the short lot first, so nothing expired unused:
-    # EARN-02 (100, expires 10 Feb) plus 200 of EARN-01.
+    # EARN-02 (125, expires 10 Feb) plus 175 of EARN-01.
     assert statement["expired_points"] == 0
-    assert statement["closing_balance_points"] == 300
+    assert statement["closing_balance_points"] == 325
     entries = as_list(statement["entries"])
     assert [(e["kind"], e["code"], e["points_delta"]) for e in entries] == [
         ("earn", "EARN-01", 500),
-        ("earn", "EARN-02", 100),
+        ("earn", "EARN-02", 125),
         ("redemption", "RED-01", -300),
     ]
-    assert [e["balance_after_points"] for e in entries] == [500, 600, 300]
+    assert [e["balance_after_points"] for e in entries] == [500, 625, 325]
     assert statement["tier_code"] == "SILVER"
-    assert statement["rolling_points"] == 600
+    assert statement["rolling_points"] == 625
 
 
 def test_statement_expiry_and_void_entries(cli: Cli) -> None:
@@ -99,21 +99,21 @@ def test_summary_and_liability_exact(cli: Cli) -> None:
     assert summary["tiers_active"] == 3
     assert summary["rewards_active"] == 1
     assert summary["campaigns_live"] == 0
-    assert summary["points_outstanding"] == 350
-    assert summary["lifetime_earned_points"] == 650
+    assert summary["points_outstanding"] == 375
+    assert summary["lifetime_earned_points"] == 675
     assert summary["lifetime_redeemed_points"] == 300
-    assert summary["liability_cents"] == 350
+    assert summary["liability_cents"] == 375
     assert summary["attention"] == 0
     liability = as_dict(
         loyalty_answer(cli, 0, "liability", "--as-of", "2026-02-01", "--point-value-cents", "3")
     )
-    assert liability["points_outstanding"] == 350
-    assert liability["liability_cents"] == 1050
+    assert liability["points_outstanding"] == 375
+    assert liability["liability_cents"] == 1125
     assert liability["redeemed_points"] == 300
     assert liability["redeemed_value_cents"] == 8000
     by_tier = {row["tier_code"]: row for row in as_list(liability["by_tier"])}
-    assert by_tier["SILVER"]["points_outstanding"] == 300
-    assert by_tier["SILVER"]["liability_cents"] == 900
+    assert by_tier["SILVER"]["points_outstanding"] == 325
+    assert by_tier["SILVER"]["liability_cents"] == 975
     assert by_tier["BASE"]["liability_cents"] == 150
 
 
