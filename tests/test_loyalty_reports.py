@@ -25,17 +25,22 @@ def _seed_activity(cli: Cli) -> None:
     earn_points(cli, "EARN-01", "500", "2026-01-10", expiry_months="24")
     earn_points(cli, "EARN-02", "100", "2026-01-11", expiry_months="1")
     loyalty_ok(
-        cli, "redeem-add", "RED-01", "--member", "ANA", "--reward", "DAY-PASS",
-        "--redeemed-on", "2026-02-01",
+        cli,
+        "redeem-add",
+        "RED-01",
+        "--member",
+        "ANA",
+        "--reward",
+        "DAY-PASS",
+        "--redeemed-on",
+        "2026-02-01",
     )
 
 
 def test_statement_reconciles_opening_to_closing(cli: Cli) -> None:
     _seed_activity(cli)
     statement = as_dict(
-        loyalty_ok(
-            cli, "statement", "ANA", "--from-on", "2026-01-01", "--to-on", "2026-03-01"
-        )
+        loyalty_ok(cli, "statement", "ANA", "--from-on", "2026-01-01", "--to-on", "2026-03-01")
     )
     assert statement["opening_balance_points"] == 0
     assert statement["earned_points"] == 600
@@ -61,9 +66,7 @@ def test_statement_expiry_and_void_entries(cli: Cli) -> None:
     earn_points(cli, "EARN-02", "50", "2026-01-12")
     loyalty_ok(cli, "earn-void", "EARN-02", "--reason", "till error")
     statement = as_dict(
-        loyalty_ok(
-            cli, "statement", "ANA", "--from-on", "2026-02-01", "--to-on", "2026-03-01"
-        )
+        loyalty_ok(cli, "statement", "ANA", "--from-on", "2026-02-01", "--to-on", "2026-03-01")
     )
     assert statement["opening_balance_points"] == 100
     assert statement["expired_points"] == 100
@@ -73,8 +76,15 @@ def test_statement_expiry_and_void_entries(cli: Cli) -> None:
         ("expiry", -100, 0)
     ]
     loyalty_error(
-        cli, "invalid_interval", "statement", "ANA",
-        "--from-on", "2026-03-01", "--to-on", "2026-02-01", exit_code=2,
+        cli,
+        "invalid_interval",
+        "statement",
+        "ANA",
+        "--from-on",
+        "2026-03-01",
+        "--to-on",
+        "2026-02-01",
+        exit_code=2,
     )
 
 
@@ -95,9 +105,7 @@ def test_summary_and_liability_exact(cli: Cli) -> None:
     assert summary["liability_cents"] == 350
     assert summary["attention"] == 0
     liability = as_dict(
-        loyalty_answer(
-            cli, 0, "liability", "--as-of", "2026-02-01", "--point-value-cents", "3"
-        )
+        loyalty_answer(cli, 0, "liability", "--as-of", "2026-02-01", "--point-value-cents", "3")
     )
     assert liability["points_outstanding"] == 350
     assert liability["liability_cents"] == 1050
@@ -133,9 +141,7 @@ def test_problem_reports_exit_1(cli: Cli) -> None:
     assert rows["SILVER"]["rolling_points_total"] == 600
     assert rows["GOLD"]["members_count"] == 0
     expiry = as_dict(
-        loyalty_answer(
-            cli, 1, "expiry-report", "--as-of", "2027-01-20", "--within-days", "30"
-        )
+        loyalty_answer(cli, 1, "expiry-report", "--as-of", "2027-01-20", "--within-days", "30")
     )
     assert expiry["points_expiring"] == 600
     assert expiry["lots_count"] == 1
@@ -143,9 +149,7 @@ def test_problem_reports_exit_1(cli: Cli) -> None:
     assert lots[0]["earn_code"] == "EARN-01"
     assert lots[0]["days_to_expiry"] == 20
     quiet = as_dict(
-        loyalty_answer(
-            cli, 0, "expiry-report", "--as-of", "2026-06-01", "--within-days", "30"
-        )
+        loyalty_answer(cli, 0, "expiry-report", "--as-of", "2026-06-01", "--within-days", "30")
     )
     assert quiet["lots"] == []
     assert quiet["attention"] == 0
@@ -154,9 +158,7 @@ def test_problem_reports_exit_1(cli: Cli) -> None:
 def test_suspended_balance_attention(cli: Cli) -> None:
     seed_programme(cli)
     earn_points(cli, "EARN-01", "100", "2026-01-10")
-    loyalty_ok(
-        cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check"
-    )
+    loyalty_ok(cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check")
     summary = as_dict(loyalty_answer(cli, 1, "summary", "--as-of", "2026-02-01"))
     assert summary["suspended_balance_points"] == 100
     assert summary["points_outstanding"] == 100

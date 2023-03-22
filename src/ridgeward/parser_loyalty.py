@@ -22,8 +22,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "tier-add",
         "register a tier: exact threshold, multiplier bps, benefits",
         h.cmd_tier_add,
-        "code --name! --threshold-points!:int --earn-multiplier-bps!:int "
-        "--benefits --notes",
+        "code --name! --threshold-points!:int --earn-multiplier-bps!:int --benefits --notes",
     ),
     (
         "tier-list",
@@ -85,8 +84,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "campaign-add",
         "bonus window: multiplier bps over exact dates",
         h.cmd_campaign_add,
-        "code --name! --multiplier-bps!:int --starts-on! --ends-on! "
-        "--source:EARN_SOURCES --notes",
+        "code --name! --multiplier-bps!:int --starts-on! --ends-on! --source:EARN_SOURCES --notes",
     ),
     (
         "campaign-list",
@@ -114,8 +112,7 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         "earn-list",
         "earn lots with remaining points and expiry",
         h.cmd_earn_list,
-        "--member --source:EARN_SOURCES --status:EARN_STATUSES "
-        "--from-on --to-on --as-of",
+        "--member --source:EARN_SOURCES --status:EARN_STATUSES --from-on --to-on --as-of",
     ),
     (
         "earn-void",

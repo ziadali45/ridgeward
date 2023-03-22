@@ -48,8 +48,7 @@ def _joined(
     """Every member beside their derived state on a date."""
     states = account_states(conn, as_of)
     return [
-        (member, state_or_blank(conn, states, int(str(member["id"]))))
-        for member in _members(conn)
+        (member, state_or_blank(conn, states, int(str(member["id"])))) for member in _members(conn)
     ]
 
 
@@ -75,38 +74,43 @@ def statement(
     )
     end = timeutil.parse_date(to_on, "to_on") if to_on else timeutil.today_utc()
     if end < start:
-        raise ValidationError(
-            f"to_on {end} is before from_on {start}", code="invalid_interval"
-        )
+        raise ValidationError(f"to_on {end} is before from_on {start}", code="invalid_interval")
     member_id = int(str(member["id"]))
-    opening = num(account_state(conn, member_id, start - timedelta(days=1)),
-                  "balance_points")
+    opening = num(account_state(conn, member_id, start - timedelta(days=1)), "balance_points")
     entries: list[dict[str, object]] = []
-    totals = {"earned_points": 0, "redeemed_points": 0, "expired_points": 0,
-              "voided_points": 0}
+    totals = {"earned_points": 0, "redeemed_points": 0, "expired_points": 0, "voided_points": 0}
     for lot in lots_with_remaining(conn, member_id=member_id):
         earned = timeutil.parse_stored_date(str(lot["earned_on"]))
         expires = timeutil.parse_stored_date(str(lot["expires_on"]))
         if start <= earned <= end:
             posted = lot["status"] == "posted"
-            entries.append({
-                "date": str(lot["earned_on"]), "kind": "earn",
-                "code": lot["code"], "source_kind": lot["source_kind"],
-                "status": lot["status"],
-                "points_delta": num(lot, "points") if posted else 0,
-                "expires_on": lot["expires_on"],
-            })
+            entries.append(
+                {
+                    "date": str(lot["earned_on"]),
+                    "kind": "earn",
+                    "code": lot["code"],
+                    "source_kind": lot["source_kind"],
+                    "status": lot["status"],
+                    "points_delta": num(lot, "points") if posted else 0,
+                    "expires_on": lot["expires_on"],
+                }
+            )
             key = "earned_points" if posted else "voided_points"
             totals[key] += num(lot, "points")
         if lot["status"] == "posted" and start <= expires <= end:
             remaining = remaining_on(lot, expires)
             if remaining > 0 and earned <= expires:
-                entries.append({
-                    "date": str(lot["expires_on"]), "kind": "expiry",
-                    "code": lot["code"], "source_kind": lot["source_kind"],
-                    "status": "expired", "points_delta": -remaining,
-                    "expires_on": lot["expires_on"],
-                })
+                entries.append(
+                    {
+                        "date": str(lot["expires_on"]),
+                        "kind": "expiry",
+                        "code": lot["code"],
+                        "source_kind": lot["source_kind"],
+                        "status": "expired",
+                        "points_delta": -remaining,
+                        "expires_on": lot["expires_on"],
+                    }
+                )
                 totals["expired_points"] += remaining
     rows = conn.execute(
         "SELECT d.code, d.points_cost, d.value_cents, d.redeemed_on, "
@@ -118,13 +122,17 @@ def statement(
     ).fetchall()
     for row in rows:
         completed = row["status"] == "completed"
-        entries.append({
-            "date": str(row["redeemed_on"]), "kind": "redemption",
-            "code": row["code"], "reward_code": row["reward_code"],
-            "status": row["status"],
-            "points_delta": -int(row["points_cost"]) if completed else 0,
-            "value_cents": int(row["value_cents"]),
-        })
+        entries.append(
+            {
+                "date": str(row["redeemed_on"]),
+                "kind": "redemption",
+                "code": row["code"],
+                "reward_code": row["reward_code"],
+                "status": row["status"],
+                "points_delta": -int(row["points_cost"]) if completed else 0,
+                "value_cents": int(row["value_cents"]),
+            }
+        )
         if completed:
             totals["redeemed_points"] += int(row["points_cost"])
     order = {"earn": 0, "redemption": 1, "expiry": 2}
@@ -164,9 +172,15 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     by_status = dict.fromkeys(("active", "suspended", "closed"), 0)
     by_tier: dict[str, int] = {}
     totals = dict.fromkeys(
-        ("points_outstanding", "lifetime_earned_points", "lifetime_redeemed_points",
-         "expired_points", "expiring_soon_points", "suspended_balance_points",
-         "closed_balance_points"),
+        (
+            "points_outstanding",
+            "lifetime_earned_points",
+            "lifetime_redeemed_points",
+            "expired_points",
+            "expiring_soon_points",
+            "suspended_balance_points",
+            "closed_balance_points",
+        ),
         0,
     )
     for member, state in joined:
@@ -175,17 +189,18 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
             tier_key = str(state["tier_code"] or "none")
             by_tier[tier_key] = by_tier.get(tier_key, 0) + 1
         totals["points_outstanding"] += num(state, "balance_points")
-        for field in ("lifetime_earned_points", "lifetime_redeemed_points",
-                      "expired_points", "expiring_soon_points"):
+        for field in (
+            "lifetime_earned_points",
+            "lifetime_redeemed_points",
+            "expired_points",
+            "expiring_soon_points",
+        ):
             totals[field] += num(state, field)
         if member["status"] in ("suspended", "closed"):
-            totals[f"{member['status']}_balance_points"] += num(
-                state, "balance_points"
-            )
+            totals[f"{member['status']}_balance_points"] += num(state, "balance_points")
     attention = sum(
         1
-        for field in ("expiring_soon_points", "suspended_balance_points",
-                      "closed_balance_points")
+        for field in ("expiring_soon_points", "suspended_balance_points", "closed_balance_points")
         if totals[field] > 0
     )
     return {
@@ -202,32 +217,28 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     }
 
 
-def tier_report(
-    conn: sqlite3.Connection, *, as_of: str | None = None
-) -> dict[str, object]:
+def tier_report(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
     """Members per derived tier, with downgrade projection."""
     day = as_of_date(as_of)
     joined = [
-        (member, state)
-        for member, state in _joined(conn, day)
-        if member["status"] != "closed"
+        (member, state) for member, state in _joined(conn, day) if member["status"] != "closed"
     ]
     rows: list[dict[str, object]] = []
     for tier in active_tiers(conn):
         holders = [s for _, s in joined if s["tier_code"] == tier["code"]]
-        rows.append({
-            "tier_code": tier["code"],
-            "tier_name": tier["name"],
-            "threshold_points": tier["threshold_points"],
-            "earn_multiplier_bps": tier["earn_multiplier_bps"],
-            "benefits": tier["benefits"],
-            "members_count": len(holders),
-            "rolling_points_total": sum(num(s, "rolling_points") for s in holders),
-            "balance_points": sum(num(s, "balance_points") for s in holders),
-            "downgrade_risk_members": sum(
-                1 for s in holders if s["downgrade_risk"]
-            ),
-        })
+        rows.append(
+            {
+                "tier_code": tier["code"],
+                "tier_name": tier["name"],
+                "threshold_points": tier["threshold_points"],
+                "earn_multiplier_bps": tier["earn_multiplier_bps"],
+                "benefits": tier["benefits"],
+                "members_count": len(holders),
+                "rolling_points_total": sum(num(s, "rolling_points") for s in holders),
+                "balance_points": sum(num(s, "balance_points") for s in holders),
+                "downgrade_risk_members": sum(1 for s in holders if s["downgrade_risk"]),
+            }
+        )
     risk = [
         {
             "member_code": member["code"],
@@ -257,14 +268,21 @@ def liability(
     """Outstanding points valued exactly, split by derived tier."""
     day = as_of_date(as_of)
     value = validation.require_int(
-        point_value_cents, "point_value_cents",
-        minimum=0, maximum=MAX_POINT_VALUE_CENTS,
+        point_value_cents,
+        "point_value_cents",
+        minimum=0,
+        maximum=MAX_POINT_VALUE_CENTS,
     )
     joined = _joined(conn, day)
     by_tier: dict[str, dict[str, object]] = {}
     totals = dict.fromkeys(
-        ("points_outstanding", "expired_points", "expiring_soon_points",
-         "suspended_balance_points", "closed_balance_points"),
+        (
+            "points_outstanding",
+            "expired_points",
+            "expiring_soon_points",
+            "suspended_balance_points",
+            "closed_balance_points",
+        ),
         0,
     )
     for member, state in joined:
@@ -276,8 +294,13 @@ def liability(
             totals[f"{member['status']}_balance_points"] += balance
         key = str(state["tier_code"] or "none")
         bucket = by_tier.setdefault(
-            key, {"tier_code": state["tier_code"], "members_count": 0,
-                  "points_outstanding": 0, "liability_cents": 0}
+            key,
+            {
+                "tier_code": state["tier_code"],
+                "members_count": 0,
+                "points_outstanding": 0,
+                "liability_cents": 0,
+            },
         )
         bucket["members_count"] = num(bucket, "members_count") + 1
         bucket["points_outstanding"] = num(bucket, "points_outstanding") + balance
@@ -290,8 +313,7 @@ def liability(
     ).fetchone()
     attention = sum(
         1
-        for field in ("expiring_soon_points", "suspended_balance_points",
-                      "closed_balance_points")
+        for field in ("expiring_soon_points", "suspended_balance_points", "closed_balance_points")
         if totals[field] > 0
     )
     return {
@@ -329,15 +351,17 @@ def expiry_report(
         remaining = remaining_on(lot, day)
         if remaining <= 0:
             continue
-        rows.append({
-            "member_code": lot["member_code"],
-            "earn_code": lot["code"],
-            "source_kind": lot["source_kind"],
-            "points_remaining": remaining,
-            "earned_on": lot["earned_on"],
-            "expires_on": lot["expires_on"],
-            "days_to_expiry": (expires - day).days,
-        })
+        rows.append(
+            {
+                "member_code": lot["member_code"],
+                "earn_code": lot["code"],
+                "source_kind": lot["source_kind"],
+                "points_remaining": remaining,
+                "earned_on": lot["earned_on"],
+                "expires_on": lot["expires_on"],
+                "days_to_expiry": (expires - day).days,
+            }
+        )
     rows.sort(key=lambda r: (str(r["expires_on"]), str(r["earn_code"])))
     return {
         "as_of": timeutil.format_date(day),

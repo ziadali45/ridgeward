@@ -76,9 +76,7 @@ def test_member_status_lifecycle(cli: Cli) -> None:
         cli, "reason_required", "member-update", "ANA", "--status", "suspended"
     )
     suspended = as_dict(
-        loyalty_ok(
-            cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check"
-        )
+        loyalty_ok(cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check")
     )
     assert suspended["status"] == "suspended"
     assert suspended["status_reason"] == "fraud check"
@@ -98,9 +96,7 @@ def test_member_status_lifecycle(cli: Cli) -> None:
         )
     )
     assert closed["status"] == "closed"
-    loyalty_error(
-        cli, "invalid_state_transition", "member-update", "ANA", "--status", "active"
-    )
+    loyalty_error(cli, "invalid_state_transition", "member-update", "ANA", "--status", "active")
     rows = as_list(loyalty_ok(cli, "member-list", "--status", "closed", "--as-of", "2026-02-01"))
     assert [row["code"] for row in rows] == ["ANA"]
     silver = loyalty_ok(cli, "member-list", "--tier", "SILVER", "--as-of", "2026-02-01")

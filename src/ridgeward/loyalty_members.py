@@ -60,9 +60,7 @@ def _validate_pass_link(
 ) -> str:
     """A pass that may link: exists, active, and unclaimed."""
     clean = validation.require_code(pass_code, "pass code")
-    row = conn.execute(
-        "SELECT code, status FROM ticket_passes WHERE code = ?", (clean,)
-    ).fetchone()
+    row = conn.execute("SELECT code, status FROM ticket_passes WHERE code = ?", (clean,)).fetchone()
     if row is None:
         raise NotFoundError(f"no ticket pass with code {clean}", code="pass_not_found")
     if row["status"] != "active":
@@ -71,8 +69,7 @@ def _validate_pass_link(
             code="pass_not_active",
         )
     holder = conn.execute(
-        "SELECT code FROM loyalty_members WHERE pass_code = ? "
-        "AND (? IS NULL OR code != ?)",
+        "SELECT code FROM loyalty_members WHERE pass_code = ? AND (? IS NULL OR code != ?)",
         (clean, exclude_member, exclude_member),
     ).fetchone()
     if holder is not None:
@@ -96,9 +93,7 @@ def create_member(
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "member code")
     enrolled = (
-        timeutil.parse_date(enrolled_on, "enrolled_on")
-        if enrolled_on
-        else timeutil.today_utc()
+        timeutil.parse_date(enrolled_on, "enrolled_on") if enrolled_on else timeutil.today_utc()
     )
     values_head = (
         clean_code,
@@ -106,9 +101,7 @@ def create_member(
         validation.require_email(email),
     )
     with store.write_transaction():
-        linked = (
-            _validate_pass_link(store.conn, pass_code, None) if pass_code else None
-        )
+        linked = _validate_pass_link(store.conn, pass_code, None) if pass_code else None
         register(
             store,
             actor,
@@ -160,9 +153,7 @@ def list_members(
         order_by="m.code",
     )
     states = account_states(conn, day)
-    wanted_tier = (
-        validation.require_code(tier_code, "tier code") if tier_code else None
-    )
+    wanted_tier = validation.require_code(tier_code, "tier code") if tier_code else None
     members: list[dict[str, object]] = []
     for row in rows:
         row.update(state_or_blank(conn, states, int(str(row["id"]))))
@@ -190,9 +181,7 @@ def update_member(
     by default) inside the same transaction: a balance above
     zero refuses with its exact size.
     """
-    clean_status = (
-        validation.require_choice(status, "status", MEMBER_STATUSES) if status else None
-    )
+    clean_status = validation.require_choice(status, "status", MEMBER_STATUSES) if status else None
     clean_reason = (
         require_reason(reason, f"move a loyalty member to {clean_status}")
         if clean_status in ("suspended", "closed")
@@ -207,8 +196,7 @@ def update_member(
     with store.write_transaction():
         member = get_member(store.conn, member_code)
         if clean_status == "closed" and member["status"] != "closed":
-            balance = num(account_state(store.conn, int(str(member["id"])), day),
-                          "balance_points")
+            balance = num(account_state(store.conn, int(str(member["id"])), day), "balance_points")
             if balance > 0:
                 raise ConflictError(
                     f"loyalty member {member['code']} holds {balance} unexpired "
@@ -239,9 +227,7 @@ def link_pass(
 ) -> dict[str, object]:
     """Link one active pass to an account, or clear the link."""
     if clear == bool(pass_code):
-        raise ValidationError(
-            "state exactly one of --pass or --clear", code="invalid_pass_link"
-        )
+        raise ValidationError("state exactly one of --pass or --clear", code="invalid_pass_link")
     with store.write_transaction():
         member = get_member(store.conn, member_code)
         if member["status"] == "closed":
@@ -250,11 +236,7 @@ def link_pass(
                 code="loyalty_member_not_active",
             )
         linked = (
-            None
-            if clear
-            else _validate_pass_link(
-                store.conn, str(pass_code), str(member["code"])
-            )
+            None if clear else _validate_pass_link(store.conn, str(pass_code), str(member["code"]))
         )
         if linked == member["pass_code"]:
             raise ValidationError(

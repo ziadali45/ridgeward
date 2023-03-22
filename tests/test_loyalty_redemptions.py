@@ -58,8 +58,15 @@ def test_insufficient_and_expired_balance_refused(cli: Cli) -> None:
     redeem_refused(cli, "insufficient_points", "RED-02", redeemed_on="2026-02-15")
     ok = as_dict(
         loyalty_ok(
-            cli, "redeem-add", "RED-03", "--member", "ANA", "--reward", "CHEAP",
-            "--redeemed-on", "2026-02-15",
+            cli,
+            "redeem-add",
+            "RED-03",
+            "--member",
+            "ANA",
+            "--reward",
+            "CHEAP",
+            "--redeemed-on",
+            "2026-02-15",
         )
     )
     assert ok["allocations"] == [
@@ -88,9 +95,7 @@ def test_cancel_restores_lots_and_frees_void(cli: Cli) -> None:
     )
     assert cancelled["status"] == "cancelled"
     assert show_member(cli, as_of="2026-02-01")["balance_points"] == 600
-    loyalty_error(
-        cli, "redemption_not_completed", "redeem-cancel", "RED-01", "--reason", "again"
-    )
+    loyalty_error(cli, "redemption_not_completed", "redeem-cancel", "RED-01", "--reason", "again")
     voided = as_dict(loyalty_ok(cli, "earn-void", "EARN-01", "--reason", "till error"))
     assert voided["status"] == "voided"
     assert show_member(cli, as_of="2026-02-01")["balance_points"] == 400
@@ -101,27 +106,45 @@ def test_redemption_state_refusals_and_close_guard(cli: Cli) -> None:
     seed_reward(cli, points_cost="100")
     earn_points(cli, "EARN-01", "100", "2026-01-10")
     loyalty_error(
-        cli, "member_has_balance", "member-update", "ANA", "--status", "closed",
-        "--reason", "leaving", "--as-of", "2026-02-01",
+        cli,
+        "member_has_balance",
+        "member-update",
+        "ANA",
+        "--status",
+        "closed",
+        "--reason",
+        "leaving",
+        "--as-of",
+        "2026-02-01",
     )
-    loyalty_ok(
-        cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check"
-    )
+    loyalty_ok(cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check")
     redeem_refused(cli, "loyalty_member_not_active", "RED-01")
     loyalty_ok(cli, "member-update", "ANA", "--status", "active")
-    loyalty_ok(
-        cli, "reward-update", "DAY-PASS", "--status", "retired", "--reason", "season over"
-    )
+    loyalty_ok(cli, "reward-update", "DAY-PASS", "--status", "retired", "--reason", "season over")
     redeem_refused(cli, "loyalty_reward_retired", "RED-01")
     seed_reward(cli, "SPA-DAY", kind="spa", points_cost="100", value_cents="5000")
     loyalty_ok(
-        cli, "redeem-add", "RED-02", "--member", "ANA", "--reward", "SPA-DAY",
-        "--redeemed-on", "2026-02-01",
+        cli,
+        "redeem-add",
+        "RED-02",
+        "--member",
+        "ANA",
+        "--reward",
+        "SPA-DAY",
+        "--redeemed-on",
+        "2026-02-01",
     )
     closed = as_dict(
         loyalty_ok(
-            cli, "member-update", "ANA", "--status", "closed", "--reason", "leaving",
-            "--as-of", "2026-02-01",
+            cli,
+            "member-update",
+            "ANA",
+            "--status",
+            "closed",
+            "--reason",
+            "leaving",
+            "--as-of",
+            "2026-02-01",
         )
     )
     assert closed["status"] == "closed"

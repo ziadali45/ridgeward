@@ -68,9 +68,7 @@ def test_expiry_month_end_clamp(cli: Cli) -> None:
     assert earn["expires_on"] == "2026-02-27"
     leap = earn_points(cli, "EARN-02", "10", "2028-01-31", expiry_months="1")
     assert leap["expires_on"] == "2028-02-28"
-    listed = as_list(
-        loyalty_ok(cli, "earn-list", "--member", "ANA", "--as-of", "2026-02-28")
-    )
+    listed = as_list(loyalty_ok(cli, "earn-list", "--member", "ANA", "--as-of", "2026-02-28"))
     by_code = {row["code"]: row for row in listed}
     assert by_code["EARN-01"]["is_expired"] is True
     assert by_code["EARN-01"]["days_to_expiry"] == -1
@@ -83,18 +81,14 @@ def test_expiry_month_end_clamp(cli: Cli) -> None:
 def test_earn_basis_and_state_refusals(cli: Cli) -> None:
     seed_programme(cli)
     earn_refused(cli, "invalid_earn_basis", "E-1", base_points="10", exit_code=2)
-    earn_refused(
-        cli, "invalid_earn_basis", "E-2", source="referral", exit_code=2
-    )
+    earn_refused(cli, "invalid_earn_basis", "E-2", source="referral", exit_code=2)
     earn_refused(cli, "out_of_range", "E-3", spend_cents="0", exit_code=2)
     earn_refused(cli, "earn_rounds_to_zero", "E-4", spend_cents="49", exit_code=2)
     half = as_dict(seed_earn(cli, "E-5", spend_cents="50"))
     assert half["points"] == 1
     earn_refused(cli, "earn_before_enrolment", "E-6", earned_on="2025-12-31")
     earn_refused(cli, "loyalty_member_not_found", "E-7", member="NOPE")
-    loyalty_ok(
-        cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check"
-    )
+    loyalty_ok(cli, "member-update", "ANA", "--status", "suspended", "--reason", "fraud check")
     earn_refused(cli, "loyalty_member_not_active", "E-8")
 
 
@@ -103,9 +97,7 @@ def test_void_earn_drops_balance_and_rolling(cli: Cli) -> None:
     earn_points(cli, "EARN-01", "600", "2026-01-10")
     assert show_member(cli, as_of="2026-01-10")["tier_code"] == "SILVER"
     loyalty_validation_error(cli, "reason_required", "earn-void", "EARN-01")
-    voided = as_dict(
-        loyalty_ok(cli, "earn-void", "EARN-01", "--reason", "till error")
-    )
+    voided = as_dict(loyalty_ok(cli, "earn-void", "EARN-01", "--reason", "till error"))
     assert voided["status"] == "voided"
     assert voided["remaining_points"] == 0
     view = show_member(cli, as_of="2026-01-10")
