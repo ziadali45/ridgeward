@@ -16,12 +16,12 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.loyalty_common import (
     apply_register_update,
     clean_name,
     clean_notes,
+    mapped_getter,
     num,
     ratio_round,
     register,

@@ -17,7 +17,6 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
 from ridgeward.loyalty_common import (
     account_states,
@@ -26,6 +25,7 @@ from ridgeward.loyalty_common import (
     clean_name,
     clean_notes,
     clean_set,
+    mapped_getter,
     register,
     require_reason,
     stored_list,
