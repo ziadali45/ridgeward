@@ -36,12 +36,10 @@ from ridgeward.dining_common import (
     stored_list,
     window_bounds,
 )
-from ridgeward.dining_common import create_coded as _create_coded
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num, pct_of_cents
-from ridgeward.tour_common import audit_status as _audit_status
-from ridgeward.tour_common import window_rows
+from ridgeward.tour_common import stem_move_status, stem_register, window_rows
 from ridgeward.vocab_spa import (
     BOOKING_OCCUPYING_STATUSES,
     CANCELLATION_TIERS,
@@ -89,19 +87,12 @@ __all__ = [
 def register(
     store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
 ) -> None:
-    """Create one coded spa register row, names derived from its stem.
-
-    Every spa register -- room, treatment, therapist, shift,
-    package, booking -- shares the table/entity/label/duplicate
-    naming shape, so call sites state only the stem, the literal
-    SQL, and the values, inside their write transaction.
-    """
-    _create_coded(
+    """Create one coded spa register row, names derived from its stem."""
+    stem_register(
         store,
         actor,
-        table=f"spa_{stem}s",
-        entity=f"spa_{stem}",
-        label=f"spa {stem}",
+        prefix="spa",
+        stem=stem,
         duplicate_code=f"duplicate_{stem}_code",
         code=code,
         sql=sql,
@@ -119,11 +110,11 @@ def move_status(
     extra: dict[str, object] | None = None,
 ) -> None:
     """Move one coded spa row's status, audited, names from its stem."""
-    _audit_status(
+    stem_move_status(
         store,
         actor,
-        table=f"spa_{stem}s",
-        entity=f"spa_{stem}",
+        prefix="spa",
+        stem=stem,
         record=record,
         status=status,
         reason=reason,
