@@ -37,12 +37,10 @@ from ridgeward.dining_common import (
     stored_list,
     window_bounds,
 )
-from ridgeward.dining_common import create_coded as _create_coded
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
-from ridgeward.tour_common import audit_status as _audit_status
-from ridgeward.tour_common import window_rows
+from ridgeward.tour_common import stem_move_status, stem_register, window_rows
 from ridgeward.vocab_loyalty import (
     BASE_MULTIPLIER_BPS,
     DOWNGRADE_PROJECTION_DAYS,
@@ -88,12 +86,11 @@ def register(
     store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
 ) -> None:
     """Create one coded loyalty row, names derived from its stem."""
-    _create_coded(
+    stem_register(
         store,
         actor,
-        table=f"loyalty_{stem}s",
-        entity=f"loyalty_{stem}",
-        label=f"loyalty {stem}",
+        prefix="loyalty",
+        stem=stem,
         duplicate_code=f"duplicate_loyalty_{stem}_code",
         code=code,
         sql=sql,
@@ -111,11 +108,11 @@ def move_status(
     extra: dict[str, object] | None = None,
 ) -> None:
     """Move one coded loyalty row's status, audited, stem-named."""
-    _audit_status(
+    stem_move_status(
         store,
         actor,
-        table=f"loyalty_{stem}s",
-        entity=f"loyalty_{stem}",
+        prefix="loyalty",
+        stem=stem,
         record=record,
         status=status,
         reason=reason,
