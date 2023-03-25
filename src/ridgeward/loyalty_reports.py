@@ -52,6 +52,39 @@ def _joined(
     ]
 
 
+_ATTENTION_FIELDS = (
+    "expiring_soon_points",
+    "suspended_balance_points",
+    "closed_balance_points",
+)
+
+
+def _balance_totals(
+    joined: list[tuple[dict[str, object], dict[str, object]]],
+    state_fields: tuple[str, ...],
+) -> dict[str, int]:
+    """Outstanding and status balances plus stated state sums.
+
+    Summary and liability read the same joined member states;
+    the aggregation lives once so the two reports can never
+    disagree about a suspended or expiring balance.
+    """
+    totals = dict.fromkeys(("points_outstanding", *state_fields, *_ATTENTION_FIELDS[1:]), 0)
+    for member, state in joined:
+        balance = num(state, "balance_points")
+        totals["points_outstanding"] += balance
+        for field in state_fields:
+            totals[field] += num(state, field)
+        if member["status"] in ("suspended", "closed"):
+            totals[f"{member['status']}_balance_points"] += balance
+    return totals
+
+
+def _attention(totals: dict[str, int]) -> int:
+    """How many problem balances a report must answer for."""
+    return sum(1 for field in _ATTENTION_FIELDS if totals[field] > 0)
+
+
 def statement(
     conn: sqlite3.Connection,
     member_code: str,
@@ -171,38 +204,20 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     ).fetchone()
     by_status = dict.fromkeys(("active", "suspended", "closed"), 0)
     by_tier: dict[str, int] = {}
-    totals = dict.fromkeys(
+    totals = _balance_totals(
+        joined,
         (
-            "points_outstanding",
             "lifetime_earned_points",
             "lifetime_redeemed_points",
             "expired_points",
             "expiring_soon_points",
-            "suspended_balance_points",
-            "closed_balance_points",
         ),
-        0,
     )
     for member, state in joined:
         by_status[str(member["status"])] += 1
         if member["status"] != "closed":
             tier_key = str(state["tier_code"] or "none")
             by_tier[tier_key] = by_tier.get(tier_key, 0) + 1
-        totals["points_outstanding"] += num(state, "balance_points")
-        for field in (
-            "lifetime_earned_points",
-            "lifetime_redeemed_points",
-            "expired_points",
-            "expiring_soon_points",
-        ):
-            totals[field] += num(state, field)
-        if member["status"] in ("suspended", "closed"):
-            totals[f"{member['status']}_balance_points"] += num(state, "balance_points")
-    attention = sum(
-        1
-        for field in ("expiring_soon_points", "suspended_balance_points", "closed_balance_points")
-        if totals[field] > 0
-    )
     return {
         "as_of": timeutil.format_date(day),
         "members_total": len(joined),
@@ -213,7 +228,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
         "campaigns_live": int(counts["campaigns_live"]),
         **totals,
         "liability_cents": totals["points_outstanding"] * DEFAULT_POINT_VALUE_CENTS,
-        "attention": attention,
+        "attention": _attention(totals),
     }
 
 
@@ -275,23 +290,9 @@ def liability(
     )
     joined = _joined(conn, day)
     by_tier: dict[str, dict[str, object]] = {}
-    totals = dict.fromkeys(
-        (
-            "points_outstanding",
-            "expired_points",
-            "expiring_soon_points",
-            "suspended_balance_points",
-            "closed_balance_points",
-        ),
-        0,
-    )
-    for member, state in joined:
+    totals = _balance_totals(joined, ("expired_points", "expiring_soon_points"))
+    for _member, state in joined:
         balance = num(state, "balance_points")
-        totals["points_outstanding"] += balance
-        for field in ("expired_points", "expiring_soon_points"):
-            totals[field] += num(state, field)
-        if member["status"] in ("suspended", "closed"):
-            totals[f"{member['status']}_balance_points"] += balance
         key = str(state["tier_code"] or "none")
         bucket = by_tier.setdefault(
             key,
@@ -311,11 +312,6 @@ def liability(
         "WHERE status = 'completed' AND redeemed_on <= ?",
         (timeutil.format_date(day),),
     ).fetchone()
-    attention = sum(
-        1
-        for field in ("expiring_soon_points", "suspended_balance_points", "closed_balance_points")
-        if totals[field] > 0
-    )
     return {
         "as_of": timeutil.format_date(day),
         "point_value_cents": value,
@@ -324,7 +320,7 @@ def liability(
         "redeemed_points": int(redeemed["points"]),
         "redeemed_value_cents": int(redeemed["cents"]),
         "by_tier": [by_tier[key] for key in sorted(by_tier)],
-        "attention": attention,
+        "attention": _attention(totals),
     }
 
 
