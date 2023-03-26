@@ -68,18 +68,11 @@ MAX_CAMPAIGN_DAYS = 366
 
 # Spend sources earn from exact cents spent; bonus sources earn
 # from stated base points and record no spend.
-SPEND_SOURCES = (
-    "lift_ticket",
-    "rental",
-    "lesson",
-    "dining",
-    "retail",
-    "spa",
-    "lodging",
-    "other_spend",
-)
+# Spend kinds mirror the first reward kinds, plus lodging and
+# a catch-all; guest passes and other rewards are not spend.
+SPEND_SOURCES = (*REWARD_KINDS[:6], "lodging", "other_spend")
 BONUS_SOURCES = ("referral", "birthday", "survey", "check_in", "goodwill")
-EARN_SOURCES = SPEND_SOURCES + BONUS_SOURCES
+EARN_SOURCES = (*SPEND_SOURCES, *BONUS_SOURCES)
 EARN_STATUSES = ("posted", "voided")
 # One base point per 100 cents of spend, before multipliers.
 CENTS_PER_BASE_POINT = 100

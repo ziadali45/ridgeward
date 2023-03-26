@@ -86,9 +86,9 @@ def create_member(
     *,
     code: str,
     name: str,
+    enrolled_on: str | None = None,
     email: str = "",
     pass_code: str | None = None,
-    enrolled_on: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "member code")
