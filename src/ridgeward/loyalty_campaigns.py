@@ -88,10 +88,10 @@ def create_campaign(
     actor: str,
     *,
     code: str,
-    name: str,
-    multiplier_bps: int,
     starts_on: str,
     ends_on: str,
+    name: str,
+    multiplier_bps: int,
     source_kind: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
@@ -99,6 +99,7 @@ def create_campaign(
     starts = timeutil.parse_date(starts_on, "starts_on")
     ends = timeutil.parse_date(ends_on, "ends_on")
     _require_window(starts, ends)
+    notes_clean = clean_notes(notes)
     values = (
         clean_code,
         clean_name(name),
@@ -111,7 +112,7 @@ def create_campaign(
         ),
         timeutil.format_date(starts),
         timeutil.format_date(ends),
-        clean_notes(notes),
+        notes_clean,
     )
     with store.write_transaction():
         register(

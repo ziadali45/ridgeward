@@ -89,8 +89,8 @@ def statement(
     conn: sqlite3.Connection,
     member_code: str,
     *,
-    from_on: str | None = None,
     to_on: str | None = None,
+    from_on: str | None = None,
 ) -> dict[str, object]:
     """One member's dated point movements with exact balances.
 

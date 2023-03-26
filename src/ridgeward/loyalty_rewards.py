@@ -79,10 +79,10 @@ def create_reward(
     actor: str,
     *,
     code: str,
-    name: str,
     kind: str,
-    points_cost: int,
+    name: str,
     value_cents: int,
+    points_cost: int,
     min_tier_code: str | None = None,
     notes: str = "",
 ) -> dict[str, object]:
@@ -120,9 +120,9 @@ def create_reward(
 def list_rewards(
     conn: sqlite3.Connection,
     *,
+    search: str | None = None,
     kind: str | None = None,
     status: str | None = None,
-    search: str | None = None,
 ) -> list[dict[str, object]]:
     return records.filtered_rows(
         conn,
