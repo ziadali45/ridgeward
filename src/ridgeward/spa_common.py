@@ -37,9 +37,8 @@ from ridgeward.dining_common import (
     window_bounds,
 )
 from ridgeward.errors import ConflictError
-from ridgeward.store import Store
 from ridgeward.ticketing_common import num, pct_of_cents
-from ridgeward.tour_common import stem_move_status, stem_register, window_rows
+from ridgeward.tour_common import stem_registers, window_rows
 from ridgeward.vocab_spa import (
     BOOKING_OCCUPYING_STATUSES,
     CANCELLATION_TIERS,
@@ -52,6 +51,7 @@ from ridgeward.vocab_spa import (
 )
 
 __all__ = [
+    "apply_register_update",
     "apply_updates",
     "as_of_date",
     "booking_money",
@@ -84,42 +84,7 @@ __all__ = [
 ]
 
 
-def register(
-    store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
-) -> None:
-    """Create one coded spa register row, names derived from its stem."""
-    stem_register(
-        store,
-        actor,
-        prefix="spa",
-        stem=stem,
-        duplicate_code=f"duplicate_{stem}_code",
-        code=code,
-        sql=sql,
-        values=values,
-    )
-
-
-def move_status(
-    store: Store,
-    actor: str,
-    stem: str,
-    record: dict[str, object],
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one coded spa row's status, audited, names from its stem."""
-    stem_move_status(
-        store,
-        actor,
-        prefix="spa",
-        stem=stem,
-        record=record,
-        status=status,
-        reason=reason,
-        extra=extra,
-    )
+register, move_status, apply_register_update = stem_registers("spa")
 
 
 def booking_money(

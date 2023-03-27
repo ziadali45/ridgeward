@@ -22,7 +22,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import cast
 
-from ridgeward import records, timeutil
+from ridgeward import timeutil
 from ridgeward.dining_common import (
     apply_updates,
     as_of_date,
@@ -37,10 +37,9 @@ from ridgeward.dining_common import (
     stored_list,
     window_bounds,
 )
-from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.store import Store
+from ridgeward.errors import ConflictError
 from ridgeward.ticketing_common import num
-from ridgeward.tour_common import stem_move_status, stem_register, window_rows
+from ridgeward.tour_common import stem_registers, window_rows
 from ridgeward.vocab_loyalty import (
     BASE_MULTIPLIER_BPS,
     DOWNGRADE_PROJECTION_DAYS,
@@ -82,42 +81,9 @@ __all__ = [
 ]
 
 
-def register(
-    store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
-) -> None:
-    """Create one coded loyalty row, names derived from its stem."""
-    stem_register(
-        store,
-        actor,
-        prefix="loyalty",
-        stem=stem,
-        duplicate_code=f"duplicate_loyalty_{stem}_code",
-        code=code,
-        sql=sql,
-        values=values,
-    )
-
-
-def move_status(
-    store: Store,
-    actor: str,
-    stem: str,
-    record: dict[str, object],
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one coded loyalty row's status, audited, stem-named."""
-    stem_move_status(
-        store,
-        actor,
-        prefix="loyalty",
-        stem=stem,
-        record=record,
-        status=status,
-        reason=reason,
-        extra=extra,
-    )
+register, move_status, apply_register_update = stem_registers(
+    "loyalty", duplicate="duplicate_loyalty_{stem}_code"
+)
 
 
 def add_months(day: date, months: int) -> date:
@@ -411,43 +377,6 @@ def fifo_plan(
             code="insufficient_points",
         )
     return plan
-
-
-def apply_register_update(
-    store: Store,
-    actor: str,
-    stem: str,
-    record: dict[str, object],
-    updates: dict[str, object],
-    *,
-    status: str | None,
-    reason: str,
-    transitions: dict[str, tuple[str, ...]],
-    label: str,
-) -> None:
-    """Field corrections plus an optional audited status move.
-
-    Restating the current status with no field change is a
-    no-op refusal; a real move follows the transition table
-    and records its reason. Runs in the caller's transaction,
-    after any domain check that must see the pre-update row.
-    """
-    if status is None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
-    if updates:
-        apply_updates(
-            store,
-            actor,
-            table=f"loyalty_{stem}s",
-            entity=f"loyalty_{stem}",
-            record=record,
-            updates=updates,
-        )
-    if status is not None and status != record["status"]:
-        records.require_transition(transitions, record, status, label)
-        move_status(store, actor, stem, record, status, reason)
-    elif status is not None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
 
 
 def state_or_blank(
