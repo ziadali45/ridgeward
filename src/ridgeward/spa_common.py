@@ -51,6 +51,7 @@ from ridgeward.vocab_spa import (
 )
 
 __all__ = [
+    "apply_inline_update",
     "apply_register_update",
     "apply_updates",
     "as_of_date",
@@ -84,7 +85,7 @@ __all__ = [
 ]
 
 
-register, move_status, apply_register_update = stem_registers("spa")
+register, move_status, apply_register_update, apply_inline_update = stem_registers("spa")
 
 
 def booking_money(

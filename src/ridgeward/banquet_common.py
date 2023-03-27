@@ -53,6 +53,7 @@ pct_of_cents = _ticketing.pct_of_cents
 window_rows = tour_common.window_rows
 
 __all__ = [
+    "apply_inline_update",
     "apply_register_update",
     "apply_updates",
     "as_of_date",
@@ -82,7 +83,9 @@ __all__ = [
 ]
 
 
-register, move_status, apply_register_update = tour_common.stem_registers("banquet")
+register, move_status, apply_register_update, apply_inline_update = tour_common.stem_registers(
+    "banquet"
+)
 
 
 def layout_capacity(space: dict[str, object], layout: str) -> int:

@@ -187,6 +187,42 @@ def mapped_getter(
     return get
 
 
+def comparable_set(record: dict[str, object], field: str) -> dict[str, object]:
+    """A record copy whose set field reads in its stored form.
+
+    Views expose allergen-style sets as lists; ``apply_updates``
+    compares against the stored comma-joined string, so handing
+    it this copy makes restating the same set a no-op refusal
+    instead of a phantom change.
+    """
+    comparable = dict(record)
+    stored = record[field]
+    comparable[field] = ",".join(stored) if isinstance(stored, list) else ""
+    return comparable
+
+
+def status_reason(
+    status: str | None,
+    statuses: tuple[str, ...],
+    reason: str | None,
+    *,
+    required_for: tuple[str, ...],
+    action: str,
+) -> tuple[str | None, str]:
+    """An optional status move and the reason it must state.
+
+    Closing, retiring, cancelling, and their kin always say
+    why; other moves record the reason when given. ``action``
+    names the move for the refusal and may carry ``{status}``
+    for the cleaned target. Validation order matches the
+    inline form this replaces: status first, then reason.
+    """
+    clean_status = validation.require_choice(status, "status", statuses) if status else None
+    if clean_status in required_for:
+        return clean_status, require_reason(reason, action.format(status=clean_status))
+    return clean_status, validation.optional_text(reason, "reason", max_length=300)
+
+
 def clean_name(name: str, field: str = "name") -> str:
     """A register or person display name, validated.
 
