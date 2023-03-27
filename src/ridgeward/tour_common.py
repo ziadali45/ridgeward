@@ -13,11 +13,13 @@ be a second chance to drift by a cent or an audit row.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Mapping
 from datetime import date, datetime
+from typing import Protocol
 
 from ridgeward import dining_common, members, records, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
-from ridgeward.errors import ConflictError
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.vocab_tour import (
     CANCELLATION_TIERS,
@@ -185,59 +187,141 @@ def audit_status(
     store.audit(actor, "status", entity, int(str(record["id"])), detail)
 
 
-def stem_register(
-    store: Store,
-    actor: str,
-    *,
+class StemRegister(Protocol):
+    """Create one coded register row from its stem, SQL, and values."""
+
+    def __call__(
+        self,
+        store: Store,
+        actor: str,
+        stem: str,
+        code: str,
+        sql: str,
+        values: tuple[object, ...],
+    ) -> None: ...
+
+
+class StemMoveStatus(Protocol):
+    """Move one stem-named coded row's status, audited."""
+
+    def __call__(
+        self,
+        store: Store,
+        actor: str,
+        stem: str,
+        record: dict[str, object],
+        status: str,
+        reason: str,
+        extra: dict[str, object] | None = None,
+    ) -> None: ...
+
+
+class StemApplyUpdate(Protocol):
+    """Field corrections plus an optional audited status move."""
+
+    def __call__(
+        self,
+        store: Store,
+        actor: str,
+        stem: str,
+        record: dict[str, object],
+        updates: dict[str, object],
+        *,
+        status: str | None,
+        reason: str,
+        transitions: Mapping[str, tuple[str, ...]],
+        label: str,
+    ) -> None: ...
+
+
+def stem_registers(
     prefix: str,
-    stem: str,
-    duplicate_code: str,
-    code: str,
-    sql: str,
-    values: tuple[object, ...],
-) -> None:
-    """Create one coded register row, names derived from a stem.
+    *,
+    duplicate: str = "duplicate_{stem}_code",
+    stems: Mapping[str, tuple[str, str, str]] | None = None,
+) -> tuple[StemRegister, StemMoveStatus, StemApplyUpdate]:
+    """Register mechanics for one area, bound to its naming shape.
 
     Areas whose registers share the table/entity/label naming
-    shape -- spa rooms, loyalty tiers -- state only their
-    prefix, stem, duplicate code, literal SQL, and values,
-    inside their write transaction.
+    shape state only their prefix once -- spa rooms, banquet
+    spaces, loyalty tiers -- and call sites state only the
+    stem, the literal SQL, and the values, inside their write
+    transaction. An area with irregular plurals (lodge
+    properties, rate seasons) passes its stem table instead,
+    and one whose duplicate codes carry the prefix (loyalty)
+    states that template. The update half is the shape every
+    register correction shares: field updates audited against
+    the pre-update row, then a transition-checked status move
+    stating its reason; restating the current status with no
+    field change is a no-op refusal.
     """
-    create_coded(
-        store,
-        actor,
-        table=f"{prefix}_{stem}s",
-        entity=f"{prefix}_{stem}",
-        label=f"{prefix} {stem}",
-        duplicate_code=duplicate_code,
-        code=code,
-        sql=sql,
-        values=values,
-    )
 
+    def names(stem: str) -> tuple[str, str, str]:
+        if stems is not None:
+            return stems[stem]
+        return f"{prefix}_{stem}s", f"{prefix}_{stem}", f"{prefix} {stem}"
 
-def stem_move_status(
-    store: Store,
-    actor: str,
-    *,
-    prefix: str,
-    stem: str,
-    record: dict[str, object],
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one stem-named coded row's status, audited."""
-    audit_status(
-        store,
-        actor,
-        table=f"{prefix}_{stem}s",
-        entity=f"{prefix}_{stem}",
-        record=record,
-        status=status,
-        reason=reason,
-        extra=extra,
-    )
+    def register(
+        store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
+    ) -> None:
+        table, entity, label = names(stem)
+        create_coded(
+            store,
+            actor,
+            table=table,
+            entity=entity,
+            label=label,
+            duplicate_code=duplicate.format(stem=stem),
+            code=code,
+            sql=sql,
+            values=values,
+        )
+
+    def move_status(
+        store: Store,
+        actor: str,
+        stem: str,
+        record: dict[str, object],
+        status: str,
+        reason: str,
+        extra: dict[str, object] | None = None,
+    ) -> None:
+        table, entity, _label = names(stem)
+        audit_status(
+            store,
+            actor,
+            table=table,
+            entity=entity,
+            record=record,
+            status=status,
+            reason=reason,
+            extra=extra,
+        )
+
+    def apply_register_update(
+        store: Store,
+        actor: str,
+        stem: str,
+        record: dict[str, object],
+        updates: dict[str, object],
+        *,
+        status: str | None,
+        reason: str,
+        transitions: Mapping[str, tuple[str, ...]],
+        label: str,
+    ) -> None:
+        if status is None and not updates:
+            raise ValidationError("nothing to update", code="no_changes")
+        if updates:
+            table, entity, _label = names(stem)
+            apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
+        if status is not None and status != record["status"]:
+            records.require_transition(transitions, record, status, label)
+            move_status(store, actor, stem, record, status, reason)
+        elif status is not None and not updates:
+            raise ValidationError("nothing to update", code="no_changes")
+
+    return register, move_status, apply_register_update
 
 
 # Kit units still out on one equipment issue row, alias ``e``: every
