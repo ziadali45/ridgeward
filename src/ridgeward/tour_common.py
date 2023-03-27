@@ -13,7 +13,7 @@ be a second chance to drift by a cent or an audit row.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import date, datetime
 from typing import Protocol
 
@@ -231,6 +231,23 @@ class StemApplyUpdate(Protocol):
         reason: str,
         transitions: Mapping[str, tuple[str, ...]],
         label: str,
+        before_move: Callable[[], None] | None = None,
+    ) -> None: ...
+
+
+class StemInlineUpdate(Protocol):
+    """Corrections whose status rides inside the update fields."""
+
+    def __call__(
+        self,
+        store: Store,
+        actor: str,
+        stem: str,
+        record: dict[str, object],
+        updates: dict[str, object],
+        *,
+        transitions: Mapping[str, tuple[str, ...]],
+        label: str,
     ) -> None: ...
 
 
@@ -239,7 +256,7 @@ def stem_registers(
     *,
     duplicate: str = "duplicate_{stem}_code",
     stems: Mapping[str, tuple[str, str, str]] | None = None,
-) -> tuple[StemRegister, StemMoveStatus, StemApplyUpdate]:
+) -> tuple[StemRegister, StemMoveStatus, StemApplyUpdate, StemInlineUpdate]:
     """Register mechanics for one area, bound to its naming shape.
 
     Areas whose registers share the table/entity/label naming
@@ -309,6 +326,7 @@ def stem_registers(
         reason: str,
         transitions: Mapping[str, tuple[str, ...]],
         label: str,
+        before_move: Callable[[], None] | None = None,
     ) -> None:
         if status is None and not updates:
             raise ValidationError("nothing to update", code="no_changes")
@@ -317,11 +335,32 @@ def stem_registers(
             apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
         if status is not None and status != record["status"]:
             records.require_transition(transitions, record, status, label)
+            if before_move is not None:
+                before_move()
             move_status(store, actor, stem, record, status, reason)
         elif status is not None and not updates:
             raise ValidationError("nothing to update", code="no_changes")
 
-    return register, move_status, apply_register_update
+    def apply_inline_update(
+        store: Store,
+        actor: str,
+        stem: str,
+        record: dict[str, object],
+        updates: dict[str, object],
+        *,
+        transitions: Mapping[str, tuple[str, ...]],
+        label: str,
+    ) -> None:
+        # No separate status command or reason: the status is one
+        # corrected field among the rest, transition-checked
+        # before the audited update lands it.
+        new_status = updates.get("status")
+        if isinstance(new_status, str) and new_status != record["status"]:
+            records.require_transition(transitions, record, new_status, label)
+        table, entity, _label = names(stem)
+        apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
+
+    return register, move_status, apply_register_update, apply_inline_update
 
 
 # Kit units still out on one equipment issue row, alias ``e``: every

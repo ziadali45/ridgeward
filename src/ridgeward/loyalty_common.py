@@ -52,6 +52,7 @@ __all__ = [
     "account_states",
     "active_tiers",
     "add_months",
+    "apply_inline_update",
     "apply_register_update",
     "apply_updates",
     "as_of_date",
@@ -81,7 +82,7 @@ __all__ = [
 ]
 
 
-register, move_status, apply_register_update = stem_registers(
+register, move_status, apply_register_update, apply_inline_update = stem_registers(
     "loyalty", duplicate="duplicate_loyalty_{stem}_code"
 )
 

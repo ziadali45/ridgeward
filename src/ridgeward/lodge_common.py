@@ -50,6 +50,7 @@ from ridgeward.vocab_lodge import (
 )
 
 __all__ = [
+    "apply_inline_update",
     "apply_register_update",
     "apply_updates",
     "as_of_date",
@@ -98,7 +99,9 @@ _STEMS: dict[str, tuple[str, str, str]] = {
 }
 
 
-register, move_status, apply_register_update = stem_registers("lodge", stems=_STEMS)
+register, move_status, apply_register_update, apply_inline_update = stem_registers(
+    "lodge", stems=_STEMS
+)
 
 
 def nightly_rates(
