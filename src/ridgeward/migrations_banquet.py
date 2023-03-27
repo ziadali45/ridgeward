@@ -17,7 +17,7 @@ from __future__ import annotations
 
 BANQUET_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
-        42,
+        43,
         """
         CREATE TABLE banquet_spaces (
         id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
