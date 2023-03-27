@@ -3,24 +3,11 @@
 from __future__ import annotations
 
 from conftest import Cli
-from loyalty_support import as_dict, as_list, earn_points, seed_programme, seed_reward
+from loyalty_support import as_dict, as_list, seed_programme, seed_redeemed_account
 
 
 def test_mutations_audited_with_actor(cli: Cli) -> None:
-    seed_programme(cli)
-    seed_reward(cli, points_cost="100")
-    earn_points(cli, "EARN-01", "100", "2026-01-10")
-    cli.ok(
-        "loyalty",
-        "redeem-add",
-        "RED-01",
-        "--member",
-        "ANA",
-        "--reward",
-        "DAY-PASS",
-        "--redeemed-on",
-        "2026-02-01",
-    )
+    seed_redeemed_account(cli)
     entries = as_list(cli.ok("audit", "list", "--entity", "loyalty_redemption"))
     assert [(e["action"], e["actor"]) for e in entries] == [
         ("allocate", "dispatch"),
@@ -55,20 +42,7 @@ def test_mutation_requires_actor_reads_do_not(cli: Cli) -> None:
 
 
 def test_metrics_and_health_cover_loyalty_tables(cli: Cli) -> None:
-    seed_programme(cli)
-    seed_reward(cli, points_cost="100")
-    earn_points(cli, "EARN-01", "100", "2026-01-10")
-    cli.ok(
-        "loyalty",
-        "redeem-add",
-        "RED-01",
-        "--member",
-        "ANA",
-        "--reward",
-        "DAY-PASS",
-        "--redeemed-on",
-        "2026-02-01",
-    )
+    seed_redeemed_account(cli)
     metrics = as_dict(cli.ok("metrics"))
     counts = as_dict(metrics["table_counts"])
     assert counts["loyalty_tiers"] == 3

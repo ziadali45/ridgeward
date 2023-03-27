@@ -8,6 +8,7 @@ from conftest import Cli, seed_zone
 from loyalty_support import (
     as_dict,
     as_list,
+    close_member,
     loyalty_error,
     loyalty_ok,
     loyalty_validation_error,
@@ -82,19 +83,7 @@ def test_member_status_lifecycle(cli: Cli) -> None:
     assert suspended["status_reason"] == "fraud check"
     back = as_dict(loyalty_ok(cli, "member-update", "ANA", "--status", "active"))
     assert back["status"] == "active"
-    closed = as_dict(
-        loyalty_ok(
-            cli,
-            "member-update",
-            "ANA",
-            "--status",
-            "closed",
-            "--reason",
-            "moved away",
-            "--as-of",
-            "2026-02-01",
-        )
-    )
+    closed = close_member(cli)
     assert closed["status"] == "closed"
     loyalty_error(cli, "invalid_state_transition", "member-update", "ANA", "--status", "active")
     rows = as_list(loyalty_ok(cli, "member-list", "--status", "closed", "--as-of", "2026-02-01"))

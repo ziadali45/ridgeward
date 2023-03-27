@@ -6,6 +6,7 @@ from conftest import Cli
 from loyalty_support import (
     as_dict,
     as_list,
+    close_member,
     earn_points,
     loyalty_error,
     loyalty_ok,
@@ -134,18 +135,6 @@ def test_redemption_state_refusals_and_close_guard(cli: Cli) -> None:
         "--redeemed-on",
         "2026-02-01",
     )
-    closed = as_dict(
-        loyalty_ok(
-            cli,
-            "member-update",
-            "ANA",
-            "--status",
-            "closed",
-            "--reason",
-            "leaving",
-            "--as-of",
-            "2026-02-01",
-        )
-    )
+    closed = close_member(cli, reason="leaving")
     assert closed["status"] == "closed"
     assert closed["balance_points"] == 0

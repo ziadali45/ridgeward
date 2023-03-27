@@ -1,4 +1,7 @@
-"""Loyalty tiers: thresholds, multipliers, benefits, retiring."""
+"""Loyalty tiers: thresholds, multipliers, benefits, retiring.
+
+Thresholds are exact points; multipliers exact basis points.
+"""
 
 from __future__ import annotations
 
