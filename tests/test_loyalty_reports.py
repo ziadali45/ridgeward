@@ -1,4 +1,7 @@
-"""Loyalty reports: statement, summary, tier, liability, expiry."""
+"""Loyalty reports: statement, summary, tier, liability, expiry.
+
+Problem reports exit 1; figures are exact points and cents.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ from loyalty_support import (
     seed_campaign,
     seed_member_account,
     seed_programme,
+    seed_redemption,
     seed_reward,
 )
 
@@ -24,17 +28,7 @@ def _seed_activity(cli: Cli) -> None:
     seed_campaign(cli, source="dining")
     earn_points(cli, "EARN-01", "500", "2026-01-10", expiry_months="24")
     earn_points(cli, "EARN-02", "100", "2026-01-11", expiry_months="1")
-    loyalty_ok(
-        cli,
-        "redeem-add",
-        "RED-01",
-        "--member",
-        "ANA",
-        "--reward",
-        "DAY-PASS",
-        "--redeemed-on",
-        "2026-02-01",
-    )
+    seed_redemption(cli)
 
 
 def test_statement_reconciles_opening_to_closing(cli: Cli) -> None:

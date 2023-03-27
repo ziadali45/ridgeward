@@ -148,3 +148,30 @@ earn_refused = refused(
 redeem_refused = refused(
     "redeem-add", {"member": "ANA", "reward": "DAY-PASS", "redeemed_on": "2026-02-01"}
 )
+
+
+def seed_redeemed_account(cli: Cli) -> dict[str, object]:
+    """Programme, 100-point reward, 100 earned, 100 redeemed."""
+    seed_programme(cli)
+    seed_reward(cli, points_cost="100")
+    earn_points(cli, "EARN-01", "100", "2026-01-10")
+    return as_dict(seed_redemption(cli))
+
+
+def close_member(
+    cli: Cli, reason: str = "moved away", as_of: str = "2026-02-01"
+) -> dict[str, object]:
+    """Close ANA's account on a stated date, balance checked."""
+    return as_dict(
+        loyalty_ok(
+            cli,
+            "member-update",
+            "ANA",
+            "--status",
+            "closed",
+            "--reason",
+            reason,
+            "--as-of",
+            as_of,
+        )
+    )
