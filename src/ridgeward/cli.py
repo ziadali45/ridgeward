@@ -36,6 +36,7 @@ from ridgeward import (
     parser_k9,
     parser_kids,
     parser_lodge,
+    parser_loyalty,
     parser_mountain,
     parser_ops,
     parser_parking,
@@ -129,6 +130,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_spa.add_spa_commands(sub)
     parser_lodge.add_lodge_commands(sub)
     parser_banquet.add_banquet_commands(sub)
+    parser_loyalty.add_loyalty_commands(sub)
     return parser
 
 

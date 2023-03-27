@@ -76,6 +76,14 @@ BANQUET_CODE_TABLES = (
     "banquet_bookings",
     "banquet_milestones",
 )
+LOYALTY_CODE_TABLES = (
+    "loyalty_tiers",
+    "loyalty_members",
+    "loyalty_rewards",
+    "loyalty_campaigns",
+    "loyalty_earns",
+    "loyalty_redemptions",
+)
 FLEET_CODE_TABLES = (
     "fleet_service_schedules",
     "fleet_work_orders",
@@ -193,6 +201,7 @@ CODE_TABLES = frozenset(
         *FLEET_CODE_TABLES,
         *LODGE_CODE_TABLES,
         *BANQUET_CODE_TABLES,
+        *LOYALTY_CODE_TABLES,
     }
 )
 

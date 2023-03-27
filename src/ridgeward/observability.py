@@ -25,6 +25,7 @@ from ridgeward.records import (
     FLEET_CODE_TABLES,
     KIDS_CODE_TABLES,
     LODGE_CODE_TABLES,
+    LOYALTY_CODE_TABLES,
     SPA_CODE_TABLES,
     TOUR_CODE_TABLES,
 )
@@ -188,6 +189,8 @@ METRIC_TABLES = (
     "banquet_tastings",
     "banquet_vendors",
     "banquet_staffing",
+    *LOYALTY_CODE_TABLES,
+    "loyalty_redemption_allocations",
 )
 
 

@@ -185,6 +185,61 @@ def audit_status(
     store.audit(actor, "status", entity, int(str(record["id"])), detail)
 
 
+def stem_register(
+    store: Store,
+    actor: str,
+    *,
+    prefix: str,
+    stem: str,
+    duplicate_code: str,
+    code: str,
+    sql: str,
+    values: tuple[object, ...],
+) -> None:
+    """Create one coded register row, names derived from a stem.
+
+    Areas whose registers share the table/entity/label naming
+    shape -- spa rooms, loyalty tiers -- state only their
+    prefix, stem, duplicate code, literal SQL, and values,
+    inside their write transaction.
+    """
+    create_coded(
+        store,
+        actor,
+        table=f"{prefix}_{stem}s",
+        entity=f"{prefix}_{stem}",
+        label=f"{prefix} {stem}",
+        duplicate_code=duplicate_code,
+        code=code,
+        sql=sql,
+        values=values,
+    )
+
+
+def stem_move_status(
+    store: Store,
+    actor: str,
+    *,
+    prefix: str,
+    stem: str,
+    record: dict[str, object],
+    status: str,
+    reason: str,
+    extra: dict[str, object] | None = None,
+) -> None:
+    """Move one stem-named coded row's status, audited."""
+    audit_status(
+        store,
+        actor,
+        table=f"{prefix}_{stem}s",
+        entity=f"{prefix}_{stem}",
+        record=record,
+        status=status,
+        reason=reason,
+        extra=extra,
+    )
+
+
 # Kit units still out on one equipment issue row, alias ``e``: every
 # view and report that counts outstanding kit states the arithmetic
 # once, here, instead of restating nine columns per query.
