@@ -21,7 +21,6 @@ from ridgeward import dining_common as _dining
 from ridgeward import ticketing_common as _ticketing
 from ridgeward import timeutil, tour_common
 from ridgeward.errors import ConflictError
-from ridgeward.store import Store
 from ridgeward.vocab_banquet import (
     BOOKING_OCCUPYING_STATUSES,
     CANCELLATION_TIERS,
@@ -52,10 +51,9 @@ window_bounds = _dining.window_bounds
 num = _ticketing.num
 pct_of_cents = _ticketing.pct_of_cents
 window_rows = tour_common.window_rows
-_create_coded = _dining.create_coded
-_audit_status = tour_common.audit_status
 
 __all__ = [
+    "apply_register_update",
     "apply_updates",
     "as_of_date",
     "booking_money",
@@ -84,50 +82,7 @@ __all__ = [
 ]
 
 
-def register(
-    store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
-) -> None:
-    """Create one coded banquet register row, names from its stem.
-
-    Every banquet register -- space, package, coordinator,
-    booking, milestone -- shares the table/entity/label/
-    duplicate naming shape, so call sites state only the stem,
-    the literal SQL, and the values, inside their write
-    transaction.
-    """
-    _create_coded(
-        store,
-        actor,
-        table=f"banquet_{stem}s",
-        entity=f"banquet_{stem}",
-        label=f"banquet {stem}",
-        duplicate_code=f"duplicate_{stem}_code",
-        code=code,
-        sql=sql,
-        values=values,
-    )
-
-
-def move_status(
-    store: Store,
-    actor: str,
-    stem: str,
-    record: dict[str, object],
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one coded banquet row's status, audited, names from its stem."""
-    _audit_status(
-        store,
-        actor,
-        table=f"banquet_{stem}s",
-        entity=f"banquet_{stem}",
-        record=record,
-        status=status,
-        reason=reason,
-        extra=extra,
-    )
+register, move_status, apply_register_update = tour_common.stem_registers("banquet")
 
 
 def layout_capacity(space: dict[str, object], layout: str) -> int:

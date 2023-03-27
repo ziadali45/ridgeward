@@ -33,12 +33,10 @@ from ridgeward.dining_common import (
     stored_list,
     window_bounds,
 )
-from ridgeward.dining_common import create_coded as _create_coded
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num, pct_of_cents
-from ridgeward.tour_common import audit_status as _audit_status
-from ridgeward.tour_common import window_rows
+from ridgeward.tour_common import stem_registers, window_rows
 from ridgeward.vocab_lodge import (
     CANCELLATION_TIERS,
     CHECKIN_HOUR,
@@ -52,6 +50,7 @@ from ridgeward.vocab_lodge import (
 )
 
 __all__ = [
+    "apply_register_update",
     "apply_updates",
     "as_of_date",
     "cancellation_terms",
@@ -99,45 +98,7 @@ _STEMS: dict[str, tuple[str, str, str]] = {
 }
 
 
-def register(
-    store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
-) -> None:
-    """Create one coded lodge row inside the caller's transaction."""
-    table, entity, label = _STEMS[stem]
-    _create_coded(
-        store,
-        actor,
-        table=table,
-        entity=entity,
-        label=label,
-        duplicate_code=f"duplicate_{stem}_code",
-        code=code,
-        sql=sql,
-        values=values,
-    )
-
-
-def move_status(
-    store: Store,
-    actor: str,
-    stem: str,
-    record: dict[str, object],
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one coded lodge row's status, audited, names from its stem."""
-    table, entity, _label = _STEMS[stem]
-    _audit_status(
-        store,
-        actor,
-        table=table,
-        entity=entity,
-        record=record,
-        status=status,
-        reason=reason,
-        extra=extra,
-    )
+register, move_status, apply_register_update = stem_registers("lodge", stems=_STEMS)
 
 
 def nightly_rates(
