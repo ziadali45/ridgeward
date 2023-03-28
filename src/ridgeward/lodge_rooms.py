@@ -15,15 +15,15 @@ import sqlite3
 
 from ridgeward import records, validation
 from ridgeward.dining_common import mapped_getter
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_property, get_room_type
 from ridgeward.lodge_common import (
-    apply_updates,
+    apply_register_update,
     clean_notes,
     clean_set,
-    move_status,
+    comparable_set,
     register,
-    require_reason,
+    status_reason,
     stored_list,
 )
 from ridgeward.store import Store
@@ -167,10 +167,12 @@ def update_room(
         raise ConflictError(
             "a room becomes occupied only through check-in", code="room_occupied_earned"
         )
-    clean_reason = (
-        require_reason(reason, f"move a room to {clean_status}")
-        if clean_status is not None
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        ROOM_STATUSES,
+        reason,
+        required_for=("dirty", "maintenance", "out_of_service", "retired"),
+        action="move a room to {status}",
     )
     updates = validation.collect_updates(
         ("floor", floor, validation.bounded("floor", MAX_FLOOR, MIN_FLOOR)),
@@ -178,32 +180,19 @@ def update_room(
     )
     if features is not None:
         updates["features"] = clean_set(features, "features", ROOM_FEATURES)
-    if clean_status is None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         room = get_room(store.conn, room_code)
-        # apply_updates compares stored values; features compare
-        # as the stored comma-joined string, not the list view.
-        if "features" in updates:
-            stored = store.conn.execute(
-                "SELECT features FROM lodge_rooms WHERE id = ?", (room["id"],)
-            ).fetchone()
-            room = {**room, "features": str(stored["features"])}
-        if updates:
-            apply_updates(
-                store,
-                actor,
-                table="lodge_rooms",
-                entity="lodge_room",
-                record=room,
-                updates=updates,
-            )
-            room = get_room(store.conn, room_code)
-        if clean_status is not None and clean_status != room["status"]:
-            records.require_transition(ROOM_MANUAL_TRANSITIONS, room, clean_status, "lodge room")
-            move_status(store, actor, "room", room, clean_status, clean_reason)
-        elif clean_status is not None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
+        apply_register_update(
+            store,
+            actor,
+            "room",
+            comparable_set(room, "features"),
+            updates,
+            status=clean_status,
+            reason=clean_reason,
+            transitions=ROOM_MANUAL_TRANSITIONS,
+            label="lodge room",
+        )
     return get_room(store.conn, room_code)
 
 
