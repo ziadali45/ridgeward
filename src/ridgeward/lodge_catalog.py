@@ -20,12 +20,11 @@ from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_common import (
-    apply_updates,
+    apply_register_update,
     clean_name,
     clean_notes,
-    move_status,
     register,
-    require_reason,
+    status_reason,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_lodge import (
@@ -128,34 +127,27 @@ def update_property(
     update. Closing, maintenance, and retiring state why;
     maintenance returns through ``closed``.
     """
-    clean_status = (
-        validation.require_choice(status, "status", PROPERTY_STATUSES) if status else None
-    )
-    clean_reason = (
-        require_reason(reason, f"move a property to {clean_status}")
-        if clean_status in ("closed", "maintenance", "retired")
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        PROPERTY_STATUSES,
+        reason,
+        required_for=("closed", "maintenance", "retired"),
+        action="move a property to {status}",
     )
     updates = validation.collect_updates(("name", name, clean_name), ("notes", notes, clean_notes))
-    if clean_status is None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         prop = get_property(store.conn, property_code)
-        if updates:
-            apply_updates(
-                store,
-                actor,
-                table="lodge_properties",
-                entity="lodge_property",
-                record=prop,
-                updates=updates,
-            )
-            prop = get_property(store.conn, property_code)
-        if clean_status is not None and clean_status != prop["status"]:
-            records.require_transition(PROPERTY_TRANSITIONS, prop, clean_status, "lodge property")
-            move_status(store, actor, "property", prop, clean_status, clean_reason)
-        elif clean_status is not None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
+        apply_register_update(
+            store,
+            actor,
+            "property",
+            prop,
+            updates,
+            status=clean_status,
+            reason=clean_reason,
+            transitions=PROPERTY_TRANSITIONS,
+            label="lodge property",
+        )
     return get_property(store.conn, property_code)
 
 
@@ -279,13 +271,12 @@ def update_room_type(
     their nightly rates at creation. Retiring is terminal and
     states why; a retired type sells nothing new.
     """
-    clean_status = (
-        validation.require_choice(status, "status", ROOM_TYPE_STATUSES) if status else None
-    )
-    clean_reason = (
-        require_reason(reason, "retire a room type")
-        if clean_status == "retired"
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        ROOM_TYPE_STATUSES,
+        reason,
+        required_for=("retired",),
+        action="retire a room type",
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),
@@ -297,8 +288,6 @@ def update_room_type(
         ),
         ("notes", notes, clean_notes),
     )
-    if clean_status is None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         room_type = get_room_type(store.conn, room_type_code)
         if clean_status == "active" and room_type["status"] == "retired":
@@ -306,20 +295,17 @@ def update_room_type(
                 f"lodge room type {room_type_code} is retired and cannot reactivate",
                 code="invalid_state_transition",
             )
-        if updates:
-            apply_updates(
-                store,
-                actor,
-                table="lodge_room_types",
-                entity="lodge_room_type",
-                record=room_type,
-                updates=updates,
-            )
-            room_type = get_room_type(store.conn, room_type_code)
-        if clean_status == "retired" and room_type["status"] != "retired":
-            move_status(store, actor, "room_type", room_type, "retired", clean_reason)
-        elif clean_status is not None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
+        apply_register_update(
+            store,
+            actor,
+            "room_type",
+            room_type,
+            updates,
+            status=clean_status,
+            reason=clean_reason,
+            transitions={"active": ("retired",), "retired": ()},
+            label="lodge room type",
+        )
     return get_room_type(store.conn, room_type_code)
 
 
