@@ -19,10 +19,11 @@ import sqlite3
 
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
-    apply_updates,
+    apply_inline_update,
     clean_name,
     clean_notes,
     clean_set,
+    comparable_set,
     num,
     register,
     stored_list,
@@ -180,21 +181,14 @@ def update_package(
         updates["inclusions"] = clean_set(inclusions, "inclusions", INCLUSIONS)
     with store.write_transaction():
         package = get_package(store.conn, package_code)
-        # The view exposes the set as a list; compare like with like
-        # so restating the same inclusions is a no-op.
-        comparable = dict(package)
-        stored = package["inclusions"]
-        comparable["inclusions"] = ",".join(stored) if isinstance(stored, list) else ""
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != package["status"]:
-            records.require_transition(_PACKAGE_TRANSITIONS, package, new_status, "banquet package")
-        apply_updates(
+        apply_inline_update(
             store,
             actor,
-            table="banquet_packages",
-            entity="banquet_package",
-            record=comparable,
-            updates=updates,
+            "package",
+            comparable_set(package, "inclusions"),
+            updates,
+            transitions=_PACKAGE_TRANSITIONS,
+            label="banquet package",
         )
     return get_package(store.conn, package_code)
 

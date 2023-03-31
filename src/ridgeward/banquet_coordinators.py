@@ -16,7 +16,14 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import members, records, validation
-from ridgeward.banquet_common import apply_updates, clean_notes, clean_set, register, stored_list
+from ridgeward.banquet_common import (
+    apply_inline_update,
+    clean_notes,
+    clean_set,
+    comparable_set,
+    register,
+    stored_list,
+)
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -151,21 +158,14 @@ def update_coordinator(
         updates["specialties"] = clean_set(specialties, "specialties", COORDINATOR_SPECIALTIES)
     with store.write_transaction():
         coordinator = get_coordinator(store.conn, coordinator_code)
-        comparable = dict(coordinator)
-        stored = coordinator["specialties"]
-        comparable["specialties"] = ",".join(stored) if isinstance(stored, list) else ""
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != coordinator["status"]:
-            records.require_transition(
-                COORDINATOR_TRANSITIONS, coordinator, new_status, "banquet coordinator"
-            )
-        apply_updates(
+        apply_inline_update(
             store,
             actor,
-            table="banquet_coordinators",
-            entity="banquet_coordinator",
-            record=comparable,
-            updates=updates,
+            "coordinator",
+            comparable_set(coordinator, "specialties"),
+            updates,
+            transitions=COORDINATOR_TRANSITIONS,
+            label="banquet coordinator",
         )
     return get_coordinator(store.conn, coordinator_code)
 
