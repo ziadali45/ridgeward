@@ -17,14 +17,13 @@ from sqlite3 import Connection, Row
 
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
-    apply_updates,
+    apply_register_update,
     clean_name,
     clean_notes,
     layout_capacity,
-    move_status,
     num,
     register,
-    require_reason,
+    status_reason,
 )
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
@@ -209,11 +208,12 @@ def update_space(
     layout capacities from the space as registered. Closing,
     maintenance, and retiring always state why.
     """
-    clean_status = validation.require_choice(status, "status", SPACE_STATUSES) if status else None
-    clean_reason = (
-        require_reason(reason, f"move a space to {clean_status}")
-        if clean_status in ("closed", "maintenance", "retired")
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        SPACE_STATUSES,
+        reason,
+        required_for=("closed", "maintenance", "retired"),
+        action="move a space to {status}",
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),
@@ -240,8 +240,6 @@ def update_space(
         ("rental_cents", rental_cents, validation.bounded("rental_cents", MAX_RENTAL_CENTS)),
         ("notes", notes, clean_notes),
     )
-    if clean_status is None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         space = get_space(store.conn, space_code)
         if updates:
@@ -251,20 +249,17 @@ def update_space(
                 raise ValidationError(
                     "a space must hold guests in at least one layout", code="space_capacity_empty"
                 )
-            apply_updates(
-                store,
-                actor,
-                table="banquet_spaces",
-                entity="banquet_space",
-                record=space,
-                updates=updates,
-            )
-            space = get_space(store.conn, space_code)
-        if clean_status is not None and clean_status != space["status"]:
-            records.require_transition(SPACE_TRANSITIONS, space, clean_status, "banquet space")
-            move_status(store, actor, "space", space, clean_status, clean_reason)
-        elif clean_status is not None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
+        apply_register_update(
+            store,
+            actor,
+            "space",
+            space,
+            updates,
+            status=clean_status,
+            reason=clean_reason,
+            transitions=SPACE_TRANSITIONS,
+            label="banquet space",
+        )
     return get_space(store.conn, space_code)
 
 

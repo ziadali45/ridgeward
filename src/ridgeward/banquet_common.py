@@ -41,6 +41,8 @@ clean_guest = _dining.clean_guest
 clean_name = _dining.clean_name
 clean_notes = _dining.clean_notes
 clean_set = _dining.clean_set
+comparable_set = _dining.comparable_set
+status_reason = _dining.status_reason
 day_summary = _dining.day_summary
 moment = _dining.moment
 ratio_round = _dining.ratio_round
@@ -63,6 +65,7 @@ __all__ = [
     "clean_name",
     "clean_notes",
     "clean_set",
+    "comparable_set",
     "day_summary",
     "deposit_schedule",
     "layout_capacity",
@@ -77,6 +80,7 @@ __all__ = [
     "required_staffing",
     "staffing_shortfalls",
     "status_counts",
+    "status_reason",
     "stored_list",
     "window_bounds",
     "window_rows",
