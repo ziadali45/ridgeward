@@ -19,7 +19,14 @@ import sqlite3
 from ridgeward import members, records, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
-from ridgeward.spa_common import apply_updates, clean_notes, clean_set, register, stored_list
+from ridgeward.spa_common import (
+    apply_inline_update,
+    clean_notes,
+    clean_set,
+    comparable_set,
+    register,
+    stored_list,
+)
 from ridgeward.store import Store
 from ridgeward.vocab_spa import (
     DEFAULT_TURNAROUND_MINUTES,
@@ -167,21 +174,14 @@ def update_therapist(
         updates["qualifications"] = clean_set(qualifications, "qualifications", QUALIFICATIONS)
     with store.write_transaction():
         therapist = get_therapist(store.conn, therapist_code)
-        comparable = dict(therapist)
-        stored = therapist["qualifications"]
-        comparable["qualifications"] = ",".join(stored) if isinstance(stored, list) else ""
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != therapist["status"]:
-            records.require_transition(
-                THERAPIST_TRANSITIONS, therapist, new_status, "spa therapist"
-            )
-        apply_updates(
+        apply_inline_update(
             store,
             actor,
-            table="spa_therapists",
-            entity="spa_therapist",
-            record=comparable,
-            updates=updates,
+            "therapist",
+            comparable_set(therapist, "qualifications"),
+            updates,
+            transitions=THERAPIST_TRANSITIONS,
+            label="spa therapist",
         )
     return get_therapist(store.conn, therapist_code)
 

@@ -18,18 +18,16 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common, records, timeutil, validation
-from ridgeward.errors import ValidationError
 from ridgeward.spa_common import (
-    apply_updates,
+    apply_register_update,
     clean_name,
     clean_notes,
     latest_water_check,
     moment,
-    move_status,
     num,
     register,
     require_pool_ready,
-    require_reason,
+    status_reason,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_spa import (
@@ -178,41 +176,38 @@ def update_room(
     ``at`` (today by default); closing, maintenance, and
     retiring always state why.
     """
-    clean_status = validation.require_choice(status, "status", ROOM_STATUSES) if status else None
-    clean_reason = (
-        require_reason(reason, f"move a room to {clean_status}")
-        if clean_status in ("closed", "maintenance", "retired")
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        ROOM_STATUSES,
+        reason,
+        required_for=("closed", "maintenance", "retired"),
+        action="move a room to {status}",
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),
         ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
         ("notes", notes, clean_notes),
     )
-    if clean_status is None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         room = get_room(store.conn, room_code)
-        if updates:
-            apply_updates(
-                store, actor, table="spa_rooms", entity="spa_room", record=room, updates=updates
-            )
-            room = get_room(store.conn, room_code)
-        if clean_status is not None and clean_status != room["status"]:
-            records.require_transition(ROOM_TRANSITIONS, room, clean_status, "spa room")
+
+        def pool_ready() -> None:
             if clean_status == "open" and room["kind"] == POOL_ROOM_KIND:
                 day = timeutil.format_date(moment(at, "at").date())
                 require_pool_ready(store.conn, room, day)
-            move_status(
-                store,
-                actor,
-                "room",
-                room,
-                clean_status,
-                clean_reason,
-            )
-        elif clean_status is not None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
+
+        apply_register_update(
+            store,
+            actor,
+            "room",
+            room,
+            updates,
+            status=clean_status,
+            reason=clean_reason,
+            transitions=ROOM_TRANSITIONS,
+            label="spa room",
+            before_move=pool_ready,
+        )
     return get_room(store.conn, room_code)
 
 
