@@ -21,10 +21,11 @@ from ridgeward import records, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
 from ridgeward.spa_common import (
-    apply_updates,
+    apply_inline_update,
     clean_name,
     clean_notes,
     clean_set,
+    comparable_set,
     register,
     stored_list,
 )
@@ -187,23 +188,14 @@ def update_treatment(
         )
     with store.write_transaction():
         treatment = get_treatment(store.conn, treatment_code)
-        # The view exposes the set as a list; compare like with like
-        # so restating the same contraindications is a no-op.
-        comparable = dict(treatment)
-        stored = treatment["contraindications"]
-        comparable["contraindications"] = ",".join(stored) if isinstance(stored, list) else ""
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != treatment["status"]:
-            records.require_transition(
-                _TREATMENT_TRANSITIONS, treatment, new_status, "spa treatment"
-            )
-        apply_updates(
+        apply_inline_update(
             store,
             actor,
-            table="spa_treatments",
-            entity="spa_treatment",
-            record=comparable,
-            updates=updates,
+            "treatment",
+            comparable_set(treatment, "contraindications"),
+            updates,
+            transitions=_TREATMENT_TRANSITIONS,
+            label="spa treatment",
         )
     return get_treatment(store.conn, treatment_code)
 
