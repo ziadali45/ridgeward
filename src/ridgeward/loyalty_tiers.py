@@ -25,9 +25,10 @@ from ridgeward.loyalty_common import (
     clean_name,
     clean_notes,
     clean_set,
+    comparable_set,
     mapped_getter,
     register,
-    require_reason,
+    status_reason,
     stored_list,
 )
 from ridgeward.store import Store
@@ -172,11 +173,12 @@ def update_tier(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct a tier or retire it terminally, stating why."""
-    clean_status = validation.require_choice(status, "status", TIER_STATUSES) if status else None
-    clean_reason = (
-        require_reason(reason, "retire a loyalty tier")
-        if clean_status == "retired"
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        TIER_STATUSES,
+        reason,
+        required_for=("retired",),
+        action="retire a loyalty tier",
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),
@@ -196,9 +198,7 @@ def update_tier(
         updates["benefits"] = clean_set(benefits, "benefits", BENEFITS)
     with store.write_transaction():
         tier = get_tier(store.conn, tier_code)
-        comparable = dict(tier)
-        stored = tier["benefits"]
-        comparable["benefits"] = ",".join(stored) if isinstance(stored, list) else ""
+        comparable = comparable_set(tier, "benefits")
         resulting_status = clean_status or str(tier["status"])
         resulting_threshold = updates.get("threshold_points", tier["threshold_points"])
         if resulting_status == "active" and isinstance(resulting_threshold, int):

@@ -25,7 +25,7 @@ from ridgeward.loyalty_common import (
     num,
     ratio_round,
     register,
-    require_reason,
+    status_reason,
 )
 from ridgeward.loyalty_tiers import require_active_tier
 from ridgeward.store import Store
@@ -158,11 +158,12 @@ def update_reward(
         raise ValidationError(
             "state only one of --min-tier or --clear-min-tier", code="invalid_min_tier"
         )
-    clean_status = validation.require_choice(status, "status", REWARD_STATUSES) if status else None
-    clean_reason = (
-        require_reason(reason, "retire a loyalty reward")
-        if clean_status == "retired"
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        REWARD_STATUSES,
+        reason,
+        required_for=("retired",),
+        action="retire a loyalty reward",
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),

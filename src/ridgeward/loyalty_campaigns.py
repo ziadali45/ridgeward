@@ -22,7 +22,7 @@ from ridgeward.loyalty_common import (
     clean_name,
     clean_notes,
     register,
-    require_reason,
+    status_reason,
     window_rows,
 )
 from ridgeward.store import Store
@@ -176,13 +176,12 @@ def update_campaign(
     """Retune a window or cancel terminally, stating why."""
     if clear_source and source_kind:
         raise ValidationError("state only one of --source or --clear-source", code="invalid_source")
-    clean_status = (
-        validation.require_choice(status, "status", CAMPAIGN_STATUSES) if status else None
-    )
-    clean_reason = (
-        require_reason(reason, "cancel a loyalty campaign")
-        if clean_status == "cancelled"
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        CAMPAIGN_STATUSES,
+        reason,
+        required_for=("cancelled",),
+        action="cancel a loyalty campaign",
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),

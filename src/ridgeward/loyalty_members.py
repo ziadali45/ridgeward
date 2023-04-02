@@ -27,8 +27,8 @@ from ridgeward.loyalty_common import (
     clean_notes,
     num,
     register,
-    require_reason,
     state_or_blank,
+    status_reason,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_loyalty import MEMBER_STATUSES, MEMBER_TRANSITIONS
@@ -181,11 +181,12 @@ def update_member(
     by default) inside the same transaction: a balance above
     zero refuses with its exact size.
     """
-    clean_status = validation.require_choice(status, "status", MEMBER_STATUSES) if status else None
-    clean_reason = (
-        require_reason(reason, f"move a loyalty member to {clean_status}")
-        if clean_status in ("suspended", "closed")
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = status_reason(
+        status,
+        MEMBER_STATUSES,
+        reason,
+        required_for=("suspended", "closed"),
+        action="move a loyalty member to {status}",
     )
     updates = validation.collect_updates(
         ("name", name, clean_name),
