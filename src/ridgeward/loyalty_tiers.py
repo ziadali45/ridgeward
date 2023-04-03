@@ -17,19 +17,21 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.errors import ConflictError
-from ridgeward.loyalty_common import (
-    account_states,
-    apply_register_update,
+from ridgeward.dining_common import (
     as_of_date,
     clean_name,
     clean_notes,
     clean_set,
     comparable_set,
     mapped_getter,
-    register,
     status_reason,
     stored_list,
+)
+from ridgeward.errors import ConflictError
+from ridgeward.loyalty_common import (
+    account_states,
+    apply_register_update,
+    register,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_loyalty import (

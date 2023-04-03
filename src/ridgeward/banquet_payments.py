@@ -17,9 +17,12 @@ import sqlite3
 
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.banquet_common import clean_notes, num
+from ridgeward.dining_common import (
+    clean_notes,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import MAX_PAYMENT_CENTS, PAYMENT_KINDS, PAYMENT_METHODS
 
 _PAYMENT_FIELDS_TEXT = "id booking_code kind method amount_cents paid_on notes"

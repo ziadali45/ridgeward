@@ -16,19 +16,21 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.loyalty_common import (
-    apply_register_update,
+from ridgeward.dining_common import (
     clean_name,
     clean_notes,
     mapped_getter,
-    num,
     ratio_round,
-    register,
     status_reason,
+)
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.loyalty_common import (
+    apply_register_update,
+    register,
 )
 from ridgeward.loyalty_tiers import require_active_tier
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_loyalty import (
     MAX_POINTS_COST,
     MAX_VALUE_CENTS,

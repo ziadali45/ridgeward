@@ -16,16 +16,18 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+    status_reason,
+)
 from ridgeward.errors import ValidationError
 from ridgeward.loyalty_common import (
     apply_register_update,
-    clean_name,
-    clean_notes,
     register,
-    status_reason,
-    window_rows,
 )
 from ridgeward.store import Store
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_loyalty import (
     CAMPAIGN_STATUSES,
     CAMPAIGN_TRANSITIONS,

@@ -17,9 +17,12 @@ import sqlite3
 
 from ridgeward import records, timeutil
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.banquet_common import moment, num
+from ridgeward.dining_common import (
+    moment,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 
 
 def invoice_view(conn: sqlite3.Connection, booking: dict[str, object]) -> dict[str, object]:

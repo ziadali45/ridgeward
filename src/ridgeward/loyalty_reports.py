@@ -16,18 +16,20 @@ import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import timeutil, validation
+from ridgeward.dining_common import (
+    as_of_date,
+)
 from ridgeward.errors import ValidationError
 from ridgeward.loyalty_common import (
     account_state,
     account_states,
     active_tiers,
-    as_of_date,
     lots_with_remaining,
-    num,
     remaining_on,
     state_or_blank,
 )
 from ridgeward.loyalty_members import get_member
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_loyalty import (
     DEFAULT_POINT_VALUE_CENTS,
     MAX_EXPIRY_REPORT_DAYS,

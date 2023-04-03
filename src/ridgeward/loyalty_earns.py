@@ -18,25 +18,27 @@ import sqlite3
 from datetime import date
 
 from ridgeward import timeutil, validation
+from ridgeward.dining_common import (
+    as_of_date,
+    clean_notes,
+    require_reason,
+)
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.loyalty_common import (
     account_state,
-    as_of_date,
     best_campaign,
-    clean_notes,
     expiry_on,
     lots_with_remaining,
     move_status,
-    num,
     points_for,
     register,
     remaining_on,
     require_active_member,
-    require_reason,
-    window_rows,
 )
 from ridgeward.loyalty_members import get_member
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_loyalty import (
     BASE_MULTIPLIER_BPS,
     DEFAULT_EXPIRY_MONTHS,

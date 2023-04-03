@@ -20,17 +20,19 @@ import sqlite3
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
     apply_inline_update,
+    register,
+)
+from ridgeward.dining_common import (
     clean_name,
     clean_notes,
     clean_set,
     comparable_set,
-    num,
-    register,
+    mapped_getter,
     stored_list,
 )
-from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
     INCLUSIONS,
     MAX_MINIMUM_GUESTS,
