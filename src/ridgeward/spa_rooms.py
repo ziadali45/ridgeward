@@ -18,18 +18,20 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common, records, timeutil, validation
-from ridgeward.spa_common import (
-    apply_register_update,
+from ridgeward.dining_common import (
     clean_name,
     clean_notes,
-    latest_water_check,
     moment,
-    num,
-    register,
-    require_pool_ready,
     status_reason,
 )
+from ridgeward.spa_common import (
+    apply_register_update,
+    latest_water_check,
+    register,
+    require_pool_ready,
+)
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
     MAX_ROOM_CAPACITY,
     POOL_ROOM_KIND,

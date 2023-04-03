@@ -14,15 +14,17 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
-from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.lodge_common import (
+from ridgeward.dining_common import (
     clean_name,
     clean_notes,
+    mapped_getter,
     moment,
+    require_reason,
+)
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.lodge_common import (
     move_status,
     register,
-    require_reason,
 )
 from ridgeward.lodge_reservations import get_reservation
 from ridgeward.lodge_rooms import get_room

@@ -19,19 +19,21 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
-from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.spa_common import (
+from ridgeward.dining_common import (
     clean_guest,
     clean_notes,
-    move_status,
-    num,
-    register,
+    mapped_getter,
     require_reason,
-    window_rows,
+)
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.spa_common import (
+    move_status,
+    register,
 )
 from ridgeward.spa_treatments import get_treatment
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import MAX_PACKAGE_SESSIONS, MAX_PRICE_CENTS, PACKAGE_STATUSES
 
 _PACKAGE_SELECT = (

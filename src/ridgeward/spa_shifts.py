@@ -15,11 +15,18 @@ import sqlite3
 from datetime import datetime
 
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
+from ridgeward.dining_common import (
+    clean_notes,
+    mapped_getter,
+)
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.spa_common import buffered_end, clean_notes, register, window_rows
+from ridgeward.spa_common import (
+    buffered_end,
+    register,
+)
 from ridgeward.spa_therapists import get_therapist
 from ridgeward.store import Store
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import MAX_SHIFT_MINUTES
 
 _SHIFT_SELECT = (

@@ -15,10 +15,17 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+)
 from ridgeward.errors import ConflictError
-from ridgeward.lodge_common import clean_name, clean_notes, num, refresh_folio
+from ridgeward.lodge_common import (
+    refresh_folio,
+)
 from ridgeward.lodge_reservations import get_reservation, reservation_view
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import (
     MANUAL_CHARGE_KINDS,
     MAX_CHARGE_QUANTITY,

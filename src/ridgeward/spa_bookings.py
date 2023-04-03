@@ -26,25 +26,25 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
+from ridgeward.dining_common import (
+    clean_guest,
+    clean_notes,
+    clean_set,
+    mapped_getter,
+    moment,
+    require_reason,
+    stored_list,
+)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_common import (
     booking_money,
     buffered_end,
     cancellation_terms,
-    clean_guest,
-    clean_notes,
-    clean_set,
-    moment,
     move_status,
     no_show_terms,
-    num,
     register,
     require_no_overlap,
     require_pool_ready,
-    require_reason,
-    stored_list,
-    window_rows,
 )
 from ridgeward.spa_packages import require_redeemable, return_session, take_session
 from ridgeward.spa_rooms import get_room, require_open_room, room_capacity
@@ -52,6 +52,8 @@ from ridgeward.spa_shifts import require_shift_cover
 from ridgeward.spa_therapists import require_bookable_therapist
 from ridgeward.spa_treatments import require_active_treatment
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import (
     BOOKING_STATUSES,
     BOOKING_TRANSITIONS,

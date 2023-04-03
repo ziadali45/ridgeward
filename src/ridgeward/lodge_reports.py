@@ -15,14 +15,14 @@ import sqlite3
 from datetime import timedelta
 
 from ridgeward import timeutil, validation
-from ridgeward.lodge_common import (
+from ridgeward.dining_common import (
     as_of_date,
     day_summary,
-    num,
     ratio_round,
     status_counts,
     window_bounds,
 )
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import (
     HOUSEKEEPING_KINDS,
     RESERVATION_STATUSES,
