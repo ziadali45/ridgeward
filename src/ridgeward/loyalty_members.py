@@ -17,20 +17,22 @@ import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation
+from ridgeward.dining_common import (
+    as_of_date,
+    clean_name,
+    clean_notes,
+    status_reason,
+)
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.loyalty_common import (
     account_state,
     account_states,
     apply_register_update,
-    as_of_date,
-    clean_name,
-    clean_notes,
-    num,
     register,
     state_or_blank,
-    status_reason,
 )
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_loyalty import MEMBER_STATUSES, MEMBER_TRANSITIONS
 
 _MEMBER_SELECT = (

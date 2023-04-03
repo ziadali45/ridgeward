@@ -16,21 +16,23 @@ import sqlite3
 from datetime import date
 
 from ridgeward import timeutil, validation
+from ridgeward.dining_common import (
+    clean_notes,
+    require_reason,
+)
 from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.loyalty_common import (
     account_state,
-    clean_notes,
     fifo_plan,
     move_status,
-    num,
     register,
     require_active_member,
-    require_reason,
-    window_rows,
 )
 from ridgeward.loyalty_members import get_member
 from ridgeward.loyalty_rewards import get_reward, require_active_reward
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_loyalty import REDEMPTION_STATUSES
 
 _REDEMPTION_SELECT = (

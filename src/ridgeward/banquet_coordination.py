@@ -19,8 +19,15 @@ from sqlite3 import Connection, Row
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.banquet_common import clean_name, clean_notes, moment, register
-from ridgeward.dining_common import mapped_getter
+from ridgeward.banquet_common import (
+    register,
+)
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+    mapped_getter,
+    moment,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.vocab_banquet import (

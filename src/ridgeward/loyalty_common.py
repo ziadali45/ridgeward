@@ -24,24 +24,12 @@ from typing import cast
 
 from ridgeward import timeutil
 from ridgeward.dining_common import (
-    apply_updates,
-    as_of_date,
-    clean_name,
-    clean_notes,
-    clean_set,
-    comparable_set,
-    date_range,
-    list_params,
-    mapped_getter,
     ratio_round,
-    require_reason,
-    status_reason,
     stored_list,
-    window_bounds,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.ticketing_common import num
-from ridgeward.tour_common import stem_registers, window_rows
+from ridgeward.tour_common import stem_registers
 from ridgeward.vocab_loyalty import (
     BASE_MULTIPLIER_BPS,
     DOWNGRADE_PROJECTION_DAYS,
@@ -56,32 +44,16 @@ __all__ = [
     "add_months",
     "apply_inline_update",
     "apply_register_update",
-    "apply_updates",
-    "as_of_date",
     "best_campaign",
-    "clean_name",
-    "clean_notes",
-    "clean_set",
-    "comparable_set",
-    "date_range",
     "derive_tier",
     "expiry_on",
     "fifo_plan",
-    "list_params",
     "lots_with_remaining",
-    "mapped_getter",
     "move_status",
-    "num",
     "points_for",
-    "ratio_round",
     "register",
     "require_active_member",
-    "require_reason",
     "state_or_blank",
-    "status_reason",
-    "stored_list",
-    "window_bounds",
-    "window_rows",
     "window_start",
 ]
 

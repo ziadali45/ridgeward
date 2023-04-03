@@ -21,19 +21,21 @@ from ridgeward.banquet_bookings import check_holds, get_booking
 from ridgeward.banquet_common import (
     booking_money,
     cancellation_terms,
-    clean_notes,
-    moment,
     move_status,
-    num,
-    require_reason,
     required_staffing,
     staffing_shortfalls,
 )
 from ridgeward.banquet_coordinators import get_coordinator, require_active_coordinator
 from ridgeward.banquet_packages import require_active_package
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
+from ridgeward.dining_common import (
+    clean_notes,
+    moment,
+    require_reason,
+)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
     BOOKING_STATUSES,
     BOOKING_TRANSITIONS,

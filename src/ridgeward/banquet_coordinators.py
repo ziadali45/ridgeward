@@ -18,13 +18,15 @@ import sqlite3
 from ridgeward import members, records, validation
 from ridgeward.banquet_common import (
     apply_inline_update,
+    register,
+)
+from ridgeward.dining_common import (
     clean_notes,
     clean_set,
     comparable_set,
-    register,
+    mapped_getter,
     stored_list,
 )
-from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.vocab_banquet import (

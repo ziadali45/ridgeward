@@ -19,9 +19,16 @@ import sqlite3
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.banquet_common import booking_money, clean_name, clean_notes, num
+from ridgeward.banquet_common import (
+    booking_money,
+)
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
     MAX_MENU_UPGRADE_CENTS,
     MAX_TASTING_ATTENDEES,

@@ -23,15 +23,17 @@ import sqlite3
 
 from ridgeward import timeutil, validation
 from ridgeward.banquet_common import (
+    deposit_schedule,
+    required_staffing,
+)
+from ridgeward.dining_common import (
     as_of_date,
     day_summary,
-    deposit_schedule,
-    num,
     ratio_round,
-    required_staffing,
     status_counts,
     window_bounds,
 )
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import BOOKING_STATUSES, REVENUE_GROUPINGS, SPACE_STATUSES
 
 _SUMMARY_SQL = (

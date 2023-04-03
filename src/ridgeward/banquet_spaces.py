@@ -18,16 +18,18 @@ from sqlite3 import Connection, Row
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
     apply_register_update,
+    layout_capacity,
+    register,
+)
+from ridgeward.dining_common import (
     clean_name,
     clean_notes,
-    layout_capacity,
-    num,
-    register,
+    mapped_getter,
     status_reason,
 )
-from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
     LAYOUT_CAPACITY_COLUMNS,
     LAYOUTS,

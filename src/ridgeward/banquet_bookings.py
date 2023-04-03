@@ -25,21 +25,23 @@ from datetime import datetime, timedelta
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_common import (
     booking_money,
-    clean_guest,
-    clean_notes,
     deposit_schedule,
-    num,
     register,
     require_no_overlap,
     required_staffing,
-    window_rows,
 )
 from ridgeward.banquet_coordinators import require_active_coordinator
 from ridgeward.banquet_packages import require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
-from ridgeward.dining_common import mapped_getter
+from ridgeward.dining_common import (
+    clean_guest,
+    clean_notes,
+    mapped_getter,
+)
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_banquet import (
     BOOKING_STATUSES,
     EVENT_KINDS,
