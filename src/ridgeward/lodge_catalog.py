@@ -17,14 +17,16 @@ import sqlite3
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+    mapped_getter,
+    status_reason,
+)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_common import (
     apply_register_update,
-    clean_name,
-    clean_notes,
     register,
-    status_reason,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_lodge import (

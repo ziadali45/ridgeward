@@ -18,16 +18,18 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.dining_common import mapped_getter
-from ridgeward.errors import ConflictError
-from ridgeward.spa_common import (
-    apply_inline_update,
+from ridgeward.dining_common import (
     clean_name,
     clean_notes,
     clean_set,
     comparable_set,
-    register,
+    mapped_getter,
     stored_list,
+)
+from ridgeward.errors import ConflictError
+from ridgeward.spa_common import (
+    apply_inline_update,
+    register,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_spa import (

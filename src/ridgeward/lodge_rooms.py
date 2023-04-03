@@ -14,17 +14,19 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, validation
-from ridgeward.dining_common import mapped_getter
+from ridgeward.dining_common import (
+    clean_notes,
+    clean_set,
+    comparable_set,
+    mapped_getter,
+    status_reason,
+    stored_list,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_property, get_room_type
 from ridgeward.lodge_common import (
     apply_register_update,
-    clean_notes,
-    clean_set,
-    comparable_set,
     register,
-    status_reason,
-    stored_list,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_lodge import (

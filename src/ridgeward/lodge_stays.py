@@ -12,14 +12,22 @@ turnover task, all in one write transaction each.
 from __future__ import annotations
 
 from ridgeward import records, timeutil
+from ridgeward.dining_common import (
+    moment,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import require_open_property
-from ridgeward.lodge_common import early_fee_cents, late_fee_cents, moment, num, refresh_folio
+from ridgeward.lodge_common import (
+    early_fee_cents,
+    late_fee_cents,
+    refresh_folio,
+)
 from ridgeward.lodge_folio import insert_charge
 from ridgeward.lodge_housekeeping import raise_turnover
 from ridgeward.lodge_reservations import get_reservation, reservation_view
 from ridgeward.lodge_rooms import get_room
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 
 
 def check_in(

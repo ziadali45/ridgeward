@@ -23,15 +23,15 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import timeutil, validation
-from ridgeward.spa_common import (
+from ridgeward.dining_common import (
     as_of_date,
     day_summary,
-    num,
     ratio_round,
     status_counts,
     window_bounds,
 )
 from ridgeward.spa_shifts import shift_minutes_in_window
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
     BOOKING_STATUSES,
     OPERATING_MINUTES_PER_DAY,

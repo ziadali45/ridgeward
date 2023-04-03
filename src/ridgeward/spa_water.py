@@ -15,17 +15,19 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
+from ridgeward.dining_common import (
+    clean_notes,
+    moment,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.spa_common import (
     chemistry_status,
-    clean_notes,
-    moment,
     move_status,
     water_in_range,
-    window_rows,
 )
 from ridgeward.spa_rooms import get_room
 from ridgeward.store import Store
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import (
     CHLORINE_MAX_X10,
     CHLORINE_MIN_X10,

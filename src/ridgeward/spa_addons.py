@@ -16,10 +16,14 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import records, timeutil, validation
+from ridgeward.dining_common import (
+    clean_name,
+    clean_notes,
+)
 from ridgeward.errors import ConflictError
 from ridgeward.spa_bookings import get_booking
-from ridgeward.spa_common import clean_name, clean_notes, num
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
     ADDON_KINDS,
     BOOKING_LIVE_STATUSES,
