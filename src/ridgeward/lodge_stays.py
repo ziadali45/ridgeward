@@ -11,10 +11,8 @@ turnover task, all in one write transaction each.
 
 from __future__ import annotations
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
-from ridgeward.dining_common import (
-    moment,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import require_open_property
 from ridgeward.lodge_common import (
@@ -34,7 +32,7 @@ def check_in(
     store: Store, actor: str, code: str, *, room_code: str, at: str | None = None
 ) -> dict[str, object]:
     """Assign a ready room to a confirmed reservation, in house."""
-    arrived = moment(at, "at")
+    arrived = dc.moment(at, "at")
     with store.write_transaction():
         res = get_reservation(store.conn, code)
         records.require_status(res, "confirmed", "lodge reservation", "reservation_not_confirmed")
@@ -123,7 +121,7 @@ def check_out(store: Store, actor: str, code: str, *, at: str | None = None) -> 
     balance is exactly zero once the late fee lands; a guest
     who still owes leaves an open folio, never a settled one.
     """
-    left = moment(at, "at")
+    left = dc.moment(at, "at")
     with store.write_transaction():
         res = get_reservation(store.conn, code)
         records.require_status(res, "checked_in", "lodge reservation", "reservation_not_in_house")

@@ -14,11 +14,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_common import (
     refresh_folio,
@@ -99,7 +96,7 @@ def insert_charge(
             quantity,
             unit_cents,
             total,
-            clean_notes(notes),
+            dc.clean_notes(notes),
             stamp,
             stamp,
         ),
@@ -113,7 +110,7 @@ def insert_charge(
         "quantity": quantity,
         "unit_cents": unit_cents,
         "total_cents": total,
-        "notes": clean_notes(notes),
+        "notes": dc.clean_notes(notes),
     }
 
 
@@ -133,7 +130,7 @@ def add_charge(
     clean_unit = validation.require_int(
         unit_cents, "unit_cents", minimum=0, maximum=MAX_CHARGE_UNIT_CENTS
     )
-    clean_desc = clean_name(description, "description")
+    clean_desc = dc.clean_name(description, "description")
     with store.write_transaction():
         res = get_reservation(store.conn, reservation_code)
         if res["status"] not in _CHARGEABLE:
@@ -209,7 +206,7 @@ def add_payment(
                 clean_method,
                 amount,
                 clean_reference,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -240,5 +237,5 @@ def add_payment(
         "balance_cents": view["balance_cents"],
         "refund_due_cents": view["refund_due_cents"],
         "folio_status": view["folio_status"],
-        "notes": clean_notes(notes),
+        "notes": dc.clean_notes(notes),
     }

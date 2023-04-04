@@ -14,11 +14,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_notes,
-    mapped_getter,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_common import (
     buffered_end,
@@ -51,7 +48,7 @@ def _shift_dict(row: sqlite3.Row) -> dict[str, object]:
     return shift
 
 
-get_shift = mapped_getter(
+get_shift = dc.mapped_getter(
     _SHIFT_SELECT + "WHERE s.code = ?", "spa shift", "shift_not_found", _shift_dict
 )
 
@@ -105,7 +102,7 @@ def create_shift(
                 records.record_id(therapist),
                 start_text,
                 end_text,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_shift(store.conn, clean_code)

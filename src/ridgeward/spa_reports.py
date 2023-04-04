@@ -22,14 +22,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.dining_common import (
-    as_of_date,
-    day_summary,
-    ratio_round,
-    status_counts,
-    window_bounds,
-)
 from ridgeward.spa_shifts import shift_minutes_in_window
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
@@ -109,14 +103,14 @@ _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["rooms_by_status"] = status_counts(
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["rooms_by_status"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM spa_rooms WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         ROOM_STATUSES,
     )
-    report["bookings_by_status_on_day"] = status_counts(
+    report["bookings_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM spa_bookings WHERE date(starts_at) = ? GROUP BY status",
         day_text,
@@ -147,7 +141,7 @@ def revenue(
     in the totals beside the booking money they will settle.
     """
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     group_sql = {
         "treatment": "t.code",
         "therapist": "th.code",
@@ -182,7 +176,7 @@ def revenue(
             totals[field] += int(row[field])
         guests = totals_guest_count = int(row["guests"])
         entry["net_per_guest_cents"] = (
-            ratio_round(int(row["net_cents"]), guests) if totals_guest_count else 0
+            dc.ratio_round(int(row["net_cents"]), guests) if totals_guest_count else 0
         )
         report_rows.append(entry)
     package_row = conn.execute(
@@ -201,7 +195,7 @@ def revenue(
         "totals": {
             **totals,
             "net_per_guest_cents": (
-                ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
+                dc.ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
             ),
             "packages_sold": int(package_row["packages_sold"]),
             "package_sales_cents": int(package_row["package_sales_cents"]),
@@ -213,7 +207,7 @@ def revenue(
 
 def _window_days(start: str | None, end: str | None) -> int:
     """Inclusive days in a report window, defaulting to today."""
-    first = timeutil.parse_stored_date(start) if start else as_of_date(None)
+    first = timeutil.parse_stored_date(start) if start else dc.as_of_date(None)
     last = timeutil.parse_stored_date(end) if end else first
     if start and not end:
         last = first
@@ -232,7 +226,7 @@ def utilisation(
     starting in the window. Cancelled bookings hold nothing;
     no-shows held their slot and count.
     """
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     days = _window_days(start, end)
     room_capacity = OPERATING_MINUTES_PER_DAY * days
     room_rows: list[dict[str, object]] = []
@@ -260,7 +254,7 @@ def utilisation(
                 "bookings": int(row["bookings"]),
                 "booked_minutes": booked,
                 "capacity_minutes": room_capacity,
-                "utilisation_pct_x10": ratio_round(booked * 1_000, room_capacity),
+                "utilisation_pct_x10": dc.ratio_round(booked * 1_000, room_capacity),
             }
         )
     therapist_rows: list[dict[str, object]] = []
@@ -285,7 +279,7 @@ def utilisation(
                 "booked_minutes": booked,
                 "shift_minutes": shift_minutes,
                 "utilisation_pct_x10": (
-                    ratio_round(booked * 1_000, shift_minutes) if shift_minutes else 0
+                    dc.ratio_round(booked * 1_000, shift_minutes) if shift_minutes else 0
                 ),
             }
         )
@@ -311,7 +305,7 @@ def quality(
     silence is not clean water -- and counts as attention
     alongside every out-of-range check.
     """
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     rows: list[dict[str, object]] = []
     unchecked = 0
     out_total = 0
@@ -344,9 +338,9 @@ def quality(
                 "in_range_checks": int(row["in_range_checks"]),
                 "out_of_range_checks": out,
                 "avg_chlorine_x10": (
-                    ratio_round(int(row["chlorine_sum"]), checks) if checks else None
+                    dc.ratio_round(int(row["chlorine_sum"]), checks) if checks else None
                 ),
-                "avg_ph_x10": ratio_round(int(row["ph_sum"]), checks) if checks else None,
+                "avg_ph_x10": dc.ratio_round(int(row["ph_sum"]), checks) if checks else None,
                 "chlorine_min_x10": row["chlorine_min_x10"],
                 "chlorine_max_x10": row["chlorine_max_x10"],
                 "ph_min_x10": row["ph_min_x10"],

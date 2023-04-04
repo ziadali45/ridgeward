@@ -16,13 +16,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    mapped_getter,
-    status_reason,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_common import (
     apply_register_update,
@@ -59,7 +54,7 @@ _PROPERTY_FIELDS_TEXT = (
     "rooms_occupied live_reservations notes"
 )
 _PROPERTY_FIELDS = tuple(_PROPERTY_FIELDS_TEXT.split())
-get_property = mapped_getter(
+get_property = dc.mapped_getter(
     _PROPERTY_SELECT + "WHERE p.code = ?",
     "lodge property",
     "property_not_found",
@@ -73,9 +68,9 @@ def create_property(
     clean_code = validation.require_code(code, "property code")
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(kind, "kind", PROPERTY_KINDS),
-        clean_notes(notes),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
         register(
@@ -129,14 +124,16 @@ def update_property(
     update. Closing, maintenance, and retiring state why;
     maintenance returns through ``closed``.
     """
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         PROPERTY_STATUSES,
         reason,
         required_for=("closed", "maintenance", "retired"),
         action="move a property to {status}",
     )
-    updates = validation.collect_updates(("name", name, clean_name), ("notes", notes, clean_notes))
+    updates = validation.collect_updates(
+        ("name", name, dc.clean_name), ("notes", notes, dc.clean_notes)
+    )
     with store.write_transaction():
         prop = get_property(store.conn, property_code)
         apply_register_update(
@@ -178,7 +175,7 @@ _ROOM_TYPE_FIELDS_TEXT = (
     "status_reason rooms rooms_ready seasons live_reservations booked_cents notes"
 )
 _ROOM_TYPE_FIELDS = tuple(_ROOM_TYPE_FIELDS_TEXT.split())
-get_room_type = mapped_getter(
+get_room_type = dc.mapped_getter(
     _ROOM_TYPE_SELECT + "WHERE t.code = ?",
     "lodge room type",
     "room_type_not_found",
@@ -221,11 +218,11 @@ def create_room_type(
             values=(
                 clean_code,
                 records.record_id(prop),
-                clean_name(name),
+                dc.clean_name(name),
                 clean_capacity,
                 clean_rate,
                 clean_bed,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_room_type(store.conn, clean_code)
@@ -273,7 +270,7 @@ def update_room_type(
     their nightly rates at creation. Retiring is terminal and
     states why; a retired type sells nothing new.
     """
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         ROOM_TYPE_STATUSES,
         reason,
@@ -281,14 +278,14 @@ def update_room_type(
         action="retire a room type",
     )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_TYPE_CAPACITY, 1)),
         (
             "base_rate_cents",
             base_rate_cents,
             validation.bounded("base_rate_cents", MAX_BASE_RATE_CENTS, 1),
         ),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         room_type = get_room_type(store.conn, room_type_code)
@@ -334,7 +331,7 @@ def _season_dict(row: sqlite3.Row) -> dict[str, object]:
     return season
 
 
-get_season = mapped_getter(
+get_season = dc.mapped_getter(
     _SEASON_SELECT + "WHERE s.code = ?", "lodge rate season", "season_not_found", _season_dict
 )
 
@@ -402,11 +399,11 @@ def create_season(
             values=(
                 clean_code,
                 records.record_id(room_type),
-                clean_name(name),
+                dc.clean_name(name),
                 timeutil.format_date(starts),
                 timeutil.format_date(ends),
                 clean_bps,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     season = get_season(store.conn, clean_code)

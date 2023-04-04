@@ -14,11 +14,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_notes,
-    moment,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.spa_common import (
     chemistry_status,
@@ -72,7 +69,7 @@ def record_water_check(
     temperature = validation.optional_int(
         temperature_x10, "temperature_x10", minimum=MIN_TEMPERATURE_X10, maximum=MAX_TEMPERATURE_X10
     )
-    checked_at = moment(at, "at")
+    checked_at = dc.moment(at, "at")
     in_range = water_in_range(chlorine, ph)
     with store.write_transaction():
         room = get_room(store.conn, room_code)
@@ -97,7 +94,7 @@ def record_water_check(
                 ph,
                 temperature,
                 1 if in_range else 0,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 recorded_stamp,
                 recorded_stamp,
             ),
@@ -127,7 +124,7 @@ def record_water_check(
         "ph_status": chemistry_status(ph, PH_MIN_X10, PH_MAX_X10),
         "pool_closed": pool_closed,
         "room_status": "closed" if pool_closed else room["status"],
-        "notes": clean_notes(notes),
+        "notes": dc.clean_notes(notes),
     }
 
 
