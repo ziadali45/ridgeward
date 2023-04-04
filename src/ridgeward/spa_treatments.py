@@ -17,15 +17,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    clean_set,
-    comparable_set,
-    mapped_getter,
-    stored_list,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.spa_common import (
     apply_inline_update,
@@ -70,11 +63,11 @@ _TREATMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "r
 
 def _treatment_dict(row: sqlite3.Row) -> dict[str, object]:
     treatment = records.row_dict(row, _TREATMENT_FIELDS)
-    treatment["contraindications"] = stored_list(row["contraindications"])
+    treatment["contraindications"] = dc.stored_list(row["contraindications"])
     return treatment
 
 
-get_treatment = mapped_getter(
+get_treatment = dc.mapped_getter(
     _TREATMENT_SELECT + "WHERE t.code = ?", "spa treatment", "treatment_not_found", _treatment_dict
 )
 
@@ -95,7 +88,7 @@ def create_treatment(
     clean_code = validation.require_code(code, "treatment code")
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(kind, "kind", TREATMENT_KINDS),
         validation.require_int(
             duration_minutes,
@@ -105,8 +98,8 @@ def create_treatment(
         ),
         validation.require_int(price_cents, "price_cents", minimum=0, maximum=MAX_PRICE_CENTS),
         validation.require_choice(qualification, "qualification", QUALIFICATIONS),
-        clean_set(contraindications, "contraindications", CONTRAINDICATIONS),
-        clean_notes(notes),
+        dc.clean_set(contraindications, "contraindications", CONTRAINDICATIONS),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
         register(
@@ -173,7 +166,7 @@ def update_treatment(
     the transition table and is terminal.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         (
             "duration_minutes",
             duration_minutes,
@@ -182,10 +175,10 @@ def update_treatment(
         ("price_cents", price_cents, validation.bounded("price_cents", MAX_PRICE_CENTS)),
         ("qualification", qualification, validation.choice("qualification", QUALIFICATIONS)),
         ("status", status, validation.choice("status", TREATMENT_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if contraindications is not None:
-        updates["contraindications"] = clean_set(
+        updates["contraindications"] = dc.clean_set(
             contraindications, "contraindications", CONTRAINDICATIONS
         )
     with store.write_transaction():
@@ -194,7 +187,7 @@ def update_treatment(
             store,
             actor,
             "treatment",
-            comparable_set(treatment, "contraindications"),
+            dc.comparable_set(treatment, "contraindications"),
             updates,
             transitions=_TREATMENT_TRANSITIONS,
             label="spa treatment",

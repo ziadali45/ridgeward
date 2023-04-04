@@ -16,14 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import members, records, validation
-from ridgeward.dining_common import (
-    clean_notes,
-    clean_set,
-    comparable_set,
-    mapped_getter,
-    stored_list,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.spa_common import (
     apply_inline_update,
@@ -61,11 +55,11 @@ _THERAPIST_FIELDS: tuple[str, ...] = tuple(_THERAPIST_FIELDS_TEXT.split())
 
 def _therapist_dict(row: sqlite3.Row) -> dict[str, object]:
     therapist = records.row_dict(row, _THERAPIST_FIELDS)
-    therapist["qualifications"] = stored_list(row["qualifications"])
+    therapist["qualifications"] = dc.stored_list(row["qualifications"])
     return therapist
 
 
-get_therapist = mapped_getter(
+get_therapist = dc.mapped_getter(
     _THERAPIST_SELECT + "WHERE th.code = ?", "spa therapist", "therapist_not_found", _therapist_dict
 )
 
@@ -81,7 +75,7 @@ def create_therapist(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "therapist code")
-    clean_qualifications = clean_set(qualifications, "qualifications", QUALIFICATIONS)
+    clean_qualifications = dc.clean_set(qualifications, "qualifications", QUALIFICATIONS)
     buffer = validation.require_int(
         turnaround_minutes, "turnaround_minutes", minimum=0, maximum=MAX_TURNAROUND_MINUTES
     )
@@ -112,7 +106,7 @@ def create_therapist(
                 records.record_id(member),
                 clean_qualifications,
                 buffer,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_therapist(store.conn, clean_code)
@@ -170,17 +164,17 @@ def update_therapist(
             validation.bounded("turnaround_minutes", MAX_TURNAROUND_MINUTES),
         ),
         ("status", status, validation.choice("status", THERAPIST_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if qualifications is not None:
-        updates["qualifications"] = clean_set(qualifications, "qualifications", QUALIFICATIONS)
+        updates["qualifications"] = dc.clean_set(qualifications, "qualifications", QUALIFICATIONS)
     with store.write_transaction():
         therapist = get_therapist(store.conn, therapist_code)
         apply_inline_update(
             store,
             actor,
             "therapist",
-            comparable_set(therapist, "qualifications"),
+            dc.comparable_set(therapist, "qualifications"),
             updates,
             transitions=THERAPIST_TRANSITIONS,
             label="spa therapist",

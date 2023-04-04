@@ -14,14 +14,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.dining_common import (
-    as_of_date,
-    day_summary,
-    ratio_round,
-    status_counts,
-    window_bounds,
-)
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import (
     HOUSEKEEPING_KINDS,
@@ -71,21 +65,23 @@ _SUMMARY_FIELDS = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS)
-    report["rooms_by_status"] = status_counts(
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS)
+    report["rooms_by_status"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM lodge_rooms WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         ROOM_STATUSES,
     )
-    report["reservations_by_status"] = status_counts(
+    report["reservations_by_status"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM lodge_reservations WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         RESERVATION_STATUSES,
     )
     total = num(report, "rooms_total")
-    report["ready_pct_x10"] = ratio_round(num(report, "rooms_ready") * 1_000, total) if total else 0
+    report["ready_pct_x10"] = (
+        dc.ratio_round(num(report, "rooms_ready") * 1_000, total) if total else 0
+    )
     report["attention"] = (
         num(report, "tasks_overdue")
         + num(report, "rooms_out_of_service")
@@ -96,8 +92,8 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 def _window(from_on: str | None, to_on: str | None) -> tuple[str, str, int]:
     """A report window with both ends stated, defaulting to today."""
-    start, end = window_bounds(from_on, to_on)
-    first = timeutil.parse_stored_date(start) if start else as_of_date(None)
+    start, end = dc.window_bounds(from_on, to_on)
+    first = timeutil.parse_stored_date(start) if start else dc.as_of_date(None)
     last = timeutil.parse_stored_date(end) if end else first
     if start and not end:
         last = first
@@ -144,7 +140,9 @@ def occupancy(
             - timeutil.parse_stored_date(str(row["check_in_on"]))
         ).days
         bucket["room_cents"] += (
-            ratio_round(int(row["room_total_cents"]) * nights, total_nights) if total_nights else 0
+            dc.ratio_round(int(row["room_total_cents"]) * nights, total_nights)
+            if total_nights
+            else 0
         )
     rows: list[dict[str, object]] = []
     sold_out = 0
@@ -171,7 +169,9 @@ def occupancy(
                 "room_nights_available": available,
                 **bucket,
                 "occupancy_pct_x10": (
-                    ratio_round(bucket["room_nights_sold"] * 1_000, available) if available else 0
+                    dc.ratio_round(bucket["room_nights_sold"] * 1_000, available)
+                    if available
+                    else 0
                 ),
                 "sold_out": full,
             }
@@ -187,7 +187,7 @@ def occupancy(
         "room_nights_sold": sold_total,
         "guest_nights": sum(num(row, "guest_nights") for row in rows),
         "occupancy_pct_x10": (
-            ratio_round(sold_total * 1_000, available_total) if available_total else 0
+            dc.ratio_round(sold_total * 1_000, available_total) if available_total else 0
         ),
         "sold_out_types": sold_out,
         "attention": sold_out,
@@ -218,7 +218,7 @@ def revenue(
     subtracted from revenue that never included it.
     """
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     group_sql = {"property": "p.code", "room_type": "t.code", "day": "v.check_in_on"}[grouping]
     rows = conn.execute(
         f"SELECT {group_sql} AS grp, COUNT(*) AS reservations, "
@@ -268,7 +268,7 @@ def revenue(
         "totals": {
             **totals,
             "net_per_night_cents": (
-                ratio_round(totals["net_cents"], totals["nights"]) if totals["nights"] else 0
+                dc.ratio_round(totals["net_cents"], totals["nights"]) if totals["nights"] else 0
             ),
         },
         "refunds_total": totals["refund_cents"],
@@ -290,8 +290,8 @@ def housekeeping(
     invents work. Overdue and inspection-waiting tasks are
     attention, because both block a room earning ``ready``.
     """
-    start, end = window_bounds(from_on, to_on)
-    day = timeutil.format_date(as_of_date(as_of))
+    start, end = dc.window_bounds(from_on, to_on)
+    day = timeutil.format_date(dc.as_of_date(as_of))
     rows: list[dict[str, object]] = []
     for row in conn.execute(
         "SELECT kind, COUNT(*) AS tasks, "
@@ -326,7 +326,7 @@ def housekeeping(
                 "actual_minutes": int(row["actual_minutes"]),
                 "timed_tasks": timed,
                 "avg_actual_minutes_x10": (
-                    ratio_round(int(row["actual_minutes"]) * 10, timed) if timed else None
+                    dc.ratio_round(int(row["actual_minutes"]) * 10, timed) if timed else None
                 ),
                 "overdue": int(row["overdue"]),
             }

@@ -18,12 +18,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common, records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    moment,
-    status_reason,
-)
+from ridgeward import dining_common as dc
 from ridgeward.spa_common import (
     apply_register_update,
     latest_water_check,
@@ -105,10 +100,10 @@ def create_room(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "room code")
-    notes_clean = clean_notes(notes)
+    notes_clean = dc.clean_notes(notes)
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(zone, "zone", ROOM_ZONES),
         validation.require_choice(kind, "kind", ROOM_KINDS),
         validation.require_int(capacity, "capacity", minimum=1, maximum=MAX_ROOM_CAPACITY),
@@ -178,7 +173,7 @@ def update_room(
     ``at`` (today by default); closing, maintenance, and
     retiring always state why.
     """
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         ROOM_STATUSES,
         reason,
@@ -186,16 +181,16 @@ def update_room(
         action="move a room to {status}",
     )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         room = get_room(store.conn, room_code)
 
         def pool_ready() -> None:
             if clean_status == "open" and room["kind"] == POOL_ROOM_KIND:
-                day = timeutil.format_date(moment(at, "at").date())
+                day = timeutil.format_date(dc.moment(at, "at").date())
                 require_pool_ready(store.conn, room, day)
 
         apply_register_update(

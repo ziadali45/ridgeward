@@ -13,14 +13,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    mapped_getter,
-    moment,
-    require_reason,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_common import (
     move_status,
@@ -52,7 +46,7 @@ _TASK_FIELDS_TEXT = (
     "inspection_attempts cleaned_at inspected_at notes"
 )
 _TASK_FIELDS = tuple(_TASK_FIELDS_TEXT.split())
-get_task = mapped_getter(
+get_task = dc.mapped_getter(
     _TASK_SELECT + "WHERE h.code = ?",
     "lodge housekeeping task",
     "housekeeping_not_found",
@@ -97,7 +91,7 @@ def create_task(
         estimated_minutes, "estimated_minutes", minimum=1, maximum=MAX_ESTIMATED_MINUTES
     )
     due = timeutil.parse_date(due_on, "due_on") if due_on else timeutil.today_utc()
-    assignee = clean_name(assigned_to, "assigned_to") if assigned_to.strip() else ""
+    assignee = dc.clean_name(assigned_to, "assigned_to") if assigned_to.strip() else ""
     with store.write_transaction():
         room = get_room(store.conn, room_code)
         if room["status"] == "retired":
@@ -132,7 +126,7 @@ def create_task(
                 assignee,
                 timeutil.format_date(due),
                 estimate,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_task(store.conn, clean_code)
@@ -261,7 +255,7 @@ def set_task_status(
     and neither outcome can be asserted by skipping cleaning.
     """
     clean_status = validation.require_choice(status, "status", HOUSEKEEPING_STATUSES)
-    when = moment(at, "at")
+    when = dc.moment(at, "at")
     actual = validation.optional_int(
         actual_minutes, "actual_minutes", minimum=1, maximum=MAX_ACTUAL_MINUTES
     )
@@ -272,9 +266,9 @@ def set_task_status(
         )
         failed = clean_status == "pending" and task["status"] == "cleaned"
         clean_reason = (
-            require_reason(reason, "fail a housekeeping inspection")
+            dc.require_reason(reason, "fail a housekeeping inspection")
             if failed
-            else require_reason(reason, "cancel a housekeeping task")
+            else dc.require_reason(reason, "cancel a housekeeping task")
             if clean_status == "cancelled"
             else validation.optional_text(reason, "reason", max_length=300)
         )
@@ -294,7 +288,7 @@ def set_task_status(
                 "inspection_attempts": int(str(task["inspection_attempts"])) + 1,
             }
         if assigned_to is not None and assigned_to.strip():
-            extra["assigned_to"] = clean_name(assigned_to, "assigned_to")
+            extra["assigned_to"] = dc.clean_name(assigned_to, "assigned_to")
         assignments = "".join(f"{field} = ?, " for field in extra)
         store.execute_audited(
             actor,

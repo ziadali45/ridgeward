@@ -15,11 +15,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.spa_bookings import get_booking
 from ridgeward.store import Store
@@ -60,7 +57,7 @@ def add_addon(
     unit_price_cents: int,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_name_value = clean_name(name)
+    clean_name_value = dc.clean_name(name)
     clean_kind = validation.require_choice(kind, "kind", ADDON_KINDS)
     clean_quantity = validation.require_int(
         quantity, "quantity", minimum=1, maximum=MAX_ADDON_QUANTITY
@@ -89,7 +86,7 @@ def add_addon(
                 clean_quantity,
                 unit_price,
                 line_total,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -134,5 +131,5 @@ def add_addon(
         "total_cents": line_total,
         "booking_addons_cents": addons_cents,
         "booking_total_cents": total_cents,
-        "notes": clean_notes(notes),
+        "notes": dc.clean_notes(notes),
     }

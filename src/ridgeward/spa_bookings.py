@@ -25,16 +25,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_guest,
-    clean_notes,
-    clean_set,
-    mapped_getter,
-    moment,
-    require_reason,
-    stored_list,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_common import (
     booking_money,
@@ -93,7 +85,7 @@ _BOOKING_FIELDS: tuple[str, ...] = tuple(_BOOKING_FIELDS_TEXT.split())
 
 def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
     booking = records.row_dict(row, _BOOKING_FIELDS)
-    booking["guest_conditions"] = stored_list(row["guest_conditions"])
+    booking["guest_conditions"] = dc.stored_list(row["guest_conditions"])
     booking["package_session_returned"] = bool(booking["package_session_returned"])
     booking["net_cents"] = num(booking, "total_cents") - num(booking, "refund_cents")
     ends = timeutil.parse_stored_datetime(str(booking["ends_at"]))
@@ -103,7 +95,7 @@ def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
     return booking
 
 
-get_booking = mapped_getter(
+get_booking = dc.mapped_getter(
     _BOOKING_SELECT + "WHERE b.code = ?", "spa booking", "booking_not_found", _booking_dict
 )
 
@@ -169,9 +161,9 @@ def create_booking(
     contact: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "booking code")
-    guest = clean_guest(guest_name)
+    guest = dc.clean_guest(guest_name)
     party = validation.require_int(party_size, "party_size", minimum=1, maximum=MAX_PARTY_SIZE)
-    conditions = clean_set(guest_conditions, "guest_conditions", CONTRAINDICATIONS)
+    conditions = dc.clean_set(guest_conditions, "guest_conditions", CONTRAINDICATIONS)
     starts = timeutil.parse_datetime(starts_at, "starts_at")
     if member_discount and package_code:
         raise ValidationError(
@@ -183,7 +175,7 @@ def create_booking(
         )
     with store.write_transaction():
         treatment = require_active_treatment(store.conn, treatment_code)
-        attested = set(stored_list(conditions))
+        attested = set(dc.stored_list(conditions))
         barred = treatment["contraindications"]
         clash = [item for item in barred if item in attested] if isinstance(barred, list) else []
         if clash:
@@ -261,7 +253,7 @@ def create_booking(
                 money["discount_cents"],
                 money["total_cents"],
                 contact_clean,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
         remaining = take_session(store, actor, package) if package else None
@@ -406,11 +398,11 @@ def set_booking_status(
     """
     clean_status = validation.require_choice(status, "status", BOOKING_STATUSES)
     clean_reason = (
-        require_reason(reason, f"move a booking to {clean_status}")
+        dc.require_reason(reason, f"move a booking to {clean_status}")
         if clean_status == "cancelled"
         else validation.optional_text(reason, "reason", max_length=300)
     )
-    settled_at = moment(settled_at_text, "at")
+    settled_at = dc.moment(settled_at_text, "at")
     extra: dict[str, object] = {}
     with store.write_transaction():
         booking = get_booking(store.conn, code)

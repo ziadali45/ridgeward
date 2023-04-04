@@ -13,15 +13,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.dining_common import (
-    clean_notes,
-    clean_set,
-    comparable_set,
-    mapped_getter,
-    status_reason,
-    stored_list,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_property, get_room_type
 from ridgeward.lodge_common import (
@@ -59,12 +52,12 @@ _ROOM_FIELDS = tuple(_ROOM_FIELDS_TEXT.split())
 
 def _room_dict(row: sqlite3.Row) -> dict[str, object]:
     room = records.row_dict(row, _ROOM_FIELDS)
-    room["features"] = stored_list(row["features"])
+    room["features"] = dc.stored_list(row["features"])
     room["is_ready"] = room["status"] == "ready"
     return room
 
 
-get_room = mapped_getter(
+get_room = dc.mapped_getter(
     _ROOM_SELECT + "WHERE r.code = ?", "lodge room", "room_not_found", _room_dict
 )
 
@@ -82,7 +75,7 @@ def create_room(
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "room code")
     clean_floor = validation.require_int(floor, "floor", minimum=MIN_FLOOR, maximum=MAX_FLOOR)
-    clean_features = clean_set(features, "features", ROOM_FEATURES)
+    clean_features = dc.clean_set(features, "features", ROOM_FEATURES)
     with store.write_transaction():
         prop = get_property(store.conn, property_code)
         room_type = get_room_type(store.conn, room_type_code)
@@ -108,7 +101,7 @@ def create_room(
                 records.record_id(room_type),
                 clean_floor,
                 clean_features,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_room(store.conn, clean_code)
@@ -169,7 +162,7 @@ def update_room(
         raise ConflictError(
             "a room becomes occupied only through check-in", code="room_occupied_earned"
         )
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         ROOM_STATUSES,
         reason,
@@ -178,17 +171,17 @@ def update_room(
     )
     updates = validation.collect_updates(
         ("floor", floor, validation.bounded("floor", MAX_FLOOR, MIN_FLOOR)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if features is not None:
-        updates["features"] = clean_set(features, "features", ROOM_FEATURES)
+        updates["features"] = dc.clean_set(features, "features", ROOM_FEATURES)
     with store.write_transaction():
         room = get_room(store.conn, room_code)
         apply_register_update(
             store,
             actor,
             "room",
-            comparable_set(room, "features"),
+            dc.comparable_set(room, "features"),
             updates,
             status=clean_status,
             reason=clean_reason,

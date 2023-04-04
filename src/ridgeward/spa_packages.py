@@ -18,13 +18,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_guest,
-    clean_notes,
-    mapped_getter,
-    require_reason,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_common import (
     move_status,
@@ -62,7 +57,7 @@ def _package_dict(row: sqlite3.Row) -> dict[str, object]:
     return package
 
 
-get_package = mapped_getter(
+get_package = dc.mapped_getter(
     _PACKAGE_SELECT + "WHERE p.code = ?", "spa package", "package_not_found", _package_dict
 )
 
@@ -81,7 +76,7 @@ def create_package(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "package code")
-    guest = clean_guest(guest_name)
+    guest = dc.clean_guest(guest_name)
     sessions = validation.require_int(
         sessions_total, "sessions_total", minimum=1, maximum=MAX_PACKAGE_SESSIONS
     )
@@ -117,7 +112,7 @@ def create_package(
                 price,
                 timeutil.format_date(purchased),
                 timeutil.format_date(expires),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_package(store.conn, clean_code)
@@ -137,7 +132,7 @@ def list_packages(
         _PACKAGE_SELECT,
         equals=(
             ("p.status", validation.optional_choice(status, "status", PACKAGE_STATUSES)),
-            ("p.guest_name", clean_guest(guest_name) if guest_name else None),
+            ("p.guest_name", dc.clean_guest(guest_name) if guest_name else None),
         ),
         date_column="p.expires_on",
         from_on=from_on,
@@ -157,7 +152,7 @@ def cancel_package(
     Live bookings already redeemed against it keep their
     session and their price; only future redemptions stop.
     """
-    clean_reason = require_reason(reason, "cancel a package")
+    clean_reason = dc.require_reason(reason, "cancel a package")
     with store.write_transaction():
         package = get_package(store.conn, code)
         if package["status"] != "active":

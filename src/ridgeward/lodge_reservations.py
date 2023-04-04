@@ -14,14 +14,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_guest,
-    clean_notes,
-    mapped_getter,
-    moment,
-    require_reason,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_catalog import get_property, get_room_type, require_open_property
 from ridgeward.lodge_common import (
@@ -77,7 +71,7 @@ def _res_dict(row: sqlite3.Row) -> dict[str, object]:
     return res
 
 
-get_reservation = mapped_getter(
+get_reservation = dc.mapped_getter(
     _RES_SELECT + "WHERE v.code = ?", "lodge reservation", "reservation_not_found", _res_dict
 )
 
@@ -105,7 +99,7 @@ def create_reservation(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "reservation code")
-    guest = clean_guest(guest_name)
+    guest = dc.clean_guest(guest_name)
     party = validation.require_int(party_size, "party_size", minimum=1, maximum=MAX_PARTY_SIZE)
     deposit = validation.require_int(deposit_cents, "deposit_cents", minimum=0)
     method = validation.require_choice(deposit_method, "deposit_method", PAYMENT_METHODS)
@@ -172,7 +166,7 @@ def create_reservation(
                 room_total,
                 deposit_due_cents(room_total),
                 deposit,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
         if deposit:
@@ -323,11 +317,11 @@ def set_reservation_status(
             code="invalid_state_transition",
         )
     clean_reason = (
-        require_reason(reason, "cancel a reservation")
+        dc.require_reason(reason, "cancel a reservation")
         if clean_status == "cancelled"
         else validation.optional_text(reason, "reason", max_length=300)
     )
-    settled_at = moment(at, "at")
+    settled_at = dc.moment(at, "at")
     terms: dict[str, int] = {}
     with store.write_transaction():
         res = get_reservation(store.conn, code)
