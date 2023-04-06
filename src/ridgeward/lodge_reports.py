@@ -93,12 +93,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 def _window(from_on: str | None, to_on: str | None) -> tuple[str, str, int]:
     """A report window with both ends stated, defaulting to today."""
     start, end = dc.window_bounds(from_on, to_on)
-    first = timeutil.parse_stored_date(start) if start else dc.as_of_date(None)
-    last = timeutil.parse_stored_date(end) if end else first
-    if start and not end:
-        last = first
-    if end and not start:
-        first = last
+    first, last = dc.window_span(start, end)
     return timeutil.format_date(first), timeutil.format_date(last), (last - first).days + 1
 
 
@@ -242,37 +237,24 @@ def revenue(
         f"GROUP BY {group_sql} ORDER BY grp",
         (start, start, end, end),
     ).fetchall()
-    totals: dict[str, int] = dict.fromkeys(("reservations", "nights", "guests"), 0)
-    report_rows: list[dict[str, object]] = []
-    for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
-        for field in ("reservations", "nights", "guests"):
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        for field in _MONEY_FIELDS[:-1]:
-            entry[field] = int(row[field])
-        entry["net_cents"] = (
-            int(row["room_cents"]) + int(row["charges_cents"]) + int(row["fee_cents"])
-        )
+    fields = ("reservations", "nights", "guests", *_MONEY_FIELDS[:-1])
+    report_rows, totals = dc.grouped_entries(rows, fields)
+    for entry in report_rows:
         # Early/late fees live inside charges, so the fee
         # column is cancellation/no-show money only and net
         # counts every cent exactly once.
-        report_rows.append(entry)
-    for field in _MONEY_FIELDS:
-        totals[field] = sum(num(entry, field) for entry in report_rows)
-    return {
-        "rows": report_rows,
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "totals": {
-            **totals,
-            "net_per_night_cents": (
-                dc.ratio_round(totals["net_cents"], totals["nights"]) if totals["nights"] else 0
-            ),
-        },
-        "refunds_total": totals["refund_cents"],
-    }
+        entry["net_cents"] = (
+            num(entry, "room_cents") + num(entry, "charges_cents") + num(entry, "fee_cents")
+        )
+    totals["net_cents"] = sum(num(entry, "net_cents") for entry in report_rows)
+    return dc.revenue_payload(
+        report_rows,
+        grouping,
+        start,
+        end,
+        totals,
+        {"net_per_night_cents": dc.per_unit(totals["net_cents"], totals["nights"])},
+    )
 
 
 def housekeeping(

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
@@ -276,3 +276,63 @@ def status_counts(
     for row in conn.execute(sql, (day_text,)).fetchall():
         counts[str(row["status"])] = int(row["n"])
     return counts
+
+
+def grouped_entries(
+    rows: list[sqlite3.Row], fields: tuple[str, ...]
+) -> tuple[list[dict[str, object]], dict[str, int]]:
+    """Grouped revenue rows and their exact totals.
+
+    Each query selects ``grp`` plus integer figure columns; the
+    entry shape and the summing are the same in every area, so
+    only the literal SQL and the derived per-unit figures stay
+    at the call site.
+    """
+    totals = dict.fromkeys(fields, 0)
+    entries: list[dict[str, object]] = []
+    for row in rows:
+        entry: dict[str, object] = {"group": str(row["grp"])}
+        for field in fields:
+            entry[field] = int(row[field])
+            totals[field] += int(row[field])
+        entries.append(entry)
+    return entries, totals
+
+
+def revenue_payload(
+    entries: list[dict[str, object]],
+    grouping: str,
+    start: str | None,
+    end: str | None,
+    totals: dict[str, int],
+    extra_totals: dict[str, int] | None = None,
+) -> dict[str, object]:
+    """The grouped-revenue envelope every area returns."""
+    return {
+        "rows": entries,
+        "by": grouping,
+        "from_on": start,
+        "to_on": end,
+        "totals": {**totals, **(extra_totals or {})},
+        "refunds_total": totals["refund_cents"],
+    }
+
+
+def per_unit(numerator: int, denominator: int) -> int:
+    """Exact cents per guest/night/enrolment, zero when none."""
+    return ratio_round(numerator, denominator) if denominator else 0
+
+
+def window_span(start: str | None, end: str | None) -> tuple[date, date]:
+    """Both ends of a report window, defaulting to today.
+
+    One stated end pins the other to it, so a single-day report
+    needs only one bound.
+    """
+    first = timeutil.parse_stored_date(start) if start else as_of_date(None)
+    last = timeutil.parse_stored_date(end) if end else first
+    if start and not end:
+        last = first
+    if end and not start:
+        first = last
+    return first, last
