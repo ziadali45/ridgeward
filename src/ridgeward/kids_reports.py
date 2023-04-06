@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
 from ridgeward.kids_common import (
     as_of_date,
@@ -269,28 +270,16 @@ def revenue(
         f"GROUP BY {group_sql} ORDER BY grp",
         (start, start, end, end),
     ).fetchall()
-    report_rows: list[dict[str, object]] = []
-    totals: dict[str, int] = {"enrolments": 0, **dict.fromkeys(_MONEY_FIELDS, 0)}
-    for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
-        for field in ("enrolments", *_MONEY_FIELDS):
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        count = int(row["enrolments"])
-        entry["net_per_enrolment_cents"] = ratio_round(int(row["net_cents"]), count)
-        report_rows.append(entry)
-    return {
-        "rows": report_rows,
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "totals": {
-            **totals,
-            "net_per_enrolment_cents": (
-                ratio_round(totals["net_cents"], totals["enrolments"])
-                if totals["enrolments"]
-                else 0
-            ),
-        },
-        "refunds_total": totals["refund_cents"],
-    }
+    report_rows, totals = dc.grouped_entries(rows, ("enrolments", *_MONEY_FIELDS))
+    for entry in report_rows:
+        entry["net_per_enrolment_cents"] = dc.per_unit(
+            num(entry, "net_cents"), num(entry, "enrolments")
+        )
+    return dc.revenue_payload(
+        report_rows,
+        grouping,
+        start,
+        end,
+        totals,
+        {"net_per_enrolment_cents": dc.per_unit(totals["net_cents"], totals["enrolments"])},
+    )

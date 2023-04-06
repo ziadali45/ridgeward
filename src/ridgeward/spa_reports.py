@@ -23,7 +23,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common as dc
-from ridgeward import timeutil, validation
+from ridgeward import validation
 from ridgeward.spa_shifts import shift_minutes_in_window
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
@@ -167,18 +167,9 @@ def revenue(
         f"GROUP BY {group_sql} ORDER BY grp",
         (start, start, end, end),
     ).fetchall()
-    totals: dict[str, int] = dict.fromkeys(("bookings", "guests", *_MONEY_FIELDS), 0)
-    report_rows: list[dict[str, object]] = []
-    for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
-        for field in totals:
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        guests = totals_guest_count = int(row["guests"])
-        entry["net_per_guest_cents"] = (
-            dc.ratio_round(int(row["net_cents"]), guests) if totals_guest_count else 0
-        )
-        report_rows.append(entry)
+    report_rows, totals = dc.grouped_entries(rows, ("bookings", "guests", *_MONEY_FIELDS))
+    for entry in report_rows:
+        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
     package_row = conn.execute(
         "SELECT COUNT(*) AS packages_sold, "
         "COALESCE(SUM(price_cents), 0) AS package_sales_cents, "
@@ -187,32 +178,24 @@ def revenue(
         "AND (? IS NULL OR purchased_on <= ?)",
         (start, start, end, end),
     ).fetchone()
-    return {
-        "rows": report_rows,
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "totals": {
-            **totals,
-            "net_per_guest_cents": (
-                dc.ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
-            ),
+    return dc.revenue_payload(
+        report_rows,
+        grouping,
+        start,
+        end,
+        totals,
+        {
+            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
             "packages_sold": int(package_row["packages_sold"]),
             "package_sales_cents": int(package_row["package_sales_cents"]),
             "sessions_sold": int(package_row["sessions_sold"]),
         },
-        "refunds_total": totals["refund_cents"],
-    }
+    )
 
 
 def _window_days(start: str | None, end: str | None) -> int:
     """Inclusive days in a report window, defaulting to today."""
-    first = timeutil.parse_stored_date(start) if start else dc.as_of_date(None)
-    last = timeutil.parse_stored_date(end) if end else first
-    if start and not end:
-        last = first
-    if end and not start:
-        first = last
+    first, last = dc.window_span(start, end)
     return (last - first).days + 1
 
 

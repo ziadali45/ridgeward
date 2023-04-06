@@ -144,19 +144,10 @@ def revenue(
         f"GROUP BY {group_sql} ORDER BY grp",
         (start, start, end, end),
     ).fetchall()
-    totals = dict.fromkeys(("bookings", "guests", *_MONEY_FIELDS), 0)
-    report_rows: list[dict[str, object]] = []
-    for row in rows:
-        figures = {field: int(row[field]) for field in totals}
-        entry: dict[str, object] = {"group": str(row["grp"]), **figures}
-        for field, value in figures.items():
-            totals[field] += value
-        guests = int(row["guests"])
-        entry["net_per_guest_cents"] = (
-            dc.ratio_round(int(row["net_cents"]), guests) if guests else 0
-        )
-        entry["balance_cents"] = int(row["total_cents"]) - int(row["paid_cents"])
-        report_rows.append(entry)
+    report_rows, totals = dc.grouped_entries(rows, ("bookings", "guests", *_MONEY_FIELDS))
+    for entry in report_rows:
+        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
+        entry["balance_cents"] = num(entry, "total_cents") - num(entry, "paid_cents")
     payment_row = conn.execute(
         "SELECT COUNT(*) AS payments_received, "
         "COALESCE(SUM(amount_cents), 0) AS payments_cents "
@@ -164,22 +155,19 @@ def revenue(
         "AND (? IS NULL OR paid_on <= ?)",
         (start, start, end, end),
     ).fetchone()
-    return {
-        "rows": report_rows,
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "totals": {
-            **totals,
+    return dc.revenue_payload(
+        report_rows,
+        grouping,
+        start,
+        end,
+        totals,
+        {
             "balance_cents": totals["total_cents"] - totals["paid_cents"],
-            "net_per_guest_cents": (
-                dc.ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
-            ),
+            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
             "payments_received": int(payment_row["payments_received"]),
             "payments_cents": int(payment_row["payments_cents"]),
         },
-        "refunds_total": totals["refund_cents"],
-    }
+    )
 
 
 def pipeline(
