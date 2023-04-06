@@ -16,6 +16,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_bookings import check_holds, get_booking
 from ridgeward.banquet_common import (
@@ -28,11 +29,6 @@ from ridgeward.banquet_common import (
 from ridgeward.banquet_coordinators import get_coordinator, require_active_coordinator
 from ridgeward.banquet_packages import require_active_package
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
-from ridgeward.dining_common import (
-    clean_notes,
-    moment,
-    require_reason,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -169,7 +165,7 @@ def update_booking(
         if contact is not None:
             updates["contact"] = validation.optional_text(contact, "contact", max_length=120)
         if notes is not None:
-            updates["notes"] = clean_notes(notes)
+            updates["notes"] = dc.clean_notes(notes)
         assignments = ", ".join(f"{key} = ?" for key in updates)
         store.execute_audited(
             actor,
@@ -246,11 +242,11 @@ def set_booking_status(
     """
     clean_status = validation.require_choice(status, "status", BOOKING_STATUSES)
     clean_reason = (
-        require_reason(reason, f"move a booking to {clean_status}")
+        dc.require_reason(reason, f"move a booking to {clean_status}")
         if clean_status == "cancelled"
         else validation.optional_text(reason, "reason", max_length=300)
     )
-    settled_at = moment(settled_at_text, "at")
+    settled_at = dc.moment(settled_at_text, "at")
     extra: dict[str, object] = {}
     with store.write_transaction():
         booking = get_booking(store.conn, code)

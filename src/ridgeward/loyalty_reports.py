@@ -15,10 +15,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.dining_common import (
-    as_of_date,
-)
 from ridgeward.errors import ValidationError
 from ridgeward.loyalty_common import (
     account_state,
@@ -193,7 +191,7 @@ def statement(
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    day = as_of_date(as_of)
+    day = dc.as_of_date(as_of)
     joined = _joined(conn, day)
     counts = conn.execute(
         "SELECT "
@@ -236,7 +234,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 def tier_report(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
     """Members per derived tier, with downgrade projection."""
-    day = as_of_date(as_of)
+    day = dc.as_of_date(as_of)
     joined = [
         (member, state) for member, state in _joined(conn, day) if member["status"] != "closed"
     ]
@@ -283,7 +281,7 @@ def liability(
     point_value_cents: int = DEFAULT_POINT_VALUE_CENTS,
 ) -> dict[str, object]:
     """Outstanding points valued exactly, split by derived tier."""
-    day = as_of_date(as_of)
+    day = dc.as_of_date(as_of)
     value = validation.require_int(
         point_value_cents,
         "point_value_cents",
@@ -333,7 +331,7 @@ def expiry_report(
     within_days: int = 90,
 ) -> dict[str, object]:
     """Lots expiring inside a window, remaining points exact."""
-    day = as_of_date(as_of)
+    day = dc.as_of_date(as_of)
     window = validation.require_int(
         within_days, "within_days", minimum=0, maximum=MAX_EXPIRY_REPORT_DAYS
     )

@@ -16,17 +16,12 @@ from __future__ import annotations
 
 from sqlite3 import Connection, Row
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
 from ridgeward.banquet_bookings import get_booking
 from ridgeward.banquet_common import (
     register,
-)
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    mapped_getter,
-    moment,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -59,7 +54,7 @@ def _milestone_dict(row: Row) -> dict[str, object]:
     return milestone
 
 
-get_milestone = mapped_getter(
+get_milestone = dc.mapped_getter(
     _MILESTONE_SELECT + "WHERE ms.code = ?",
     "banquet milestone",
     "milestone_not_found",
@@ -109,11 +104,11 @@ def add_vendor(
             (
                 records.record_id(booking),
                 clean_kind,
-                clean_name(name),
+                dc.clean_name(name),
                 validation.optional_text(contact, "contact", max_length=120),
                 fee,
                 clean_status,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -124,7 +119,7 @@ def add_vendor(
         "id": vendor_id,
         "booking_code": booking_code,
         "kind": clean_kind,
-        "name": clean_name(name),
+        "name": dc.clean_name(name),
         "fee_cents": fee,
         "status": clean_status,
         "vendors_count": settled["vendors_count"],
@@ -186,9 +181,9 @@ def add_milestone(
                 clean_code,
                 records.record_id(booking),
                 clean_kind,
-                clean_name(title, "title"),
+                dc.clean_name(title, "title"),
                 timeutil.format_date(due_date),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     milestone = get_milestone(store.conn, clean_code)
@@ -209,7 +204,7 @@ def complete_milestone(
     Completing twice refuses: the first recorded moment is the
     history the coordinator answers to, never overwritten.
     """
-    completed_at = moment(at, "at")
+    completed_at = dc.moment(at, "at")
     with store.write_transaction():
         milestone = get_milestone(store.conn, milestone_code)
         if milestone["completed_at"] is not None:
@@ -219,7 +214,7 @@ def complete_milestone(
             )
         updates: dict[str, object] = {"completed_at": timeutil.format_datetime(completed_at)}
         if notes is not None:
-            updates["notes"] = clean_notes(notes)
+            updates["notes"] = dc.clean_notes(notes)
         assignments = ", ".join(f"{key} = ?" for key in updates)
         store.execute_audited(
             actor,

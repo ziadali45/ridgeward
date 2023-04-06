@@ -17,18 +17,11 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
     apply_inline_update,
     register,
-)
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    clean_set,
-    comparable_set,
-    mapped_getter,
-    stored_list,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -65,11 +58,11 @@ _PACKAGE_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "ret
 
 def _package_dict(row: sqlite3.Row) -> dict[str, object]:
     package = records.row_dict(row, _PACKAGE_FIELDS)
-    package["inclusions"] = stored_list(row["inclusions"])
+    package["inclusions"] = dc.stored_list(row["inclusions"])
     return package
 
 
-get_package = mapped_getter(
+get_package = dc.mapped_getter(
     _PACKAGE_SELECT + "WHERE p.code = ?", "banquet package", "package_not_found", _package_dict
 )
 
@@ -89,7 +82,7 @@ def create_package(
     clean_code = validation.require_code(code, "package code")
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(kind, "kind", PACKAGE_KINDS),
         validation.require_int(
             per_head_cents, "per_head_cents", minimum=0, maximum=MAX_PER_HEAD_CENTS
@@ -97,8 +90,8 @@ def create_package(
         validation.require_int(
             minimum_guests, "minimum_guests", minimum=1, maximum=MAX_MINIMUM_GUESTS
         ),
-        clean_set(inclusions, "inclusions", INCLUSIONS),
-        clean_notes(notes),
+        dc.clean_set(inclusions, "inclusions", INCLUSIONS),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
         register(
@@ -165,7 +158,7 @@ def update_package(
     follows the transition table and is terminal.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         (
             "per_head_cents",
             per_head_cents,
@@ -177,17 +170,17 @@ def update_package(
             validation.bounded("minimum_guests", MAX_MINIMUM_GUESTS, 1),
         ),
         ("status", status, validation.choice("status", PACKAGE_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if inclusions is not None:
-        updates["inclusions"] = clean_set(inclusions, "inclusions", INCLUSIONS)
+        updates["inclusions"] = dc.clean_set(inclusions, "inclusions", INCLUSIONS)
     with store.write_transaction():
         package = get_package(store.conn, package_code)
         apply_inline_update(
             store,
             actor,
             "package",
-            comparable_set(package, "inclusions"),
+            dc.comparable_set(package, "inclusions"),
             updates,
             transitions=_PACKAGE_TRANSITIONS,
             label="banquet package",

@@ -13,15 +13,13 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import planned_staffing, require_live_booking
 from ridgeward.banquet_bookings import get_booking
 from ridgeward.banquet_common import (
     required_staffing,
     staffing_shortfalls,
-)
-from ridgeward.dining_common import (
-    clean_notes,
 )
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -88,7 +86,7 @@ def set_staffing(
                     counts["servers"],
                     counts["bartenders"],
                     counts["chefs"],
-                    clean_notes(notes),
+                    dc.clean_notes(notes),
                     stamp,
                     stamp,
                 ),
@@ -107,7 +105,7 @@ def set_staffing(
                     counts["servers"],
                     counts["bartenders"],
                     counts["chefs"],
-                    clean_notes(notes),
+                    dc.clean_notes(notes),
                     stamp,
                     int(existing["id"]),
                 ),

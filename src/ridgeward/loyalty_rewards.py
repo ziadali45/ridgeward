@@ -15,14 +15,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    mapped_getter,
-    ratio_round,
-    status_reason,
-)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.loyalty_common import (
     apply_register_update,
@@ -63,12 +57,12 @@ def _reward_dict(row: sqlite3.Row) -> dict[str, object]:
     # Hundredths of a cent per point, half up: 8,000 cents for
     # 300 points is 26.67 cents a point, stated as 2667.
     reward["cents_per_point_x100"] = (
-        ratio_round(num(reward, "value_cents") * 100, cost) if cost else None
+        dc.ratio_round(num(reward, "value_cents") * 100, cost) if cost else None
     )
     return reward
 
 
-get_reward = mapped_getter(
+get_reward = dc.mapped_getter(
     _REWARD_SELECT + "WHERE r.code = ?",
     "loyalty reward",
     "loyalty_reward_not_found",
@@ -91,7 +85,7 @@ def create_reward(
     clean_code = validation.require_code(code, "reward code")
     head = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(kind, "kind", REWARD_KINDS),
         validation.require_int(points_cost, "points_cost", minimum=1, maximum=MAX_POINTS_COST),
         validation.require_int(value_cents, "value_cents", minimum=0, maximum=MAX_VALUE_CENTS),
@@ -113,7 +107,7 @@ def create_reward(
                 *head,
                 tier["id"] if tier else None,
                 tier["threshold_points"] if tier else 0,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_reward(store.conn, clean_code)
@@ -160,7 +154,7 @@ def update_reward(
         raise ValidationError(
             "state only one of --min-tier or --clear-min-tier", code="invalid_min_tier"
         )
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         REWARD_STATUSES,
         reason,
@@ -168,10 +162,10 @@ def update_reward(
         action="retire a loyalty reward",
     )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("points_cost", points_cost, validation.bounded("points_cost", MAX_POINTS_COST, 1)),
         ("value_cents", value_cents, validation.bounded("value_cents", MAX_VALUE_CENTS)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         reward = get_reward(store.conn, reward_code)

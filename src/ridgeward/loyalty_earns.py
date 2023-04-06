@@ -17,12 +17,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.dining_common import (
-    as_of_date,
-    clean_notes,
-    require_reason,
-)
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.loyalty_common import (
     account_state,
@@ -77,7 +73,7 @@ def get_earn(conn: sqlite3.Connection, code: str, as_of: str | None = None) -> d
     clean = validation.require_code(code, "earn code")
     for lot in lots_with_remaining(conn):
         if lot["code"] == clean:
-            return _earn_view(lot, as_of_date(as_of))
+            return _earn_view(lot, dc.as_of_date(as_of))
     raise NotFoundError(f"no loyalty earn with code {clean}", code="loyalty_earn_not_found")
 
 
@@ -175,7 +171,7 @@ def create_earn(
                 months,
                 timeutil.format_date(expiry_on(earned, months)),
                 validation.optional_text(reference, "reference", max_length=120),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_earn(store.conn, clean_code, timeutil.format_date(earned))
@@ -191,7 +187,7 @@ def list_earns(
     to_on: str | None = None,
     as_of: str | None = None,
 ) -> list[dict[str, object]]:
-    day = as_of_date(as_of)
+    day = dc.as_of_date(as_of)
     member_id: int | None = None
     if member_code:
         member_id = int(str(get_member(conn, member_code)["id"]))
@@ -219,7 +215,7 @@ def void_earn(
     store: Store, actor: str, earn_code: str, *, reason: str | None = None
 ) -> dict[str, object]:
     """Void a posted lot terminally, if nothing redeemed it."""
-    clean_reason = require_reason(reason, "void a loyalty earn")
+    clean_reason = dc.require_reason(reason, "void a loyalty earn")
     with store.write_transaction():
         earn = get_earn(store.conn, earn_code)
         if earn["status"] != "posted":

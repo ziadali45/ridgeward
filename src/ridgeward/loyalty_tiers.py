@@ -16,17 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.dining_common import (
-    as_of_date,
-    clean_name,
-    clean_notes,
-    clean_set,
-    comparable_set,
-    mapped_getter,
-    status_reason,
-    stored_list,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.loyalty_common import (
     account_states,
@@ -62,11 +53,11 @@ _TIER_FIELDS: tuple[str, ...] = tuple(_TIER_FIELDS_TEXT.split())
 
 def _tier_dict(row: sqlite3.Row) -> dict[str, object]:
     tier = records.row_dict(row, _TIER_FIELDS)
-    tier["benefits"] = stored_list(row["benefits"])
+    tier["benefits"] = dc.stored_list(row["benefits"])
     return tier
 
 
-get_tier = mapped_getter(
+get_tier = dc.mapped_getter(
     _TIER_SELECT + "WHERE t.code = ?", "loyalty tier", "loyalty_tier_not_found", _tier_dict
 )
 
@@ -104,7 +95,7 @@ def create_tier(
     )
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         threshold,
         validation.require_int(
             earn_multiplier_bps,
@@ -112,8 +103,8 @@ def create_tier(
             minimum=MIN_MULTIPLIER_BPS,
             maximum=MAX_MULTIPLIER_BPS,
         ),
-        clean_set(benefits, "benefits", BENEFITS),
-        clean_notes(notes),
+        dc.clean_set(benefits, "benefits", BENEFITS),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
         _require_threshold_free(store.conn, threshold, None)
@@ -153,7 +144,7 @@ def list_tiers(
     # filtered_rows orders by one identifier; code breaks ties in
     # Python so retired rungs at one threshold stay stable.
     rows.sort(key=lambda tier: (int(str(tier["threshold_points"])), str(tier["code"])))
-    states = account_states(conn, as_of_date(as_of))
+    states = account_states(conn, dc.as_of_date(as_of))
     for tier in rows:
         tier["members_count"] = sum(
             1 for state in states.values() if state["tier_code"] == tier["code"]
@@ -175,7 +166,7 @@ def update_tier(
     notes: str | None = None,
 ) -> dict[str, object]:
     """Correct a tier or retire it terminally, stating why."""
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         TIER_STATUSES,
         reason,
@@ -183,7 +174,7 @@ def update_tier(
         action="retire a loyalty tier",
     )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         (
             "threshold_points",
             threshold_points,
@@ -194,13 +185,13 @@ def update_tier(
             earn_multiplier_bps,
             validation.bounded("earn_multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
         ),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if benefits is not None:
-        updates["benefits"] = clean_set(benefits, "benefits", BENEFITS)
+        updates["benefits"] = dc.clean_set(benefits, "benefits", BENEFITS)
     with store.write_transaction():
         tier = get_tier(store.conn, tier_code)
-        comparable = comparable_set(tier, "benefits")
+        comparable = dc.comparable_set(tier, "benefits")
         resulting_status = clean_status or str(tier["status"])
         resulting_threshold = updates.get("threshold_points", tier["threshold_points"])
         if resulting_status == "active" and isinstance(resulting_threshold, int):

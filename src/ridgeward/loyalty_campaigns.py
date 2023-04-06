@@ -15,12 +15,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    status_reason,
-)
 from ridgeward.errors import ValidationError
 from ridgeward.loyalty_common import (
     apply_register_update,
@@ -101,10 +97,10 @@ def create_campaign(
     starts = timeutil.parse_date(starts_on, "starts_on")
     ends = timeutil.parse_date(ends_on, "ends_on")
     _require_window(starts, ends)
-    notes_clean = clean_notes(notes)
+    notes_clean = dc.clean_notes(notes)
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.optional_choice(source_kind, "source_kind", EARN_SOURCES),
         validation.require_int(
             multiplier_bps,
@@ -178,7 +174,7 @@ def update_campaign(
     """Retune a window or cancel terminally, stating why."""
     if clear_source and source_kind:
         raise ValidationError("state only one of --source or --clear-source", code="invalid_source")
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         CAMPAIGN_STATUSES,
         reason,
@@ -186,13 +182,13 @@ def update_campaign(
         action="cancel a loyalty campaign",
     )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         (
             "multiplier_bps",
             multiplier_bps,
             validation.bounded("multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
         ),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if starts_on:
         updates["starts_on"] = timeutil.format_date(timeutil.parse_date(starts_on, "starts_on"))

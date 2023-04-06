@@ -16,15 +16,12 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
 from ridgeward.banquet_bookings import get_booking
 from ridgeward.banquet_common import (
     booking_money,
-)
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -67,7 +64,7 @@ def add_menu_line(
 ) -> dict[str, object]:
     """Ring a per-head upgrade onto a live booking, exact cents."""
     clean_course = validation.require_choice(course, "course", MENU_COURSES)
-    clean_line_name = clean_name(name)
+    clean_line_name = dc.clean_name(name)
     per_head = validation.require_int(
         per_head_cents, "per_head_cents", minimum=0, maximum=MAX_MENU_UPGRADE_CENTS
     )
@@ -91,7 +88,7 @@ def add_menu_line(
                 per_head,
                 guests,
                 line_total,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -190,7 +187,7 @@ def add_tasting(
                 attendee_count,
                 fee,
                 clean_outcome,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),

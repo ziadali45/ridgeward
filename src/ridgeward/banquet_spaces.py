@@ -15,17 +15,12 @@ from __future__ import annotations
 
 from sqlite3 import Connection, Row
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
     apply_register_update,
     layout_capacity,
     register,
-)
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    mapped_getter,
-    status_reason,
 )
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -70,7 +65,7 @@ def _space_dict(row: Row) -> dict[str, object]:
     return space
 
 
-get_space = mapped_getter(
+get_space = dc.mapped_getter(
     _SPACE_SELECT + "WHERE s.code = ?", "banquet space", "space_not_found", _space_dict
 )
 
@@ -106,11 +101,11 @@ def create_space(
         )
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(kind, "kind", SPACE_KINDS),
         *capacities,
         validation.require_int(rental_cents, "rental_cents", minimum=0, maximum=MAX_RENTAL_CENTS),
-        clean_notes(notes),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
         register(
@@ -210,7 +205,7 @@ def update_space(
     layout capacities from the space as registered. Closing,
     maintenance, and retiring always state why.
     """
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         SPACE_STATUSES,
         reason,
@@ -218,7 +213,7 @@ def update_space(
         action="move a space to {status}",
     )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         (
             "seated_capacity",
             seated_capacity,
@@ -240,7 +235,7 @@ def update_space(
             validation.bounded("cabaret_capacity", MAX_SPACE_CAPACITY),
         ),
         ("rental_cents", rental_cents, validation.bounded("rental_cents", MAX_RENTAL_CENTS)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         space = get_space(store.conn, space_code)
