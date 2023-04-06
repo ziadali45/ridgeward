@@ -15,11 +15,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.dining_common import (
-    clean_notes,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -90,7 +88,7 @@ def add_payment(
                 clean_method,
                 amount,
                 timeutil.format_date(paid_date),
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),

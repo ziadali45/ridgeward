@@ -15,11 +15,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.dining_common import (
-    clean_notes,
-    require_reason,
-)
 from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.loyalty_common import (
     account_state,
@@ -149,7 +146,7 @@ def create_redemption(
                 cost,
                 reward["value_cents"],
                 timeutil.format_date(redeemed),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
         row = store.conn.execute(
@@ -222,7 +219,7 @@ def cancel_redemption(
     store: Store, actor: str, redemption_code: str, *, reason: str | None = None
 ) -> dict[str, object]:
     """Cancel terminally, restoring the allocated lots."""
-    clean_reason = require_reason(reason, "cancel a loyalty redemption")
+    clean_reason = dc.require_reason(reason, "cancel a loyalty redemption")
     with store.write_transaction():
         redemption = get_redemption(store.conn, redemption_code)
         if redemption["status"] != "completed":

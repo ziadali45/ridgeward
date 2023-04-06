@@ -21,17 +21,11 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
 from ridgeward.banquet_common import (
     deposit_schedule,
     required_staffing,
-)
-from ridgeward.dining_common import (
-    as_of_date,
-    day_summary,
-    ratio_round,
-    status_counts,
-    window_bounds,
 )
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import BOOKING_STATUSES, REVENUE_GROUPINGS, SPACE_STATUSES
@@ -84,14 +78,14 @@ _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["spaces_by_status"] = status_counts(
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["spaces_by_status"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM banquet_spaces WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         SPACE_STATUSES,
     )
-    report["bookings_by_status_on_day"] = status_counts(
+    report["bookings_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM banquet_bookings "
         "WHERE date(starts_at) = ? GROUP BY status",
@@ -122,7 +116,7 @@ def revenue(
     the booking money they settle.
     """
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     group_sql = {
         "space": "s.code",
         "package": "p.code",
@@ -158,7 +152,9 @@ def revenue(
         for field, value in figures.items():
             totals[field] += value
         guests = int(row["guests"])
-        entry["net_per_guest_cents"] = ratio_round(int(row["net_cents"]), guests) if guests else 0
+        entry["net_per_guest_cents"] = (
+            dc.ratio_round(int(row["net_cents"]), guests) if guests else 0
+        )
         entry["balance_cents"] = int(row["total_cents"]) - int(row["paid_cents"])
         report_rows.append(entry)
     payment_row = conn.execute(
@@ -177,7 +173,7 @@ def revenue(
             **totals,
             "balance_cents": totals["total_cents"] - totals["paid_cents"],
             "net_per_guest_cents": (
-                ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
+                dc.ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
             ),
             "payments_received": int(payment_row["payments_received"]),
             "payments_cents": int(payment_row["payments_cents"]),
@@ -201,8 +197,8 @@ def pipeline(
     still short, bookings without a coordinator, staffing
     short of ratio, and milestones overdue at ``as_of``.
     """
-    start, end = window_bounds(from_on, to_on)
-    day_text = timeutil.format_date(as_of_date(as_of))
+    start, end = dc.window_bounds(from_on, to_on)
+    day_text = timeutil.format_date(dc.as_of_date(as_of))
     rows = conn.execute(
         "SELECT b.code, b.status, b.guests, b.total_cents, b.starts_at, "
         "b.coordinator_id, "

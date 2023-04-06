@@ -22,6 +22,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_common import (
     booking_money,
@@ -33,11 +34,6 @@ from ridgeward.banquet_common import (
 from ridgeward.banquet_coordinators import require_active_coordinator
 from ridgeward.banquet_packages import require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
-from ridgeward.dining_common import (
-    clean_guest,
-    clean_notes,
-    mapped_getter,
-)
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -107,7 +103,7 @@ def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
     return booking
 
 
-get_booking = mapped_getter(
+get_booking = dc.mapped_getter(
     _BOOKING_SELECT + "WHERE b.code = ?", "banquet booking", "booking_not_found", _booking_dict
 )
 
@@ -173,7 +169,7 @@ def create_booking(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "booking code")
-    client = clean_guest(client_name)
+    client = dc.clean_guest(client_name)
     clean_kind = validation.require_choice(kind, "kind", EVENT_KINDS)
     clean_layout = validation.require_choice(layout, "layout", LAYOUTS)
     guest_count = validation.require_int(guests, "guests", minimum=1, maximum=MAX_GUESTS)
@@ -220,7 +216,7 @@ def create_booking(
                 money["per_head_cents"],
                 money["package_cents"],
                 money["total_cents"],
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_booking(store.conn, clean_code)

@@ -15,11 +15,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.dining_common import (
-    moment,
-)
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -63,7 +61,7 @@ def settle_invoice(
     the balance to exactly zero. Settling twice refuses; the
     first settled moment is the history.
     """
-    settled_at = moment(at, "at")
+    settled_at = dc.moment(at, "at")
     with store.write_transaction():
         booking = get_booking(store.conn, booking_code)
         if booking["invoice_status"] == "settled":

@@ -15,17 +15,11 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import members, records, validation
 from ridgeward.banquet_common import (
     apply_inline_update,
     register,
-)
-from ridgeward.dining_common import (
-    clean_notes,
-    clean_set,
-    comparable_set,
-    mapped_getter,
-    stored_list,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -59,11 +53,11 @@ _COORDINATOR_FIELDS: tuple[str, ...] = tuple(_COORDINATOR_FIELDS_TEXT.split())
 
 def _coordinator_dict(row: sqlite3.Row) -> dict[str, object]:
     coordinator = records.row_dict(row, _COORDINATOR_FIELDS)
-    coordinator["specialties"] = stored_list(row["specialties"])
+    coordinator["specialties"] = dc.stored_list(row["specialties"])
     return coordinator
 
 
-get_coordinator = mapped_getter(
+get_coordinator = dc.mapped_getter(
     _COORDINATOR_SELECT + "WHERE c.code = ?",
     "banquet coordinator",
     "coordinator_not_found",
@@ -81,7 +75,7 @@ def create_coordinator(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "coordinator code")
-    clean_specialties = clean_set(specialties, "specialties", COORDINATOR_SPECIALTIES)
+    clean_specialties = dc.clean_set(specialties, "specialties", COORDINATOR_SPECIALTIES)
     with store.write_transaction():
         member = members.active_member(
             store.conn, member_code, "banquet coordinator", error_code="coordinator_not_active"
@@ -105,7 +99,12 @@ def create_coordinator(
                 "status, notes, created_at, updated_at) "
                 "VALUES (?, ?, ?, 'active', ?, ?, ?)"
             ),
-            values=(clean_code, records.record_id(member), clean_specialties, clean_notes(notes)),
+            values=(
+                clean_code,
+                records.record_id(member),
+                clean_specialties,
+                dc.clean_notes(notes),
+            ),
         )
     return get_coordinator(store.conn, clean_code)
 
@@ -154,17 +153,17 @@ def update_coordinator(
     """
     updates = validation.collect_updates(
         ("status", status, validation.choice("status", COORDINATOR_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if specialties is not None:
-        updates["specialties"] = clean_set(specialties, "specialties", COORDINATOR_SPECIALTIES)
+        updates["specialties"] = dc.clean_set(specialties, "specialties", COORDINATOR_SPECIALTIES)
     with store.write_transaction():
         coordinator = get_coordinator(store.conn, coordinator_code)
         apply_inline_update(
             store,
             actor,
             "coordinator",
-            comparable_set(coordinator, "specialties"),
+            dc.comparable_set(coordinator, "specialties"),
             updates,
             transitions=COORDINATOR_TRANSITIONS,
             label="banquet coordinator",

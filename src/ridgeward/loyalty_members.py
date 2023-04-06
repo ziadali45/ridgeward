@@ -16,13 +16,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    as_of_date,
-    clean_name,
-    clean_notes,
-    status_reason,
-)
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.loyalty_common import (
     account_state,
@@ -99,7 +94,7 @@ def create_member(
     )
     values_head = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_email(email),
     )
     with store.write_transaction():
@@ -118,7 +113,7 @@ def create_member(
                 *values_head,
                 linked,
                 timeutil.format_date(enrolled),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return member_view(store.conn, clean_code, enrolled)
@@ -129,7 +124,7 @@ def member_view(
 ) -> dict[str, object]:
     """One account with derived tier and balance on a date."""
     member = get_member(conn, code)
-    day = as_of_date(as_of) if isinstance(as_of, str) else (as_of or timeutil.today_utc())
+    day = dc.as_of_date(as_of) if isinstance(as_of, str) else (as_of or timeutil.today_utc())
     member.update(account_state(conn, int(str(member["id"])), day))
     member["as_of"] = timeutil.format_date(day)
     return member
@@ -144,7 +139,7 @@ def list_members(
     as_of: str | None = None,
 ) -> list[dict[str, object]]:
     """Accounts with derived figures, optionally one tier only."""
-    day = as_of_date(as_of)
+    day = dc.as_of_date(as_of)
     rows = records.filtered_rows(
         conn,
         _MEMBER_SELECT,
@@ -183,7 +178,7 @@ def update_member(
     by default) inside the same transaction: a balance above
     zero refuses with its exact size.
     """
-    clean_status, clean_reason = status_reason(
+    clean_status, clean_reason = dc.status_reason(
         status,
         MEMBER_STATUSES,
         reason,
@@ -191,11 +186,11 @@ def update_member(
         action="move a loyalty member to {status}",
     )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("email", email, validation.require_email),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
-    day = as_of_date(as_of)
+    day = dc.as_of_date(as_of)
     with store.write_transaction():
         member = get_member(store.conn, member_code)
         if clean_status == "closed" and member["status"] != "closed":
