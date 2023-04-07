@@ -18,7 +18,6 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import timeutil, tour_common
-from ridgeward.errors import ConflictError
 from ridgeward.ticketing_common import num, pct_of_cents
 from ridgeward.vocab_banquet import (
     BOOKING_OCCUPYING_STATUSES,
@@ -127,15 +126,14 @@ def cancellation_terms(
     two are never both non-zero.
     """
     notice_days = int((starts_at - cancelled_at).total_seconds()) // 86_400
-    fee_pct = next(pct for days, pct in CANCELLATION_TIERS if notice_days >= days)
-    fee = pct_of_cents(total_cents, fee_pct)
-    return {
-        "days_before": notice_days,
-        "fee_pct": fee_pct,
-        "cancellation_fee_cents": fee,
-        "refund_cents": max(0, paid_cents - fee),
-        "amount_due_cents": max(0, fee - paid_cents),
-    }
+    return tour_common.notice_cancellation(
+        total_cents,
+        notice=notice_days,
+        notice_key="days_before",
+        tiers=CANCELLATION_TIERS,
+        paid_cents=paid_cents,
+        due_key="amount_due_cents",
+    )
 
 
 def _ceil_div(guests: int, per: int) -> int:
@@ -176,22 +174,17 @@ def require_no_overlap(
 
     Every occupying booking -- enquiry hold, confirmed, or
     completed -- holds its space and coordinator from start to
-    end; a start exactly at the previous end is fine and one
-    minute earlier is refused, in either direction. The column
-    name comes only from literal call sites; values stay bound.
+    end; a start exactly at the previous end is fine.
     """
-    occupying = ", ".join(f"'{status}'" for status in BOOKING_OCCUPYING_STATUSES)
-    rows = conn.execute(
-        f"SELECT id, code, starts_at, ends_at FROM banquet_bookings "
-        f"WHERE {column} = ? AND status IN ({occupying}) "
-        "AND starts_at < ? AND ends_at > ? ORDER BY starts_at",
-        (owner_pk, timeutil.format_datetime(ends_at), timeutil.format_datetime(starts_at)),
-    ).fetchall()
-    for row in rows:
-        if exclude_booking_pk is not None and int(row["id"]) == exclude_booking_pk:
-            continue
-        raise ConflictError(
-            f"{owner_label} already held by booking {row['code']} "
-            f"{row['starts_at']} to {row['ends_at']}",
-            code="banquet_overlap",
-        )
+    tour_common.require_no_overlap(
+        conn,
+        table="banquet_bookings",
+        column=column,
+        owner_pk=owner_pk,
+        owner_label=owner_label,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        occupying=BOOKING_OCCUPYING_STATUSES,
+        error_code="banquet_overlap",
+        exclude_booking_pk=exclude_booking_pk,
+    )

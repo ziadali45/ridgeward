@@ -18,10 +18,10 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import cast
 
-from ridgeward import timeutil
 from ridgeward.errors import ConflictError
 from ridgeward.ticketing_common import pct_of_cents
-from ridgeward.tour_common import stem_registers
+from ridgeward.tour_common import fee_terms, notice_cancellation, stem_registers
+from ridgeward.tour_common import require_no_overlap as _require_no_overlap
 from ridgeward.vocab_spa import (
     BOOKING_OCCUPYING_STATUSES,
     CANCELLATION_TIERS,
@@ -97,12 +97,9 @@ def cancellation_terms(
     what the guest paid.
     """
     notice_hours = int((starts_at - cancelled_at).total_seconds()) // 3_600
-    fee_pct = next(pct for hours, pct in CANCELLATION_TIERS if notice_hours >= hours)
-    fee = pct_of_cents(total_cents, fee_pct)
-    terms = {"hours_before": notice_hours, "fee_pct": fee_pct}
-    terms["cancellation_fee_cents"] = fee
-    terms["refund_cents"] = total_cents - fee
-    return terms
+    return notice_cancellation(
+        total_cents, notice=notice_hours, notice_key="hours_before", tiers=CANCELLATION_TIERS
+    )
 
 
 def no_show_terms(total_cents: int) -> dict[str, int]:
@@ -112,12 +109,7 @@ def no_show_terms(total_cents: int) -> dict[str, int]:
     and room were held through the slot -- rounded half up,
     and refunds the rest to the cent.
     """
-    fee = pct_of_cents(total_cents, NO_SHOW_FEE_PCT)
-    return {
-        "fee_pct": NO_SHOW_FEE_PCT,
-        "cancellation_fee_cents": fee,
-        "refund_cents": total_cents - fee,
-    }
+    return fee_terms(total_cents, NO_SHOW_FEE_PCT)
 
 
 def water_in_range(chlorine_x10: int, ph_x10: int) -> bool:
@@ -160,34 +152,23 @@ def require_no_overlap(
     """Refuse double-booking a therapist or room inside the buffer.
 
     Each occupying booking holds its owner from its start until
-    its end plus its own snapshotted turnaround. The new booking
-    likewise holds until its end plus its buffer, so a start
-    exactly at the previous buffered end is fine and one minute
-    earlier is refused, in either direction. The column name
-    comes only from literal call sites; values stay bound.
+    its end plus its own snapshotted turnaround; the new booking
+    likewise holds until its end plus its buffer.
     """
-    new_free = buffered_end(ends_at, turnaround_minutes)
-    occupying = ", ".join(f"'{status}'" for status in BOOKING_OCCUPYING_STATUSES)
-    rows = conn.execute(
-        f"SELECT id, code, starts_at, ends_at, turnaround_minutes FROM spa_bookings "
-        f"WHERE {column} = ? AND status IN ({occupying}) "
-        "AND starts_at < ? ORDER BY starts_at",
-        (owner_pk, timeutil.format_datetime(new_free)),
-    ).fetchall()
-    for row in rows:
-        if exclude_booking_pk is not None and int(row["id"]) == exclude_booking_pk:
-            continue
-        held_from = timeutil.parse_stored_datetime(str(row["starts_at"]))
-        held_until = buffered_end(
-            timeutil.parse_stored_datetime(str(row["ends_at"])), int(row["turnaround_minutes"])
-        )
-        if starts_at < held_until and held_from < new_free:
-            raise ConflictError(
-                f"{owner_label} already held by booking {row['code']} "
-                f"{row['starts_at']} to {row['ends_at']} plus "
-                f"{row['turnaround_minutes']} turnaround minutes",
-                code="spa_overlap",
-            )
+    _require_no_overlap(
+        conn,
+        table="spa_bookings",
+        column=column,
+        owner_pk=owner_pk,
+        owner_label=owner_label,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        occupying=BOOKING_OCCUPYING_STATUSES,
+        error_code="spa_overlap",
+        buffered=True,
+        turnaround_minutes=turnaround_minutes,
+        exclude_booking_pk=exclude_booking_pk,
+    )
 
 
 def latest_water_check(
