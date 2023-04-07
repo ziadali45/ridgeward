@@ -223,6 +223,26 @@ def status_reason(
     return clean_status, validation.optional_text(reason, "reason", max_length=300)
 
 
+def required_status_reason(
+    status: str,
+    statuses: tuple[str, ...],
+    reason: str | None,
+    *,
+    required_for: tuple[str, ...],
+    action: str,
+) -> tuple[str, str]:
+    """A required status move and the reason it must state."""
+    clean_status, clean_reason = status_reason(
+        validation.require_choice(status, "status", statuses),
+        statuses,
+        reason,
+        required_for=required_for,
+        action=action,
+    )
+    assert clean_status is not None
+    return clean_status, clean_reason
+
+
 def clean_name(name: str, field: str = "name") -> str:
     """A register or person display name, validated.
 

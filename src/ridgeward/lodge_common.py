@@ -20,7 +20,7 @@ from ridgeward.dining_common import ratio_round
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num, pct_of_cents
-from ridgeward.tour_common import stem_registers
+from ridgeward.tour_common import fee_terms, notice_cancellation, stem_registers
 from ridgeward.vocab_lodge import (
     CANCELLATION_TIERS,
     CHECKIN_HOUR,
@@ -111,15 +111,6 @@ def deposit_due_cents(room_total_cents: int) -> int:
     return pct_of_cents(room_total_cents, DEPOSIT_PCT)
 
 
-def _settlement(fee_cents: int, deposit_paid_cents: int) -> dict[str, int]:
-    """Refund and balance sides of a fee against the deposit held."""
-    return {
-        "cancellation_fee_cents": fee_cents,
-        "refund_cents": max(0, deposit_paid_cents - fee_cents),
-        "balance_due_cents": max(0, fee_cents - deposit_paid_cents),
-    }
-
-
 def cancellation_terms(
     room_total_cents: int, deposit_paid_cents: int, check_in: date, cancelled_at: datetime
 ) -> dict[str, int]:
@@ -132,16 +123,24 @@ def cancellation_terms(
     of a negative refund.
     """
     days_before = (check_in - cancelled_at.date()).days
-    fee_pct = next(pct for days, pct in CANCELLATION_TIERS if days_before >= days)
-    terms = {"days_before": days_before, "fee_pct": fee_pct}
-    terms.update(_settlement(pct_of_cents(room_total_cents, fee_pct), deposit_paid_cents))
-    return terms
+    return notice_cancellation(
+        room_total_cents,
+        notice=days_before,
+        notice_key="days_before",
+        tiers=CANCELLATION_TIERS,
+        paid_cents=deposit_paid_cents,
+        due_key="balance_due_cents",
+    )
 
 
 def no_show_terms(first_night_cents: int, deposit_paid_cents: int) -> dict[str, int]:
     """Fee, refund, and balance when a confirmed guest never arrives."""
-    fee = pct_of_cents(first_night_cents, NO_SHOW_FIRST_NIGHT_PCT)
-    return {"fee_pct": NO_SHOW_FIRST_NIGHT_PCT, **_settlement(fee, deposit_paid_cents)}
+    return fee_terms(
+        first_night_cents,
+        NO_SHOW_FIRST_NIGHT_PCT,
+        paid_cents=deposit_paid_cents,
+        due_key="balance_due_cents",
+    )
 
 
 def early_fee_cents(first_night_cents: int, arrived_at: datetime, check_in: date) -> int:

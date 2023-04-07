@@ -26,7 +26,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation
+from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_common import (
     booking_money,
@@ -345,34 +345,18 @@ def _settle(
         if row["package_id"] is not None:
             remaining = return_session(store, actor, int(row["package_id"]))
             returned = 1
-    store.execute_audited(
+    tour_common.settle_status(
+        store,
         actor,
-        "status",
-        "spa_booking",
-        records.record_id(booking),
-        "UPDATE spa_bookings SET status = ?, status_reason = ?, "
-        "cancellation_fee_cents = ?, refund_cents = ?, "
-        "package_session_returned = ?, settled_at = ?, updated_at = ? "
-        "WHERE id = ?",
-        (
-            status,
-            reason,
-            terms["cancellation_fee_cents"],
-            terms["refund_cents"],
-            returned,
-            at_text,
-            timeutil.now_stamp(),
-            records.record_id(booking),
-        ),
-        {
-            "code": booking["code"],
-            "from": booking["status"],
-            "to": status,
-            "reason": reason,
-            "cancellation_fee_cents": terms["cancellation_fee_cents"],
-            "refund_cents": terms["refund_cents"],
-            "package_session_returned": bool(returned),
-        },
+        table="spa_bookings",
+        entity="spa_booking",
+        record=booking,
+        status=status,
+        reason=reason,
+        terms=terms,
+        at_text=at_text,
+        extra_columns={"package_session_returned": returned},
+        extra_detail={"package_session_returned": bool(returned)},
     )
     extra: dict[str, object] = dict(terms)
     if remaining is not None:
@@ -396,11 +380,12 @@ def set_booking_status(
     ``confirmed``, so a merely booked guest is never charged
     the no-show fee.
     """
-    clean_status = validation.require_choice(status, "status", BOOKING_STATUSES)
-    clean_reason = (
-        dc.require_reason(reason, f"move a booking to {clean_status}")
-        if clean_status == "cancelled"
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = dc.required_status_reason(
+        status,
+        BOOKING_STATUSES,
+        reason,
+        required_for=("cancelled",),
+        action="move a booking to {status}",
     )
     settled_at = dc.moment(settled_at_text, "at")
     extra: dict[str, object] = {}

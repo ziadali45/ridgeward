@@ -17,7 +17,7 @@ import sqlite3
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation
+from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.banquet_bookings import check_holds, get_booking
 from ridgeward.banquet_common import (
     booking_money,
@@ -240,11 +240,12 @@ def set_booking_status(
     only once the event has started, so an enquiry is never
     completed by assertion.
     """
-    clean_status = validation.require_choice(status, "status", BOOKING_STATUSES)
-    clean_reason = (
-        dc.require_reason(reason, f"move a booking to {clean_status}")
-        if clean_status == "cancelled"
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = dc.required_status_reason(
+        status,
+        BOOKING_STATUSES,
+        reason,
+        required_for=("cancelled",),
+        action="move a booking to {status}",
     )
     settled_at = dc.moment(settled_at_text, "at")
     extra: dict[str, object] = {}
@@ -277,30 +278,16 @@ def set_booking_status(
             terms = cancellation_terms(
                 num(booking, "total_cents"), num(booking, "paid_cents"), starts, settled_at
             )
-            store.execute_audited(
+            tour_common.settle_status(
+                store,
                 actor,
-                "status",
-                "banquet_booking",
-                records.record_id(booking),
-                "UPDATE banquet_bookings SET status = 'cancelled', status_reason = ?, "
-                "cancellation_fee_cents = ?, refund_cents = ?, settled_at = ?, "
-                "updated_at = ? WHERE id = ?",
-                (
-                    clean_reason,
-                    terms["cancellation_fee_cents"],
-                    terms["refund_cents"],
-                    timeutil.format_datetime(settled_at),
-                    timeutil.now_stamp(),
-                    records.record_id(booking),
-                ),
-                {
-                    "code": booking["code"],
-                    "from": booking["status"],
-                    "to": "cancelled",
-                    "reason": clean_reason,
-                    "cancellation_fee_cents": terms["cancellation_fee_cents"],
-                    "refund_cents": terms["refund_cents"],
-                },
+                table="banquet_bookings",
+                entity="banquet_booking",
+                record=booking,
+                status="cancelled",
+                reason=clean_reason,
+                terms=terms,
+                at_text=timeutil.format_datetime(settled_at),
             )
             extra = dict(terms)
     settled = get_booking(store.conn, code)

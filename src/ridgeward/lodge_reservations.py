@@ -15,7 +15,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation
+from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_catalog import get_property, get_room_type, require_open_property
 from ridgeward.lodge_common import (
@@ -264,32 +264,17 @@ def _settle(
     at_text: str,
 ) -> None:
     """Settle a cancelled or no-show stay, audited with its money."""
-    store.execute_audited(
+    tour_common.settle_status(
+        store,
         actor,
-        "status",
-        "lodge_reservation",
-        records.record_id(res),
-        "UPDATE lodge_reservations SET status = ?, status_reason = ?, "
-        "cancellation_fee_cents = ?, refund_cents = ?, settled_at = ?, "
-        "updated_at = ? WHERE id = ?",
-        (
-            status,
-            reason,
-            terms["cancellation_fee_cents"],
-            terms["refund_cents"],
-            at_text,
-            timeutil.now_stamp(),
-            res["id"],
-        ),
-        {
-            "code": res["code"],
-            "from": res["status"],
-            "to": status,
-            "reason": reason,
-            "cancellation_fee_cents": terms["cancellation_fee_cents"],
-            "refund_cents": terms["refund_cents"],
-            "balance_due_cents": terms["balance_due_cents"],
-        },
+        table="lodge_reservations",
+        entity="lodge_reservation",
+        record=res,
+        status=status,
+        reason=reason,
+        terms=terms,
+        at_text=at_text,
+        extra_detail={"balance_due_cents": terms["balance_due_cents"]},
     )
 
 

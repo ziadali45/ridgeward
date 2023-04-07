@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable, Mapping
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Protocol
 
 from ridgeward import dining_common, members, records, timeutil, validation
@@ -82,16 +82,153 @@ def cancellation_terms(
     rounds half up on the booking total, and the refund is the
     rest, so fee plus refund always equals the total paid.
     """
-    seconds = int((starts_at - cancelled_at).total_seconds())
-    hours_before = seconds // 3_600
-    fee_pct = next(pct for threshold, pct in CANCELLATION_TIERS if hours_before >= threshold)
-    fee = pct_of_cents(total_cents, fee_pct)
-    return {
-        "hours_before": hours_before,
+    hours_before = int((starts_at - cancelled_at).total_seconds()) // 3_600
+    return notice_cancellation(
+        total_cents, notice=hours_before, notice_key="hours_before", tiers=CANCELLATION_TIERS
+    )
+
+
+def fee_terms(
+    base_cents: int,
+    fee_pct: int,
+    *,
+    paid_cents: int | None = None,
+    due_key: str | None = None,
+) -> dict[str, int]:
+    """Fee, refund, and amount due for one settlement percent.
+
+    The fee rounds half up on the base; the refund is what was
+    paid beyond the fee and the amount due is the fee beyond
+    what was paid, so the two are never both non-zero. Without
+    a paid figure the whole base counts as paid.
+    """
+    fee = pct_of_cents(base_cents, fee_pct)
+    paid = base_cents if paid_cents is None else paid_cents
+    terms = {
         "fee_pct": fee_pct,
         "cancellation_fee_cents": fee,
-        "refund_cents": total_cents - fee,
+        "refund_cents": max(0, paid - fee),
     }
+    if due_key is not None:
+        terms[due_key] = max(0, fee - paid)
+    return terms
+
+
+def notice_cancellation(
+    total_cents: int,
+    *,
+    notice: int,
+    notice_key: str,
+    tiers: tuple[tuple[int, int], ...],
+    paid_cents: int | None = None,
+    due_key: str | None = None,
+) -> dict[str, int]:
+    """Cancellation terms picked by whole hours or days of notice."""
+    fee_pct = next(pct for threshold, pct in tiers if notice >= threshold)
+    return {
+        notice_key: notice,
+        **fee_terms(total_cents, fee_pct, paid_cents=paid_cents, due_key=due_key),
+    }
+
+
+def settle_status(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    status: str,
+    reason: str,
+    terms: dict[str, int],
+    at_text: str,
+    extra_columns: dict[str, object] | None = None,
+    extra_detail: dict[str, object] | None = None,
+) -> None:
+    """Settle a cancelled or no-show booking, audited with money.
+
+    Table and entity come only from literal call sites; every
+    value stays bound. Extra columns land between the refund
+    and the settled stamp, extra detail after the money.
+    """
+    columns: dict[str, object] = {
+        "status": status,
+        "status_reason": reason,
+        "cancellation_fee_cents": terms["cancellation_fee_cents"],
+        "refund_cents": terms["refund_cents"],
+        **(extra_columns or {}),
+        "settled_at": at_text,
+        "updated_at": timeutil.now_stamp(),
+    }
+    assignments = ", ".join(f"{column} = ?" for column in columns)
+    store.execute_audited(
+        actor,
+        "status",
+        entity,
+        records.record_id(record),
+        f"UPDATE {table} SET {assignments} WHERE id = ?",
+        (*columns.values(), records.record_id(record)),
+        {
+            "code": record["code"],
+            "from": record["status"],
+            "to": status,
+            "reason": reason,
+            "cancellation_fee_cents": terms["cancellation_fee_cents"],
+            "refund_cents": terms["refund_cents"],
+            **(extra_detail or {}),
+        },
+    )
+
+
+def require_no_overlap(
+    conn: sqlite3.Connection,
+    *,
+    table: str,
+    column: str,
+    owner_pk: int,
+    owner_label: str,
+    starts_at: datetime,
+    ends_at: datetime,
+    occupying: tuple[str, ...],
+    error_code: str,
+    buffered: bool = False,
+    turnaround_minutes: int = 0,
+    exclude_booking_pk: int | None = None,
+) -> None:
+    """Refuse double-booking one owner for one slot.
+
+    Each occupying booking holds its owner from its start until
+    its end plus, in a buffered area, its own snapshotted
+    turnaround; the new booking likewise holds until its end
+    plus its buffer, so a start exactly at the previous
+    held-until is fine and one minute earlier is refused, in
+    either direction. Table and column come only from literal
+    call sites; values stay bound.
+    """
+    new_free = ends_at + timedelta(minutes=turnaround_minutes)
+    statuses = ", ".join(f"'{status}'" for status in occupying)
+    buffer_column = ", turnaround_minutes" if buffered else ""
+    rows = conn.execute(
+        f"SELECT id, code, starts_at, ends_at{buffer_column} FROM {table} "
+        f"WHERE {column} = ? AND status IN ({statuses}) "
+        "AND starts_at < ? ORDER BY starts_at",
+        (owner_pk, timeutil.format_datetime(new_free)),
+    ).fetchall()
+    for row in rows:
+        if exclude_booking_pk is not None and int(row["id"]) == exclude_booking_pk:
+            continue
+        held_from = timeutil.parse_stored_datetime(str(row["starts_at"]))
+        held_until = timeutil.parse_stored_datetime(str(row["ends_at"]))
+        suffix = ""
+        if buffered:
+            held_until += timedelta(minutes=int(row["turnaround_minutes"]))
+            suffix = f" plus {row['turnaround_minutes']} turnaround minutes"
+        if starts_at < held_until and held_from < new_free:
+            raise ConflictError(
+                f"{owner_label} already held by booking {row['code']} "
+                f"{row['starts_at']} to {row['ends_at']}{suffix}",
+                code=error_code,
+            )
 
 
 def loss_fee_cents(lost: dict[str, int]) -> int:
