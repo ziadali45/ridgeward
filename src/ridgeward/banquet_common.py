@@ -45,9 +45,11 @@ __all__ = [
 ]
 
 
-register, move_status, apply_register_update, apply_inline_update = tour_common.stem_registers(
-    "banquet"
-)
+_stem = tour_common.StemRegisters("banquet")
+register = _stem.register
+move_status = _stem.move_status
+apply_register_update = _stem.apply_register_update
+apply_inline_update = _stem.apply_inline_update
 
 
 def layout_capacity(space: dict[str, object], layout: str) -> int:

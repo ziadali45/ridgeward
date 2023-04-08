@@ -20,7 +20,7 @@ from ridgeward.dining_common import ratio_round
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num, pct_of_cents
-from ridgeward.tour_common import fee_terms, notice_cancellation, stem_registers
+from ridgeward.tour_common import StemRegisters, fee_terms, notice_cancellation
 from ridgeward.vocab_lodge import (
     CANCELLATION_TIERS,
     CHECKIN_HOUR,
@@ -65,9 +65,11 @@ _STEMS: dict[str, tuple[str, str, str]] = {
 }
 
 
-register, move_status, apply_register_update, apply_inline_update = stem_registers(
-    "lodge", stems=_STEMS
-)
+_stem = StemRegisters("lodge", stems=_STEMS)
+register = _stem.register
+move_status = _stem.move_status
+apply_register_update = _stem.apply_register_update
+apply_inline_update = _stem.apply_inline_update
 
 
 def nightly_rates(

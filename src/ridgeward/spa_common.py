@@ -20,7 +20,7 @@ from typing import cast
 
 from ridgeward.errors import ConflictError
 from ridgeward.ticketing_common import pct_of_cents
-from ridgeward.tour_common import fee_terms, notice_cancellation, stem_registers
+from ridgeward.tour_common import StemRegisters, fee_terms, notice_cancellation
 from ridgeward.tour_common import require_no_overlap as _require_no_overlap
 from ridgeward.vocab_spa import (
     BOOKING_OCCUPYING_STATUSES,
@@ -50,7 +50,11 @@ __all__ = [
 ]
 
 
-register, move_status, apply_register_update, apply_inline_update = stem_registers("spa")
+_stem = StemRegisters("spa")
+register = _stem.register
+move_status = _stem.move_status
+apply_register_update = _stem.apply_register_update
+apply_inline_update = _stem.apply_inline_update
 
 
 def booking_money(

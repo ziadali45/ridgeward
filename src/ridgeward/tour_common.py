@@ -15,7 +15,6 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, timedelta
-from typing import Protocol
 
 from ridgeward import dining_common, members, records, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
@@ -324,76 +323,7 @@ def audit_status(
     store.audit(actor, "status", entity, int(str(record["id"])), detail)
 
 
-class StemRegister(Protocol):
-    """Create one coded register row from its stem, SQL, and values."""
-
-    def __call__(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        code: str,
-        sql: str,
-        values: tuple[object, ...],
-    ) -> None: ...
-
-
-class StemMoveStatus(Protocol):
-    """Move one stem-named coded row's status, audited."""
-
-    def __call__(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        status: str,
-        reason: str,
-        extra: dict[str, object] | None = None,
-    ) -> None: ...
-
-
-class StemApplyUpdate(Protocol):
-    """Field corrections plus an optional audited status move."""
-
-    def __call__(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        updates: dict[str, object],
-        *,
-        status: str | None,
-        reason: str,
-        transitions: Mapping[str, tuple[str, ...]],
-        label: str,
-        before_move: Callable[[], None] | None = None,
-    ) -> None: ...
-
-
-class StemInlineUpdate(Protocol):
-    """Corrections whose status rides inside the update fields."""
-
-    def __call__(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        updates: dict[str, object],
-        *,
-        transitions: Mapping[str, tuple[str, ...]],
-        label: str,
-    ) -> None: ...
-
-
-def stem_registers(
-    prefix: str,
-    *,
-    duplicate: str = "duplicate_{stem}_code",
-    stems: Mapping[str, tuple[str, str, str]] | None = None,
-) -> tuple[StemRegister, StemMoveStatus, StemApplyUpdate, StemInlineUpdate]:
+class StemRegisters:
     """Register mechanics for one area, bound to its naming shape.
 
     Areas whose registers share the table/entity/label naming
@@ -410,28 +340,41 @@ def stem_registers(
     field change is a no-op refusal.
     """
 
-    def names(stem: str) -> tuple[str, str, str]:
-        if stems is not None:
-            return stems[stem]
+    def __init__(
+        self,
+        prefix: str,
+        *,
+        duplicate: str = "duplicate_{stem}_code",
+        stems: Mapping[str, tuple[str, str, str]] | None = None,
+    ) -> None:
+        self._prefix = prefix
+        self._duplicate = duplicate
+        self._stems = stems
+
+    def _names(self, stem: str) -> tuple[str, str, str]:
+        if self._stems is not None:
+            return self._stems[stem]
+        prefix = self._prefix
         return f"{prefix}_{stem}s", f"{prefix}_{stem}", f"{prefix} {stem}"
 
     def register(
-        store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
+        self, store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
     ) -> None:
-        table, entity, label = names(stem)
+        table, entity, label = self._names(stem)
         create_coded(
             store,
             actor,
             table=table,
             entity=entity,
             label=label,
-            duplicate_code=duplicate.format(stem=stem),
+            duplicate_code=self._duplicate.format(stem=stem),
             code=code,
             sql=sql,
             values=values,
         )
 
     def move_status(
+        self,
         store: Store,
         actor: str,
         stem: str,
@@ -440,7 +383,7 @@ def stem_registers(
         reason: str,
         extra: dict[str, object] | None = None,
     ) -> None:
-        table, entity, _label = names(stem)
+        table, entity, _label = self._names(stem)
         audit_status(
             store,
             actor,
@@ -453,6 +396,7 @@ def stem_registers(
         )
 
     def apply_register_update(
+        self,
         store: Store,
         actor: str,
         stem: str,
@@ -468,17 +412,18 @@ def stem_registers(
         if status is None and not updates:
             raise ValidationError("nothing to update", code="no_changes")
         if updates:
-            table, entity, _label = names(stem)
+            table, entity, _label = self._names(stem)
             apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
         if status is not None and status != record["status"]:
             records.require_transition(transitions, record, status, label)
             if before_move is not None:
                 before_move()
-            move_status(store, actor, stem, record, status, reason)
+            self.move_status(store, actor, stem, record, status, reason)
         elif status is not None and not updates:
             raise ValidationError("nothing to update", code="no_changes")
 
     def apply_inline_update(
+        self,
         store: Store,
         actor: str,
         stem: str,
@@ -494,10 +439,8 @@ def stem_registers(
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != record["status"]:
             records.require_transition(transitions, record, new_status, label)
-        table, entity, _label = names(stem)
+        table, entity, _label = self._names(stem)
         apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
-
-    return register, move_status, apply_register_update, apply_inline_update
 
 
 # Kit units still out on one equipment issue row, alias ``e``: every
