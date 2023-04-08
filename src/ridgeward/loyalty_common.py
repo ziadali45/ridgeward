@@ -29,7 +29,7 @@ from ridgeward.dining_common import (
 )
 from ridgeward.errors import ConflictError
 from ridgeward.ticketing_common import num
-from ridgeward.tour_common import stem_registers
+from ridgeward.tour_common import StemRegisters
 from ridgeward.vocab_loyalty import (
     BASE_MULTIPLIER_BPS,
     DOWNGRADE_PROJECTION_DAYS,
@@ -58,9 +58,11 @@ __all__ = [
 ]
 
 
-register, move_status, apply_register_update, apply_inline_update = stem_registers(
-    "loyalty", duplicate="duplicate_loyalty_{stem}_code"
-)
+_stem = StemRegisters("loyalty", duplicate="duplicate_loyalty_{stem}_code")
+register = _stem.register
+move_status = _stem.move_status
+apply_register_update = _stem.apply_register_update
+apply_inline_update = _stem.apply_inline_update
 
 
 def add_months(day: date, months: int) -> date:
