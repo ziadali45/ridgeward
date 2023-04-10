@@ -12,14 +12,13 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
     carer_counts,
     clean_day,
-    clean_notes,
     missing_carer_certs,
-    moment,
     present_children,
     required_carers,
     window_rows,
@@ -72,7 +71,7 @@ def assign_carer(
     so the day's comings and goings stay on the record.
     """
     clean_role = validation.require_choice(role, "role", CARER_ROLES)
-    signed_in = moment(at, "at")
+    signed_in = dc.moment(at, "at")
     duty = clean_day(duty_date, "duty_date") if duty_date else signed_in.date()
     if signed_in.date() != duty:
         raise ValidationError("sign-in time must fall on the duty date", code="duty_date_mismatch")
@@ -119,7 +118,7 @@ def assign_carer(
                 timeutil.format_date(duty),
                 clean_role,
                 timeutil.format_datetime(signed_in),
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -172,7 +171,7 @@ def sign_out_carer(
     ratio-cover them with a lead among them; the last lead
     cannot leave a room of children to assistants alone.
     """
-    signed_out = moment(at, "at")
+    signed_out = dc.moment(at, "at")
     duty = clean_day(duty_date, "duty_date") if duty_date else signed_out.date()
     with store.write_transaction():
         room = get_room(store.conn, room_code)

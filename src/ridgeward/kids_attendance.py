@@ -12,13 +12,12 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
-    clean_notes,
     clean_person,
     late_terms,
-    moment,
     present_children,
     require_ratio,
     window_rows,
@@ -72,7 +71,7 @@ def check_in(
     ratio, lead included; a room opened for fewer enrolled
     children refuses the child who would break the ratio.
     """
-    checked_in = moment(at, "at")
+    checked_in = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         if enrolment["status"] != "enrolled":
@@ -112,7 +111,7 @@ def check_in(
                 enrolment["id"],
                 room["id"],
                 timeutil.format_datetime(checked_in),
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -138,7 +137,7 @@ def check_out(
     end settles at the snapshotted late rate.
     """
     collector = clean_person(pickup_name, "pickup_name")
-    checked_out = moment(at, "at")
+    checked_out = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         row = _attendance_for(store.conn, int(str(enrolment["id"])))

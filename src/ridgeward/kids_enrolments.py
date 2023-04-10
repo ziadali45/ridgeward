@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
@@ -21,13 +22,9 @@ from ridgeward.kids_common import (
     band_for_age,
     cancellation_terms,
     clean_day,
-    clean_notes,
     clean_person,
-    create_coded,
     enrolled_children,
     enrolment_money,
-    moment,
-    require_reason,
     window_rows,
 )
 from ridgeward.kids_programmes import get_programme, require_active_programme
@@ -152,7 +149,7 @@ def create_enrolment(
         money = enrolment_money(
             int(str(programme["price_cents"])), _sibling_count(store.conn, guardian, day_text)
         )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="kids_enrolments",
@@ -187,7 +184,7 @@ def create_enrolment(
                 programme["start_minute"],
                 programme["end_minute"],
                 programme["late_fee_cents"],
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_enrolment(store.conn, clean_code)
@@ -239,8 +236,8 @@ def cancel_enrolment(
     day; a child already checked in cannot be cancelled out from
     under the room, and a past session cannot be cancelled at all.
     """
-    clean_reason = require_reason(reason, "cancel an enrolment")
-    cancelled_at = moment(at, "at")
+    clean_reason = dc.require_reason(reason, "cancel an enrolment")
+    cancelled_at = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         if enrolment["status"] != "enrolled":
@@ -374,7 +371,7 @@ def add_pickup(
                 clean_name_pickup,
                 clean_relationship,
                 clean_phone,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -398,7 +395,7 @@ def remove_pickup(
     refused, even while the child is still in the room.
     """
     clean_name_pickup = clean_person(name, "name")
-    clean_reason = require_reason(reason, "remove an authorised pickup")
+    clean_reason = dc.require_reason(reason, "remove an authorised pickup")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         row = _pickup_row(store.conn, int(str(enrolment["id"])), clean_name_pickup)

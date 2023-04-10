@@ -13,15 +13,12 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
-    apply_updates,
     bounded_cleaner,
     bounded_int,
-    clean_name,
-    clean_notes,
-    create_coded,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_kids import (
@@ -123,7 +120,7 @@ def create_programme(
     clean_kind = validation.require_choice(kind, "kind", PROGRAMME_KINDS)
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         clean_kind,
         _clean_int(price_cents, "price_cents"),
         _clean_int(min_age_months, "min_age_months"),
@@ -131,11 +128,11 @@ def create_programme(
         _clean_int(start_minute, "start_minute"),
         _clean_int(end_minute, "end_minute"),
         _clean_int(late_fee_cents, "late_fee_cents"),
-        clean_notes(notes),
+        dc.clean_notes(notes),
     )
     _check_shape(clean_kind, values[4], values[5], values[6], values[7])
     with store.write_transaction():
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="kids_programmes",
@@ -203,7 +200,7 @@ def update_programme(
     so moving one window edge cannot break the kind's length.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("price_cents", price_cents, _int_cleaner("price_cents")),
         ("min_age_months", min_age_months, _int_cleaner("min_age_months")),
         ("max_age_months", max_age_months, _int_cleaner("max_age_months")),
@@ -211,7 +208,7 @@ def update_programme(
         ("end_minute", end_minute, _int_cleaner("end_minute")),
         ("late_fee_cents", late_fee_cents, _int_cleaner("late_fee_cents")),
         ("status", status, validation.choice("status", PROGRAMME_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         programme = get_programme(store.conn, programme_code)
@@ -228,7 +225,7 @@ def update_programme(
             int(str(merged["start_minute"])),
             int(str(merged["end_minute"])),
         )
-        apply_updates(
+        dc.apply_updates(
             store,
             actor,
             table="kids_programmes",
