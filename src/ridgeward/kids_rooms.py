@@ -13,19 +13,14 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation, zones
 from ridgeward.errors import ConflictError
 from ridgeward.kids_common import (
-    apply_updates,
     audit_status,
-    clean_name,
-    clean_notes,
-    create_coded,
     enrolled_children,
-    mapped_getter,
     present_children,
     require_ratio,
-    require_reason,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_kids import AGE_BANDS, ROOM_STATUSES, ROOM_TRANSITIONS
@@ -53,7 +48,7 @@ def _room_dict(row: sqlite3.Row) -> dict[str, object]:
     return record
 
 
-get_room = mapped_getter(
+get_room = dc.mapped_getter(
     _ROOM_SELECT + "WHERE r.code = ?", "kids room", "room_not_found", _room_dict
 )
 
@@ -79,7 +74,7 @@ def create_room(
     clean_capacity = _clean_capacity(capacity, band)
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="kids_rooms",
@@ -94,11 +89,11 @@ def create_room(
             ),
             values=(
                 clean_code,
-                clean_name(name),
+                dc.clean_name(name),
                 zone["id"],
                 band,
                 clean_capacity,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_room(store.conn, clean_code)
@@ -156,9 +151,9 @@ def update_room(
     strand a booked child outside the room.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("capacity", capacity, validation.bounded("capacity", 10_000, 1)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         room = get_room(store.conn, room_code)
@@ -171,7 +166,7 @@ def update_room(
                     f"fullest day; capacity cannot shrink below that",
                     code="capacity_below_enrolled",
                 )
-        apply_updates(
+        dc.apply_updates(
             store,
             actor,
             table="kids_rooms",
@@ -202,7 +197,7 @@ def set_room_status(
     clean_status = validation.require_choice(status, "status", ROOM_STATUSES)
     day = timeutil.parse_date(on, "on") if on else timeutil.today_utc()
     clean_reason = (
-        require_reason(reason, "put a room into maintenance")
+        dc.require_reason(reason, "put a room into maintenance")
         if clean_status == "maintenance"
         else validation.optional_text(reason, "reason", max_length=300)
     )

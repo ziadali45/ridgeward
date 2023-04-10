@@ -19,15 +19,10 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
 from ridgeward.kids_common import (
-    as_of_date,
     carer_counts,
-    day_summary,
     enrolled_children,
-    num,
     present_children,
-    ratio_round,
     required_carers,
-    status_counts,
     window,
 )
 from ridgeward.vocab_kids import AGE_BANDS, ENROLMENT_STATUSES, REVENUE_GROUPINGS
@@ -100,20 +95,20 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["enrolments_by_status_on_day"] = status_counts(
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["enrolments_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM kids_enrolments WHERE session_date = ? GROUP BY status",
         day_text,
         ENROLMENT_STATUSES,
     )
-    enrolled = num(report, "enrolled_on_day")
-    arrived = num(report, "present_on_day") + num(report, "checked_out_on_day")
-    report["arrival_pct_x10_on_day"] = ratio_round(arrived * 1_000, enrolled) if enrolled else 0
+    enrolled = dc.num(report, "enrolled_on_day")
+    arrived = dc.num(report, "present_on_day") + dc.num(report, "checked_out_on_day")
+    report["arrival_pct_x10_on_day"] = dc.ratio_round(arrived * 1_000, enrolled) if enrolled else 0
     report["attention"] = (
-        num(report, "unnotified_incidents_on_day")
-        + num(report, "serious_incidents_on_day")
-        + num(report, "open_rooms_without_lead")
+        dc.num(report, "unnotified_incidents_on_day")
+        + dc.num(report, "serious_incidents_on_day")
+        + dc.num(report, "open_rooms_without_lead")
     )
     return report
 
@@ -159,7 +154,7 @@ def attendance(
             totals[field] += int(row[field])
         checked = int(row["checked_out"])
         entry["mean_minutes_present"] = (
-            ratio_round(int(row["minutes_present"]), checked) if checked else 0
+            dc.ratio_round(int(row["minutes_present"]), checked) if checked else 0
         )
         report_rows.append(entry)
     return {
@@ -180,7 +175,7 @@ def ratio(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, ob
     carers cannot cover the day's enrolled children -- the same
     cover opening and check-in demand, stated for every room.
     """
-    day_text = timeutil.format_date(as_of_date(as_of))
+    day_text = timeutil.format_date(dc.as_of_date(as_of))
     rooms = conn.execute(
         "SELECT id, code, age_band, capacity, status FROM kids_rooms ORDER BY code"
     ).fetchall()
@@ -273,7 +268,7 @@ def revenue(
     report_rows, totals = dc.grouped_entries(rows, ("enrolments", *_MONEY_FIELDS))
     for entry in report_rows:
         entry["net_per_enrolment_cents"] = dc.per_unit(
-            num(entry, "net_cents"), num(entry, "enrolments")
+            dc.num(entry, "net_cents"), dc.num(entry, "enrolments")
         )
     return dc.revenue_payload(
         report_rows,

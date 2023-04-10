@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
-from ridgeward.kids_common import clean_notes, create_coded, moment, window_rows
+from ridgeward.kids_common import (
+    window_rows,
+)
 from ridgeward.kids_enrolments import get_enrolment
 from ridgeward.store import Store
 from ridgeward.vocab_kids import INCIDENT_KINDS, INCIDENT_SEVERITIES
@@ -72,7 +75,7 @@ def create_incident(
     clean_severity = validation.require_choice(severity, "severity", INCIDENT_SEVERITIES)
     clean_description = validation.require_text(description, "description", max_length=500)
     clean_action = validation.optional_text(action_taken, "action_taken", max_length=500)
-    occurred = moment(occurred_at, "occurred_at")
+    occurred = dc.moment(occurred_at, "occurred_at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         if timeutil.format_date(occurred.date()) != enrolment["session_date"]:
@@ -81,7 +84,7 @@ def create_incident(
                 f"for enrolment {enrolment['code']}",
                 code="session_date_mismatch",
             )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="kids_incidents",
@@ -105,7 +108,7 @@ def create_incident(
                 clean_action,
                 1 if parent_notified else 0,
                 timeutil.format_datetime(occurred) if parent_notified else None,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_incident(store.conn, clean_code)
@@ -119,7 +122,7 @@ def notify_parent(
     at: str | None = None,
 ) -> dict[str, object]:
     """Mark the parent told, audited; twice is a refusal."""
-    notified = moment(at, "at")
+    notified = dc.moment(at, "at")
     with store.write_transaction():
         incident = get_incident(store.conn, incident_code)
         if incident["parent_notified"]:
