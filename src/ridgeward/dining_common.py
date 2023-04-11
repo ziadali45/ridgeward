@@ -20,6 +20,7 @@ from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 num = _ticketing.num
+pct_of_cents = _ticketing.pct_of_cents
 ratio_round = snowmaking_common.ratio_round
 date_range = snowmaking_common.date_range
 window_bounds = snowmaking_common.window_bounds
