@@ -16,8 +16,8 @@ import sqlite3
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, timedelta
 
-from ridgeward import dining_common, members, records, timeutil, validation
-from ridgeward import ticketing_common as _ticketing
+from ridgeward import dining_common as dc
+from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.vocab_tour import (
@@ -26,21 +26,6 @@ from ridgeward.vocab_tour import (
     GUIDE_CERTIFICATIONS,
     LOSS_FEE_CENTS,
 )
-
-num = _ticketing.num
-pct_of_cents = _ticketing.pct_of_cents
-ratio_round = dining_common.ratio_round
-date_range = dining_common.date_range
-list_params = dining_common.list_params
-apply_updates = dining_common.apply_updates
-as_of_date = dining_common.as_of_date
-day_summary = dining_common.day_summary
-status_counts = dining_common.status_counts
-clean_name = dining_common.clean_name
-clean_notes = dining_common.clean_notes
-require_reason = dining_common.require_reason
-create_coded = dining_common.create_coded
-moment = dining_common.moment
 
 
 def discount_pct(party_size: int) -> int:
@@ -62,7 +47,7 @@ def booking_money(unit_price_cents: int, party_size: int) -> dict[str, int]:
     """
     gross = unit_price_cents * party_size
     pct = discount_pct(party_size)
-    discount = pct_of_cents(gross, pct)
+    discount = dc.pct_of_cents(gross, pct)
     return {
         "gross_cents": gross,
         "discount_pct": pct,
@@ -101,7 +86,7 @@ def fee_terms(
     what was paid, so the two are never both non-zero. Without
     a paid figure the whole base counts as paid.
     """
-    fee = pct_of_cents(base_cents, fee_pct)
+    fee = dc.pct_of_cents(base_cents, fee_pct)
     paid = base_cents if paid_cents is None else paid_cents
     terms = {
         "fee_pct": fee_pct,
@@ -288,7 +273,6 @@ def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
     return {key: int(row[key]) for key in keys}
 
 
-clean_guest = dining_common.clean_guest
 
 
 def audit_status(
@@ -361,7 +345,7 @@ class StemRegisters:
         self, store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
     ) -> None:
         table, entity, label = self._names(stem)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table=table,
@@ -413,7 +397,9 @@ class StemRegisters:
             raise ValidationError("nothing to update", code="no_changes")
         if updates:
             table, entity, _label = self._names(stem)
-            apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
+            dc.apply_updates(
+                store, actor, table=table, entity=entity, record=record, updates=updates
+            )
         if status is not None and status != record["status"]:
             records.require_transition(transitions, record, status, label)
             if before_move is not None:
@@ -440,7 +426,7 @@ class StemRegisters:
         if isinstance(new_status, str) and new_status != record["status"]:
             records.require_transition(transitions, record, new_status, label)
         table, entity, _label = self._names(stem)
-        apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
+        dc.apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
 
 
 # Kit units still out on one equipment issue row, alias ``e``: every
@@ -502,7 +488,7 @@ def window_rows(
         likes = " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in search_columns)
         clauses.append(f"(? IS NULL OR {likes})")
     sql = select_sql + "WHERE " + " AND ".join(clauses) + f" ORDER BY {order_by}"
-    params = list_params(
+    params = dc.list_params(
         tuple(value for _, value in equals),
         from_on,
         to_on,

@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
-from ridgeward.tour_common import apply_updates, clean_name, clean_notes, create_coded
 from ridgeward.vocab_tour import (
     ABILITY_LEVELS,
     MAX_CAPACITY,
@@ -94,17 +94,17 @@ def create_product(
     clean_code = validation.require_code(code, "product code")
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(kind, "kind", PRODUCT_KINDS),
         _clean_int(duration_minutes, "duration_minutes"),
         _clean_int(capacity, "capacity"),
         _clean_int(price_cents, "price_cents"),
         _clean_int(min_age, "min_age"),
         validation.require_choice(ability_level, "ability_level", ABILITY_LEVELS),
-        clean_notes(notes),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="tour_products",
@@ -165,21 +165,21 @@ def update_product(
     follows the transition table and is terminal.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("duration_minutes", duration_minutes, _int_cleaner("duration_minutes")),
         ("capacity", capacity, _int_cleaner("capacity")),
         ("price_cents", price_cents, _int_cleaner("price_cents")),
         ("min_age", min_age, _int_cleaner("min_age")),
         ("ability_level", ability_level, validation.choice("ability_level", ABILITY_LEVELS)),
         ("status", status, validation.choice("status", PRODUCT_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         product = get_product(store.conn, product_code)
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != product["status"]:
             records.require_transition(_PRODUCT_TRANSITIONS, product, new_status, "tour product")
-        apply_updates(
+        dc.apply_updates(
             store,
             actor,
             table="tour_products",
