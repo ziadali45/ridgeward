@@ -15,17 +15,13 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.parking_common import (
     StateTransitionError,
-    as_of_date,
-    clean_notes,
     clean_plate,
-    create_coded,
-    num,
     refund_cents,
-    require_reason,
 )
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
@@ -70,7 +66,7 @@ def get_permit(
     row = records.fetch_by_code(
         conn, _PERMIT_SELECT + "WHERE p.code = ?", code, "parking permit", "permit_not_found"
     )
-    return _permit_dict(row, as_of_date(as_of))
+    return _permit_dict(row, dc.as_of_date(as_of))
 
 
 def _check_window(kind: str, valid_from: date, valid_until: date) -> None:
@@ -148,7 +144,7 @@ def create_permit(
                 "overlapping this window",
                 code="permit_overlap",
             )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="parking_permits",
@@ -171,7 +167,7 @@ def create_permit(
                 timeutil.format_date(end),
                 price,
                 timeutil.format_date(sold),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_permit(store.conn, clean_code, as_of=timeutil.format_date(sold))
@@ -188,7 +184,7 @@ def list_permits(
     as_of: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    on = as_of_date(as_of)
+    on = dc.as_of_date(as_of)
     clean_kind = validation.optional_choice(kind, "kind", PERMIT_KINDS)
     clean_status = validation.optional_choice(status, "status", PERMIT_STATUSES)
     lot_pk = records.record_id(get_lot(conn, lot_code)) if lot_code else None
@@ -229,7 +225,7 @@ def refund_permit(
     refund ends future entries, it does not tow the car -- but its
     exit still settles under the permit it entered on.
     """
-    clean_reason = require_reason(reason, "refund a permit")
+    clean_reason = dc.require_reason(reason, "refund a permit")
     refund_day = timeutil.parse_date(refund_on, "refund_on") if refund_on else timeutil.today_utc()
     with store.write_transaction():
         permit = get_permit(store.conn, code, as_of=timeutil.format_date(refund_day))
@@ -245,7 +241,7 @@ def refund_permit(
                 "no validity is left to refund",
                 code="permit_no_refund_value",
             )
-        cents = refund_cents(num(permit, "price_cents"), valid_from, valid_until, refund_day)
+        cents = refund_cents(dc.num(permit, "price_cents"), valid_from, valid_until, refund_day)
         store.execute_audited(
             actor,
             "refund",

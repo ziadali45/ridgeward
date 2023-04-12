@@ -13,9 +13,12 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.parking_common import clean_name, clean_notes, create_coded, departures, num
+from ridgeward.parking_common import (
+    departures,
+)
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
@@ -82,12 +85,12 @@ def create_route(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "route code")
-    display_name = clean_name(name)
+    display_name = dc.clean_name(name)
     clean_origin = validation.require_text(origin, "origin", max_length=160)
     clean_destination = validation.require_text(destination, "destination", max_length=160)
     clean_status = validation.require_choice(status, "status", ROUTE_STATUSES)
     with store.write_transaction():
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="shuttle_routes",
@@ -105,7 +108,7 @@ def create_route(
                 clean_origin,
                 clean_destination,
                 clean_status,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_route(store.conn, clean_code)
@@ -184,7 +187,7 @@ def create_stop(
         route = get_route(store.conn, route_code)
         lot_pk = records.record_id(get_lot(store.conn, lot_code)) if lot_code else None
         _check_stop_position(store.conn, records.record_id(route), clean_sequence, clean_offset)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="shuttle_stops",
@@ -201,10 +204,10 @@ def create_stop(
                 clean_code,
                 records.record_id(route),
                 lot_pk,
-                clean_name(name),
+                dc.clean_name(name),
                 clean_sequence,
                 clean_offset,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_stop(store.conn, clean_code)
@@ -232,13 +235,13 @@ def list_stops(
 def _schedule_dict(row: sqlite3.Row) -> dict[str, object]:
     schedule = records.row_dict(row, _SCHEDULE_FIELDS)
     count, last_departure = departures(
-        num(schedule, "first_minute"),
-        num(schedule, "last_minute"),
-        num(schedule, "headway_minutes"),
+        dc.num(schedule, "first_minute"),
+        dc.num(schedule, "last_minute"),
+        dc.num(schedule, "headway_minutes"),
     )
     schedule["departures"] = count
     schedule["last_departure_minute"] = last_departure
-    schedule["window_minutes"] = num(schedule, "last_minute") - num(schedule, "first_minute")
+    schedule["window_minutes"] = dc.num(schedule, "last_minute") - dc.num(schedule, "first_minute")
     return schedule
 
 
@@ -309,7 +312,7 @@ def create_schedule(
                     f"({other['day_kind']} {other['first_minute']}-{other['last_minute']})",
                     code="schedule_overlap",
                 )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="shuttle_schedules",
@@ -329,7 +332,7 @@ def create_schedule(
                 first,
                 last,
                 headway,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_schedule(store.conn, clean_code)

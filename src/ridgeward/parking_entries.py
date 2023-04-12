@@ -16,16 +16,12 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.parking_common import (
-    clean_notes,
     clean_plate,
-    create_coded,
     exit_charges,
-    list_params,
-    moment,
-    num,
 )
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
@@ -90,13 +86,13 @@ def _check_space(lot: dict[str, object], space_kind: str) -> None:
         "ev": "ev_free",
         "accessible": "accessible_free",
     }[space_kind]
-    if free_field is not None and num(lot, free_field) <= 0:
+    if free_field is not None and dc.num(lot, free_field) <= 0:
         raise ConflictError(
             f"lot {lot['code']} has no free {space_kind} space",
             code=f"{space_kind}_spaces_full",
         )
     if space_kind == "standard":
-        standard_free = num(lot, "standard_spaces") - num(lot, "standard_inside")
+        standard_free = dc.num(lot, "standard_spaces") - dc.num(lot, "standard_inside")
         if standard_free <= 0:
             raise ConflictError(
                 f"lot {lot['code']} has no free standard space",
@@ -118,7 +114,7 @@ def create_entry(
     clean_code = validation.require_code(code, "entry code")
     clean_plate_value = clean_plate(plate)
     clean_space = validation.require_choice(space_kind, "space_kind", SPACE_KINDS)
-    entered = moment(entered_at, "entered_at")
+    entered = dc.moment(entered_at, "entered_at")
     with store.write_transaction():
         lot = get_lot(store.conn, lot_code)
         if lot["status"] != "open":
@@ -142,7 +138,7 @@ def create_entry(
         permit = _covering_permit(
             store.conn, clean_plate_value, records.record_id(lot), entered.date()
         )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="parking_entries",
@@ -162,7 +158,7 @@ def create_entry(
                 clean_plate_value,
                 clean_space,
                 timeutil.format_datetime(entered),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_entry(store.conn, clean_code)
@@ -190,7 +186,7 @@ def list_entries(
         "AND (? IS NULL OR e.code LIKE ? ESCAPE '\\' OR e.plate LIKE ? ESCAPE '\\') "
         "ORDER BY e.entered_at, e.code",
         (
-            *list_params((lot_pk, clean_status, clean_plate_value), from_on, to_on),
+            *dc.list_params((lot_pk, clean_status, clean_plate_value), from_on, to_on),
             pattern,
             pattern,
             pattern,
@@ -215,7 +211,7 @@ def exit_entry(
     bound at entry, then stored on the entry so revenue reports
     read what was charged, not what rates say later.
     """
-    exited = moment(exited_at, "exited_at")
+    exited = dc.moment(exited_at, "exited_at")
     with store.write_transaction():
         entry = get_entry(store.conn, code)
         records.require_status(entry, "inside", "parking entry")
@@ -230,11 +226,11 @@ def exit_entry(
         duration = int((exited - entered).total_seconds()) // 60
         charges = exit_charges(
             duration_minutes=duration,
-            hourly_cents=num(lot, "hourly_cents"),
-            grace_minutes=num(lot, "grace_minutes"),
-            max_stay_minutes=num(lot, "max_stay_minutes"),
-            overstay_cents_per_hour=num(lot, "overstay_cents_per_hour"),
-            lost_ticket_fee_cents=num(lot, "lost_ticket_fee_cents"),
+            hourly_cents=dc.num(lot, "hourly_cents"),
+            grace_minutes=dc.num(lot, "grace_minutes"),
+            max_stay_minutes=dc.num(lot, "max_stay_minutes"),
+            overstay_cents_per_hour=dc.num(lot, "overstay_cents_per_hour"),
+            lost_ticket_fee_cents=dc.num(lot, "lost_ticket_fee_cents"),
             permit_covered=bool(entry["permit_covered"]),
             lost_ticket=lost_ticket,
         )

@@ -14,34 +14,8 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from ridgeward import snowmaking_common, terrain_common
 from ridgeward import ticketing_common as _ticketing
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    create_coded,
-    list_params,
-    moment,
-    require_reason,
-)
-from ridgeward.errors import StateTransitionError, ValidationError
-
-num = _ticketing.num
-pro_rata_cents = _ticketing.pro_rata_cents
-ratio_round = snowmaking_common.ratio_round
-pct_x10 = snowmaking_common.pct_x10
-date_range = snowmaking_common.date_range
-apply_updates = terrain_common.apply_updates
-as_of_date = terrain_common.as_of_date
-__all__ = [
-    "StateTransitionError",
-    "clean_name",
-    "clean_notes",
-    "create_coded",
-    "list_params",
-    "moment",
-    "require_reason",
-]
+from ridgeward.errors import ValidationError
 
 _PLATE = re.compile(r"^[A-Z0-9][A-Z0-9-]{1,11}$")
 
@@ -119,7 +93,7 @@ def refund_cents(price_cents: int, valid_from: date, valid_until: date, refund_o
     if refund_on < valid_from:
         return price_cents
     remaining = max(0, (valid_until - refund_on).days)
-    return pro_rata_cents(price_cents, remaining, total_days)
+    return _ticketing.pro_rata_cents(price_cents, remaining, total_days)
 
 
 def departures(first_minute: int, last_minute: int, headway_minutes: int) -> tuple[int, int]:

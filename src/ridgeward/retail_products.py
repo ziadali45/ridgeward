@@ -15,15 +15,10 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.retail_common import (
-    apply_updates,
-    clean_name,
-    clean_notes,
-    create_coded,
-    mapped_getter,
     margin_bps,
-    num,
     refuse,
 )
 from ridgeward.retail_shops import get_shop
@@ -58,8 +53,8 @@ _PRODUCT_FIELDS: tuple[str, ...] = tuple(_PRODUCT_FIELDS_TEXT.split())
 
 def _product_dict(row: sqlite3.Row) -> dict[str, object]:
     product = records.row_dict(row, _PRODUCT_FIELDS)
-    price, cost = num(product, "price_cents"), num(product, "cost_cents")
-    stock, point = num(product, "stock_units"), num(product, "reorder_point")
+    price, cost = dc.num(product, "price_cents"), dc.num(product, "cost_cents")
+    stock, point = dc.num(product, "stock_units"), dc.num(product, "reorder_point")
     product["unit_margin_cents"] = price - cost
     product["margin_bps"] = margin_bps(price - cost, price)
     product["low_stock"] = product["status"] == "active" and stock <= point
@@ -69,7 +64,7 @@ def _product_dict(row: sqlite3.Row) -> dict[str, object]:
     return product
 
 
-get_product = mapped_getter(
+get_product = dc.mapped_getter(
     _PRODUCT_SELECT + "WHERE p.code = ?", "retail product", "product_not_found", _product_dict
 )
 
@@ -97,7 +92,7 @@ def create_product(
     clean_code = validation.require_code(code, "product code")
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         validation.require_choice(category, "category", PRODUCT_CATEGORIES),
         _money(price_cents, "price_cents", MAX_PRICE_CENTS),
         _money(cost_cents, "cost_cents", MAX_COST_CENTS),
@@ -105,11 +100,11 @@ def create_product(
         validation.require_int(stock_units, "stock_units", minimum=0, maximum=MAX_STOCK_UNITS),
         validation.require_int(reorder_point, "reorder_point", minimum=0, maximum=MAX_STOCK_UNITS),
         validation.require_choice(status, "status", PRODUCT_STATUSES),
-        clean_notes(notes),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
         shop = get_shop(store.conn, shop_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             "retail_products",
@@ -173,25 +168,25 @@ def update_product(
     purpose -- counts and adjustments own it, with a movement row.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("category", category, validation.choice("category", PRODUCT_CATEGORIES)),
         ("price_cents", price_cents, validation.bounded("price_cents", MAX_PRICE_CENTS)),
         ("cost_cents", cost_cents, validation.bounded("cost_cents", MAX_COST_CENTS)),
         ("tax_bps", tax_bps, validation.bounded("tax_bps", MAX_TAX_BPS)),
         ("reorder_point", reorder_point, validation.bounded("reorder_point", MAX_STOCK_UNITS)),
         ("status", status, validation.choice("status", PRODUCT_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         product = get_product(store.conn, code)
         if updates.get("status") == "discontinued" and product["status"] == "active":
             shop = get_shop(store.conn, str(product["shop_code"]))
-            stocked = num(shop, "stocked_products")
-            if shop["status"] == "open" and stocked == 1 and num(product, "stock_units") > 0:
+            stocked = dc.num(shop, "stocked_products")
+            if shop["status"] == "open" and stocked == 1 and dc.num(product, "stock_units") > 0:
                 refuse(
                     f"product {product['code']} is the last stocked product "
                     f"of open shop {shop['code']}",
                     "shop_last_stocked_product",
                 )
-        apply_updates(store, actor, "retail_products", "retail_product", product, updates)
+        dc.apply_updates(store, actor, "retail_products", "retail_product", product, updates)
     return get_product(store.conn, code)

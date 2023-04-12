@@ -13,15 +13,11 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.parking_common import (
-    clean_notes,
     clean_plate,
-    create_coded,
-    list_params,
-    moment,
-    require_reason,
 )
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
@@ -73,10 +69,10 @@ def create_incident(
     clean_kind = validation.require_choice(kind, "kind", INCIDENT_KINDS)
     clean_severity = validation.require_choice(severity, "severity", INCIDENT_SEVERITIES)
     clean_plate_value = clean_plate(plate) if plate else ""
-    occurred = moment(occurred_at, "occurred_at")
+    occurred = dc.moment(occurred_at, "occurred_at")
     with store.write_transaction():
         lot = get_lot(store.conn, lot_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="parking_incidents",
@@ -97,7 +93,7 @@ def create_incident(
                 clean_severity,
                 timeutil.format_datetime(occurred),
                 validation.require_text(description, "description", max_length=500),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_incident(store.conn, clean_code)
@@ -130,7 +126,7 @@ def list_incidents(
         "AND (? IS NULL OR i.code LIKE ? ESCAPE '\\' OR i.plate LIKE ? ESCAPE '\\' "
         "OR i.description LIKE ? ESCAPE '\\') "
         "ORDER BY i.occurred_at, i.code",
-        (*list_params(keys, from_on, to_on), pattern, pattern, pattern, pattern),
+        (*dc.list_params(keys, from_on, to_on), pattern, pattern, pattern, pattern),
     ).fetchall()
     return [records.row_dict(row, _INCIDENT_FIELDS) for row in rows]
 
@@ -154,8 +150,8 @@ def resolve_incident(
     would double-count the same afternoon.
     """
     clean_outcome = validation.require_choice(outcome, "outcome", INCIDENT_OUTCOMES)
-    clean_resolution = require_reason(resolution, "resolve an incident")
-    resolved = moment(resolved_at, "resolved_at")
+    clean_resolution = dc.require_reason(resolution, "resolve an incident")
+    resolved = dc.moment(resolved_at, "resolved_at")
     fee = validation.require_int(
         tow_fee_cents, "tow_fee_cents", minimum=0, maximum=MAX_TOW_FEE_CENTS
     )
