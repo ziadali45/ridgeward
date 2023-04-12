@@ -14,13 +14,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.retail_common import (
-    apply_updates,
-    clean_name,
-    clean_notes,
-    create_coded,
-    num,
     refuse,
 )
 from ridgeward.store import Store
@@ -59,7 +55,7 @@ get_shop = records.code_getter(
 
 def require_openable(shop: dict[str, object]) -> None:
     """Opening is earned: something stocked must actually be sellable."""
-    if num(shop, "stocked_products") == 0:
+    if dc.num(shop, "stocked_products") == 0:
         refuse(
             f"shop {shop['code']} cannot open with no stocked active product",
             "shop_no_stocked_products",
@@ -87,7 +83,7 @@ def create_shop(
             "shop_no_stocked_products",
         )
     with store.write_transaction():
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             "retail_shops",
@@ -101,11 +97,11 @@ def create_shop(
             ),
             values=(
                 clean_code,
-                clean_name(name),
+                dc.clean_name(name),
                 validation.require_choice(kind, "kind", SHOP_KINDS),
                 zones.zone_id(store.conn, zone_code),
                 clean_status,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_shop(store.conn, clean_code)
@@ -152,10 +148,10 @@ def update_shop(
     customers are mid-transaction, not a rounding error.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("kind", kind, validation.choice("kind", SHOP_KINDS)),
         ("status", status, validation.choice("status", SHOP_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         shop = get_shop(store.conn, code)
@@ -163,10 +159,10 @@ def update_shop(
         if target == "open" and shop["status"] != "open":
             require_openable(shop)
         leaving_open = shop["status"] == "open" and target not in (None, "open")
-        if leaving_open and num(shop, "open_sales"):
+        if leaving_open and dc.num(shop, "open_sales"):
             refuse(
                 f"shop {shop['code']} has {shop['open_sales']} open sale(s) at the till",
                 "shop_has_open_sales",
             )
-        apply_updates(store, actor, "retail_shops", "retail_shop", shop, updates)
+        dc.apply_updates(store, actor, "retail_shops", "retail_shop", shop, updates)
     return get_shop(store.conn, code)

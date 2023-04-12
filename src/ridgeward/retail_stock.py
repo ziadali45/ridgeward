@@ -12,8 +12,11 @@ cent, and any variance at all states why.
 
 from __future__ import annotations
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.retail_common import moment, num, refuse, require_reason
+from ridgeward.retail_common import (
+    refuse,
+)
 from ridgeward.retail_products import get_product
 from ridgeward.store import Store
 from ridgeward.vocab_retail import ADJUSTMENT_KINDS, MAX_STOCK_UNITS
@@ -49,7 +52,7 @@ def move_stock(
     but whose loss is real, such as a damaged return that never
     reaches the shelf.
     """
-    stock_after = num(product, "stock_units") + delta_units
+    stock_after = dc.num(product, "stock_units") + delta_units
     if stock_after < 0:
         refuse(
             f"product {product['code']} has {product['stock_units']} in stock,"
@@ -78,7 +81,7 @@ def move_stock(
             kind,
             delta_units,
             stock_after,
-            priced * num(product, "cost_cents"),
+            priced * dc.num(product, "cost_cents"),
             reason,
             ref_code,
             occurred_text,
@@ -118,12 +121,12 @@ def count_stock(
     counted = validation.require_int(
         counted_units, "counted_units", minimum=0, maximum=MAX_STOCK_UNITS
     )
-    occurred = moment(at, "at")
+    occurred = dc.moment(at, "at")
     with store.write_transaction():
         product = get_product(store.conn, product_code)
-        variance = counted - num(product, "stock_units")
+        variance = counted - dc.num(product, "stock_units")
         clean_reason = (
-            require_reason(reason, "book a stock count variance")
+            dc.require_reason(reason, "book a stock count variance")
             if variance
             else validation.optional_text(reason, "reason", max_length=300)
         )
@@ -175,11 +178,11 @@ def adjust_stock(
             f"a {clean_kind} movement must {direction} stock, got {delta}", "movement_sign_mismatch"
         )
     clean_reason = (
-        require_reason(reason, f"record {clean_kind}")
+        dc.require_reason(reason, f"record {clean_kind}")
         if clean_kind in ("damage", "shrinkage")
         else validation.optional_text(reason, "reason", max_length=300)
     )
-    occurred = moment(at, "at")
+    occurred = dc.moment(at, "at")
     with store.write_transaction():
         product = get_product(store.conn, product_code)
         return move_stock(

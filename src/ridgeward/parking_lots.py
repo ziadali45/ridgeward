@@ -13,16 +13,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.parking_common import (
-    apply_updates,
-    clean_name,
-    clean_notes,
-    create_coded,
-    num,
-    pct_x10,
-)
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     LOT_STATUSES,
@@ -64,14 +57,14 @@ _LOT_FIELDS: tuple[str, ...] = tuple(_LOT_FIELDS_TEXT.split())
 
 def _lot_dict(row: sqlite3.Row) -> dict[str, object]:
     lot = records.row_dict(row, _LOT_FIELDS)
-    capacity = num(lot, "capacity")
-    occupancy = num(lot, "occupancy")
-    lot["standard_spaces"] = capacity - num(lot, "ev_spaces") - num(lot, "accessible_spaces")
+    capacity = dc.num(lot, "capacity")
+    occupancy = dc.num(lot, "occupancy")
+    lot["standard_spaces"] = capacity - dc.num(lot, "ev_spaces") - dc.num(lot, "accessible_spaces")
     lot["free_spaces"] = capacity - occupancy
-    lot["ev_free"] = num(lot, "ev_spaces") - num(lot, "ev_inside")
-    lot["accessible_free"] = num(lot, "accessible_spaces") - num(lot, "accessible_inside")
+    lot["ev_free"] = dc.num(lot, "ev_spaces") - dc.num(lot, "ev_inside")
+    lot["accessible_free"] = dc.num(lot, "accessible_spaces") - dc.num(lot, "accessible_inside")
     lot["is_full"] = occupancy >= capacity
-    lot["occupancy_pct_x10"] = pct_x10(occupancy, capacity)
+    lot["occupancy_pct_x10"] = dc.pct_x10(occupancy, capacity)
     return lot
 
 
@@ -134,7 +127,7 @@ def create_lot(
     _check_space_mix(clean_capacity, clean_ev, clean_accessible)
     values = (
         clean_code,
-        clean_name(name),
+        dc.clean_name(name),
         clean_capacity,
         clean_ev,
         clean_accessible,
@@ -146,10 +139,10 @@ def create_lot(
             grace_minutes, "grace_minutes", minimum=0, maximum=MAX_GRACE_MINUTES
         ),
         _check_max_stay(max_stay_minutes),
-        clean_notes(notes),
+        dc.clean_notes(notes),
     )
     with store.write_transaction():
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="parking_lots",
@@ -222,7 +215,7 @@ def update_lot(
     repainting a bay does not move the car parked in it.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("capacity", capacity, validation.bounded("capacity", MAX_CAPACITY, 1)),
         ("ev_spaces", ev_spaces, validation.bounded("ev_spaces", MAX_CAPACITY)),
         (
@@ -244,7 +237,7 @@ def update_lot(
         ),
         ("grace_minutes", grace_minutes, validation.bounded("grace_minutes", MAX_GRACE_MINUTES)),
         ("max_stay_minutes", max_stay_minutes, _check_max_stay),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         lot = get_lot(store.conn, code)
@@ -255,25 +248,29 @@ def update_lot(
             ("accessible_spaces", "accessible_inside"),
         )
         for field, inside_field in floors:
-            if num(merged, field) < num(lot, inside_field):
+            if dc.num(merged, field) < dc.num(lot, inside_field):
                 raise ConflictError(
                     f"lot {lot['code']} {field} {merged[field]} below "
                     f"{lot[inside_field]} already inside",
                     code="capacity_below_occupancy",
                 )
         _check_space_mix(
-            num(merged, "capacity"), num(merged, "ev_spaces"), num(merged, "accessible_spaces")
+            dc.num(merged, "capacity"),
+            dc.num(merged, "ev_spaces"),
+            dc.num(merged, "accessible_spaces"),
         )
         standard_spaces = (
-            num(merged, "capacity") - num(merged, "ev_spaces") - num(merged, "accessible_spaces")
+            dc.num(merged, "capacity")
+            - dc.num(merged, "ev_spaces")
+            - dc.num(merged, "accessible_spaces")
         )
-        if standard_spaces < num(lot, "standard_inside"):
+        if standard_spaces < dc.num(lot, "standard_inside"):
             raise ConflictError(
                 f"lot {lot['code']} standard spaces {standard_spaces} below "
                 f"{lot['standard_inside']} already inside",
                 code="capacity_below_occupancy",
             )
-        apply_updates(
+        dc.apply_updates(
             store,
             actor,
             table="parking_lots",
