@@ -215,15 +215,14 @@ def complete_milestone(
         updates: dict[str, object] = {"completed_at": timeutil.format_datetime(completed_at)}
         if notes is not None:
             updates["notes"] = dc.clean_notes(notes)
-        assignments = ", ".join(f"{key} = ?" for key in updates)
-        store.execute_audited(
+        dc.audited_update(
+            store,
             actor,
-            "update",
-            "banquet_milestone",
-            records.record_id(milestone),
-            f"UPDATE banquet_milestones SET {assignments}, updated_at = ? WHERE id = ?",
-            (*updates.values(), timeutil.now_stamp(), records.record_id(milestone)),
-            {
+            table="banquet_milestones",
+            entity="banquet_milestone",
+            record=milestone,
+            updates=updates,
+            detail={
                 "code": milestone["code"],
                 "booking_code": milestone["booking_code"],
                 "completed_at": updates["completed_at"],

@@ -358,3 +358,51 @@ def window_span(start: str | None, end: str | None) -> tuple[date, date]:
     if end and not start:
         first = last
     return first, last
+
+
+def audited_update(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    updates: dict[str, object],
+    detail: dict[str, object],
+) -> None:
+    """One audited field update that always lands.
+
+    Unlike ``apply_updates`` there is no no-op refusal: the
+    caller has already earned the change (a repriced booking, a
+    completed milestone), and the audit detail states the
+    figures that matter beside the field list.
+    """
+    assignments = ", ".join(f"{key} = ?" for key in updates)
+    store.execute_audited(
+        actor,
+        "update",
+        entity,
+        records.record_id(record),
+        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
+        (*updates.values(), timeutil.now_stamp(), records.record_id(record)),
+        detail,
+    )
+
+
+def booking_status_prologue(
+    status: str, statuses: tuple[str, ...], reason: str | None, settled_at_text: str | None
+) -> tuple[str, str, datetime]:
+    """A booking status move's cleaned status, reason, and moment.
+
+    Cancellation always states why; other moves record the
+    reason when given. Validation order is status, reason,
+    then the settled-at moment.
+    """
+    clean_status, clean_reason = required_status_reason(
+        status,
+        statuses,
+        reason,
+        required_for=("cancelled",),
+        action="move a booking to {status}",
+    )
+    return clean_status, clean_reason, moment(settled_at_text, "at")
