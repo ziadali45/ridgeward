@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.dining_common import moment, num, require_reason, split_shares
 from ridgeward.dining_tabs import get_tab, require_open_tab, settle_if_covered
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -55,11 +55,11 @@ def adjust_tab(
         maximum=MAX_PAYMENT_CENTS,
     )
     clean_reason = (
-        require_reason(reason, f"{clean_kind} a tab")
+        dc.require_reason(reason, f"{clean_kind} a tab")
         if clean_kind in ("comp", "void")
         else validation.optional_text(reason, "reason", max_length=300)
     )
-    when = moment(at, "at")
+    when = dc.moment(at, "at")
     when_text = timeutil.format_datetime(when)
     with store.write_transaction():
         tab = get_tab(store.conn, code)
@@ -67,7 +67,7 @@ def adjust_tab(
         if clean_kind == "comp":
             if amount <= 0:
                 raise ValidationError("comp amount_cents must be positive", code="out_of_range")
-            if num(tab, "comp_cents") + amount > num(tab, "subtotal_cents"):
+            if dc.num(tab, "comp_cents") + amount > dc.num(tab, "subtotal_cents"):
                 raise ConflictError(
                     f"comp {amount} exceeds tab {tab['code']} subtotal "
                     f"{tab['subtotal_cents']} less comps {tab['comp_cents']}",
@@ -76,7 +76,7 @@ def adjust_tab(
         elif clean_kind == "tip":
             if amount == 0:
                 raise ValidationError("tip amount_cents must not be zero", code="out_of_range")
-            if num(tab, "tip_cents") + amount < 0:
+            if dc.num(tab, "tip_cents") + amount < 0:
                 raise ConflictError(
                     f"tip correction {amount} exceeds tab {tab['code']} tip {tab['tip_cents']}",
                     code="tip_below_zero",
@@ -87,7 +87,7 @@ def adjust_tab(
                     "a void takes no amount_cents; it closes the whole tab",
                     code="void_amount_not_allowed",
                 )
-            if num(tab, "paid_cents") > 0:
+            if dc.num(tab, "paid_cents") > 0:
                 raise ConflictError(
                     f"tab {tab['code']} has payments and cannot be voided",
                     code="tab_has_payments",
@@ -146,12 +146,12 @@ def pay_tab(
         amount_cents, "amount_cents", minimum=1, maximum=MAX_PAYMENT_CENTS
     )
     clean_method = validation.require_choice(method, "method", PAYMENT_METHODS)
-    when = moment(paid_at, "paid_at")
+    when = dc.moment(paid_at, "paid_at")
     when_text = timeutil.format_datetime(when)
     with store.write_transaction():
         tab = get_tab(store.conn, code)
         require_open_tab(tab, "take payments")
-        if num(tab, "line_count") == 0:
+        if dc.num(tab, "line_count") == 0:
             raise ConflictError(f"tab {tab['code']} has no items to pay for", code="tab_empty")
         store.insert_audited(
             actor,
@@ -183,7 +183,7 @@ def split_tab(conn: sqlite3.Connection, code: str, *, ways: int) -> dict[str, ob
     tab = get_tab(conn, code)
     if tab["status"] == "voided":
         raise ConflictError(f"tab {tab['code']} is voided; nothing to split", code="tab_voided")
-    shares = split_shares(num(tab, "total_cents"), clean_ways)
+    shares = dc.split_shares(dc.num(tab, "total_cents"), clean_ways)
     return {
         "tab_code": tab["code"],
         "venue_code": tab["venue_code"],

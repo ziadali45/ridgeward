@@ -14,17 +14,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.dining_common import (
-    apply_updates,
-    clean_name,
-    clean_notes,
-    clean_set,
-    create_coded,
-    mapped_getter,
-    num,
-    stored_list,
-)
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -78,24 +69,24 @@ _SERVICE_WINDOWS: dict[str, tuple[int, int]] = {
 
 def _menu_dict(row: sqlite3.Row) -> dict[str, object]:
     menu = records.row_dict(row, _MENU_FIELDS)
-    menu["window_minutes"] = num(menu, "ends_minute") - num(menu, "starts_minute")
+    menu["window_minutes"] = dc.num(menu, "ends_minute") - dc.num(menu, "starts_minute")
     return menu
 
 
-get_menu = mapped_getter(
+get_menu = dc.mapped_getter(
     _MENU_SELECT + "WHERE m.code = ?", "dining menu", "menu_not_found", _menu_dict
 )
 
 
 def _item_dict(row: sqlite3.Row) -> dict[str, object]:
     item = records.row_dict(row, _ITEM_FIELDS)
-    item["allergens"] = stored_list(row["allergens"])
-    item["dietary"] = stored_list(row["dietary"])
+    item["allergens"] = dc.stored_list(row["allergens"])
+    item["dietary"] = dc.stored_list(row["dietary"])
     item["available"] = bool(row["available"])
     return item
 
 
-get_item = mapped_getter(
+get_item = dc.mapped_getter(
     _ITEM_SELECT + "WHERE i.code = ?", "menu item", "item_not_found", _item_dict
 )
 
@@ -113,7 +104,7 @@ def create_menu(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "menu code")
-    display_name = clean_name(name)
+    display_name = dc.clean_name(name)
     clean_service = validation.require_choice(service, "service", MENU_SERVICES)
     default_start, default_end = _SERVICE_WINDOWS[clean_service]
     start = validation.require_int(
@@ -134,7 +125,7 @@ def create_menu(
         )
     with store.write_transaction():
         venue = get_venue(store.conn, venue_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="dining_menus",
@@ -153,7 +144,7 @@ def create_menu(
                 clean_service,
                 start,
                 end,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_menu(store.conn, clean_code)
@@ -196,17 +187,17 @@ def create_item(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "item code")
-    display_name = clean_name(name)
+    display_name = dc.clean_name(name)
     clean_category = validation.require_choice(category, "category", ITEM_CATEGORIES)
     price = validation.require_int(
         price_cents, "price_cents", minimum=0, maximum=MAX_ITEM_PRICE_CENTS
     )
     prep = validation.require_int(prep_minutes, "prep_minutes", minimum=0, maximum=MAX_PREP_MINUTES)
-    stored_allergens = clean_set(allergens, "allergens", ALLERGENS)
-    stored_dietary = clean_set(dietary, "dietary", DIETARY_FLAGS)
+    stored_allergens = dc.clean_set(allergens, "allergens", ALLERGENS)
+    stored_dietary = dc.clean_set(dietary, "dietary", DIETARY_FLAGS)
     with store.write_transaction():
         menu = get_menu(store.conn, menu_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="dining_items",
@@ -229,7 +220,7 @@ def create_item(
                 stored_dietary,
                 0 if unavailable else 1,
                 prep,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_item(store.conn, clean_code)
@@ -310,23 +301,23 @@ def update_item(
             "pass only one of --available and --unavailable", code="conflicting_flags"
         )
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("category", category, validation.choice("category", ITEM_CATEGORIES)),
         ("price_cents", price_cents, validation.bounded("price_cents", MAX_ITEM_PRICE_CENTS)),
         ("prep_minutes", prep_minutes, validation.bounded("prep_minutes", MAX_PREP_MINUTES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     if allergens:
-        updates["allergens"] = clean_set(allergens, "allergens", ALLERGENS)
+        updates["allergens"] = dc.clean_set(allergens, "allergens", ALLERGENS)
     if dietary:
-        updates["dietary"] = clean_set(dietary, "dietary", DIETARY_FLAGS)
+        updates["dietary"] = dc.clean_set(dietary, "dietary", DIETARY_FLAGS)
     with store.write_transaction():
         item = get_item(store.conn, code)
         if available or unavailable:
             desired = 1 if available else 0
             if desired == 0 and item["available"]:
                 venue = get_venue(store.conn, str(item["venue_code"]))
-                if venue["status"] == "open" and num(venue, "available_items") <= 1:
+                if venue["status"] == "open" and dc.num(venue, "available_items") <= 1:
                     raise ConflictError(
                         f"item {item['code']} is the last available item at open "
                         f"venue {venue['code']}",
@@ -344,7 +335,7 @@ def update_item(
         comparable["allergens"] = str(row["allergens"])
         comparable["dietary"] = str(row["dietary"])
         comparable["available"] = int(row["available"])
-        apply_updates(
+        dc.apply_updates(
             store,
             actor,
             table="dining_items",

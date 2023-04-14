@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.dining_common import apply_updates, clean_name, clean_notes, create_coded
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.vocab_dining import MAX_SEATS, VENUE_KINDS, VENUE_STATUSES
@@ -84,7 +84,7 @@ def create_venue(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "venue code")
-    display_name = clean_name(name)
+    display_name = dc.clean_name(name)
     clean_kind = validation.require_choice(kind, "kind", VENUE_KINDS)
     clean_seats = validation.require_int(seats, "seats", minimum=1, maximum=MAX_SEATS)
     clean_status = validation.require_choice(status, "status", VENUE_STATUSES)
@@ -97,7 +97,7 @@ def create_venue(
         )
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="dining_venues",
@@ -116,7 +116,7 @@ def create_venue(
                 zone_pk,
                 clean_seats,
                 clean_status,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_venue(store.conn, clean_code)
@@ -175,11 +175,11 @@ def update_venue(
     tab already seated) is refused instead of overbooking quietly.
     """
     updates = validation.collect_updates(
-        ("name", name, clean_name),
+        ("name", name, dc.clean_name),
         ("kind", kind, validation.choice("kind", VENUE_KINDS)),
         ("seats", seats, validation.bounded("seats", MAX_SEATS, 1)),
         ("status", status, validation.choice("status", VENUE_STATUSES)),
-        ("notes", notes, clean_notes),
+        ("notes", notes, dc.clean_notes),
     )
     with store.write_transaction():
         venue = get_venue(store.conn, code)
@@ -193,7 +193,7 @@ def update_venue(
                     f"venue {venue['code']} seats {new_seats} below {floor} already promised",
                     code="seats_below_bookings",
                 )
-        apply_updates(
+        dc.apply_updates(
             store,
             actor,
             table="dining_venues",

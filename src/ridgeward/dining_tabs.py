@@ -21,18 +21,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_bookings import get_reservation
-from ridgeward.dining_common import (
-    clean_notes,
-    create_coded,
-    list_params,
-    mapped_getter,
-    moment,
-    num,
-    ratio_round,
-    tab_money,
-)
 from ridgeward.dining_menus import get_item
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError, ValidationError
@@ -76,23 +67,25 @@ _PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
 
 def _tab_dict(row: sqlite3.Row) -> dict[str, object]:
     tab = records.row_dict(row, _TAB_FIELDS)
-    money = tab_money(
-        num(tab, "subtotal_cents"),
-        num(tab, "comp_cents"),
-        num(tab, "tax_bps"),
-        num(tab, "tip_cents"),
-        num(tab, "paid_cents"),
+    money = dc.tab_money(
+        dc.num(tab, "subtotal_cents"),
+        dc.num(tab, "comp_cents"),
+        dc.num(tab, "tax_bps"),
+        dc.num(tab, "tip_cents"),
+        dc.num(tab, "paid_cents"),
     )
     if tab["status"] != "paid":
         # Change is only due once the tab has settled; an open tab
         # with money down shows a balance, never change.
         money["change_cents"] = 0
     tab.update(money)
-    tab["per_cover_cents"] = ratio_round(money["total_cents"], num(tab, "covers"))
+    tab["per_cover_cents"] = dc.ratio_round(money["total_cents"], dc.num(tab, "covers"))
     return tab
 
 
-get_tab = mapped_getter(_TAB_SELECT + "WHERE t.code = ?", "dining tab", "tab_not_found", _tab_dict)
+get_tab = dc.mapped_getter(
+    _TAB_SELECT + "WHERE t.code = ?", "dining tab", "tab_not_found", _tab_dict
+)
 
 
 def require_open_tab(tab: dict[str, object], action: str) -> None:
@@ -113,9 +106,9 @@ def settle_if_covered(
     tab with lines does settle, with every cent paid shown as
     change if the guest had already put money down.
     """
-    if tab["status"] != "open" or num(tab, "line_count") == 0:
+    if tab["status"] != "open" or dc.num(tab, "line_count") == 0:
         return tab
-    if num(tab, "paid_cents") < num(tab, "total_cents"):
+    if dc.num(tab, "paid_cents") < dc.num(tab, "total_cents"):
         return tab
     store.execute_audited(
         actor,
@@ -128,7 +121,7 @@ def settle_if_covered(
             "code": tab["code"],
             "total_cents": tab["total_cents"],
             "paid_cents": tab["paid_cents"],
-            "change_cents": num(tab, "paid_cents") - num(tab, "total_cents"),
+            "change_cents": dc.num(tab, "paid_cents") - dc.num(tab, "total_cents"),
         },
     )
     return get_tab(store.conn, str(tab["code"]))
@@ -152,7 +145,7 @@ def open_tab(
     clean_guest = validation.require_text(guest_name, "guest_name", max_length=160)
     clean_covers = validation.require_int(covers, "covers", minimum=1, maximum=MAX_COVERS)
     clean_tax = validation.require_int(tax_bps, "tax_bps", minimum=0, maximum=MAX_TAX_BPS)
-    opened = moment(opened_at, "opened_at")
+    opened = dc.moment(opened_at, "opened_at")
     with store.write_transaction():
         venue = get_venue(store.conn, venue_code)
         if venue["status"] != "open":
@@ -160,7 +153,7 @@ def open_tab(
                 f"venue {venue['code']} is {venue['status']} and opens no tabs",
                 code="venue_not_open",
             )
-        if clean_covers > num(venue, "seats"):
+        if clean_covers > dc.num(venue, "seats"):
             raise ConflictError(
                 f"covers {clean_covers} exceed venue {venue['code']} seats {venue['seats']}",
                 code="covers_exceed_seats",
@@ -190,7 +183,7 @@ def open_tab(
                     (timeutil.now_stamp(), reservation_pk),
                     {"code": reservation["code"], "from": "booked", "to": "seated"},
                 )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="dining_tabs",
@@ -213,7 +206,7 @@ def open_tab(
                 clean_covers,
                 clean_tax,
                 timeutil.format_datetime(opened),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_tab(store.conn, clean_code)
@@ -238,7 +231,7 @@ def list_tabs(
         "AND (? IS NULL OR t.code LIKE ? ESCAPE '\\' "
         "OR t.guest_name LIKE ? ESCAPE '\\' OR t.table_label LIKE ? ESCAPE '\\') "
         "ORDER BY t.opened_at, t.code",
-        list_params((venue_pk, clean_status), from_on, to_on, pattern, pattern_slots=3),
+        dc.list_params((venue_pk, clean_status), from_on, to_on, pattern, pattern_slots=3),
     ).fetchall()
     return [_tab_dict(row) for row in rows]
 
@@ -296,7 +289,7 @@ def add_tab_item(
                 f"item {item['code']} is 86'd at {item['venue_code']}",
                 code="item_unavailable",
             )
-        unit_price = num(item, "price_cents")
+        unit_price = dc.num(item, "price_cents")
         existing = store.conn.execute(
             "SELECT id, quantity FROM dining_tab_lines "
             "WHERE tab_id = ? AND item_id = ? AND unit_price_cents = ?",
