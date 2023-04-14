@@ -16,16 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import (
-    clean_name,
-    clean_notes,
-    create_coded,
-    mapped_getter,
-    moment,
-    num,
-    require_reason,
-)
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -69,9 +61,9 @@ _MOVEMENT_SELECT = (
 
 def _ingredient_dict(row: sqlite3.Row) -> dict[str, object]:
     ingredient = records.row_dict(row, _INGREDIENT_FIELDS)
-    stock = num(ingredient, "stock_units")
-    par = num(ingredient, "par_units")
-    unit_cost = num(ingredient, "cost_cents_per_unit")
+    stock = dc.num(ingredient, "stock_units")
+    par = dc.num(ingredient, "par_units")
+    unit_cost = dc.num(ingredient, "cost_cents_per_unit")
     ingredient["low_stock"] = stock < par
     ingredient["shortfall_units"] = max(0, par - stock)
     ingredient["stock_value_cents"] = stock * unit_cost
@@ -80,7 +72,7 @@ def _ingredient_dict(row: sqlite3.Row) -> dict[str, object]:
     return ingredient
 
 
-get_ingredient = mapped_getter(
+get_ingredient = dc.mapped_getter(
     _INGREDIENT_SELECT + "WHERE g.code = ?",
     "dining ingredient",
     "ingredient_not_found",
@@ -102,7 +94,7 @@ def create_ingredient(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "ingredient code")
-    display_name = clean_name(name)
+    display_name = dc.clean_name(name)
     clean_unit = validation.require_choice(unit, "unit", INGREDIENT_UNITS)
     stock = validation.require_int(stock_units, "stock_units", minimum=0, maximum=MAX_STOCK_UNITS)
     par = validation.require_int(par_units, "par_units", minimum=0, maximum=MAX_STOCK_UNITS)
@@ -114,7 +106,7 @@ def create_ingredient(
     )
     with store.write_transaction():
         host_venue = get_venue(store.conn, venue_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="dining_ingredients",
@@ -135,7 +127,7 @@ def create_ingredient(
                 stock,
                 par,
                 unit_cost,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_ingredient(store.conn, clean_code)
@@ -187,7 +179,7 @@ def _move_stock(
     all, and a movement that would take stock below zero is
     refused before either is written.
     """
-    stock_after = num(ingredient, "stock_units") + delta_units
+    stock_after = dc.num(ingredient, "stock_units") + delta_units
     if stock_after < 0:
         raise ConflictError(
             f"ingredient {ingredient['code']} has {ingredient['stock_units']} "
@@ -199,7 +191,7 @@ def _move_stock(
             f"ingredient {ingredient['code']} stock would exceed {MAX_STOCK_UNITS} units",
             code="stock_over_capacity",
         )
-    cost_cents = abs(delta_units) * num(ingredient, "cost_cents_per_unit")
+    cost_cents = abs(delta_units) * dc.num(ingredient, "cost_cents_per_unit")
     store.conn.execute(
         "UPDATE dining_ingredients SET stock_units = ?, updated_at = ? WHERE id = ?",
         (stock_after, timeutil.now_stamp(), ingredient["id"]),
@@ -255,7 +247,7 @@ def _apply_movement(
     reason are validated; the fetch-move-record tail is the same,
     so it lives here once.
     """
-    occurred = moment(at, "at")
+    occurred = dc.moment(at, "at")
     with store.write_transaction():
         ingredient = get_ingredient(store.conn, ingredient_code)
         return _move_stock(
@@ -334,7 +326,7 @@ def record_waste(
     """
     clean_kind = validation.require_choice(kind, "kind", WASTE_KINDS)
     clean_units = validation.require_int(units, "units", minimum=1, maximum=MAX_STOCK_UNITS)
-    clean_reason = require_reason(reason, f"record {clean_kind}")
+    clean_reason = dc.require_reason(reason, f"record {clean_kind}")
     return _apply_movement(
         store,
         actor,
