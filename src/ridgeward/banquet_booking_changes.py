@@ -166,15 +166,14 @@ def update_booking(
             updates["contact"] = validation.optional_text(contact, "contact", max_length=120)
         if notes is not None:
             updates["notes"] = dc.clean_notes(notes)
-        assignments = ", ".join(f"{key} = ?" for key in updates)
-        store.execute_audited(
+        dc.audited_update(
+            store,
             actor,
-            "update",
-            "banquet_booking",
-            records.record_id(booking),
-            f"UPDATE banquet_bookings SET {assignments}, updated_at = ? WHERE id = ?",
-            (*updates.values(), timeutil.now_stamp(), records.record_id(booking)),
-            {
+            table="banquet_bookings",
+            entity="banquet_booking",
+            record=booking,
+            updates=updates,
+            detail={
                 "code": booking["code"],
                 "fields": sorted(updates),
                 "total_cents": money["total_cents"],
@@ -240,14 +239,9 @@ def set_booking_status(
     only once the event has started, so an enquiry is never
     completed by assertion.
     """
-    clean_status, clean_reason = dc.required_status_reason(
-        status,
-        BOOKING_STATUSES,
-        reason,
-        required_for=("cancelled",),
-        action="move a booking to {status}",
+    clean_status, clean_reason, settled_at = dc.booking_status_prologue(
+        status, BOOKING_STATUSES, reason, settled_at_text
     )
-    settled_at = dc.moment(settled_at_text, "at")
     extra: dict[str, object] = {}
     with store.write_transaction():
         booking = get_booking(store.conn, code)

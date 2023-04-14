@@ -380,14 +380,9 @@ def set_booking_status(
     ``confirmed``, so a merely booked guest is never charged
     the no-show fee.
     """
-    clean_status, clean_reason = dc.required_status_reason(
-        status,
-        BOOKING_STATUSES,
-        reason,
-        required_for=("cancelled",),
-        action="move a booking to {status}",
+    clean_status, clean_reason, settled_at = dc.booking_status_prologue(
+        status, BOOKING_STATUSES, reason, settled_at_text
     )
-    settled_at = dc.moment(settled_at_text, "at")
     extra: dict[str, object] = {}
     with store.write_transaction():
         booking = get_booking(store.conn, code)
