@@ -23,7 +23,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation
+from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.banquet_common import (
     booking_money,
     deposit_schedule,
