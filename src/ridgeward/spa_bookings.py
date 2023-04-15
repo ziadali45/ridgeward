@@ -35,7 +35,6 @@ from ridgeward.spa_common import (
     move_status,
     no_show_terms,
     register,
-    require_no_overlap,
     require_pool_ready,
 )
 from ridgeward.spa_packages import require_redeemable, return_session, take_session
@@ -47,6 +46,7 @@ from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import (
+    BOOKING_OCCUPYING_STATUSES,
     BOOKING_STATUSES,
     BOOKING_TRANSITIONS,
     CONTRAINDICATIONS,
@@ -120,23 +120,31 @@ def _check_slot(
         )
     if room["kind"] == POOL_ROOM_KIND:
         require_pool_ready(conn, room, timeutil.format_date(starts.date()))
-    require_no_overlap(
+    tour_common.require_no_overlap(
         conn,
+        table="spa_bookings",
         column="therapist_id",
         owner_pk=records.record_id(therapist),
         owner_label=f"therapist {therapist['code']}",
         starts_at=starts,
         ends_at=ends,
+        occupying=BOOKING_OCCUPYING_STATUSES,
+        error_code="spa_overlap",
+        buffered=True,
         turnaround_minutes=buffer,
         exclude_booking_pk=exclude_booking_pk,
     )
-    require_no_overlap(
+    tour_common.require_no_overlap(
         conn,
+        table="spa_bookings",
         column="room_id",
         owner_pk=records.record_id(room),
         owner_label=f"room {room['code']}",
         starts_at=starts,
         ends_at=ends,
+        occupying=BOOKING_OCCUPYING_STATUSES,
+        error_code="spa_overlap",
+        buffered=True,
         turnaround_minutes=buffer,
         exclude_booking_pk=exclude_booking_pk,
     )

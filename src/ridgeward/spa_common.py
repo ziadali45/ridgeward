@@ -21,9 +21,7 @@ from typing import cast
 from ridgeward.errors import ConflictError
 from ridgeward.ticketing_common import pct_of_cents
 from ridgeward.tour_common import StemRegisters, fee_terms, notice_cancellation
-from ridgeward.tour_common import require_no_overlap as _require_no_overlap
 from ridgeward.vocab_spa import (
-    BOOKING_OCCUPYING_STATUSES,
     CANCELLATION_TIERS,
     CHLORINE_MAX_X10,
     CHLORINE_MIN_X10,
@@ -44,7 +42,6 @@ __all__ = [
     "move_status",
     "no_show_terms",
     "register",
-    "require_no_overlap",
     "require_pool_ready",
     "water_in_range",
 ]
@@ -140,39 +137,6 @@ def chemistry_status(value_x10: int, low_x10: int, high_x10: int) -> str:
 def buffered_end(ends_at: datetime, turnaround_minutes: int) -> datetime:
     """When a therapist and room are free again after a booking."""
     return ends_at + timedelta(minutes=turnaround_minutes)
-
-
-def require_no_overlap(
-    conn: sqlite3.Connection,
-    *,
-    column: str,
-    owner_pk: int,
-    owner_label: str,
-    starts_at: datetime,
-    ends_at: datetime,
-    turnaround_minutes: int,
-    exclude_booking_pk: int | None = None,
-) -> None:
-    """Refuse double-booking a therapist or room inside the buffer.
-
-    Each occupying booking holds its owner from its start until
-    its end plus its own snapshotted turnaround; the new booking
-    likewise holds until its end plus its buffer.
-    """
-    _require_no_overlap(
-        conn,
-        table="spa_bookings",
-        column=column,
-        owner_pk=owner_pk,
-        owner_label=owner_label,
-        starts_at=starts_at,
-        ends_at=ends_at,
-        occupying=BOOKING_OCCUPYING_STATUSES,
-        error_code="spa_overlap",
-        buffered=True,
-        turnaround_minutes=turnaround_minutes,
-        exclude_booking_pk=exclude_booking_pk,
-    )
 
 
 def latest_water_check(

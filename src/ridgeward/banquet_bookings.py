@@ -28,7 +28,6 @@ from ridgeward.banquet_common import (
     booking_money,
     deposit_schedule,
     register,
-    require_no_overlap,
     required_staffing,
 )
 from ridgeward.banquet_coordinators import require_active_coordinator
@@ -39,6 +38,7 @@ from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.tour_common import window_rows
 from ridgeward.vocab_banquet import (
+    BOOKING_OCCUPYING_STATUSES,
     BOOKING_STATUSES,
     EVENT_KINDS,
     LAYOUTS,
@@ -130,23 +130,29 @@ def check_holds(
     exclude_booking_pk: int | None = None,
 ) -> None:
     """Space and coordinator overlap rules for one slot."""
-    require_no_overlap(
+    tour_common.require_no_overlap(
         conn,
+        table="banquet_bookings",
         column="space_id",
         owner_pk=records.record_id(space),
         owner_label=f"space {space['code']}",
         starts_at=starts,
         ends_at=ends,
+        occupying=BOOKING_OCCUPYING_STATUSES,
+        error_code="banquet_overlap",
         exclude_booking_pk=exclude_booking_pk,
     )
     if coordinator is not None:
-        require_no_overlap(
+        tour_common.require_no_overlap(
             conn,
+            table="banquet_bookings",
             column="coordinator_id",
             owner_pk=records.record_id(coordinator),
             owner_label=f"coordinator {coordinator['code']}",
             starts_at=starts,
             ends_at=ends,
+            occupying=BOOKING_OCCUPYING_STATUSES,
+            error_code="banquet_overlap",
             exclude_booking_pk=exclude_booking_pk,
         )
 
