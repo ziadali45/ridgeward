@@ -14,13 +14,11 @@ an audit row.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import timeutil, tour_common
 from ridgeward.ticketing_common import num, pct_of_cents
 from ridgeward.vocab_banquet import (
-    BOOKING_OCCUPYING_STATUSES,
     CANCELLATION_TIERS,
     DEPOSIT_DUE_DAYS_BEFORE,
     DEPOSIT_SCHEDULE_PCTS,
@@ -39,7 +37,6 @@ __all__ = [
     "layout_capacity",
     "move_status",
     "register",
-    "require_no_overlap",
     "required_staffing",
     "staffing_shortfalls",
 ]
@@ -160,33 +157,3 @@ def staffing_shortfalls(guests: int, planned: dict[str, int]) -> dict[str, int]:
     """How far one staffing plan falls short of the ratios."""
     required = required_staffing(guests)
     return {role: max(0, required[role] - planned.get(role, 0)) for role in required}
-
-
-def require_no_overlap(
-    conn: sqlite3.Connection,
-    *,
-    column: str,
-    owner_pk: int,
-    owner_label: str,
-    starts_at: datetime,
-    ends_at: datetime,
-    exclude_booking_pk: int | None = None,
-) -> None:
-    """Refuse double-booking a space or coordinator for one slot.
-
-    Every occupying booking -- enquiry hold, confirmed, or
-    completed -- holds its space and coordinator from start to
-    end; a start exactly at the previous end is fine.
-    """
-    tour_common.require_no_overlap(
-        conn,
-        table="banquet_bookings",
-        column=column,
-        owner_pk=owner_pk,
-        owner_label=owner_label,
-        starts_at=starts_at,
-        ends_at=ends_at,
-        occupying=BOOKING_OCCUPYING_STATUSES,
-        error_code="banquet_overlap",
-        exclude_booking_pk=exclude_booking_pk,
-    )
