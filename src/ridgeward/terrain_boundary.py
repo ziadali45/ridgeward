@@ -185,12 +185,7 @@ def update_segment(
             due = base + timedelta(days=int(str(updates["check_interval_days"])))
             updates["next_due_on"] = timeutil.format_date(due)
         terrain_common.apply_updates(
-            store,
-            actor,
-            table="boundary_segments",
-            entity="boundary_segment",
-            record=segment,
-            updates=updates,
+            store, actor, "boundary_segments", "boundary_segment", segment, updates
         )
     return get_segment(store.conn, code)
 

@@ -335,12 +335,5 @@ def update_item(
         comparable["allergens"] = str(row["allergens"])
         comparable["dietary"] = str(row["dietary"])
         comparable["available"] = int(row["available"])
-        dc.apply_updates(
-            store,
-            actor,
-            table="dining_items",
-            entity="dining_item",
-            record=comparable,
-            updates=updates,
-        )
+        dc.apply_updates(store, actor, "dining_items", "dining_item", comparable, updates)
     return get_item(store.conn, code)

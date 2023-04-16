@@ -179,14 +179,7 @@ def update_product(
         new_status = updates.get("status")
         if isinstance(new_status, str) and new_status != product["status"]:
             records.require_transition(_PRODUCT_TRANSITIONS, product, new_status, "tour product")
-        dc.apply_updates(
-            store,
-            actor,
-            table="tour_products",
-            entity="tour_product",
-            record=product,
-            updates=updates,
-        )
+        dc.apply_updates(store, actor, "tour_products", "tour_product", product, updates)
     return get_product(store.conn, product_code)
 
 

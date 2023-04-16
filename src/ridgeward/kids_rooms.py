@@ -166,14 +166,7 @@ def update_room(
                     f"fullest day; capacity cannot shrink below that",
                     code="capacity_below_enrolled",
                 )
-        dc.apply_updates(
-            store,
-            actor,
-            table="kids_rooms",
-            entity="kids_room",
-            record=room,
-            updates=updates,
-        )
+        dc.apply_updates(store, actor, "kids_rooms", "kids_room", room, updates)
     return get_room(store.conn, room_code)
 
 

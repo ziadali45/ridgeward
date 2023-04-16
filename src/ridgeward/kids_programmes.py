@@ -225,14 +225,7 @@ def update_programme(
             int(str(merged["start_minute"])),
             int(str(merged["end_minute"])),
         )
-        dc.apply_updates(
-            store,
-            actor,
-            table="kids_programmes",
-            entity="kids_programme",
-            record=programme,
-            updates=updates,
-        )
+        dc.apply_updates(store, actor, "kids_programmes", "kids_programme", programme, updates)
     return get_programme(store.conn, programme_code)
 
 
