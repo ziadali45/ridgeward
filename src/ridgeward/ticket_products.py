@@ -222,12 +222,7 @@ def update_product(
     with store.write_transaction():
         product = get_product(store.conn, code)
         terrain_common.apply_updates(
-            store,
-            actor,
-            table="ticket_products",
-            entity="ticket_product",
-            record=product,
-            updates=updates,
+            store, actor, "ticket_products", "ticket_product", product, updates
         )
     return get_product(store.conn, code)
 

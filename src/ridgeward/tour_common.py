@@ -273,8 +273,6 @@ def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
     return {key: int(row[key]) for key in keys}
 
 
-
-
 def audit_status(
     store: Store,
     actor: str,

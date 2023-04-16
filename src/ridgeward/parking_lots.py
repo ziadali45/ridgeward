@@ -270,12 +270,5 @@ def update_lot(
                 f"{lot['standard_inside']} already inside",
                 code="capacity_below_occupancy",
             )
-        dc.apply_updates(
-            store,
-            actor,
-            table="parking_lots",
-            entity="parking_lot",
-            record=lot,
-            updates=updates,
-        )
+        dc.apply_updates(store, actor, "parking_lots", "parking_lot", lot, updates)
     return get_lot(store.conn, code)

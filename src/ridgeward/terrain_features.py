@@ -212,14 +212,7 @@ def update_feature(
                 f"feature {feature['code']} is retired and cannot be updated",
                 code="feature_retired",
             )
-        apply_updates(
-            store,
-            actor,
-            table="terrain_features",
-            entity="terrain_feature",
-            record=feature,
-            updates=updates,
-        )
+        apply_updates(store, actor, "terrain_features", "terrain_feature", feature, updates)
     return get_feature(store.conn, code)
 
 

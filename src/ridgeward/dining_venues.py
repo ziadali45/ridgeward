@@ -193,12 +193,5 @@ def update_venue(
                     f"venue {venue['code']} seats {new_seats} below {floor} already promised",
                     code="seats_below_bookings",
                 )
-        dc.apply_updates(
-            store,
-            actor,
-            table="dining_venues",
-            entity="dining_venue",
-            record=venue,
-            updates=updates,
-        )
+        dc.apply_updates(store, actor, "dining_venues", "dining_venue", venue, updates)
     return get_venue(store.conn, code)
