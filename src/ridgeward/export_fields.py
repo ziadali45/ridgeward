@@ -327,3 +327,62 @@ _FLEET_LICENCE_FIELDS_TEXT = (
     "code member_code vehicle_kind licence_number issued_on expires_on status notes"
 )
 FLEET_LICENCE_FIELDS: tuple[str, ...] = tuple(_FLEET_LICENCE_FIELDS_TEXT.split())
+
+# Lodge, banquet, and loyalty register exports carry the register
+# inputs plus status, never the live work hanging off them: no
+# reservations, housekeeping, bookings, milestones, points, earns,
+# or redemptions travel. Import follows the earned-status rule. A
+# lodge property imports open only and a room dirty only, because
+# ready is earned by inspected cleaning, occupied by check-in, and
+# closed, maintenance, out-of-service, and retired need their
+# stated reasons; room types import active only. A banquet space
+# imports closed only, because opening is deliberate and
+# maintenance and retirement need reasons; packages and
+# coordinators import active only. Loyalty tiers, members,
+# rewards, and campaigns import active only, because suspension,
+# closure, retirement, and cancellation are audited decisions --
+# and a member's balance is earned points, never an import field.
+# Feature, inclusion, specialty, and benefit sets export as the
+# comma lists the CLI accepts. Rate seasons carry no status: the
+# window and multiplier are the whole record.
+_LODGE_PROPERTY_FIELDS_TEXT = "code name kind status notes"
+LODGE_PROPERTY_FIELDS: tuple[str, ...] = tuple(_LODGE_PROPERTY_FIELDS_TEXT.split())
+
+_LODGE_ROOM_TYPE_FIELDS_TEXT = (
+    "code property_code name capacity base_rate_cents bed_kind status notes"
+)
+LODGE_ROOM_TYPE_FIELDS: tuple[str, ...] = tuple(_LODGE_ROOM_TYPE_FIELDS_TEXT.split())
+
+_LODGE_ROOM_FIELDS_TEXT = "code property_code room_type_code floor features status notes"
+LODGE_ROOM_FIELDS: tuple[str, ...] = tuple(_LODGE_ROOM_FIELDS_TEXT.split())
+
+_LODGE_SEASON_FIELDS_TEXT = "code room_type_code name starts_on ends_on multiplier_bps notes"
+LODGE_SEASON_FIELDS: tuple[str, ...] = tuple(_LODGE_SEASON_FIELDS_TEXT.split())
+
+_BANQUET_SPACE_FIELDS_TEXT = (
+    "code name kind seated_capacity standing_capacity theatre_capacity "
+    "cabaret_capacity rental_cents status notes"
+)
+BANQUET_SPACE_FIELDS: tuple[str, ...] = tuple(_BANQUET_SPACE_FIELDS_TEXT.split())
+
+_BANQUET_PACKAGE_FIELDS_TEXT = (
+    "code name kind per_head_cents minimum_guests inclusions status notes"
+)
+BANQUET_PACKAGE_FIELDS: tuple[str, ...] = tuple(_BANQUET_PACKAGE_FIELDS_TEXT.split())
+
+_BANQUET_COORDINATOR_FIELDS_TEXT = "code member_code specialties status notes"
+BANQUET_COORDINATOR_FIELDS: tuple[str, ...] = tuple(_BANQUET_COORDINATOR_FIELDS_TEXT.split())
+
+_LOYALTY_TIER_FIELDS_TEXT = "code name threshold_points earn_multiplier_bps benefits status notes"
+LOYALTY_TIER_FIELDS: tuple[str, ...] = tuple(_LOYALTY_TIER_FIELDS_TEXT.split())
+
+_LOYALTY_MEMBER_FIELDS_TEXT = "code name email pass_code enrolled_on status notes"
+LOYALTY_MEMBER_FIELDS: tuple[str, ...] = tuple(_LOYALTY_MEMBER_FIELDS_TEXT.split())
+
+_LOYALTY_REWARD_FIELDS_TEXT = "code name kind points_cost value_cents min_tier_code status notes"
+LOYALTY_REWARD_FIELDS: tuple[str, ...] = tuple(_LOYALTY_REWARD_FIELDS_TEXT.split())
+
+_LOYALTY_CAMPAIGN_FIELDS_TEXT = (
+    "code name source_kind multiplier_bps starts_on ends_on status notes"
+)
+LOYALTY_CAMPAIGN_FIELDS: tuple[str, ...] = tuple(_LOYALTY_CAMPAIGN_FIELDS_TEXT.split())
