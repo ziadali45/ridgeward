@@ -30,9 +30,13 @@ from ridgeward.records import (
     TOUR_CODE_TABLES,
 )
 from ridgeward.reports import (
+    BANQUET_MILESTONES_OVERDUE_SQL,
     FLEET_SERVICE_OVERDUE_SQL,
     FLEET_WORK_OPEN_SQL,
     KIDS_UNNOTIFIED_TODAY_SQL,
+    LODGE_HOUSEKEEPING_OVERDUE_SQL,
+    LOYALTY_POINTS_EXPIRING_SOON_SQL,
+    LOYALTY_SUSPENDED_BALANCE_SQL,
     SPA_POOLS_WITHOUT_CHECK_SQL,
 )
 
@@ -314,7 +318,11 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         f"{KIDS_UNNOTIFIED_TODAY_SQL}, "
         f"{SPA_POOLS_WITHOUT_CHECK_SQL}, "
         f"{FLEET_WORK_OPEN_SQL}, "
-        f"{FLEET_SERVICE_OVERDUE_SQL}",
+        f"{FLEET_SERVICE_OVERDUE_SQL}, "
+        f"{LODGE_HOUSEKEEPING_OVERDUE_SQL}, "
+        f"{BANQUET_MILESTONES_OVERDUE_SQL}, "
+        f"{LOYALTY_POINTS_EXPIRING_SOON_SQL}, "
+        f"{LOYALTY_SUSPENDED_BALANCE_SQL}",
         {
             "moment": timeutil.now_stamp(),
             "today": timeutil.format_date(timeutil.today_utc()),
@@ -353,6 +361,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "spa_pools_open_without_check",
                 "fleet_work_orders_open",
                 "fleet_service_overdue",
+                "lodge_housekeeping_overdue",
+                "banquet_milestones_overdue",
+                "loyalty_points_expiring_soon",
+                "loyalty_suspended_balance_points",
             )
         },
     }
