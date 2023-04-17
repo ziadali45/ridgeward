@@ -259,13 +259,10 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     open pool without a check lacks an in-range latest water
     check today, and fleet service overdue is an active schedule
     at or past its meter interval, as service-due reads it.
-    Round-12 counts read the lodge, banquet, and loyalty
-    registers the same way: arrivals are confirmed reservations
-    checking in today, housekeeping overdue is a live task due
-    before today, banquet bookings today are live bookings
-    starting today, milestones overdue sit on live bookings, and
-    loyalty points are posted, unexpired lots net of completed
-    redemptions, expiring soon inside the 30-day warning window.
+    Round-12 counts read lodge, banquet, and loyalty the same
+    way: confirmed arrivals today, live housekeeping and
+    milestones overdue, live bookings today, and loyalty points
+    posted and unexpired net of completed redemptions.
     """
     today = timeutil.format_date(timeutil.today_utc())
     moment = timeutil.now_stamp()
