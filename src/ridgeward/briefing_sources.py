@@ -13,6 +13,7 @@ import sqlite3
 from collections.abc import Callable
 
 from ridgeward import (
+    briefing_sources_round12,
     debrief_actions,
     debriefs,
     dining_venues,
@@ -458,4 +459,4 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
                 f"critical work order on {w['vehicle_code']} since {w['opened_on']}: {w['fault']}"
             ),
         ),
-    ]
+    ] + briefing_sources_round12.round12_sources(conn, stamp)
