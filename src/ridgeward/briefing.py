@@ -12,7 +12,10 @@ incidents, low retail stock and overdue purchase orders, tour
 departures on weather hold and live bookings without a signed
 waiver, kids ratio breaches and unnotified incidents, open spa
 pools without an in-range water check and unconfirmed bookings,
-overdue fleet service and critical open work orders, readiness
+overdue fleet service and critical open work orders, overdue
+lodge housekeeping and rooms out of service, banquet milestones
+and enquiries without a coordinator, loyalty points expiring or
+held by suspended and closed members, readiness
 counts, and the trailing error-journal total,
 flattened into one ordered attention list with the dashboard counts
 attached for context. An empty attention list is the only quiet
@@ -84,6 +87,18 @@ _HEADER_KEYS = (
     "vehicles_out_of_service",
     "fleet_work_orders_open",
     "fleet_service_overdue",
+    "lodge_properties_open",
+    "lodge_rooms_ready",
+    "lodge_arrivals_today",
+    "lodge_housekeeping_overdue",
+    "banquet_spaces_open",
+    "banquet_bookings_today",
+    "banquet_enquiries_without_coordinator",
+    "banquet_milestones_overdue",
+    "loyalty_members_active",
+    "loyalty_campaigns_live",
+    "loyalty_points_outstanding",
+    "loyalty_points_expiring_soon",
 )
 
 
