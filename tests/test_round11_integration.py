@@ -254,10 +254,10 @@ def test_round11_registries_are_exact() -> None:
     """Kind registries grow by the seven round-11 kinds, in order."""
     from ridgeward import exports, transfer
 
-    assert exports.EXPORT_KINDS[-7:] == tuple(_FIELDS)
-    assert transfer.IMPORT_KINDS[-7:] == tuple(_FIELDS)
-    assert len(exports.EXPORT_KINDS) == 59
-    assert len(transfer.IMPORT_KINDS) == 43
+    assert exports.EXPORT_KINDS[-18:-11] == tuple(_FIELDS)
+    assert transfer.IMPORT_KINDS[-18:-11] == tuple(_FIELDS)
+    assert len(exports.EXPORT_KINDS) == 70
+    assert len(transfer.IMPORT_KINDS) == 54
     # Fleet vehicles keep their established kind; no alias appears.
     assert "vehicles" in exports.EXPORT_KINDS
     assert "fleetvehicles" not in exports.EXPORT_KINDS
