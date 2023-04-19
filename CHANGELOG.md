@@ -7,7 +7,14 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
-- Weddings and banquets (schema 42): event spaces with an
+- Lodge lodging (schema 42): properties, room types, rooms,
+  and rate seasons pricing stays to the cent, rooms earning
+  `ready` only by inspected cleaning and `occupied` only by
+  check-in, deposits earning confirmation, exact folio
+  charges and payments, tiered cancellation and no-show
+  settlement against the deposit held, and summary, occupancy,
+  revenue, and housekeeping reports under `lodge`.
+- Weddings and banquets (schema 43): event spaces with an
   exact guest capacity per layout (seated, standing, theatre,
   cabaret) and an exact-cent rental, starting closed with
   maintenance returning through closed; packages with an
@@ -26,7 +33,7 @@ Keep a Changelog, and versions follow semantic versioning.
   against ratio, a final invoice settled only when the event
   completed and payments equal the total, and summary,
   revenue, and pipeline reports under `banquet` (25 leaves).
-- Loyalty and membership programme (schema 42): tiers with
+- Loyalty and membership programme (schema 44): tiers with
   exact threshold points, earn multiplier in basis points, and
   benefit sets, two active tiers never sharing a threshold;
   member accounts optionally linked to one active ticket pass,
@@ -42,6 +49,12 @@ Keep a Changelog, and versions follow semantic versioning.
   restored on cancellation; and statement, summary, tier,
   liability, and expiry reports under `loyalty` (25 leaves).
   Problem reports exit 1.
+- Lodge, banquet, and loyalty registers join the shared
+  surfaces: export and import kinds behind earned-status gates
+  (no live reservations, bookings, or points travel), dashboard
+  counts, metrics gauges for overdue housekeeping and
+  milestones and expiring or suspended-held points, and
+  morning-briefing attention.
 
 ## [0.11.0] - 2023-12-24
 

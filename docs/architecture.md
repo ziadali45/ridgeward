@@ -12,8 +12,8 @@ domain modules           members, zones, shifts, incidents, equipment,
                          care, avalanche, materials, evacplans, liftevac,
                          searchops, searchareas, searchclues, training,
                          competency, roster, reports, transfer, exports,
-                         parking, retail, tour, kids, spa, fleet
-                         registers and reports,
+                         parking, retail, tour, kids, spa, fleet, lodge,
+                         banquet, loyalty registers and reports,
                          command, heli, permits, trailheads, backup,
                          observability, records (shared record mechanics)
         |
