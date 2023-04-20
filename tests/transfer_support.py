@@ -199,3 +199,15 @@ def assert_import_refused(
         failures = payload["failures"]
         assert isinstance(failures, list) and failures[0]["error"] == error, kind
     return payload
+
+
+def assert_missing_parents(
+    cli: Cli,
+    tmp_path: Path,
+    expected: dict[str, dict[str, object]],
+    cases: tuple[tuple[str, dict[str, object], str | None], ...],
+) -> None:
+    """Orphaned register rows refuse import, error pinned when known."""
+    for index, (kind, patch, error) in enumerate(cases):
+        record = {**expected[kind], "code": f"ORPHAN-{index}", **patch}
+        assert_import_refused(cli, tmp_path, kind, record, f"orphan{index}.json", error)

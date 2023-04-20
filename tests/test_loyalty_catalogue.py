@@ -5,6 +5,7 @@ from __future__ import annotations
 from conftest import Cli, as_dict, as_list
 from loyalty_support import (
     campaign_refused,
+    cancel_campaign,
     loyalty_error,
     loyalty_ok,
     loyalty_validation_error,
@@ -92,17 +93,7 @@ def test_campaign_cancel_terminal(cli: Cli) -> None:
     loyalty_validation_error(
         cli, "reason_required", "campaign-update", "DOUBLE-JAN", "--status", "cancelled"
     )
-    cancelled = as_dict(
-        loyalty_ok(
-            cli,
-            "campaign-update",
-            "DOUBLE-JAN",
-            "--status",
-            "cancelled",
-            "--reason",
-            "budget pulled",
-        )
-    )
+    cancelled = as_dict(cancel_campaign(cli))
     assert cancelled["status"] == "cancelled"
     assert cancelled["status_reason"] == "budget pulled"
     loyalty_error(

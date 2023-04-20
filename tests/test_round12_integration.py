@@ -203,11 +203,7 @@ def test_import_defaults_and_missing_parents(registers: Cli, tmp_path: Path) -> 
         ("banquetcoordinators", {"member_code": "NOPE"}, None),
         ("loyaltyrewards", {"min_tier_code": "NOPE"}, None),
     )
-    for index, (kind, patch, error) in enumerate(cases):
-        record = {**_EXPECTED[kind], "code": f"ORPHAN-{index}", **patch}
-        transfer_support.assert_import_refused(
-            registers, tmp_path, kind, record, f"orphan{index}.json", error
-        )
+    transfer_support.assert_missing_parents(registers, tmp_path, _EXPECTED, cases)
 
 
 def test_registries_and_field_tuples_are_exact() -> None:

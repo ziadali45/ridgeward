@@ -5,6 +5,7 @@ from __future__ import annotations
 from conftest import Cli, as_dict, as_list
 from lodge_support import (
     DAY,
+    cancel_reservation,
     check_in,
     confirm,
     lodge_answer,
@@ -81,16 +82,7 @@ def test_occupancy_sold_out_window_exits_1(cli: Cli) -> None:
 
 def test_revenue_refunds_exit_1_and_net_exact(cli: Cli) -> None:
     _in_house(cli)
-    lodge_ok(
-        cli,
-        "reservation-status",
-        "RES-02",
-        "cancelled",
-        "--reason",
-        "plans changed",
-        "--at",
-        "2026-01-03T09:00",
-    )
+    cancel_reservation(cli, "RES-02", at="2026-01-03T09:00")
     report = as_dict(
         lodge_answer(cli, 1, "revenue", "--by", "room_type", "--from-on", DAY, "--to-on", DAY)
     )

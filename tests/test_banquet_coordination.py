@@ -13,6 +13,7 @@ from banquet_support import (
     seed_menu,
     seed_milestone,
     seed_staffing,
+    seed_vendor,
 )
 from conftest import Cli, as_dict
 
@@ -76,36 +77,10 @@ def test_tasting_before_event_only(banquet_cli: Cli) -> None:
 def test_vendors_exact_fees_beside_invoice(banquet_cli: Cli) -> None:
     seed_booking(banquet_cli)
     florist = as_dict(
-        banquet_ok(
-            banquet_cli,
-            "vendor-add",
-            "--booking",
-            "BK-01",
-            "--kind",
-            "florist",
-            "--name",
-            "Alpine Blooms",
-            "--fee-cents",
-            "180000",
-            "--status",
-            "confirmed",
-        )
+        seed_vendor(banquet_cli, "florist", "Alpine Blooms", "180000", status="confirmed")
     )
     assert florist["vendor_fees_cents"] == 180000
-    band = as_dict(
-        banquet_ok(
-            banquet_cli,
-            "vendor-add",
-            "--booking",
-            "BK-01",
-            "--kind",
-            "band",
-            "--name",
-            "The Summit Five",
-            "--fee-cents",
-            "320001",
-        )
-    )
+    band = as_dict(seed_vendor(banquet_cli, "band", "The Summit Five", "320001"))
     assert band["vendors_count"] == 2
     assert band["vendor_fees_cents"] == 500001
     shown = as_dict(banquet_ok(banquet_cli, "booking-show", "BK-01"))

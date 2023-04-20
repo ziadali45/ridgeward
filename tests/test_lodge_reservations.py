@@ -5,9 +5,11 @@ from __future__ import annotations
 from conftest import Cli, as_dict, as_list
 from lodge_support import (
     DAY,
+    cancel_reservation,
     confirm,
     lodge_error,
     lodge_ok,
+    pay_reservation,
     reservation_refused,
     seed_lodge_base,
     seed_reservation,
@@ -29,18 +31,7 @@ def test_season_straddle_pricing_and_deposit_earned_confirm(cli: Cli) -> None:
         res["status"],
     ) == (5000, 1250, False, "held")
     lodge_error(cli, "deposit_not_met", "reservation-status", "RES-01", "confirmed")
-    payment = as_dict(
-        lodge_ok(
-            cli,
-            "payment-add",
-            "--reservation",
-            "RES-01",
-            "--method",
-            "card",
-            "--amount-cents",
-            "1250",
-        )
-    )
+    payment = as_dict(pay_reservation(cli, "1250"))
     assert (payment["purpose"], payment["deposit_paid_cents"], payment["deposit_met"]) == (
         "deposit",
         6250,
@@ -89,18 +80,7 @@ def test_cancellation_tiers_settle_against_deposit(cli: Cli) -> None:
     seed_lodge_base(cli)
     # Seven days out: free, the whole deposit comes back.
     seed_reservation(cli)
-    free = as_dict(
-        lodge_ok(
-            cli,
-            "reservation-status",
-            "RES-01",
-            "cancelled",
-            "--reason",
-            "plans changed",
-            "--at",
-            "2026-01-03T09:00",
-        )
-    )
+    free = as_dict(cancel_reservation(cli, "RES-01", at="2026-01-03T09:00"))
     assert (
         free["days_before"],
         free["fee_pct"],

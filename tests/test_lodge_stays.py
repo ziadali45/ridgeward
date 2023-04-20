@@ -8,11 +8,13 @@ from conftest import Cli, as_dict, as_list
 from lodge_support import (
     DAY,
     check_in,
+    clean_task,
     confirm,
     lodge_answer,
     lodge_error,
     lodge_ok,
     lodge_validation_error,
+    pay_reservation,
     ready_room,
     seed_lodge_base,
     seed_reservation,
@@ -35,18 +37,7 @@ def test_housekeeping_inspection_earns_ready(cli: Cli) -> None:
     task_refused(cli, "room_not_occupied", "HK-03", room="RM-102", kind="stayover")
     lodge_error(cli, "invalid_state_transition", "housekeeping-status", "HK-01", "cleaned")
     lodge_ok(cli, "housekeeping-status", "HK-01", "in_progress", "--at", f"{DAY}T08:00")
-    cleaned = as_dict(
-        lodge_ok(
-            cli,
-            "housekeeping-status",
-            "HK-01",
-            "cleaned",
-            "--at",
-            f"{DAY}T08:35",
-            "--actual-minutes",
-            "35",
-        )
-    )
+    cleaned = as_dict(clean_task(cli, at=f"{DAY}T08:35"))
     assert (cleaned["status"], cleaned["room_status"], cleaned["actual_minutes"]) == (
         "cleaned",
         "dirty",
@@ -65,16 +56,7 @@ def test_housekeeping_inspection_earns_ready(cli: Cli) -> None:
         failed["inspection_failed"],
     ) == ("pending", 1, False, True)
     lodge_ok(cli, "housekeeping-status", "HK-01", "in_progress", "--at", f"{DAY}T09:00")
-    lodge_ok(
-        cli,
-        "housekeeping-status",
-        "HK-01",
-        "cleaned",
-        "--at",
-        f"{DAY}T09:20",
-        "--actual-minutes",
-        "20",
-    )
+    clean_task(cli, at=f"{DAY}T09:20", actual_minutes="20")
     passed = as_dict(
         lodge_ok(cli, "housekeeping-status", "HK-01", "inspected", "--at", f"{DAY}T09:25")
     )
@@ -208,18 +190,7 @@ def test_folio_charges_late_checkout_and_earned_settled(cli: Cli) -> None:
             "100",
         )
     assert excinfo.value.code == 2
-    payment = as_dict(
-        lodge_ok(
-            cli,
-            "payment-add",
-            "--reservation",
-            "RES-01",
-            "--method",
-            "card",
-            "--amount-cents",
-            "10000",
-        )
-    )
+    payment = as_dict(pay_reservation(cli, "10000"))
     assert (payment["purpose"], payment["paid_cents"], payment["balance_cents"]) == (
         "folio",
         15000,
@@ -252,18 +223,7 @@ def test_folio_charges_late_checkout_and_earned_settled(cli: Cli) -> None:
         "--unit-cents",
         "1000",
     )
-    settled = as_dict(
-        lodge_ok(
-            cli,
-            "payment-add",
-            "--reservation",
-            "RES-01",
-            "--method",
-            "cash",
-            "--amount-cents",
-            "10498",
-        )
-    )
+    settled = as_dict(pay_reservation(cli, "10498", method="cash"))
     assert (settled["balance_cents"], settled["refund_due_cents"], settled["folio_status"]) == (
         0,
         0,

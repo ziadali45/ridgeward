@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from conftest import Cli, as_dict, as_list
 from loyalty_support import (
+    cancel_campaign,
     earn_points,
     loyalty_ok,
     seed_campaign,
@@ -51,15 +52,7 @@ def test_campaign_window_bounds_inclusive(cli: Cli) -> None:
 def test_cancelled_campaign_never_applies_backdated(cli: Cli) -> None:
     seed_programme(cli)
     seed_campaign(cli, source="dining")
-    loyalty_ok(
-        cli,
-        "campaign-update",
-        "DOUBLE-JAN",
-        "--status",
-        "cancelled",
-        "--reason",
-        "budget pulled",
-    )
+    cancel_campaign(cli)
     earn = as_dict(seed_earn(cli, spend_cents="10000", earned_on="2026-01-10"))
     assert earn["campaign_code"] is None
     assert earn["campaign_multiplier_bps"] == 10000

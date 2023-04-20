@@ -10,6 +10,7 @@ from banquet_support import (
     booking_error,
     cancel_booking,
     confirm_booking,
+    deposit_refused,
     open_space,
     ready_booking,
     seed_booking,
@@ -130,28 +131,12 @@ def test_deposit_payments_never_exceed_balance(banquet_cli: Cli) -> None:
     assert payment["paid_cents"] == 435936
     assert payment["balance_cents"] == 1307809
     assert payment["deposit_paid"] is True
-    banquet_error(
-        banquet_cli,
-        "payment_exceeds_balance",
-        "deposit-add",
-        "--booking",
-        "BK-01",
-        "--amount-cents",
-        "1307810",
-    )
+    deposit_refused(banquet_cli, "1307810")
     final = as_dict(
         seed_deposit(banquet_cli, amount_cents="1307809", kind="final", method="transfer")
     )
     assert final["balance_cents"] == 0
-    banquet_error(
-        banquet_cli,
-        "payment_exceeds_balance",
-        "deposit-add",
-        "--booking",
-        "BK-01",
-        "--amount-cents",
-        "1",
-    )
+    deposit_refused(banquet_cli, "1")
     shown = as_dict(banquet_ok(banquet_cli, "booking-show", "BK-01"))
     assert len(as_list(shown["payments"])) == 2
     assert shown["payments_count"] == 2

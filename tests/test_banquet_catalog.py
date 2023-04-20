@@ -7,6 +7,7 @@ from banquet_support import (
     banquet_ok,
     banquet_validation_error,
     flag_error,
+    package_validation_refused,
     seed_booking,
     seed_coordinator,
 )
@@ -164,38 +165,8 @@ def test_package_rules_and_retirement(banquet_cli: Cli) -> None:
         per_head_cents="100",
         minimum_guests="10",
     )
-    banquet_validation_error(
-        banquet_cli,
-        "invalid_choice",
-        "package-add",
-        "PKG-02",
-        "--name",
-        "Bad",
-        "--kind",
-        "wedding",
-        "--per-head-cents",
-        "100",
-        "--minimum-guests",
-        "10",
-        "--inclusions",
-        "catering,fireworks",
-    )
-    banquet_validation_error(
-        banquet_cli,
-        "duplicate_choice",
-        "package-add",
-        "PKG-02",
-        "--name",
-        "Bad",
-        "--kind",
-        "wedding",
-        "--per-head-cents",
-        "100",
-        "--minimum-guests",
-        "10",
-        "--inclusions",
-        "bar,bar",
-    )
+    package_validation_refused(banquet_cli, "invalid_choice", "catering,fireworks")
+    package_validation_refused(banquet_cli, "duplicate_choice", "bar,bar")
     updated = as_dict(
         banquet_ok(
             banquet_cli,

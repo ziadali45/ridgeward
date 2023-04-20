@@ -133,3 +133,39 @@ def flag_error(
     """A refused banquet leaf stated as flag keywords, not raw argv."""
     args = (code,) if code else ()
     banquet_error(cli, expected, leaf, *args, *flags(**kw), exit_code=exit_code)
+
+
+def deposit_refused(cli: Cli, amount_cents: str) -> None:
+    """A deposit beyond the booking balance refuses, amount stated."""
+    banquet_error(
+        cli,
+        "payment_exceeds_balance",
+        "deposit-add",
+        *flags(booking="BK-01", amount_cents=amount_cents),
+    )
+
+
+def package_validation_refused(cli: Cli, expected: str, inclusions: str) -> None:
+    """An invalid package-add beside the base package, inclusions stated."""
+    banquet_validation_error(
+        cli,
+        expected,
+        "package-add",
+        "PKG-02",
+        *flags(
+            name="Bad",
+            kind="wedding",
+            per_head_cents="100",
+            minimum_guests="10",
+            inclusions=inclusions,
+        ),
+    )
+
+
+def seed_vendor(cli: Cli, kind: str, name: str, fee_cents: str, **extra: str) -> object:
+    """A vendor on the base booking; status only when stated."""
+    return banquet_ok(
+        cli,
+        "vendor-add",
+        *flags(booking="BK-01", kind=kind, name=name, fee_cents=fee_cents, **extra),
+    )
