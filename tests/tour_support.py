@@ -99,17 +99,6 @@ tour_ok, tour_error, tour_answer, _ = area_helpers("tour")
 tour_validation_error = validation_error(tour_error)
 
 
-def as_dict(payload: object) -> dict[str, object]:
-    assert isinstance(payload, dict)
-    return payload
-
-
-def as_list(payload: object) -> list[dict[str, object]]:
-    assert isinstance(payload, list)
-    assert all(isinstance(row, dict) for row in payload)
-    return payload
-
-
 def confirm_departure(cli: Cli, code: str = "DEP-01") -> object:
     return cli.ok("tour", "departure-status", code, "confirmed")
 

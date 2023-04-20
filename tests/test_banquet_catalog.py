@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from banquet_support import (
-    as_dict,
-    as_list,
     banquet_error,
     banquet_ok,
     banquet_validation_error,
@@ -12,7 +10,7 @@ from banquet_support import (
     seed_booking,
     seed_coordinator,
 )
-from conftest import Cli, seed_member
+from conftest import Cli, as_dict, as_list, seed_member
 
 
 def test_space_capacities_by_layout_and_status_flow(banquet_cli: Cli) -> None:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from banquet_support import (
     DAY,
-    as_dict,
     banquet_error,
     banquet_ok,
     confirm_booking,
@@ -15,7 +14,7 @@ from banquet_support import (
     seed_milestone,
     seed_staffing,
 )
-from conftest import Cli
+from conftest import Cli, as_dict
 
 
 def test_menu_upgrades_move_total_to_the_cent(banquet_cli: Cli) -> None:

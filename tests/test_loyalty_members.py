@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import Cli, seed_zone
+from conftest import Cli, as_dict, as_list, seed_zone
 from loyalty_support import (
-    as_dict,
-    as_list,
     close_member,
     loyalty_error,
     loyalty_ok,
