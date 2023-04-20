@@ -13,7 +13,7 @@ lands on exact, checkable values.
 
 from __future__ import annotations
 
-from cli_support import validation_error
+from cli_support import flag_error_factory, validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_seed, flags, seed_member
 
 DAY = "2026-09-12"
@@ -127,12 +127,7 @@ def cancel_booking(cli: Cli, code: str, at: str, reason: str = "plans changed") 
     return banquet_ok(cli, "booking-status", code, "cancelled", "--reason", reason, "--at", at)
 
 
-def flag_error(
-    cli: Cli, expected: str, leaf: str, code: str | None = None, exit_code: int = 1, **kw: str
-) -> None:
-    """A refused banquet leaf stated as flag keywords, not raw argv."""
-    args = (code,) if code else ()
-    banquet_error(cli, expected, leaf, *args, *flags(**kw), exit_code=exit_code)
+flag_error = flag_error_factory(banquet_error)
 
 
 def deposit_refused(cli: Cli, amount_cents: str) -> None:

@@ -10,7 +10,7 @@ percent deposit due is 5,000 (4,999.5 rounded half up).
 
 from __future__ import annotations
 
-from cli_support import validation_error
+from cli_support import flag_error_factory, refused_factory, validation_error
 from conftest import Cli, area_helpers, coded_seed, flags
 
 DAY = "2026-01-10"
@@ -100,21 +100,10 @@ def check_in(
     return lodge_ok(cli, "reservation-checkin", code, "--room", room, "--at", at)
 
 
-def flag_error(
-    cli: Cli, expected: str, leaf: str, code: str | None = None, exit_code: int = 1, **kw: str
-) -> None:
-    """A refused lodge leaf stated as flag keywords, not raw argv."""
-    args = (code,) if code else ()
-    lodge_error(cli, expected, leaf, *args, *flags(**kw), exit_code=exit_code)
+flag_error = flag_error_factory(lodge_error)
 
 
-def _refused(leaf: str, defaults: dict[str, str]):  # type: ignore[no-untyped-def]
-    """A refused-leaf helper stating only what differs from a seed."""
-
-    def refused(cli: Cli, expected: str, code: str, exit_code: int = 1, **kw: str) -> None:
-        lodge_error(cli, expected, leaf, code, *flags(**{**defaults, **kw}), exit_code=exit_code)
-
-    return refused
+_refused = refused_factory(lodge_error)
 
 
 property_refused = _refused("property-add", {"name": "Other", "kind": "hotel"})

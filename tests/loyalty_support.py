@@ -9,7 +9,7 @@ checkable points: 10,050 cents is 100.50 base points.
 
 from __future__ import annotations
 
-from cli_support import validation_error
+from cli_support import refused_factory, validation_error
 from conftest import Cli, area_helpers, as_dict, coded_seed, flags
 
 ENROLLED = "2026-01-01"
@@ -114,13 +114,7 @@ def show_member(cli: Cli, code: str = "ANA", as_of: str = "2026-02-01") -> dict[
     return as_dict(loyalty_ok(cli, "member-show", code, "--as-of", as_of))
 
 
-def refused(leaf: str, defaults: dict[str, str]):  # type: ignore[no-untyped-def]
-    """A refused-leaf helper stating only what differs from a seed."""
-
-    def refuse(cli: Cli, expected: str, code: str, exit_code: int = 1, **kw: str) -> None:
-        loyalty_error(cli, expected, leaf, code, *flags(**{**defaults, **kw}), exit_code=exit_code)
-
-    return refuse
+refused = refused_factory(loyalty_error)
 
 
 tier_refused = refused(
