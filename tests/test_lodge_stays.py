@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import Cli
+from conftest import Cli, as_dict, as_list
 from lodge_support import (
     DAY,
-    as_dict,
-    as_list,
     check_in,
     confirm,
     lodge_answer,

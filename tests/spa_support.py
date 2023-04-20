@@ -13,10 +13,9 @@ from __future__ import annotations
 
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member
-from tour_support import as_dict, as_list
 
 DAY = "2026-01-10"
-__all__ = ["DAY", "as_dict", "as_list"]
+__all__ = ["DAY"]
 
 seed_room = coded_seed(
     "spa", "room-add", "RM-01", name="Room {code}", zone="quiet", kind="treatment", capacity="2"

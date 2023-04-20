@@ -15,10 +15,9 @@ from __future__ import annotations
 
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_seed, flags, seed_member
-from tour_support import as_dict, as_list
 
 DAY = "2026-09-12"
-__all__ = ["DAY", "as_dict", "as_list"]
+__all__ = ["DAY"]
 
 seed_space = coded_seed(
     "banquet",

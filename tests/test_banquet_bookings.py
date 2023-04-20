@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from banquet_support import (
     DAY,
-    as_dict,
-    as_list,
     banquet_error,
     banquet_ok,
     banquet_validation_error,
@@ -18,7 +16,7 @@ from banquet_support import (
     seed_deposit,
     seed_staffing,
 )
-from conftest import Cli
+from conftest import Cli, as_dict, as_list
 
 
 def test_booking_money_and_deposit_schedule_exact(banquet_cli: Cli) -> None:

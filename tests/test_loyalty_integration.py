@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from conftest import Cli
-from loyalty_support import as_dict, as_list, seed_programme, seed_redeemed_account
+from conftest import Cli, as_dict, as_list
+from loyalty_support import seed_programme, seed_redeemed_account
 
 
 def test_mutations_audited_with_actor(cli: Cli) -> None:

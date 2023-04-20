@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from conftest import Cli, seed_member
+from conftest import Cli, as_dict, as_list, seed_member
 from kids_support import (
     DAY,
     add_pickup,
-    as_dict,
-    as_list,
     assign_carer,
     carer_error,
     check_in,

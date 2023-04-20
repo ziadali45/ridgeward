@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from conftest import Cli
+from conftest import Cli, as_dict, as_list
 from loyalty_support import (
-    as_dict,
-    as_list,
     earn_points,
     earn_refused,
     loyalty_error,

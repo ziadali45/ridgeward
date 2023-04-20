@@ -10,11 +10,10 @@ checkable points: 10,050 cents is 100.50 base points.
 from __future__ import annotations
 
 from cli_support import validation_error
-from conftest import Cli, area_helpers, coded_seed, flags
-from tour_support import as_dict, as_list
+from conftest import Cli, area_helpers, as_dict, coded_seed, flags
 
 ENROLLED = "2026-01-01"
-__all__ = ["ENROLLED", "as_dict", "as_list"]
+__all__ = ["ENROLLED"]
 
 seed_tier = coded_seed(
     "loyalty",

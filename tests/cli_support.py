@@ -111,6 +111,19 @@ def seed_member(
         )
 
 
+def as_dict(payload: object) -> dict[str, object]:
+    """Narrow a CLI payload to a dict, failing loudly otherwise."""
+    assert isinstance(payload, dict)
+    return payload
+
+
+def as_list(payload: object) -> list[dict[str, object]]:
+    """Narrow a CLI payload to a list of dicts."""
+    assert isinstance(payload, list)
+    assert all(isinstance(row, dict) for row in payload)
+    return payload
+
+
 def day_offset(offset: int) -> str:
     """An ISO date offset from today (UTC), for relative-date seeds."""
     return (datetime.now(UTC).date() + timedelta(days=offset)).isoformat()

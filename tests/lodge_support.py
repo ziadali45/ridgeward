@@ -12,10 +12,9 @@ from __future__ import annotations
 
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flags
-from tour_support import as_dict, as_list
 
 DAY = "2026-01-10"
-__all__ = ["DAY", "as_dict", "as_list"]
+__all__ = ["DAY"]
 
 seed_property = coded_seed(
     "lodge", "property-add", "PROP-01", name="Alpine Lodge {code}", kind="lodge"

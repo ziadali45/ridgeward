@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from conftest import Cli
+from conftest import Cli, as_dict, as_list
 from lodge_support import (
     DAY,
-    as_dict,
-    as_list,
     flag_error,
     lodge_error,
     lodge_ok,

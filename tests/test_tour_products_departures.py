@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from conftest import Cli, flags, seed_member
+from conftest import Cli, as_dict, as_list, flags, seed_member
 from tour_support import (
     DAY,
-    as_dict,
-    as_list,
     booking_flags,
     confirm_departure,
     departure_flags,
