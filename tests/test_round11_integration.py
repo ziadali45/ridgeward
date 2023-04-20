@@ -207,11 +207,7 @@ def test_import_unknown_fields_and_missing_parents(registers: Cli, tmp_path: Pat
         ("fleetservices", {"vehicle_code": "NOPE"}, "vehicle_not_found"),
         ("fleetlicences", {"member_code": "NOPE"}, "member_not_found"),
     )
-    for index, (kind, patch, error) in enumerate(cases):
-        record = {**_EXPECTED[kind], "code": f"ORPHAN-{index}", **patch}
-        transfer_support.assert_import_refused(
-            registers, tmp_path, kind, record, f"orphan{index}.json", error
-        )
+    transfer_support.assert_missing_parents(registers, tmp_path, _EXPECTED, cases)
     bad = {**_EXPECTED["sparooms"], "code": "RM-X", "altitude_m": 2400}
     transfer_support.assert_import_refused(
         registers, tmp_path, "sparooms", bad, "bad-room.json", "unknown_field"

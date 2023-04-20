@@ -86,16 +86,7 @@ def ready_room(cli: Cli, code: str = "RM-101", task: str | None = None) -> objec
     task_code = task or f"HK-{code}"
     seed_task(cli, task_code, room=code)
     lodge_ok(cli, "housekeeping-status", task_code, "in_progress", "--at", f"{DAY}T08:00")
-    lodge_ok(
-        cli,
-        "housekeeping-status",
-        task_code,
-        "cleaned",
-        "--at",
-        f"{DAY}T08:35",
-        "--actual-minutes",
-        "35",
-    )
+    clean_task(cli, task_code, at=f"{DAY}T08:35")
     return lodge_ok(cli, "housekeeping-status", task_code, "inspected", "--at", f"{DAY}T08:40")
 
 
@@ -155,3 +146,29 @@ reservation_refused = _refused(
 task_refused = _refused(
     "housekeeping-add", {"room": "RM-101", "kind": "turnover", "due_on": "2026-01-09"}
 )
+
+
+def pay_reservation(
+    cli: Cli, amount_cents: str, *, code: str = "RES-01", method: str = "card"
+) -> object:
+    """Pay a reservation folio/deposit by card unless stated."""
+    return lodge_ok(
+        cli, "payment-add", *flags(reservation=code, method=method, amount_cents=amount_cents)
+    )
+
+
+def cancel_reservation(cli: Cli, code: str, *, at: str, reason: str = "plans changed") -> object:
+    return lodge_ok(cli, "reservation-status", code, "cancelled", "--reason", reason, "--at", at)
+
+
+def clean_task(cli: Cli, code: str = "HK-01", *, at: str, actual_minutes: str = "35") -> object:
+    return lodge_ok(
+        cli,
+        "housekeeping-status",
+        code,
+        "cleaned",
+        "--at",
+        at,
+        "--actual-minutes",
+        actual_minutes,
+    )

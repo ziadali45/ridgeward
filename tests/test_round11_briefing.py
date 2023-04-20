@@ -135,7 +135,7 @@ def test_metrics_gauges_kids_spa_fleet(hill: Cli) -> None:
     assert "# TYPE ridgeward_fleet_service_overdue gauge" in out
 
 
-def test_briefing_attention_exact(hill: Cli) -> None:
+def test_briefing_attention_exact_round11(hill: Cli) -> None:
     today = day_offset(0)
     payload = briefing_payload(hill, 1)
     assert payload["quiet"] is False

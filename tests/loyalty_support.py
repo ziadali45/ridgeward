@@ -174,3 +174,10 @@ def close_member(
             as_of,
         )
     )
+
+
+def cancel_campaign(cli: Cli, code: str = "DOUBLE-JAN") -> object:
+    """Cancel a campaign with the shared budget reason."""
+    return loyalty_ok(
+        cli, "campaign-update", code, "--status", "cancelled", "--reason", "budget pulled"
+    )
