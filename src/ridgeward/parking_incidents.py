@@ -80,11 +80,8 @@ def create_incident(
             label="parking incident",
             duplicate_code="duplicate_incident_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO parking_incidents(code, lot_id, plate, kind, severity, "
-                "status, occurred_at, description, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?)"
-            ),
+            columns="code lot_id plate kind severity status occurred_at description notes",
+            literals={"status": "open"},
             values=(
                 clean_code,
                 records.record_id(lot),

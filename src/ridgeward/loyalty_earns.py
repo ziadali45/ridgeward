@@ -148,14 +148,12 @@ def create_earn(
             actor,
             "earn",
             clean_code,
-            sql=(
-                "INSERT INTO loyalty_earns(code, member_id, source_kind, "
-                "spend_cents, base_points_x100, tier_code, tier_multiplier_bps, "
-                "campaign_id, campaign_multiplier_bps, points, earned_on, "
-                "expiry_months, expires_on, reference, status, notes, "
-                "created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?)"
+            columns=(
+                "code member_id source_kind spend_cents base_points_x100 tier_code "
+                "tier_multiplier_bps campaign_id campaign_multiplier_bps points earned_on "
+                "expiry_months expires_on reference status notes "
             ),
+            literals={"status": "posted"},
             values=(
                 clean_code,
                 member["id"],

@@ -113,11 +113,8 @@ def create_tier(
             actor,
             "tier",
             clean_code,
-            sql=(
-                "INSERT INTO loyalty_tiers(code, name, threshold_points, "
-                "earn_multiplier_bps, benefits, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
+            columns="code name threshold_points earn_multiplier_bps benefits status notes",
+            literals={"status": "active"},
             values=values,
         )
     return get_tier(store.conn, clean_code)

@@ -112,11 +112,11 @@ def create_product(
             label="tour product",
             duplicate_code="duplicate_product_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO tour_products(code, name, kind, duration_minutes, capacity, "
-                "price_cents, min_age, ability_level, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+            columns=(
+                "code name kind duration_minutes capacity price_cents min_age "
+                "ability_level status notes "
             ),
+            literals={"status": "active"},
             values=values,
         )
     return get_product(store.conn, clean_code)

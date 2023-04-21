@@ -96,11 +96,8 @@ def create_therapist(
             actor,
             "therapist",
             clean_code,
-            sql=(
-                "INSERT INTO spa_therapists(code, member_id, qualifications, "
-                "turnaround_minutes, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
+            columns="code member_id qualifications turnaround_minutes status notes",
+            literals={"status": "active"},
             values=(
                 clean_code,
                 records.record_id(member),

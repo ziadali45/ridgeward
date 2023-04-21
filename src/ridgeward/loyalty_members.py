@@ -104,11 +104,8 @@ def create_member(
             actor,
             "member",
             clean_code,
-            sql=(
-                "INSERT INTO loyalty_members(code, name, email, pass_code, "
-                "enrolled_on, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
+            columns="code name email pass_code enrolled_on status notes",
+            literals={"status": "active"},
             values=(
                 *values_head,
                 linked,

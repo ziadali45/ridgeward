@@ -107,12 +107,11 @@ def create_treatment(
             actor,
             "treatment",
             clean_code,
-            sql=(
-                "INSERT INTO spa_treatments(code, name, kind, duration_minutes, "
-                "price_cents, qualification, contraindications, status, notes, "
-                "created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+            columns=(
+                "code name kind duration_minutes price_cents qualification "
+                "contraindications status notes "
             ),
+            literals={"status": "active"},
             values=values,
         )
     return get_treatment(store.conn, clean_code)

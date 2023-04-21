@@ -115,11 +115,8 @@ def create_room(
             actor,
             "room",
             clean_code,
-            sql=(
-                "INSERT INTO spa_rooms(code, name, zone, kind, capacity, status, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'closed', ?, ?, ?)"
-            ),
+            columns="code name zone kind capacity status notes",
+            literals={"status": "closed"},
             values=values,
         )
     return get_room(store.conn, clean_code)

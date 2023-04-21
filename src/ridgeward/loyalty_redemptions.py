@@ -133,12 +133,8 @@ def create_redemption(
             actor,
             "redemption",
             clean_code,
-            sql=(
-                "INSERT INTO loyalty_redemptions(code, member_id, reward_id, "
-                "points_cost, value_cents, redeemed_on, status, notes, "
-                "created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)"
-            ),
+            columns="code member_id reward_id points_cost value_cents redeemed_on status notes",
+            literals={"status": "completed"},
             values=(
                 clean_code,
                 member["id"],

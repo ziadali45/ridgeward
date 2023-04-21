@@ -94,11 +94,8 @@ def create_coordinator(
             actor,
             "coordinator",
             clean_code,
-            sql=(
-                "INSERT INTO banquet_coordinators(code, member_id, specialties, "
-                "status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, 'active', ?, ?, ?)"
-            ),
+            columns="code member_id specialties status notes",
+            literals={"status": "active"},
             values=(
                 clean_code,
                 records.record_id(member),

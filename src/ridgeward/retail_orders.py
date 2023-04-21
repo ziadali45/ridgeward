@@ -143,10 +143,7 @@ def create_supplier(
             "retail supplier",
             "duplicate_supplier_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_suppliers(code, name, contact, lead_days, status, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code name contact lead_days status notes",
             values=(
                 clean_code,
                 dc.clean_name(name),
@@ -190,11 +187,8 @@ def create_order(
             "purchase order",
             "duplicate_order_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_purchase_orders(code, supplier_id, shop_id, status, "
-                "expected_on, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, 'open', ?, ?, ?, ?)"
-            ),
+            columns="code supplier_id shop_id status expected_on notes",
+            literals={"status": "open"},
             values=(
                 clean_code,
                 records.record_id(supplier),

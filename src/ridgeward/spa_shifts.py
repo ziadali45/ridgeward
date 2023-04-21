@@ -93,10 +93,7 @@ def create_shift(
             actor,
             "shift",
             clean_code,
-            sql=(
-                "INSERT INTO spa_shifts(code, therapist_id, starts_at, ends_at, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code therapist_id starts_at ends_at notes",
             values=(
                 clean_code,
                 records.record_id(therapist),

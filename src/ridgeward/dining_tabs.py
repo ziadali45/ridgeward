@@ -191,12 +191,11 @@ def open_tab(
             label="dining tab",
             duplicate_code="duplicate_tab_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO dining_tabs(code, venue_id, reservation_id, guest_name, "
-                "table_label, covers, status, tax_bps, tip_cents, opened_at, "
-                "void_reason, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'open', ?, 0, ?, '', ?, ?, ?)"
+            columns=(
+                "code venue_id reservation_id guest_name table_label covers status "
+                "tax_bps tip_cents opened_at void_reason notes "
             ),
+            literals={"status": "open", "tip_cents": 0, "void_reason": ""},
             values=(
                 clean_code,
                 records.record_id(venue),

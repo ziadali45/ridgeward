@@ -113,12 +113,11 @@ def create_space(
             actor,
             "space",
             clean_code,
-            sql=(
-                "INSERT INTO banquet_spaces(code, name, kind, seated_capacity, "
-                "standing_capacity, theatre_capacity, cabaret_capacity, "
-                "rental_cents, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'closed', ?, ?, ?)"
+            columns=(
+                "code name kind seated_capacity standing_capacity theatre_capacity "
+                "cabaret_capacity rental_cents status notes "
             ),
+            literals={"status": "closed"},
             values=values,
         )
     return get_space(store.conn, clean_code)

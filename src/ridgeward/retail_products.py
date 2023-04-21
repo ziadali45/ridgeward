@@ -112,10 +112,9 @@ def create_product(
             "retail product",
             "duplicate_product_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_products(code, shop_id, name, category, price_cents, "
-                "cost_cents, tax_bps, stock_units, reorder_point, status, notes, "
-                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code shop_id name category price_cents cost_cents tax_bps stock_units "
+                "reorder_point status notes "
             ),
             values=(values[0], records.record_id(shop), *values[1:]),
         )

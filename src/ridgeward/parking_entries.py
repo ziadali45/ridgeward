@@ -146,11 +146,8 @@ def create_entry(
             label="parking entry",
             duplicate_code="duplicate_entry_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO parking_entries(code, lot_id, permit_id, plate, "
-                "space_kind, status, entered_at, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'inside', ?, ?, ?, ?)"
-            ),
+            columns="code lot_id permit_id plate space_kind status entered_at notes",
+            literals={"status": "inside"},
             values=(
                 clean_code,
                 records.record_id(lot),

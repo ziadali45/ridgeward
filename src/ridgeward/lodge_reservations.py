@@ -141,14 +141,13 @@ def create_reservation(
             actor,
             "reservation",
             clean_code,
-            sql=(
-                "INSERT INTO lodge_reservations(code, property_id, room_type_id, "
-                "guest_name, contact, party_size, check_in_on, check_out_on, nights, "
-                "base_rate_cents, nightly_rates_cents, first_night_cents, "
-                "last_night_cents, room_total_cents, deposit_due_cents, "
-                "deposit_paid_cents, status, notes, created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'held', ?, ?, ?)"
+            columns=(
+                "code property_id room_type_id guest_name contact party_size check_in_on "
+                "check_out_on nights base_rate_cents nightly_rates_cents "
+                "first_night_cents last_night_cents room_total_cents deposit_due_cents "
+                "deposit_paid_cents status notes "
             ),
+            literals={"status": "held"},
             values=(
                 clean_code,
                 records.record_id(prop),

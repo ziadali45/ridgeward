@@ -151,11 +151,11 @@ def create_permit(
             label="parking permit",
             duplicate_code="duplicate_permit_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO parking_permits(code, kind, plate, holder_name, lot_id, "
-                "valid_from, valid_until, price_cents, sold_on, status, notes, "
-                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+            columns=(
+                "code kind plate holder_name lot_id valid_from valid_until price_cents "
+                "sold_on status notes "
             ),
+            literals={"status": "active"},
             values=(
                 clean_code,
                 clean_kind,

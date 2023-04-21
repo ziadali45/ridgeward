@@ -197,14 +197,12 @@ def create_booking(
             actor,
             "booking",
             clean_code,
-            sql=(
-                "INSERT INTO banquet_bookings(code, space_id, package_id, "
-                "coordinator_id, kind, client_name, contact, layout, guests, "
-                "minimum_guests, starts_at, ends_at, status, rental_cents, "
-                "per_head_cents, package_cents, menu_cents, total_cents, "
-                "notes, created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'enquiry', ?, ?, ?, 0, ?, ?, ?, ?)"
+            columns=(
+                "code space_id package_id coordinator_id kind client_name contact layout "
+                "guests minimum_guests starts_at ends_at status rental_cents "
+                "per_head_cents package_cents menu_cents total_cents notes "
             ),
+            literals={"status": "enquiry", "menu_cents": 0},
             values=(
                 clean_code,
                 records.record_id(space),

@@ -111,12 +111,11 @@ def create_task(
             actor,
             "housekeeping",
             clean_code,
-            sql=(
-                "INSERT INTO lodge_housekeeping_tasks(code, room_id, reservation_id, "
-                "kind, priority, status, assigned_to, due_on, estimated_minutes, "
-                "notes, created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code room_id reservation_id kind priority status assigned_to due_on "
+                "estimated_minutes notes "
             ),
+            literals={"status": "pending"},
             values=(
                 clean_code,
                 records.record_id(room),
@@ -225,12 +224,17 @@ def raise_turnover(
         actor,
         "housekeeping",
         code,
-        sql=(
-            "INSERT INTO lodge_housekeeping_tasks(code, room_id, reservation_id, "
-            "kind, priority, status, assigned_to, due_on, estimated_minutes, "
-            "notes, created_at, updated_at) VALUES "
-            "(?, ?, ?, 'turnover', 'high', 'pending', '', ?, ?, '', ?, ?)"
+        columns=(
+            "code room_id reservation_id kind priority status assigned_to due_on "
+            "estimated_minutes notes "
         ),
+        literals={
+            "kind": "turnover",
+            "priority": "high",
+            "status": "pending",
+            "assigned_to": "",
+            "notes": "",
+        },
         values=(code, room["id"], reservation["id"], due_on, TURNOVER_ESTIMATED_MINUTES),
     )
     return code

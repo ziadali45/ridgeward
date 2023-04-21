@@ -82,11 +82,8 @@ def create_room(
             label="kids room",
             duplicate_code="duplicate_room_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO kids_rooms(code, name, zone_id, age_band, capacity, "
-                "status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'closed', ?, ?, ?)"
-            ),
+            columns="code name zone_id age_band capacity status notes",
+            literals={"status": "closed"},
             values=(
                 clean_code,
                 dc.clean_name(name),

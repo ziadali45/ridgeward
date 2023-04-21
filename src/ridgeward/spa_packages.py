@@ -98,12 +98,11 @@ def create_package(
             actor,
             "package",
             clean_code,
-            sql=(
-                "INSERT INTO spa_packages(code, guest_name, treatment_id, "
-                "sessions_total, price_cents, purchased_on, expires_on, status, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+            columns=(
+                "code guest_name treatment_id sessions_total price_cents purchased_on "
+                "expires_on status notes "
             ),
+            literals={"status": "active"},
             values=(
                 clean_code,
                 guest,
