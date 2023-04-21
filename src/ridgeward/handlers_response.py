@@ -16,10 +16,7 @@ cmd_team_add = hc.write(
 cmd_team_list = hc.read(teams.list_teams, fields=("status kind",))
 
 
-def cmd_team_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    team = teams.get_team(store.conn, args.code)
-    team["roster"] = teams.team_roster(store.conn, args.code)
-    return team, 0
+cmd_team_show = hc.detail(teams.get_team, ("roster", teams.team_roster, None))
 
 
 cmd_team_status = hc.write(teams.set_team_status, positional="code status")
@@ -74,12 +71,12 @@ cmd_patient_list = hc.read(
 )
 
 
-def cmd_patient_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    patient = patients.get_patient(store.conn, args.code)
-    patient["assessments"] = care.list_assessments(store.conn, args.code)
-    patient["treatments"] = care.list_treatments(store.conn, args.code)
-    patient["handovers"] = care.list_handovers(store.conn, args.code)
-    return patient, 0
+cmd_patient_show = hc.detail(
+    patients.get_patient,
+    ("assessments", care.list_assessments, None),
+    ("treatments", care.list_treatments, None),
+    ("handovers", care.list_handovers, None),
+)
 
 
 cmd_patient_status = hc.write(

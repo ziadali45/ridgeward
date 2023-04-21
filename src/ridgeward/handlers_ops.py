@@ -59,10 +59,7 @@ cmd_incident_list = hc.read(
 )
 
 
-def cmd_incident_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    incident = incidents.get_incident(store.conn, args.code)
-    incident["timeline"] = incidents.timeline(store.conn, args.code)
-    return incident, 0
+cmd_incident_show = hc.detail(incidents.get_incident, ("timeline", incidents.timeline, None))
 
 
 cmd_incident_advance = hc.write(
@@ -79,10 +76,7 @@ cmd_equipment_list = hc.read(
 )
 
 
-def cmd_equipment_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    item = equipment.get_equipment(store.conn, args.code)
-    item["checks"] = equipment.check_history(store.conn, args.code)
-    return item, 0
+cmd_equipment_show = hc.detail(equipment.get_equipment, ("checks", equipment.check_history, None))
 
 
 def cmd_equipment_check(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

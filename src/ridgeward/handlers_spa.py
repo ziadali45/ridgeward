@@ -12,8 +12,6 @@ check list that found any.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     spa_addons,
@@ -26,8 +24,6 @@ from ridgeward import (
     spa_treatments,
     spa_water,
 )
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_room_add = hc.write(spa_rooms.create_room, fields=("code name zone kind capacity", hc.NOTES))
 cmd_room_list = hc.read(spa_rooms.list_rooms, fields=("kind zone status search",))
@@ -162,7 +158,6 @@ cmd_quality = hc.read(
 )
 
 
-def cmd_booking_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    booking = spa_bookings.get_booking(store.conn, args.code)
-    booking["addons"] = spa_addons.list_addons(store.conn, booking_code=args.code)
-    return booking, 0
+cmd_booking_show = hc.detail(
+    spa_bookings.get_booking, ("addons", spa_addons.list_addons, "booking_code")
+)

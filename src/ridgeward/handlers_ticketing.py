@@ -18,8 +18,6 @@ from ridgeward import (
     ticket_sales,
     ticket_scans,
 )
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_product_add = hc.write(
     ticket_products.create_product,
@@ -124,14 +122,13 @@ cmd_expiring = hc.read(
 cmd_points_liability = hc.read(ticket_reports.points_liability, fields=("as_of",))
 
 
-def cmd_product_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    product = ticket_products.get_product(store.conn, args.code)
-    product["blackouts"] = ticket_products.list_blackouts(store.conn, product_code=args.code)
-    return product, 0
+cmd_product_show = hc.detail(
+    ticket_products.get_product, ("blackouts", ticket_products.list_blackouts, "product_code")
+)
 
 
-def cmd_pass_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    holder_pass = ticket_passes.get_pass(store.conn, args.code)
-    holder_pass["sale"] = ticket_sales.get_sale(store.conn, args.code)
-    holder_pass["scans"] = ticket_scans.list_scans(store.conn, pass_code=args.code)
-    return holder_pass, 0
+cmd_pass_show = hc.detail(
+    ticket_passes.get_pass,
+    ("sale", ticket_sales.get_sale, None),
+    ("scans", ticket_scans.list_scans, "pass_code"),
+)

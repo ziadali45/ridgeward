@@ -11,8 +11,6 @@ staffing shortfall, or overdue milestone.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import (
     banquet_booking_changes,
     banquet_bookings,
@@ -27,8 +25,6 @@ from ridgeward import (
     banquet_staffing,
 )
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_space_add = hc.write(
     banquet_spaces.create_space,
@@ -176,13 +172,13 @@ cmd_pipeline = hc.read(
 )
 
 
-def cmd_booking_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    booking = banquet_bookings.get_booking(store.conn, args.code)
-    booking["payments"] = banquet_payments.list_payments(store.conn, booking_code=args.code)
-    booking["menu_lines"] = banquet_catering.list_menu_lines(store.conn, booking_code=args.code)
-    booking["tastings"] = banquet_catering.list_tastings(store.conn, booking_code=args.code)
-    booking["vendors"] = banquet_coordination.list_vendors(store.conn, booking_code=args.code)
-    booking["milestones"] = banquet_coordination.list_milestones(store.conn, booking_code=args.code)
-    booking["staffing"] = banquet_staffing.get_staffing(store.conn, booking_code=args.code)
-    booking["invoice"] = banquet_invoice.get_invoice(store.conn, booking_code=args.code)
-    return booking, 0
+cmd_booking_show = hc.detail(
+    banquet_bookings.get_booking,
+    ("payments", banquet_payments.list_payments, "booking_code"),
+    ("menu_lines", banquet_catering.list_menu_lines, "booking_code"),
+    ("tastings", banquet_catering.list_tastings, "booking_code"),
+    ("vendors", banquet_coordination.list_vendors, "booking_code"),
+    ("milestones", banquet_coordination.list_milestones, "booking_code"),
+    ("staffing", banquet_staffing.get_staffing, "booking_code"),
+    ("invoice", banquet_invoice.get_invoice, "booking_code"),
+)

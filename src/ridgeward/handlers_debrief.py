@@ -13,8 +13,6 @@ import argparse
 
 from ridgeward import debrief_actions, debrief_lessons, debrief_reports, debriefs
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_debrief_add = hc.write(
     debriefs.create_debrief,
@@ -129,9 +127,9 @@ cmd_coverage = hc.read(
 cmd_facilitator_load = hc.read(debrief_reports.facilitator_load)
 
 
-def cmd_debrief_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    debrief = debriefs.get_debrief(store.conn, args.code)
-    debrief["attendees"] = debriefs.list_attendees(store.conn, args.code)
-    debrief["lessons"] = debrief_lessons.list_lessons(store.conn, debrief_code=args.code)
-    debrief["actions"] = debrief_actions.list_actions(store.conn, debrief_code=args.code)
-    return debrief, 0
+cmd_debrief_show = hc.detail(
+    debriefs.get_debrief,
+    ("attendees", debriefs.list_attendees, None),
+    ("lessons", debrief_lessons.list_lessons, "debrief_code"),
+    ("actions", debrief_actions.list_actions, "debrief_code"),
+)

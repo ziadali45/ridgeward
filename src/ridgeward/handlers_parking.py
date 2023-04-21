@@ -8,8 +8,6 @@ items, and a full-only lot list that found a full lot.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     parking_entries,
@@ -20,8 +18,6 @@ from ridgeward import (
     parking_runs,
     parking_shuttle,
 )
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_lot_add = hc.write(
     parking_lots.create_lot,
@@ -161,13 +157,9 @@ cmd_shuttle_report = hc.read(
 )
 
 
-def cmd_lot_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    lot = parking_lots.get_lot(store.conn, args.code)
-    lot["permits"] = parking_permits.list_permits(store.conn, lot_code=args.code)
-    lot["entries_inside"] = parking_entries.list_entries(
-        store.conn, lot_code=args.code, status="inside"
-    )
-    lot["incidents_open"] = parking_incidents.list_incidents(
-        store.conn, lot_code=args.code, status="open"
-    )
-    return lot, 0
+cmd_lot_show = hc.detail(
+    parking_lots.get_lot,
+    ("permits", parking_permits.list_permits, "lot_code"),
+    ("entries_inside", parking_entries.list_entries, ("lot_code", {"status": "inside"})),
+    ("incidents_open", parking_incidents.list_incidents, ("lot_code", {"status": "open"})),
+)

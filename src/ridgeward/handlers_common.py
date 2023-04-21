@@ -170,3 +170,51 @@ def read(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
         fields=options.get("fields", ()),
         negative=options.get("negative"),
     )
+
+
+# A detail attachment: payload key, child call, and how the parent
+# reaches it -- None for the code positionally, a parameter name for
+# the code by keyword, (parameter, extras) for keyword plus literal
+# filters, "@id"/"@raw_id"/"@record" for the fetched record itself,
+# or ("@id", literal) for a child kind beside the record id.
+Attachment = tuple[str, Callable[..., object], str | tuple[str, object] | None]
+
+
+def detail(
+    getter: Callable[..., dict[str, object]],
+    *attachments: Attachment,
+    getter_fields: tuple[Field, ...] = (),
+    negative: Negative | None = None,
+) -> Handler:
+    """A show handler: fetch one record, attach its children, answer.
+
+    Show commands all repeat that shape; the getter, the child
+    lists in payload order, and any negative rule stay declared at
+    the definition site.
+    """
+
+    def handler(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
+        record = getter(store.conn, args.code, **_bound(args, getter_fields))
+        for key, call, arg in attachments:
+            if arg is None:
+                record[key] = call(store.conn, args.code)
+            elif isinstance(arg, str) and arg.startswith("@"):
+                record[key] = call(store.conn, _record_arg(record, arg))
+            elif isinstance(arg, str):
+                record[key] = call(store.conn, **{arg: args.code})
+            elif arg[0].startswith("@"):
+                record[key] = call(store.conn, _record_arg(record, arg[0]), arg[1])
+            else:
+                extras = arg[1] if isinstance(arg[1], dict) else {}
+                record[key] = call(store.conn, **{arg[0]: args.code}, **extras)
+        return record, 1 if negative is not None and negative(record, args) else 0
+
+    return handler
+
+
+def _record_arg(record: dict[str, object], arg: str) -> object:
+    if arg == "@id":
+        return int(str(record["id"]))
+    if arg == "@raw_id":
+        return record["id"]
+    return record
