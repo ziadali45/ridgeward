@@ -17,10 +17,9 @@ cmd_member_add = hc.write(
 cmd_member_list = hc.read(members.list_members, fields=("status role search limit",))
 
 
-def cmd_member_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    member = members.get_member(store.conn, args.code)
-    member["certifications"] = members.list_certifications(store.conn, member_code=args.code)
-    return member, 0
+cmd_member_show = hc.detail(
+    members.get_member, ("certifications", members.list_certifications, "member_code")
+)
 
 
 cmd_member_update = hc.write(
@@ -49,10 +48,7 @@ cmd_shift_add = hc.write(
 cmd_shift_list = hc.read(shifts.list_shifts, fields=(("zone_code", "zone"), "status from_at to_at"))
 
 
-def cmd_shift_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    shift = shifts.get_shift(store.conn, args.code)
-    shift["roster"] = shifts.shift_roster(store.conn, args.code)
-    return shift, 0
+cmd_shift_show = hc.detail(shifts.get_shift, ("roster", shifts.shift_roster, None))
 
 
 cmd_shift_status = hc.write(shifts.set_shift_status, positional="code status")

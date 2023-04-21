@@ -11,8 +11,6 @@ tasks; and an overdue-only task list that found any.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     lodge_catalog,
@@ -23,8 +21,6 @@ from ridgeward import (
     lodge_rooms,
     lodge_stays,
 )
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_property_add = hc.write(lodge_catalog.create_property, fields=("code name kind", hc.NOTES))
 cmd_property_list = hc.read(lodge_catalog.list_properties, fields=("kind status search",))
@@ -177,8 +173,8 @@ cmd_housekeeping_report = hc.read(
 )
 
 
-def cmd_reservation_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    reservation = lodge_reservations.reservation_view(store.conn, args.code)
-    reservation["charges"] = lodge_folio.list_charges(store.conn, reservation_code=args.code)
-    reservation["payments"] = lodge_folio.list_payments(store.conn, reservation_code=args.code)
-    return reservation, 0
+cmd_reservation_show = hc.detail(
+    lodge_reservations.reservation_view,
+    ("charges", lodge_folio.list_charges, "reservation_code"),
+    ("payments", lodge_folio.list_payments, "reservation_code"),
+)

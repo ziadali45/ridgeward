@@ -2,13 +2,8 @@
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import handlers_common as hc
 from ridgeward import safety, volunteers
-from ridgeward.config import Settings
-from ridgeward.handlers_common import Result
-from ridgeward.store import Store
 
 cmd_volunteer_add = hc.write(
     volunteers.create_volunteer,
@@ -62,10 +57,11 @@ cmd_sign_add = hc.write(
 cmd_sign_list = hc.read(safety.list_signs, fields=(("zone_code", "zone"), "status kind"))
 
 
-def cmd_sign_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    sign = safety.get_sign(store.conn, args.code)
-    sign["inspections"] = safety.list_inspections(store.conn, args.code)
-    return sign, 1 if sign["status"] == "needs_repair" else 0
+cmd_sign_show = hc.detail(
+    safety.get_sign,
+    ("inspections", safety.list_inspections, None),
+    negative=hc.value_negative("status", "needs_repair"),
+)
 
 
 cmd_sign_inspect = hc.write(

@@ -56,10 +56,11 @@ cmd_invoice_pay = hc.write(
 cmd_billing_summary = hc.read(billing.billing_summary, negative=hc.key_negative("overdue_invoices"))
 
 
-def cmd_invoice_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    invoice = billing.get_invoice(store.conn, args.code)
-    invoice["lines"] = billing.list_lines(store.conn, args.code)
-    return invoice, 1 if invoice["overdue"] else 0
+cmd_invoice_show = hc.detail(
+    billing.get_invoice,
+    ("lines", billing.list_lines, None),
+    negative=hc.key_negative("overdue"),
+)
 
 
 def cmd_invoice_list(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:

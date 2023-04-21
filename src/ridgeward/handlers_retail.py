@@ -124,17 +124,13 @@ cmd_shrinkage = hc.read(
 )
 
 
-def cmd_shop_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    shop = retail_shops.get_shop(store.conn, args.code)
-    shop["products"] = retail_products.list_products(store.conn, shop_code=args.code)
-    shop["low_stock"] = retail_products.list_products(
-        store.conn, shop_code=args.code, low_only=True
-    )
-    shop["open_sales_list"] = retail_sales.list_sales(
-        store.conn, shop_code=args.code, status="open"
-    )
-    shop["orders"] = retail_orders.list_orders(store.conn, shop_code=args.code)
-    return shop, 0
+cmd_shop_show = hc.detail(
+    retail_shops.get_shop,
+    ("products", retail_products.list_products, "shop_code"),
+    ("low_stock", retail_products.list_products, ("shop_code", {"low_only": True})),
+    ("open_sales_list", retail_sales.list_sales, ("shop_code", {"status": "open"})),
+    ("orders", retail_orders.list_orders, "shop_code"),
+)
 
 
 def cmd_sale_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
@@ -164,7 +160,4 @@ def cmd_sale_show(store: Store, settings: Settings, args: argparse.Namespace) ->
     return sale, 0
 
 
-def cmd_po_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    order = retail_orders.get_order(store.conn, args.code)
-    order["lines"] = retail_orders.order_lines(store.conn, int(str(order["id"])))
-    return order, 0
+cmd_po_show = hc.detail(retail_orders.get_order, ("lines", retail_orders.order_lines, "@id"))
