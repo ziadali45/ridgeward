@@ -244,12 +244,11 @@ def create_departure(
             label="tour departure",
             duplicate_code="duplicate_departure_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO tour_departures(code, product_id, guide_member_id, "
-                "vehicle_id, starts_at, ends_at, duration_minutes, capacity, status, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?)"
+            columns=(
+                "code product_id guide_member_id vehicle_id starts_at ends_at "
+                "duration_minutes capacity status notes "
             ),
+            literals={"status": "scheduled"},
             values=(
                 clean_code,
                 records.record_id(product),

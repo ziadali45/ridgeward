@@ -150,11 +150,10 @@ def create_lot(
             label="parking lot",
             duplicate_code="duplicate_lot_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO parking_lots(code, name, zone_id, capacity, ev_spaces, "
-                "accessible_spaces, status, hourly_cents, overstay_cents_per_hour, "
-                "lost_ticket_fee_cents, grace_minutes, max_stay_minutes, notes, "
-                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code name zone_id capacity ev_spaces accessible_spaces status "
+                "hourly_cents overstay_cents_per_hour lost_ticket_fee_cents grace_minutes "
+                "max_stay_minutes notes "
             ),
             values=(
                 clean_code,

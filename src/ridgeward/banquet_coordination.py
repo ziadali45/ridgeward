@@ -172,11 +172,7 @@ def add_milestone(
             actor,
             "milestone",
             clean_code,
-            sql=(
-                "INSERT INTO banquet_milestones(code, booking_id, kind, title, "
-                "due_on, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code booking_id kind title due_on notes",
             values=(
                 clean_code,
                 records.record_id(booking),

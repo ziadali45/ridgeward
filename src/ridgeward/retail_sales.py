@@ -150,11 +150,10 @@ def open_sale(
             "retail sale",
             "duplicate_sale_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_sales(code, shop_id, customer_name, status, "
-                "discount_pct, discount_reason, opened_at, notes, created_at, "
-                "updated_at) VALUES (?, ?, ?, 'open', ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code shop_id customer_name status discount_pct discount_reason opened_at notes "
             ),
+            literals={"status": "open"},
             values=(
                 clean_code,
                 records.record_id(shop),

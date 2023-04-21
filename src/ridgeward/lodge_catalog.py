@@ -78,10 +78,8 @@ def create_property(
             actor,
             "property",
             clean_code,
-            sql=(
-                "INSERT INTO lodge_properties(code, name, kind, status, notes, "
-                "created_at, updated_at) VALUES (?, ?, ?, 'open', ?, ?, ?)"
-            ),
+            columns="code name kind status notes",
+            literals={"status": "open"},
             values=values,
         )
     return get_property(store.conn, clean_code)
@@ -210,11 +208,8 @@ def create_room_type(
             actor,
             "room_type",
             clean_code,
-            sql=(
-                "INSERT INTO lodge_room_types(code, property_id, name, capacity, "
-                "base_rate_cents, bed_kind, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
+            columns="code property_id name capacity base_rate_cents bed_kind status notes",
+            literals={"status": "active"},
             values=(
                 clean_code,
                 records.record_id(prop),
@@ -391,11 +386,7 @@ def create_season(
             actor,
             "season",
             clean_code,
-            sql=(
-                "INSERT INTO lodge_rate_seasons(code, room_type_id, name, starts_on, "
-                "ends_on, multiplier_bps, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code room_type_id name starts_on ends_on multiplier_bps notes",
             values=(
                 clean_code,
                 records.record_id(room_type),

@@ -133,10 +133,7 @@ def create_menu(
             label="dining menu",
             duplicate_code="duplicate_menu_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO dining_menus(code, venue_id, name, service, starts_minute, "
-                "ends_minute, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code venue_id name service starts_minute ends_minute notes",
             values=(
                 clean_code,
                 records.record_id(venue),
@@ -205,10 +202,9 @@ def create_item(
             label="menu item",
             duplicate_code="duplicate_item_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO dining_items(code, menu_id, name, category, price_cents, "
-                "allergens, dietary, available, prep_minutes, notes, created_at, "
-                "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code menu_id name category price_cents allergens dietary available "
+                "prep_minutes notes "
             ),
             values=(
                 clean_code,

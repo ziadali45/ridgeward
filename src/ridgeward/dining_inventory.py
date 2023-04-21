@@ -114,11 +114,7 @@ def create_ingredient(
             label="dining ingredient",
             duplicate_code="duplicate_ingredient_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO dining_ingredients(code, venue_id, name, unit, stock_units, "
-                "par_units, cost_cents_per_unit, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code venue_id name unit stock_units par_units cost_cents_per_unit notes",
             values=(
                 clean_code,
                 records.record_id(host_venue),

@@ -340,7 +340,14 @@ class StemRegisters:
         return f"{prefix}_{stem}s", f"{prefix}_{stem}", f"{prefix} {stem}"
 
     def register(
-        self, store: Store, actor: str, stem: str, code: str, sql: str, values: tuple[object, ...]
+        self,
+        store: Store,
+        actor: str,
+        stem: str,
+        code: str,
+        columns: str,
+        values: tuple[object, ...],
+        literals: dict[str, object] | None = None,
     ) -> None:
         table, entity, label = self._names(stem)
         dc.create_coded(
@@ -351,8 +358,9 @@ class StemRegisters:
             label=label,
             duplicate_code=self._duplicate.format(stem=stem),
             code=code,
-            sql=sql,
+            columns=columns,
             values=values,
+            literals=literals,
         )
 
     def move_status(

@@ -92,11 +92,9 @@ def create_incident(
             label="kids incident",
             duplicate_code="duplicate_incident_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO kids_incidents(code, enrolment_id, kind, severity, "
-                "occurred_at, description, action_taken, parent_notified, "
-                "notified_at, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code enrolment_id kind severity occurred_at description action_taken "
+                "parent_notified notified_at notes "
             ),
             values=(
                 clean_code,

@@ -157,14 +157,13 @@ def create_enrolment(
             label="kids enrolment",
             duplicate_code="duplicate_enrolment_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO kids_enrolments(code, programme_id, room_id, child_name, "
-                "birth_date, session_date, age_months, guardian_name, guardian_contact, "
-                "allergies, medical_notes, status, price_cents, discount_pct, "
-                "discount_cents, total_cents, start_minute, end_minute, late_fee_cents, "
-                "notes, created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'enrolled', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code programme_id room_id child_name birth_date session_date age_months "
+                "guardian_name guardian_contact allergies medical_notes status "
+                "price_cents discount_pct discount_cents total_cents start_minute "
+                "end_minute late_fee_cents notes "
             ),
+            literals={"status": "enrolled"},
             values=(
                 clean_code,
                 programme["id"],

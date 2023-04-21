@@ -126,12 +126,11 @@ def create_run(
             label="shuttle run",
             duplicate_code="duplicate_run_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO shuttle_runs(code, route_id, driver_member_id, "
-                "vehicle_code, scheduled_start, scheduled_end, status, seats, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?)"
+            columns=(
+                "code route_id driver_member_id vehicle_code scheduled_start "
+                "scheduled_end status seats notes "
             ),
+            literals={"status": "scheduled"},
             values=(
                 clean_code,
                 records.record_id(route),

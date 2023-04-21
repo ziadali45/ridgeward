@@ -97,12 +97,11 @@ def create_reward(
             actor,
             "reward",
             clean_code,
-            sql=(
-                "INSERT INTO loyalty_rewards(code, name, kind, points_cost, "
-                "value_cents, min_tier_id, min_threshold_points, status, notes, "
-                "created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+            columns=(
+                "code name kind points_cost value_cents min_tier_id min_threshold_points "
+                "status notes "
             ),
+            literals={"status": "active"},
             values=(
                 *head,
                 tier["id"] if tier else None,

@@ -90,11 +90,8 @@ def create_room(
             actor,
             "room",
             clean_code,
-            sql=(
-                "INSERT INTO lodge_rooms(code, property_id, room_type_id, floor, "
-                "features, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'dirty', ?, ?, ?)"
-            ),
+            columns="code property_id room_type_id floor features status notes",
+            literals={"status": "dirty"},
             values=(
                 clean_code,
                 records.record_id(prop),

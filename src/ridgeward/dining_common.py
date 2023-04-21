@@ -152,19 +152,27 @@ def create_coded(
     label: str,
     duplicate_code: str,
     code: str,
-    sql: str,
+    columns: str,
     values: tuple[object, ...],
+    literals: dict[str, object] | None = None,
 ) -> None:
-    """Register one coded dining row, refusing a taken code.
+    """Register one coded row, refusing a taken code.
 
-    Every dining register -- venue, menu, item, reservation, tab,
-    ingredient -- is created the same way inside the caller's write
-    transaction: check the human code is free, insert with equal
-    created/updated stamps, audit the creation. The literal SQL and
-    values stay at the call site; only the shared tail lives here.
+    Every coded register is created the same way inside the
+    caller's write transaction: check the human code is free,
+    insert the stated columns (literal starting values such as a
+    status beside the bound ones) with equal created/updated
+    stamps, audit the creation. Call sites state columns and
+    values; the insert shape lives here.
     """
     records.ensure_code_available(store.conn, table, code, label, duplicate_code)
-    store.insert_register(actor, entity, sql, values, code)
+    names = columns.split()
+    fixed = literals or {}
+    bound = iter(values)
+    params = tuple(fixed[name] if name in fixed else next(bound) for name in names)
+    marks = ", ".join("?" for _ in names)
+    sql = f"INSERT INTO {table}({', '.join(names)}, created_at, updated_at) VALUES ({marks}, ?, ?)"
+    store.insert_register(actor, entity, sql, params, code)
 
 
 def mapped_getter(

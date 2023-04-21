@@ -336,10 +336,9 @@ def create_incident(
             label="tour incident",
             duplicate_code="duplicate_incident_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO tour_incidents(code, departure_id, kind, severity, "
-                "occurred_at, description, guests_affected, turnaround_minutes, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code departure_id kind severity occurred_at description guests_affected "
+                "turnaround_minutes notes "
             ),
             values=(
                 clean_code,

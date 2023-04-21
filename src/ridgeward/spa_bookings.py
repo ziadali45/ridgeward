@@ -233,15 +233,13 @@ def create_booking(
             actor,
             "booking",
             clean_code,
-            sql=(
-                "INSERT INTO spa_bookings(code, treatment_id, room_id, "
-                "therapist_id, package_id, guest_name, party_size, "
-                "guest_conditions, starts_at, ends_at, duration_minutes, "
-                "turnaround_minutes, status, unit_price_cents, gross_cents, "
-                "discount_kind, discount_cents, addons_cents, total_cents, "
-                "contact, notes, created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'booked', ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)"
+            columns=(
+                "code treatment_id room_id therapist_id package_id guest_name party_size "
+                "guest_conditions starts_at ends_at duration_minutes turnaround_minutes "
+                "status unit_price_cents gross_cents discount_kind discount_cents "
+                "addons_cents total_cents contact notes "
             ),
+            literals={"status": "booked", "addons_cents": 0},
             values=(
                 clean_code,
                 records.record_id(treatment),

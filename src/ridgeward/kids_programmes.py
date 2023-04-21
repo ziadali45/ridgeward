@@ -140,12 +140,11 @@ def create_programme(
             label="kids programme",
             duplicate_code="duplicate_programme_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO kids_programmes(code, name, kind, price_cents, "
-                "min_age_months, max_age_months, start_minute, end_minute, "
-                "late_fee_cents, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+            columns=(
+                "code name kind price_cents min_age_months max_age_months start_minute "
+                "end_minute late_fee_cents status notes "
             ),
+            literals={"status": "active"},
             values=values,
         )
     return get_programme(store.conn, clean_code)

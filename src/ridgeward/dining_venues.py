@@ -105,10 +105,7 @@ def create_venue(
             label="dining venue",
             duplicate_code="duplicate_venue_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO dining_venues(code, name, kind, zone_id, seats, status, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code name kind zone_id seats status notes",
             values=(
                 clean_code,
                 display_name,

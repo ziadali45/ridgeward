@@ -99,11 +99,8 @@ def create_package(
             actor,
             "package",
             clean_code,
-            sql=(
-                "INSERT INTO banquet_packages(code, name, kind, per_head_cents, "
-                "minimum_guests, inclusions, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
+            columns="code name kind per_head_cents minimum_guests inclusions status notes",
+            literals={"status": "active"},
             values=values,
         )
     return get_package(store.conn, clean_code)

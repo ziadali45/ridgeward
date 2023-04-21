@@ -91,10 +91,7 @@ def create_shop(
             "retail shop",
             "duplicate_shop_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_shops(code, name, kind, zone_id, status, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code name kind zone_id status notes",
             values=(
                 clean_code,
                 dc.clean_name(name),

@@ -192,11 +192,10 @@ def create_return(
             "retail return",
             "duplicate_return_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_returns(code, sale_id, product_id, quantity, "
-                "condition, refund_cents, exchange_product_id, exchange_quantity, "
-                "exchange_cents, net_cents, method, reason, returned_at, notes, "
-                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code sale_id product_id quantity condition refund_cents "
+                "exchange_product_id exchange_quantity exchange_cents net_cents method "
+                "reason returned_at notes "
             ),
             values=(
                 clean_code,

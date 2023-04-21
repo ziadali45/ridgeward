@@ -98,10 +98,7 @@ def create_route(
             label="shuttle route",
             duplicate_code="duplicate_route_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO shuttle_routes(code, name, origin, destination, status, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code name origin destination status notes",
             values=(
                 clean_code,
                 display_name,
@@ -195,11 +192,7 @@ def create_stop(
             label="shuttle stop",
             duplicate_code="duplicate_stop_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO shuttle_stops(code, route_id, lot_id, name, sequence, "
-                "minute_offset, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code route_id lot_id name sequence minute_offset notes",
             values=(
                 clean_code,
                 records.record_id(route),
@@ -320,11 +313,7 @@ def create_schedule(
             label="shuttle schedule",
             duplicate_code="duplicate_schedule_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO shuttle_schedules(code, route_id, day_kind, first_minute, "
-                "last_minute, headway_minutes, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code route_id day_kind first_minute last_minute headway_minutes notes",
             values=(
                 clean_code,
                 records.record_id(route),

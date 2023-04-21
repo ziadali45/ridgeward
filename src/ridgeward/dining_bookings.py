@@ -140,12 +140,11 @@ def create_reservation(
             label="dining reservation",
             duplicate_code="duplicate_reservation_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO dining_reservations(code, venue_id, guest_name, party_size, "
-                "starts_at, ends_at, duration_minutes, status, contact, status_reason, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'booked', ?, '', ?, ?, ?)"
+            columns=(
+                "code venue_id guest_name party_size starts_at ends_at duration_minutes "
+                "status contact status_reason notes "
             ),
+            literals={"status": "booked", "status_reason": ""},
             values=(
                 clean_code,
                 records.record_id(venue),

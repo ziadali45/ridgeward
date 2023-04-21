@@ -149,13 +149,12 @@ def create_booking(
             label="tour booking",
             duplicate_code="duplicate_booking_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO tour_bookings(code, departure_id, guest_name, party_size, "
-                "ability_level, youngest_age, waiver_signed, waiver_signed_at, status, "
-                "unit_price_cents, gross_cents, discount_cents, total_cents, contact, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'booked', ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code departure_id guest_name party_size ability_level youngest_age "
+                "waiver_signed waiver_signed_at status unit_price_cents gross_cents "
+                "discount_cents total_cents contact notes "
             ),
+            literals={"status": "booked"},
             values=(
                 clean_code,
                 records.record_id(departure),

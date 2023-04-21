@@ -118,12 +118,8 @@ def create_campaign(
             actor,
             "campaign",
             clean_code,
-            sql=(
-                "INSERT INTO loyalty_campaigns(code, name, source_kind, "
-                "multiplier_bps, starts_on, ends_on, status, notes, "
-                "created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
+            columns="code name source_kind multiplier_bps starts_on ends_on status notes",
+            literals={"status": "active"},
             values=values,
         )
     return get_campaign(store.conn, clean_code)
