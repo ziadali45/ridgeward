@@ -23,6 +23,7 @@ from ridgeward.lodge_common import (
     apply_register_update,
     register,
 )
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_lodge import (
     BED_KINDS,
@@ -85,25 +86,11 @@ def create_property(
     return get_property(store.conn, clean_code)
 
 
-def list_properties(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _PROPERTY_SELECT,
-        _PROPERTY_FIELDS,
-        (
-            ("p.kind", validation.optional_choice(kind, "kind", PROPERTY_KINDS)),
-            ("p.status", validation.optional_choice(status, "status", PROPERTY_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("p.code", "p.name"),
-        order_by="p.code",
-    )
+list_properties = listing(
+    _PROPERTY_SELECT,
+    _PROPERTY_FIELDS,
+    (("kind", "p.kind", PROPERTY_KINDS), ("status", "p.status", PROPERTY_STATUSES)),
+)
 
 
 def update_property(
@@ -223,28 +210,19 @@ def create_room_type(
     return get_room_type(store.conn, clean_code)
 
 
-def list_room_types(
-    conn: sqlite3.Connection,
-    *,
-    property_code: str | None = None,
-    bed_kind: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    property_pk = records.record_id(get_property(conn, property_code)) if property_code else None
-    return records.filtered_rows(
-        conn,
-        _ROOM_TYPE_SELECT,
-        _ROOM_TYPE_FIELDS,
+list_room_types = listing(
+    _ROOM_TYPE_SELECT,
+    _ROOM_TYPE_FIELDS,
+    (
         (
-            ("t.property_id", property_pk),
-            ("t.bed_kind", validation.optional_choice(bed_kind, "bed_kind", BED_KINDS)),
-            ("t.status", validation.optional_choice(status, "status", ROOM_TYPE_STATUSES)),
+            "property_code",
+            "t.property_id",
+            lambda conn, v: records.record_id(get_property(conn, str(v))) if v else None,
         ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("t.code", "t.name"),
-        order_by="t.code",
-    )
+        ("bed_kind", "t.bed_kind", BED_KINDS),
+        ("status", "t.status", ROOM_TYPE_STATUSES),
+    ),
+)
 
 
 def update_room_type(

@@ -18,6 +18,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_dining import (
     ALLERGENS,
@@ -147,25 +148,19 @@ def create_menu(
     return get_menu(store.conn, clean_code)
 
 
-def list_menus(
-    conn: sqlite3.Connection,
-    *,
-    venue_code: str | None = None,
-    service: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_service = validation.optional_choice(service, "service", MENU_SERVICES)
-    venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None
-    return records.filtered_rows(
-        conn,
-        _MENU_SELECT,
-        _MENU_FIELDS,
-        (("m.venue_id", venue_pk), ("m.service", clean_service)),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("m.code", "m.name"),
-        order_by="m.code",
-        mapper=_menu_dict,
-    )
+list_menus = listing(
+    _MENU_SELECT,
+    _MENU_FIELDS,
+    (
+        ("service", "m.service", MENU_SERVICES),
+        (
+            "venue_code",
+            "m.venue_id",
+            lambda conn, v: records.record_id(get_venue(conn, str(v))) if v else None,
+        ),
+    ),
+    mapper=_menu_dict,
+)
 
 
 def create_item(

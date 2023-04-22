@@ -19,6 +19,7 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import members, records, validation
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing, set_filter
 from ridgeward.spa_common import (
     apply_inline_update,
     register,
@@ -109,31 +110,15 @@ def create_therapist(
     return get_therapist(store.conn, clean_code)
 
 
-def list_therapists(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    qualification: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    rows = records.filtered_rows(
-        conn,
-        _THERAPIST_SELECT,
-        _THERAPIST_FIELDS,
-        (("th.status", validation.optional_choice(status, "status", THERAPIST_STATUSES)),),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("th.code", "m.code", "m.name"),
-        order_by="th.code",
-        mapper=_therapist_dict,
-    )
-    wanted = validation.optional_choice(qualification, "qualification", QUALIFICATIONS)
-    if wanted is None:
-        return rows
-    return [
-        row
-        for row in rows
-        if isinstance(row["qualifications"], list) and wanted in row["qualifications"]
-    ]
+list_therapists = listing(
+    _THERAPIST_SELECT,
+    _THERAPIST_FIELDS,
+    (("status", "th.status", THERAPIST_STATUSES),),
+    search_columns=("th.code", "m.code", "m.name"),
+    mapper=_therapist_dict,
+    postprocess=set_filter("qualifications", "qualification", QUALIFICATIONS),
+    extra_defaults={"qualification": None},
+)
 
 
 def update_therapist(

@@ -24,6 +24,7 @@ from ridgeward.loyalty_common import (
     apply_register_update,
     register,
 )
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_loyalty import (
     BENEFITS,
@@ -120,33 +121,30 @@ def create_tier(
     return get_tier(store.conn, clean_code)
 
 
-def list_tiers(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    search: str | None = None,
-    as_of: str | None = None,
+def _tier_postprocess(
+    conn: sqlite3.Connection, rows: list[dict[str, object]], kw: dict[str, object]
 ) -> list[dict[str, object]]:
     """Tiers by threshold, with derived member counts on a date."""
-    rows = records.filtered_rows(
-        conn,
-        _TIER_SELECT,
-        _TIER_FIELDS,
-        (("t.status", validation.optional_choice(status, "status", TIER_STATUSES)),),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("t.code", "t.name"),
-        order_by="t.threshold_points",
-        mapper=_tier_dict,
-    )
-    # filtered_rows orders by one identifier; code breaks ties in
-    # Python so retired rungs at one threshold stay stable.
+    # Code breaks threshold ties so retired rungs stay stable.
     rows.sort(key=lambda tier: (int(str(tier["threshold_points"])), str(tier["code"])))
-    states = account_states(conn, dc.as_of_date(as_of))
+    as_of = kw["as_of"]
+    states = account_states(conn, dc.as_of_date(as_of if isinstance(as_of, str) else None))
     for tier in rows:
         tier["members_count"] = sum(
             1 for state in states.values() if state["tier_code"] == tier["code"]
         )
     return rows
+
+
+list_tiers = listing(
+    _TIER_SELECT,
+    _TIER_FIELDS,
+    (("status", "t.status", TIER_STATUSES),),
+    order_by="t.threshold_points",
+    mapper=_tier_dict,
+    postprocess=_tier_postprocess,
+    extra_defaults={"as_of": None},
+)
 
 
 def update_tier(

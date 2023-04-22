@@ -17,6 +17,7 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_tour import (
     ABILITY_LEVELS,
@@ -122,25 +123,11 @@ def create_product(
     return get_product(store.conn, clean_code)
 
 
-def list_products(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _PRODUCT_SELECT,
-        _PRODUCT_FIELDS,
-        (
-            ("p.kind", validation.optional_choice(kind, "kind", PRODUCT_KINDS)),
-            ("p.status", validation.optional_choice(status, "status", PRODUCT_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("p.code", "p.name"),
-        order_by="p.code",
-    )
+list_products = listing(
+    _PRODUCT_SELECT,
+    _PRODUCT_FIELDS,
+    (("kind", "p.kind", PRODUCT_KINDS), ("status", "p.status", PRODUCT_STATUSES)),
+)
 
 
 def update_product(

@@ -12,10 +12,9 @@ sales still open at the till cannot close over them.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
+from ridgeward.register_lists import listing
 from ridgeward.retail_common import (
     refuse,
 )
@@ -104,28 +103,15 @@ def create_shop(
     return get_shop(store.conn, clean_code)
 
 
-def list_shops(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-    zone_code: str | None = None,
-) -> list[dict[str, object]]:
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _SHOP_SELECT,
-        _SHOP_FIELDS,
-        (
-            ("s.status", validation.optional_choice(status, "status", SHOP_STATUSES)),
-            ("s.kind", validation.optional_choice(kind, "kind", SHOP_KINDS)),
-            ("s.zone_id", zone_pk),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("s.code", "s.name"),
-        order_by="s.code",
-    )
+list_shops = listing(
+    _SHOP_SELECT,
+    _SHOP_FIELDS,
+    (
+        ("status", "s.status", SHOP_STATUSES),
+        ("kind", "s.kind", SHOP_KINDS),
+        ("zone_code", "s.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+)
 
 
 def update_shop(

@@ -16,6 +16,7 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     LOT_STATUSES,
@@ -165,29 +166,19 @@ def create_lot(
     return get_lot(store.conn, clean_code)
 
 
-def list_lots(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    full_only: bool = False,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", LOT_STATUSES)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    lots = records.filtered_rows(
-        conn,
-        _LOT_SELECT,
-        _LOT_FIELDS,
-        (("l.status", clean_status), ("l.zone_id", zone_pk)),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("l.code", "l.name"),
-        order_by="l.code",
-        mapper=_lot_dict,
-    )
-    if full_only:
-        lots = [lot for lot in lots if lot["is_full"]]
-    return lots
+list_lots = listing(
+    _LOT_SELECT,
+    _LOT_FIELDS,
+    (
+        ("status", "l.status", LOT_STATUSES),
+        ("zone_code", "l.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    mapper=_lot_dict,
+    postprocess=lambda _conn, rows, kw: (
+        [lot for lot in rows if lot["is_full"]] if kw["full_only"] else rows
+    ),
+    extra_defaults={"full_only": False},
+)
 
 
 def update_lot(

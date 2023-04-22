@@ -19,6 +19,7 @@ import sqlite3
 
 from ridgeward import dining_common, records, timeutil, validation
 from ridgeward import dining_common as dc
+from ridgeward.register_lists import listing
 from ridgeward.spa_common import (
     apply_register_update,
     latest_water_check,
@@ -122,31 +123,25 @@ def create_room(
     return get_room(store.conn, clean_code)
 
 
-def list_rooms(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    zone: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
+def _room_postprocess(
+    conn: sqlite3.Connection, rows: list[dict[str, object]], _kw: dict[str, object]
 ) -> list[dict[str, object]]:
-    rows = records.filtered_rows(
-        conn,
-        _ROOM_SELECT,
-        _ROOM_FIELDS,
-        (
-            ("r.kind", validation.optional_choice(kind, "kind", ROOM_KINDS)),
-            ("r.zone", validation.optional_choice(zone, "zone", ROOM_ZONES)),
-            ("r.status", validation.optional_choice(status, "status", ROOM_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("r.code", "r.name"),
-        order_by="r.code",
-        mapper=_room_dict,
-    )
     for room in rows:
         _attach_latest_check(conn, room)
     return rows
+
+
+list_rooms = listing(
+    _ROOM_SELECT,
+    _ROOM_FIELDS,
+    (
+        ("kind", "r.kind", ROOM_KINDS),
+        ("zone", "r.zone", ROOM_ZONES),
+        ("status", "r.status", ROOM_STATUSES),
+    ),
+    mapper=_room_dict,
+    postprocess=_room_postprocess,
+)
 
 
 def update_room(
