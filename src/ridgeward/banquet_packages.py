@@ -24,6 +24,7 @@ from ridgeward.banquet_common import (
     register,
 )
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing, set_filter
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
@@ -106,33 +107,14 @@ def create_package(
     return get_package(store.conn, clean_code)
 
 
-def list_packages(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    inclusion: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    rows = records.filtered_rows(
-        conn,
-        _PACKAGE_SELECT,
-        _PACKAGE_FIELDS,
-        (
-            ("p.kind", validation.optional_choice(kind, "kind", PACKAGE_KINDS)),
-            ("p.status", validation.optional_choice(status, "status", PACKAGE_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("p.code", "p.name"),
-        order_by="p.code",
-        mapper=_package_dict,
-    )
-    wanted = validation.optional_choice(inclusion, "inclusion", INCLUSIONS)
-    if wanted is None:
-        return rows
-    return [
-        row for row in rows if isinstance(row["inclusions"], list) and wanted in row["inclusions"]
-    ]
+list_packages = listing(
+    _PACKAGE_SELECT,
+    _PACKAGE_FIELDS,
+    (("kind", "p.kind", PACKAGE_KINDS), ("status", "p.status", PACKAGE_STATUSES)),
+    mapper=_package_dict,
+    postprocess=set_filter("inclusions", "inclusion", INCLUSIONS),
+    extra_defaults={"inclusion": None},
+)
 
 
 def update_package(

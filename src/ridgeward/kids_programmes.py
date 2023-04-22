@@ -20,6 +20,7 @@ from ridgeward.kids_common import (
     bounded_cleaner,
     bounded_int,
 )
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import (
     KIND_DURATION_MINUTES,
@@ -150,26 +151,12 @@ def create_programme(
     return get_programme(store.conn, clean_code)
 
 
-def list_programmes(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    search: str | None = None,
-    kind: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _PROGRAMME_SELECT,
-        _PROGRAMME_FIELDS,
-        (
-            ("p.kind", validation.optional_choice(kind, "kind", PROGRAMME_KINDS)),
-            ("p.status", validation.optional_choice(status, "status", PROGRAMME_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("p.code", "p.name"),
-        order_by="p.code",
-        mapper=_programme_dict,
-    )
+list_programmes = listing(
+    _PROGRAMME_SELECT,
+    _PROGRAMME_FIELDS,
+    (("kind", "p.kind", PROGRAMME_KINDS), ("status", "p.status", PROGRAMME_STATUSES)),
+    mapper=_programme_dict,
+)
 
 
 # Retiring is terminal: an active programme may retire, never return.

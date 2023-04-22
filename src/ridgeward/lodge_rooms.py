@@ -21,6 +21,7 @@ from ridgeward.lodge_common import (
     apply_register_update,
     register,
 )
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_lodge import (
     MAX_FLOOR,
@@ -104,33 +105,36 @@ def create_room(
     return get_room(store.conn, clean_code)
 
 
-def list_rooms(
-    conn: sqlite3.Connection,
-    *,
-    property_code: str | None = None,
-    room_type_code: str | None = None,
-    status: str | None = None,
-    floor: int | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    property_pk = records.record_id(get_property(conn, property_code)) if property_code else None
-    type_pk = records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None
-    clean_floor = validation.optional_int(floor, "floor", minimum=MIN_FLOOR, maximum=MAX_FLOOR)
-    return records.filtered_rows(
-        conn,
-        _ROOM_SELECT,
-        _ROOM_FIELDS,
+list_rooms = listing(
+    _ROOM_SELECT,
+    _ROOM_FIELDS,
+    (
         (
-            ("r.property_id", property_pk),
-            ("r.room_type_id", type_pk),
-            ("r.status", validation.optional_choice(status, "status", ROOM_STATUSES)),
-            ("r.floor", clean_floor),
+            "property_code",
+            "r.property_id",
+            lambda conn, v: records.record_id(get_property(conn, str(v))) if v else None,
         ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("r.code",),
-        order_by="r.floor",
-        mapper=_room_dict,
-    )
+        (
+            "room_type_code",
+            "r.room_type_id",
+            lambda conn, v: records.record_id(get_room_type(conn, str(v))) if v else None,
+        ),
+        (
+            "floor",
+            "r.floor",
+            lambda _conn, v: validation.optional_int(
+                v if isinstance(v, int) else None,
+                "floor",
+                minimum=MIN_FLOOR,
+                maximum=MAX_FLOOR,
+            ),
+        ),
+        ("status", "r.status", ROOM_STATUSES),
+    ),
+    search_columns=("r.code",),
+    order_by="r.floor",
+    mapper=_room_dict,
+)
 
 
 def update_room(

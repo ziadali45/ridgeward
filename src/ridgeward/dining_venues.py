@@ -19,6 +19,7 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_dining import MAX_SEATS, VENUE_KINDS, VENUE_STATUSES
 
@@ -119,26 +120,15 @@ def create_venue(
     return get_venue(store.conn, clean_code)
 
 
-def list_venues(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    search: str | None = None,
-    zone_code: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", VENUE_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", VENUE_KINDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _VENUE_SELECT,
-        _VENUE_FIELDS,
-        (("v.status", clean_status), ("v.kind", clean_kind), ("v.zone_id", zone_pk)),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("v.code", "v.name"),
-        order_by="v.code",
-    )
+list_venues = listing(
+    _VENUE_SELECT,
+    _VENUE_FIELDS,
+    (
+        ("status", "v.status", VENUE_STATUSES),
+        ("kind", "v.kind", VENUE_KINDS),
+        ("zone_code", "v.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+)
 
 
 def _seats_floor(conn: sqlite3.Connection, venue_pk: int) -> int:

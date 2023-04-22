@@ -18,6 +18,7 @@ from datetime import date
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation, zones
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.errors import ConflictError, DuplicateError, NotFoundError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _PRODUCT_SELECT = (
@@ -174,32 +175,17 @@ def create_product(
     return get_product(store.conn, clean_code)
 
 
-def list_products(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    age_band: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.PRODUCT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.PRODUCT_KINDS)
-    clean_band = validation.optional_choice(age_band, "age_band", vocab.AGE_BANDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _PRODUCT_SELECT,
-        _PRODUCT_FIELDS,
-        (
-            ("p.status", clean_status),
-            ("p.kind", clean_kind),
-            ("p.age_band", clean_band),
-            ("p.zone_id", zone_pk),
-        ),
-        search_pattern=validation.search_pattern(search),
-        mapper=_product_dict,
-    )
+list_products = listing(
+    _PRODUCT_SELECT,
+    _PRODUCT_FIELDS,
+    (
+        ("status", "p.status", vocab.PRODUCT_STATUSES),
+        ("kind", "p.kind", vocab.PRODUCT_KINDS),
+        ("age_band", "p.age_band", vocab.AGE_BANDS),
+        ("zone_code", "p.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    mapper=_product_dict,
+)
 
 
 def update_product(

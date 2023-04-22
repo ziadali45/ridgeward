@@ -19,6 +19,7 @@ from ridgeward import records, terrain_common, timeutil, validation, zones
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _EVENT_SELECT = (
@@ -182,27 +183,17 @@ def create_event(
     return get_event(store.conn, clean_code)
 
 
-def list_events(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.EVENT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.EVENT_KINDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _EVENT_SELECT,
-        _EVENT_FIELDS,
-        (("e.status", clean_status), ("e.kind", clean_kind), ("e.zone_id", zone_pk)),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("e.code", "e.name"),
-        order_by="e.starts_at",
-        mapper=_event_dict,
-    )
+list_events = listing(
+    _EVENT_SELECT,
+    _EVENT_FIELDS,
+    (
+        ("status", "e.status", vocab.EVENT_STATUSES),
+        ("kind", "e.kind", vocab.EVENT_KINDS),
+        ("zone_code", "e.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    order_by="e.starts_at",
+    mapper=_event_dict,
+)
 
 
 def _audit_status(

@@ -20,6 +20,7 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing
 from ridgeward.spa_common import (
     apply_inline_update,
     register,
@@ -117,31 +118,16 @@ def create_treatment(
     return get_treatment(store.conn, clean_code)
 
 
-def list_treatments(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    qualification: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _TREATMENT_SELECT,
-        _TREATMENT_FIELDS,
-        (
-            ("t.kind", validation.optional_choice(kind, "kind", TREATMENT_KINDS)),
-            (
-                "t.qualification",
-                validation.optional_choice(qualification, "qualification", QUALIFICATIONS),
-            ),
-            ("t.status", validation.optional_choice(status, "status", TREATMENT_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("t.code", "t.name"),
-        order_by="t.code",
-        mapper=_treatment_dict,
-    )
+list_treatments = listing(
+    _TREATMENT_SELECT,
+    _TREATMENT_FIELDS,
+    (
+        ("kind", "t.kind", TREATMENT_KINDS),
+        ("qualification", "t.qualification", QUALIFICATIONS),
+        ("status", "t.status", TREATMENT_STATUSES),
+    ),
+    mapper=_treatment_dict,
+)
 
 
 def update_treatment(

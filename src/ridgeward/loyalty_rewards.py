@@ -23,6 +23,7 @@ from ridgeward.loyalty_common import (
     register,
 )
 from ridgeward.loyalty_tiers import require_active_tier
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_loyalty import (
@@ -112,26 +113,12 @@ def create_reward(
     return get_reward(store.conn, clean_code)
 
 
-def list_rewards(
-    conn: sqlite3.Connection,
-    *,
-    search: str | None = None,
-    kind: str | None = None,
-    status: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _REWARD_SELECT,
-        _REWARD_FIELDS,
-        (
-            ("r.kind", validation.optional_choice(kind, "kind", REWARD_KINDS)),
-            ("r.status", validation.optional_choice(status, "status", REWARD_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("r.code", "r.name"),
-        order_by="r.code",
-        mapper=_reward_dict,
-    )
+list_rewards = listing(
+    _REWARD_SELECT,
+    _REWARD_FIELDS,
+    (("kind", "r.kind", REWARD_KINDS), ("status", "r.status", REWARD_STATUSES)),
+    mapper=_reward_dict,
+)
 
 
 def update_reward(

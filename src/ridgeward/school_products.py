@@ -14,6 +14,7 @@ import sqlite3
 
 from ridgeward import records, school_common, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _SELECT = (
@@ -105,30 +106,15 @@ def create_product(
     return get_product(store.conn, clean_code)
 
 
-def list_products(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    discipline: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab_school.PRODUCT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab_school.PRODUCT_KINDS)
-    clean_discipline = validation.optional_choice(
-        discipline, "discipline", vocab_school.DISCIPLINES
-    )
-    return records.filtered_rows(
-        conn,
-        _SELECT,
-        _FIELDS,
-        (
-            ("p.status", clean_status),
-            ("p.kind", clean_kind),
-            ("p.discipline", clean_discipline),
-        ),
-        search_pattern=validation.search_pattern(search),
-    )
+list_products = listing(
+    _SELECT,
+    _FIELDS,
+    (
+        ("status", "p.status", vocab_school.PRODUCT_STATUSES),
+        ("kind", "p.kind", vocab_school.PRODUCT_KINDS),
+        ("discipline", "p.discipline", vocab_school.DISCIPLINES),
+    ),
+)
 
 
 def set_product_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:

@@ -22,6 +22,7 @@ from ridgeward.kids_common import (
     present_children,
     require_ratio,
 )
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import AGE_BANDS, ROOM_STATUSES, ROOM_TRANSITIONS
 
@@ -96,29 +97,16 @@ def create_room(
     return get_room(store.conn, clean_code)
 
 
-def list_rooms(
-    conn: sqlite3.Connection,
-    *,
-    zone_code: str | None = None,
-    age_band: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    zone_filter = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _ROOM_SELECT,
-        _ROOM_FIELDS,
-        (
-            ("r.zone_id", zone_filter),
-            ("r.age_band", validation.optional_choice(age_band, "age_band", tuple(AGE_BANDS))),
-            ("r.status", validation.optional_choice(status, "status", ROOM_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("r.code", "r.name"),
-        order_by="r.code",
-        mapper=_room_dict,
-    )
+list_rooms = listing(
+    _ROOM_SELECT,
+    _ROOM_FIELDS,
+    (
+        ("zone_code", "r.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+        ("age_band", "r.age_band", tuple(AGE_BANDS)),
+        ("status", "r.status", ROOM_STATUSES),
+    ),
+    mapper=_room_dict,
+)
 
 
 def _peak_enrolled(conn: sqlite3.Connection, room_pk: int) -> int:

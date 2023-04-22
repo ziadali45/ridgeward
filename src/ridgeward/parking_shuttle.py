@@ -20,6 +20,7 @@ from ridgeward.parking_common import (
     departures,
 )
 from ridgeward.parking_lots import get_lot
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     DAY_KINDS,
@@ -111,21 +112,7 @@ def create_route(
     return get_route(store.conn, clean_code)
 
 
-def list_routes(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _ROUTE_SELECT,
-        _ROUTE_FIELDS,
-        (("r.status", validation.optional_choice(status, "status", ROUTE_STATUSES)),),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("r.code", "r.name"),
-        order_by="r.code",
-    )
+list_routes = listing(_ROUTE_SELECT, _ROUTE_FIELDS, (("status", "r.status", ROUTE_STATUSES),))
 
 
 def get_stop(conn: sqlite3.Connection, code: str) -> dict[str, object]:

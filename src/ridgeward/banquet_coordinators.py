@@ -22,6 +22,7 @@ from ridgeward.banquet_common import (
     register,
 )
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing, set_filter
 from ridgeward.store import Store
 from ridgeward.vocab_banquet import (
     COORDINATOR_SPECIALTIES,
@@ -106,29 +107,15 @@ def create_coordinator(
     return get_coordinator(store.conn, clean_code)
 
 
-def list_coordinators(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    specialty: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    rows = records.filtered_rows(
-        conn,
-        _COORDINATOR_SELECT,
-        _COORDINATOR_FIELDS,
-        (("c.status", validation.optional_choice(status, "status", COORDINATOR_STATUSES)),),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("c.code", "m.code", "m.name"),
-        order_by="c.code",
-        mapper=_coordinator_dict,
-    )
-    wanted = validation.optional_choice(specialty, "specialty", COORDINATOR_SPECIALTIES)
-    if wanted is None:
-        return rows
-    return [
-        row for row in rows if isinstance(row["specialties"], list) and wanted in row["specialties"]
-    ]
+list_coordinators = listing(
+    _COORDINATOR_SELECT,
+    _COORDINATOR_FIELDS,
+    (("status", "c.status", COORDINATOR_STATUSES),),
+    search_columns=("c.code", "m.code", "m.name"),
+    mapper=_coordinator_dict,
+    postprocess=set_filter("specialties", "specialty", COORDINATOR_SPECIALTIES),
+    extra_defaults={"specialty": None},
+)
 
 
 def update_coordinator(
