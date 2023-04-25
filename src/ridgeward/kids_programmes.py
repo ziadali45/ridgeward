@@ -15,6 +15,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
     bounded_cleaner,
@@ -102,53 +103,39 @@ def _check_shape(kind: str, min_age: int, max_age: int, start: int, end: int) ->
         )
 
 
-def create_programme(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    kind: str,
-    name: str,
-    price_cents: int,
-    min_age_months: int,
-    max_age_months: int,
-    start_minute: int,
-    end_minute: int,
-    late_fee_cents: int = 0,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "programme code")
-    clean_kind = validation.require_choice(kind, "kind", PROGRAMME_KINDS)
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        clean_kind,
-        _clean_int(price_cents, "price_cents"),
-        _clean_int(min_age_months, "min_age_months"),
-        _clean_int(max_age_months, "max_age_months"),
-        _clean_int(start_minute, "start_minute"),
-        _clean_int(end_minute, "end_minute"),
-        _clean_int(late_fee_cents, "late_fee_cents"),
-        dc.clean_notes(notes),
+def _programme_midcheck(cleaned: dict[str, object]) -> None:
+    _check_shape(
+        str(cleaned["kind"]),
+        cleaned["min_age_months"],
+        cleaned["max_age_months"],
+        cleaned["start_minute"],
+        cleaned["end_minute"],
     )
-    _check_shape(clean_kind, values[4], values[5], values[6], values[7])
-    with store.write_transaction():
-        dc.create_coded(
-            store,
-            actor,
-            table="kids_programmes",
-            entity="kids_programme",
-            label="kids programme",
-            duplicate_code="duplicate_programme_code",
-            code=clean_code,
-            columns=(
-                "code name kind price_cents min_age_months max_age_months start_minute "
-                "end_minute late_fee_cents status notes "
-            ),
-            literals={"status": "active"},
-            values=values,
-        )
-    return get_programme(store.conn, clean_code)
+
+
+create_programme = creator(
+    "kids_programmes",
+    "kids_programme",
+    "kids programme",
+    "duplicate_programme_code",
+    get_programme,
+    (
+        ("code", validation.code_field("programme code")),
+        ("kind", validation.choice("kind", PROGRAMME_KINDS)),
+        ("name", dc.clean_name),
+        ("price_cents", lambda v: _clean_int(v, "price_cents")),
+        ("min_age_months", lambda v: _clean_int(v, "min_age_months")),
+        ("max_age_months", lambda v: _clean_int(v, "max_age_months")),
+        ("start_minute", lambda v: _clean_int(v, "start_minute")),
+        ("end_minute", lambda v: _clean_int(v, "end_minute")),
+        ("late_fee_cents", lambda v: _clean_int(v, "late_fee_cents"), 0),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind price_cents min_age_months max_age_months start_minute "
+    "end_minute late_fee_cents status notes",
+    literals={"status": "active"},
+    midcheck=("notes", _programme_midcheck),
+)
 
 
 list_programmes = listing(

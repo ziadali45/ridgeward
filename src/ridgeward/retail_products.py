@@ -17,6 +17,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
+from ridgeward.declared_creates import creator
 from ridgeward.retail_common import (
     margin_bps,
     refuse,
@@ -73,52 +74,33 @@ def _money(value: int, field: str, ceiling: int) -> int:
     return validation.require_int(value, field, minimum=0, maximum=ceiling)
 
 
-def create_product(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    shop_code: str,
-    name: str,
-    category: str,
-    price_cents: int,
-    cost_cents: int = 0,
-    tax_bps: int = DEFAULT_TAX_BPS,
-    stock_units: int = 0,
-    reorder_point: int = 0,
-    status: str = "active",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "product code")
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(category, "category", PRODUCT_CATEGORIES),
-        _money(price_cents, "price_cents", MAX_PRICE_CENTS),
-        _money(cost_cents, "cost_cents", MAX_COST_CENTS),
-        validation.require_int(tax_bps, "tax_bps", minimum=0, maximum=MAX_TAX_BPS),
-        validation.require_int(stock_units, "stock_units", minimum=0, maximum=MAX_STOCK_UNITS),
-        validation.require_int(reorder_point, "reorder_point", minimum=0, maximum=MAX_STOCK_UNITS),
-        validation.require_choice(status, "status", PRODUCT_STATUSES),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        shop = get_shop(store.conn, shop_code)
-        dc.create_coded(
-            store,
-            actor,
-            "retail_products",
-            "retail_product",
-            "retail product",
-            "duplicate_product_code",
-            clean_code,
-            columns=(
-                "code shop_id name category price_cents cost_cents tax_bps stock_units "
-                "reorder_point status notes "
-            ),
-            values=(values[0], records.record_id(shop), *values[1:]),
-        )
-    return get_product(store.conn, clean_code)
+def _product_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["shop_id"] = records.record_id(get_shop(store.conn, str(cleaned["shop_code"])))
+
+
+create_product = creator(
+    "retail_products",
+    "retail_product",
+    "retail product",
+    "duplicate_product_code",
+    get_product,
+    (
+        ("code", validation.code_field("product code")),
+        ("name", dc.clean_name),
+        ("category", validation.choice("category", PRODUCT_CATEGORIES)),
+        ("price_cents", lambda v: _money(v, "price_cents", MAX_PRICE_CENTS)),
+        ("cost_cents", lambda v: _money(v, "cost_cents", MAX_COST_CENTS), 0),
+        ("tax_bps", validation.bounded("tax_bps", MAX_TAX_BPS), DEFAULT_TAX_BPS),
+        ("stock_units", validation.bounded("stock_units", MAX_STOCK_UNITS), 0),
+        ("reorder_point", validation.bounded("reorder_point", MAX_STOCK_UNITS), 0),
+        ("status", validation.choice("status", PRODUCT_STATUSES), "active"),
+        ("shop_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code shop_id name category price_cents cost_cents tax_bps stock_units "
+    "reorder_point status notes",
+    prepare=_product_prepare,
+)
 
 
 def list_products(

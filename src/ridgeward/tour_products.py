@@ -16,6 +16,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -78,49 +79,26 @@ def _int_cleaner(field: str) -> validation.Cleaner:
     return validation.bounded(field, high, low)
 
 
-def create_product(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    duration_minutes: int,
-    capacity: int,
-    kind: str,
-    name: str,
-    price_cents: int,
-    min_age: int = 0,
-    ability_level: str = "first_time",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "product code")
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(kind, "kind", PRODUCT_KINDS),
-        _clean_int(duration_minutes, "duration_minutes"),
-        _clean_int(capacity, "capacity"),
-        _clean_int(price_cents, "price_cents"),
-        _clean_int(min_age, "min_age"),
-        validation.require_choice(ability_level, "ability_level", ABILITY_LEVELS),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        dc.create_coded(
-            store,
-            actor,
-            table="tour_products",
-            entity="tour_product",
-            label="tour product",
-            duplicate_code="duplicate_product_code",
-            code=clean_code,
-            columns=(
-                "code name kind duration_minutes capacity price_cents min_age "
-                "ability_level status notes "
-            ),
-            literals={"status": "active"},
-            values=values,
-        )
-    return get_product(store.conn, clean_code)
+create_product = creator(
+    "tour_products",
+    "tour_product",
+    "tour product",
+    "duplicate_product_code",
+    get_product,
+    (
+        ("code", validation.code_field("product code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", PRODUCT_KINDS)),
+        ("duration_minutes", lambda v: _clean_int(v, "duration_minutes")),
+        ("capacity", lambda v: _clean_int(v, "capacity")),
+        ("price_cents", lambda v: _clean_int(v, "price_cents")),
+        ("min_age", lambda v: _clean_int(v, "min_age"), 0),
+        ("ability_level", validation.choice("ability_level", ABILITY_LEVELS), "first_time"),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind duration_minutes capacity price_cents min_age ability_level status notes",
+    literals={"status": "active"},
+)
 
 
 list_products = listing(

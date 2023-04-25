@@ -15,6 +15,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
 from ridgeward.kids_common import (
     audit_status,
@@ -59,42 +60,33 @@ def _clean_capacity(capacity: int, age_band: str) -> int:
     return validation.require_int(capacity, "capacity", minimum=1, maximum=ceiling)
 
 
-def create_room(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    zone_code: str,
-    name: str,
-    age_band: str,
-    capacity: int,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "room code")
-    band = validation.require_choice(age_band, "age_band", tuple(AGE_BANDS))
-    clean_capacity = _clean_capacity(capacity, band)
-    with store.write_transaction():
-        zone = zones.get_zone(store.conn, zone_code)
-        dc.create_coded(
-            store,
-            actor,
-            table="kids_rooms",
-            entity="kids_room",
-            label="kids room",
-            duplicate_code="duplicate_room_code",
-            code=clean_code,
-            columns="code name zone_id age_band capacity status notes",
-            literals={"status": "closed"},
-            values=(
-                clean_code,
-                dc.clean_name(name),
-                zone["id"],
-                band,
-                clean_capacity,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_room(store.conn, clean_code)
+def _room_midcheck(cleaned: dict[str, object]) -> None:
+    cleaned["capacity"] = _clean_capacity(cleaned["capacity"], str(cleaned["age_band"]))
+
+
+def _room_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["zone_id"] = zones.get_zone(store.conn, str(cleaned["zone_code"]))["id"]
+
+
+create_room = creator(
+    "kids_rooms",
+    "kids_room",
+    "kids room",
+    "duplicate_room_code",
+    get_room,
+    (
+        ("code", validation.code_field("room code")),
+        ("age_band", lambda v: validation.require_choice(v, "age_band", tuple(AGE_BANDS))),
+        ("capacity", None),
+        ("name", dc.clean_name),
+        ("zone_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name zone_id age_band capacity status notes",
+    literals={"status": "closed"},
+    midcheck=("capacity", _room_midcheck),
+    prepare=_room_prepare,
+)
 
 
 list_rooms = listing(

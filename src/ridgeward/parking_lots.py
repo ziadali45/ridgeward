@@ -15,6 +15,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -101,69 +102,52 @@ def _rate(value: int, field: str, maximum: int) -> int:
     return validation.require_int(value, field, minimum=0, maximum=maximum)
 
 
-def create_lot(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    capacity: int,
-    name: str,
-    zone_code: str,
-    ev_spaces: int = 0,
-    accessible_spaces: int = 0,
-    status: str = "open",
-    hourly_cents: int = 0,
-    overstay_cents_per_hour: int = 0,
-    lost_ticket_fee_cents: int = 0,
-    grace_minutes: int = 0,
-    max_stay_minutes: int = 0,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "lot code")
-    clean_capacity = validation.require_int(capacity, "capacity", minimum=1, maximum=MAX_CAPACITY)
-    clean_ev = validation.require_int(ev_spaces, "ev_spaces", minimum=0, maximum=MAX_CAPACITY)
-    clean_accessible = validation.require_int(
-        accessible_spaces, "accessible_spaces", minimum=0, maximum=MAX_CAPACITY
+def _lot_midcheck(cleaned: dict[str, object]) -> None:
+    _check_space_mix(
+        int(str(cleaned["capacity"])),
+        int(str(cleaned["ev_spaces"])),
+        int(str(cleaned["accessible_spaces"])),
     )
-    _check_space_mix(clean_capacity, clean_ev, clean_accessible)
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        clean_capacity,
-        clean_ev,
-        clean_accessible,
-        validation.require_choice(status, "status", LOT_STATUSES),
-        _rate(hourly_cents, "hourly_cents", MAX_HOURLY_CENTS),
-        _rate(overstay_cents_per_hour, "overstay_cents_per_hour", MAX_OVERSTAY_CENTS_PER_HOUR),
-        _rate(lost_ticket_fee_cents, "lost_ticket_fee_cents", MAX_LOST_TICKET_FEE_CENTS),
-        validation.require_int(
-            grace_minutes, "grace_minutes", minimum=0, maximum=MAX_GRACE_MINUTES
+
+
+def _lot_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["zone_id"] = zones.zone_id(store.conn, str(cleaned["zone_code"]))
+
+
+create_lot = creator(
+    "parking_lots",
+    "parking_lot",
+    "parking lot",
+    "duplicate_lot_code",
+    get_lot,
+    (
+        ("code", validation.code_field("lot code")),
+        ("capacity", validation.bounded("capacity", MAX_CAPACITY, 1)),
+        ("ev_spaces", validation.bounded("ev_spaces", MAX_CAPACITY), 0),
+        ("accessible_spaces", validation.bounded("accessible_spaces", MAX_CAPACITY), 0),
+        ("name", dc.clean_name),
+        ("status", validation.choice("status", LOT_STATUSES), "open"),
+        ("hourly_cents", lambda v: _rate(v, "hourly_cents", MAX_HOURLY_CENTS), 0),
+        (
+            "overstay_cents_per_hour",
+            lambda v: _rate(v, "overstay_cents_per_hour", MAX_OVERSTAY_CENTS_PER_HOUR),
+            0,
         ),
-        _check_max_stay(max_stay_minutes),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        dc.create_coded(
-            store,
-            actor,
-            table="parking_lots",
-            entity="parking_lot",
-            label="parking lot",
-            duplicate_code="duplicate_lot_code",
-            code=clean_code,
-            columns=(
-                "code name zone_id capacity ev_spaces accessible_spaces status "
-                "hourly_cents overstay_cents_per_hour lost_ticket_fee_cents grace_minutes "
-                "max_stay_minutes notes "
-            ),
-            values=(
-                clean_code,
-                values[1],
-                zones.zone_id(store.conn, zone_code),
-                *values[2:],
-            ),
-        )
-    return get_lot(store.conn, clean_code)
+        (
+            "lost_ticket_fee_cents",
+            lambda v: _rate(v, "lost_ticket_fee_cents", MAX_LOST_TICKET_FEE_CENTS),
+            0,
+        ),
+        ("grace_minutes", validation.bounded("grace_minutes", MAX_GRACE_MINUTES), 0),
+        ("max_stay_minutes", _check_max_stay, 0),
+        ("zone_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name zone_id capacity ev_spaces accessible_spaces status hourly_cents "
+    "overstay_cents_per_hour lost_ticket_fee_cents grace_minutes max_stay_minutes notes",
+    midcheck=("accessible_spaces", _lot_midcheck),
+    prepare=_lot_prepare,
+)
 
 
 list_lots = listing(

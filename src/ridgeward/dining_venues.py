@@ -18,6 +18,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -72,52 +73,39 @@ def require_openable(conn: sqlite3.Connection, venue: dict[str, object]) -> None
         )
 
 
-def create_venue(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    seats: int,
-    kind: str,
-    name: str,
-    zone_code: str,
-    status: str = "closed",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "venue code")
-    display_name = dc.clean_name(name)
-    clean_kind = validation.require_choice(kind, "kind", VENUE_KINDS)
-    clean_seats = validation.require_int(seats, "seats", minimum=1, maximum=MAX_SEATS)
-    clean_status = validation.require_choice(status, "status", VENUE_STATUSES)
-    if clean_status == "open":
+def _venue_midcheck(cleaned: dict[str, object]) -> None:
+    if cleaned["status"] == "open":
         # A brand-new venue has no menu yet, so the earned-open rule
         # refuses here exactly as it would on a later update.
         raise ConflictError(
-            f"venue {clean_code} cannot open with no available menu item",
+            f"venue {cleaned['code']} cannot open with no available menu item",
             code="venue_no_available_items",
         )
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code)
-        dc.create_coded(
-            store,
-            actor,
-            table="dining_venues",
-            entity="dining_venue",
-            label="dining venue",
-            duplicate_code="duplicate_venue_code",
-            code=clean_code,
-            columns="code name kind zone_id seats status notes",
-            values=(
-                clean_code,
-                display_name,
-                clean_kind,
-                zone_pk,
-                clean_seats,
-                clean_status,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_venue(store.conn, clean_code)
+
+
+def _venue_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["zone_id"] = zones.zone_id(store.conn, str(cleaned["zone_code"]))
+
+
+create_venue = creator(
+    "dining_venues",
+    "dining_venue",
+    "dining venue",
+    "duplicate_venue_code",
+    get_venue,
+    (
+        ("code", validation.code_field("venue code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", VENUE_KINDS)),
+        ("seats", validation.bounded("seats", MAX_SEATS, 1)),
+        ("status", validation.choice("status", VENUE_STATUSES), "closed"),
+        ("zone_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind zone_id seats status notes",
+    midcheck=("status", _venue_midcheck),
+    prepare=_venue_prepare,
+)
 
 
 list_venues = listing(
