@@ -16,15 +16,16 @@ their own terms and confirmation re-checks the room.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 
 from ridgeward import dining_common, records, timeutil, validation
 from ridgeward import dining_common as dc
 from ridgeward.register_lists import listing
 from ridgeward.spa_common import (
-    apply_register_update,
     latest_water_check,
     register,
     require_pool_ready,
+    updater,
 )
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -144,60 +145,32 @@ list_rooms = listing(
 )
 
 
-def update_room(
-    store: Store,
-    actor: str,
-    room_code: str,
-    *,
-    name: str | None = None,
-    capacity: int | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    at: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Rename, resize, open, close, maintain, or retire a room.
+def _pool_before_move(
+    store: Store, room: dict[str, object], kw: dict[str, object]
+) -> Callable[[], None]:
+    def pool_ready() -> None:
+        if kw.get("status") == "open" and room["kind"] == POOL_ROOM_KIND:
+            at = kw.get("at")
+            day = timeutil.format_date(dc.moment(at if isinstance(at, str) else None, "at").date())
+            require_pool_ready(store.conn, room, day)
 
-    Kind and zone are identity, not corrections: a pool does
-    not become a sauna by update, because its water checks and
-    bookings earned their rules from the kind. Opening a pool
-    is earned by an in-range latest water check on the day of
-    ``at`` (today by default); closing, maintenance, and
-    retiring always state why.
-    """
-    clean_status, clean_reason = dc.status_reason(
-        status,
-        ROOM_STATUSES,
-        reason,
-        required_for=("closed", "maintenance", "retired"),
-        action="move a room to {status}",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        room = get_room(store.conn, room_code)
+    return pool_ready
 
-        def pool_ready() -> None:
-            if clean_status == "open" and room["kind"] == POOL_ROOM_KIND:
-                day = timeutil.format_date(dc.moment(at, "at").date())
-                require_pool_ready(store.conn, room, day)
 
-        apply_register_update(
-            store,
-            actor,
-            "room",
-            room,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=ROOM_TRANSITIONS,
-            label="spa room",
-            before_move=pool_ready,
-        )
-    return get_room(store.conn, room_code)
+update_room = updater(
+    "room",
+    get_room,
+    (
+        ("name", dc.clean_name),
+        ("capacity", validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
+        ("notes", dc.clean_notes),
+    ),
+    ROOM_TRANSITIONS,
+    "spa room",
+    status_spec=(ROOM_STATUSES, ("closed", "maintenance", "retired"), "move a room to {status}"),
+    before_move=_pool_before_move,
+    extra_defaults={"at": None},
+)
 
 
 def require_open_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:

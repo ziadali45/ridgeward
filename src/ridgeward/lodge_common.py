@@ -18,9 +18,10 @@ from datetime import date, datetime, timedelta
 from ridgeward import timeutil
 from ridgeward.dining_common import ratio_round
 from ridgeward.errors import ConflictError
+from ridgeward.stem_registers import StemRegisters
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num, pct_of_cents
-from ridgeward.tour_common import StemRegisters, fee_terms, notice_cancellation
+from ridgeward.tour_common import fee_terms, notice_cancellation
 from ridgeward.vocab_lodge import (
     CANCELLATION_TIERS,
     CHECKIN_HOUR,
@@ -70,6 +71,7 @@ register = _stem.register
 move_status = _stem.move_status
 apply_register_update = _stem.apply_register_update
 apply_inline_update = _stem.apply_inline_update
+updater = _stem.updater
 
 
 def nightly_rates(

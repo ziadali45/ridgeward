@@ -18,8 +18,8 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import members, records, validation
 from ridgeward.banquet_common import (
-    apply_inline_update,
     register,
+    updater,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
@@ -118,41 +118,14 @@ list_coordinators = listing(
 )
 
 
-def update_coordinator(
-    store: Store,
-    actor: str,
-    coordinator_code: str,
-    *,
-    specialties: tuple[str, ...] | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Respecialise a coordinator, or move their status.
-
-    The member link is identity: a coordinator record does not
-    change hands by update. Leave and retirement never rewrite
-    existing bookings, but confirmation of an enquiry naming
-    them will then be refused -- that is what earned
-    confirmation means. Retiring is terminal.
-    """
-    updates = validation.collect_updates(
-        ("status", status, validation.choice("status", COORDINATOR_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    if specialties is not None:
-        updates["specialties"] = dc.clean_set(specialties, "specialties", COORDINATOR_SPECIALTIES)
-    with store.write_transaction():
-        coordinator = get_coordinator(store.conn, coordinator_code)
-        apply_inline_update(
-            store,
-            actor,
-            "coordinator",
-            dc.comparable_set(coordinator, "specialties"),
-            updates,
-            transitions=COORDINATOR_TRANSITIONS,
-            label="banquet coordinator",
-        )
-    return get_coordinator(store.conn, coordinator_code)
+update_coordinator = updater(
+    "coordinator",
+    get_coordinator,
+    (("status", validation.choice("status", COORDINATOR_STATUSES)), ("notes", dc.clean_notes)),
+    COORDINATOR_TRANSITIONS,
+    "banquet coordinator",
+    set_fields=(("specialties", COORDINATOR_SPECIALTIES),),
+)
 
 
 def require_active_coordinator(conn: sqlite3.Connection, code: str) -> dict[str, object]:

@@ -17,6 +17,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from ridgeward import timeutil, tour_common
+from ridgeward.stem_registers import StemRegisters
 from ridgeward.ticketing_common import num, pct_of_cents
 from ridgeward.vocab_banquet import (
     CANCELLATION_TIERS,
@@ -42,11 +43,12 @@ __all__ = [
 ]
 
 
-_stem = tour_common.StemRegisters("banquet")
+_stem = StemRegisters("banquet")
 register = _stem.register
 move_status = _stem.move_status
 apply_register_update = _stem.apply_register_update
 apply_inline_update = _stem.apply_inline_update
+updater = _stem.updater
 
 
 def layout_capacity(space: dict[str, object], layout: str) -> int:

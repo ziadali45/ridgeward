@@ -21,8 +21,8 @@ from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.loyalty_common import (
     account_states,
-    apply_register_update,
     register,
+    updater,
 )
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -147,62 +147,33 @@ list_tiers = listing(
 )
 
 
-def update_tier(
-    store: Store,
-    actor: str,
-    tier_code: str,
-    *,
-    name: str | None = None,
-    threshold_points: int | None = None,
-    earn_multiplier_bps: int | None = None,
-    benefits: tuple[str, ...] | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a tier or retire it terminally, stating why."""
-    clean_status, clean_reason = dc.status_reason(
-        status,
-        TIER_STATUSES,
-        reason,
-        required_for=("retired",),
-        action="retire a loyalty tier",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        (
-            "threshold_points",
-            threshold_points,
-            validation.bounded("threshold_points", MAX_THRESHOLD_POINTS),
-        ),
+def _tier_guard(
+    store: Store, tier: dict[str, object], updates: dict[str, object], kw: dict[str, object]
+) -> None:
+    resulting_status = kw["status"] or str(tier["status"])
+    resulting_threshold = updates.get("threshold_points", tier["threshold_points"])
+    if resulting_status == "active" and isinstance(resulting_threshold, int):
+        _require_threshold_free(store.conn, resulting_threshold, str(tier["code"]))
+
+
+update_tier = updater(
+    "tier",
+    get_tier,
+    (
+        ("name", dc.clean_name),
+        ("threshold_points", validation.bounded("threshold_points", MAX_THRESHOLD_POINTS)),
         (
             "earn_multiplier_bps",
-            earn_multiplier_bps,
             validation.bounded("earn_multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
         ),
-        ("notes", notes, dc.clean_notes),
-    )
-    if benefits is not None:
-        updates["benefits"] = dc.clean_set(benefits, "benefits", BENEFITS)
-    with store.write_transaction():
-        tier = get_tier(store.conn, tier_code)
-        comparable = dc.comparable_set(tier, "benefits")
-        resulting_status = clean_status or str(tier["status"])
-        resulting_threshold = updates.get("threshold_points", tier["threshold_points"])
-        if resulting_status == "active" and isinstance(resulting_threshold, int):
-            _require_threshold_free(store.conn, resulting_threshold, str(tier["code"]))
-        apply_register_update(
-            store,
-            actor,
-            "tier",
-            comparable,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=TIER_TRANSITIONS,
-            label="loyalty tier",
-        )
-    return get_tier(store.conn, tier_code)
+        ("notes", dc.clean_notes),
+    ),
+    TIER_TRANSITIONS,
+    "loyalty tier",
+    status_spec=(TIER_STATUSES, ("retired",), "retire a loyalty tier"),
+    set_fields=(("benefits", BENEFITS),),
+    guard=_tier_guard,
+)
 
 
 def require_active_tier(conn: sqlite3.Connection, code: str) -> dict[str, object]:

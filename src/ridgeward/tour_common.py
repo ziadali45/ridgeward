@@ -13,12 +13,14 @@ be a second chance to drift by a cent or an audit row.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Mapping
 from datetime import date, datetime, timedelta
 
 from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.stem_registers import StemRegisters, audit_status
+
+__all__ = ["StemRegisters", "audit_status"]
+from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.vocab_tour import (
     CANCELLATION_TIERS,
@@ -271,168 +273,6 @@ def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
     keys_text = "live_bookings live_guests checked_in_guests booked_guests unsigned_bookings"
     keys = f"{keys_text} live_total_cents".split()
     return {key: int(row[key]) for key in keys}
-
-
-def audit_status(
-    store: Store,
-    actor: str,
-    *,
-    record: dict[str, object],
-    table: str,
-    entity: str,
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one coded row's status and reason, audited with actor.
-
-    The table name comes only from literal call sites in the tour
-    modules; every value travels as a bound parameter. Runs inside
-    the caller's write transaction, so a departure cancellation
-    and the booking refunds it cascades into commit together.
-    """
-    store.conn.execute(
-        f"UPDATE {table} SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
-        (status, reason, timeutil.now_stamp(), record["id"]),
-    )
-    detail: dict[str, object] = {
-        "code": record["code"],
-        "from": record["status"],
-        "to": status,
-        "reason": reason,
-    }
-    detail.update(extra or {})
-    store.audit(actor, "status", entity, int(str(record["id"])), detail)
-
-
-class StemRegisters:
-    """Register mechanics for one area, bound to its naming shape.
-
-    Areas whose registers share the table/entity/label naming
-    shape state only their prefix once -- spa rooms, banquet
-    spaces, loyalty tiers -- and call sites state only the
-    stem, the literal SQL, and the values, inside their write
-    transaction. An area with irregular plurals (lodge
-    properties, rate seasons) passes its stem table instead,
-    and one whose duplicate codes carry the prefix (loyalty)
-    states that template. The update half is the shape every
-    register correction shares: field updates audited against
-    the pre-update row, then a transition-checked status move
-    stating its reason; restating the current status with no
-    field change is a no-op refusal.
-    """
-
-    def __init__(
-        self,
-        prefix: str,
-        *,
-        duplicate: str = "duplicate_{stem}_code",
-        stems: Mapping[str, tuple[str, str, str]] | None = None,
-    ) -> None:
-        self._prefix = prefix
-        self._duplicate = duplicate
-        self._stems = stems
-
-    def _names(self, stem: str) -> tuple[str, str, str]:
-        if self._stems is not None:
-            return self._stems[stem]
-        prefix = self._prefix
-        return f"{prefix}_{stem}s", f"{prefix}_{stem}", f"{prefix} {stem}"
-
-    def register(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        code: str,
-        columns: str,
-        values: tuple[object, ...],
-        literals: dict[str, object] | None = None,
-    ) -> None:
-        table, entity, label = self._names(stem)
-        dc.create_coded(
-            store,
-            actor,
-            table=table,
-            entity=entity,
-            label=label,
-            duplicate_code=self._duplicate.format(stem=stem),
-            code=code,
-            columns=columns,
-            values=values,
-            literals=literals,
-        )
-
-    def move_status(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        status: str,
-        reason: str,
-        extra: dict[str, object] | None = None,
-    ) -> None:
-        table, entity, _label = self._names(stem)
-        audit_status(
-            store,
-            actor,
-            table=table,
-            entity=entity,
-            record=record,
-            status=status,
-            reason=reason,
-            extra=extra,
-        )
-
-    def apply_register_update(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        updates: dict[str, object],
-        *,
-        status: str | None,
-        reason: str,
-        transitions: Mapping[str, tuple[str, ...]],
-        label: str,
-        before_move: Callable[[], None] | None = None,
-    ) -> None:
-        if status is None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
-        if updates:
-            table, entity, _label = self._names(stem)
-            dc.apply_updates(
-                store, actor, table=table, entity=entity, record=record, updates=updates
-            )
-        if status is not None and status != record["status"]:
-            records.require_transition(transitions, record, status, label)
-            if before_move is not None:
-                before_move()
-            self.move_status(store, actor, stem, record, status, reason)
-        elif status is not None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
-
-    def apply_inline_update(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        updates: dict[str, object],
-        *,
-        transitions: Mapping[str, tuple[str, ...]],
-        label: str,
-    ) -> None:
-        # No separate status command or reason: the status is one
-        # corrected field among the rest, transition-checked
-        # before the audited update lands it.
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != record["status"]:
-            records.require_transition(transitions, record, new_status, label)
-        table, entity, _label = self._names(stem)
-        dc.apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
 
 
 # Kit units still out on one equipment issue row, alias ``e``: every

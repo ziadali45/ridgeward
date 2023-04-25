@@ -18,8 +18,8 @@ from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_property, get_room_type
 from ridgeward.lodge_common import (
-    apply_register_update,
     register,
+    updater,
 )
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -137,59 +137,37 @@ list_rooms = listing(
 )
 
 
-def update_room(
-    store: Store,
-    actor: str,
-    room_code: str,
-    *,
-    floor: int | None = None,
-    features: tuple[str, ...] | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Refloor, refeature, dirty, maintain, shelve, or retire a room.
-
-    ``ready`` and ``occupied`` are refused as manual targets
-    with their own codes, because both are earned states;
-    every manual move away from service states why.
-    """
-    clean_status = validation.require_choice(status, "status", ROOM_STATUSES) if status else None
-    if clean_status == "ready":
+def _room_precheck(kw: dict[str, object]) -> None:
+    # Earned states refuse before the reason rule, with own codes.
+    status = kw.get("status")
+    clean = validation.require_choice(str(status), "status", ROOM_STATUSES) if status else None
+    if clean == "ready":
         raise ConflictError(
             "a room becomes ready only after inspected cleaning", code="room_ready_earned"
         )
-    if clean_status == "occupied":
+    if clean == "occupied":
         raise ConflictError(
             "a room becomes occupied only through check-in", code="room_occupied_earned"
         )
-    clean_status, clean_reason = dc.status_reason(
-        status,
+
+
+update_room = updater(
+    "room",
+    get_room,
+    (
+        ("floor", validation.bounded("floor", MAX_FLOOR, MIN_FLOOR)),
+        ("notes", dc.clean_notes),
+    ),
+    ROOM_MANUAL_TRANSITIONS,
+    "lodge room",
+    status_spec=(
         ROOM_STATUSES,
-        reason,
-        required_for=("dirty", "maintenance", "out_of_service", "retired"),
-        action="move a room to {status}",
-    )
-    updates = validation.collect_updates(
-        ("floor", floor, validation.bounded("floor", MAX_FLOOR, MIN_FLOOR)),
-        ("notes", notes, dc.clean_notes),
-    )
-    if features is not None:
-        updates["features"] = dc.clean_set(features, "features", ROOM_FEATURES)
-    with store.write_transaction():
-        room = get_room(store.conn, room_code)
-        apply_register_update(
-            store,
-            actor,
-            "room",
-            dc.comparable_set(room, "features"),
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=ROOM_MANUAL_TRANSITIONS,
-            label="lodge room",
-        )
-    return get_room(store.conn, room_code)
+        ("dirty", "maintenance", "out_of_service", "retired"),
+        "move a room to {status}",
+    ),
+    set_fields=(("features", ROOM_FEATURES),),
+    precheck=_room_precheck,
+)
 
 
 def require_ready_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
