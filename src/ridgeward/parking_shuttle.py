@@ -15,6 +15,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.parking_common import (
     departures,
@@ -74,42 +75,22 @@ def get_route(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return records.row_dict(row, _ROUTE_FIELDS)
 
 
-def create_route(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    origin: str,
-    destination: str,
-    status: str = "active",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "route code")
-    display_name = dc.clean_name(name)
-    clean_origin = validation.require_text(origin, "origin", max_length=160)
-    clean_destination = validation.require_text(destination, "destination", max_length=160)
-    clean_status = validation.require_choice(status, "status", ROUTE_STATUSES)
-    with store.write_transaction():
-        dc.create_coded(
-            store,
-            actor,
-            table="shuttle_routes",
-            entity="shuttle_route",
-            label="shuttle route",
-            duplicate_code="duplicate_route_code",
-            code=clean_code,
-            columns="code name origin destination status notes",
-            values=(
-                clean_code,
-                display_name,
-                clean_origin,
-                clean_destination,
-                clean_status,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_route(store.conn, clean_code)
+create_route = creator(
+    "shuttle_routes",
+    "shuttle_route",
+    "shuttle route",
+    "duplicate_route_code",
+    get_route,
+    (
+        ("code", validation.code_field("route code")),
+        ("name", dc.clean_name),
+        ("origin", validation.text("origin", 160)),
+        ("destination", validation.text("destination", 160)),
+        ("status", validation.choice("status", ROUTE_STATUSES), "active"),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name origin destination status notes",
+)
 
 
 list_routes = listing(_ROUTE_SELECT, _ROUTE_FIELDS, (("status", "r.status", ROUTE_STATUSES),))
@@ -148,49 +129,37 @@ def _check_stop_position(
         )
 
 
-def create_stop(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    route_code: str,
-    name: str,
-    sequence: int,
-    minute_offset: int = 0,
-    lot_code: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "stop code")
-    clean_sequence = validation.require_int(
-        sequence, "sequence", minimum=1, maximum=MAX_STOP_SEQUENCE
+def _stop_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    route = get_route(store.conn, str(cleaned["route_code"]))
+    lot_code = cleaned["lot_code"]
+    cleaned["lot_id"] = records.record_id(get_lot(store.conn, str(lot_code))) if lot_code else None
+    _check_stop_position(
+        store.conn,
+        records.record_id(route),
+        int(str(cleaned["sequence"])),
+        int(str(cleaned["minute_offset"])),
     )
-    clean_offset = validation.require_int(
-        minute_offset, "minute_offset", minimum=0, maximum=MAX_STOP_OFFSET_MINUTES
-    )
-    with store.write_transaction():
-        route = get_route(store.conn, route_code)
-        lot_pk = records.record_id(get_lot(store.conn, lot_code)) if lot_code else None
-        _check_stop_position(store.conn, records.record_id(route), clean_sequence, clean_offset)
-        dc.create_coded(
-            store,
-            actor,
-            table="shuttle_stops",
-            entity="shuttle_stop",
-            label="shuttle stop",
-            duplicate_code="duplicate_stop_code",
-            code=clean_code,
-            columns="code route_id lot_id name sequence minute_offset notes",
-            values=(
-                clean_code,
-                records.record_id(route),
-                lot_pk,
-                dc.clean_name(name),
-                clean_sequence,
-                clean_offset,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_stop(store.conn, clean_code)
+    cleaned["route_id"] = records.record_id(route)
+
+
+create_stop = creator(
+    "shuttle_stops",
+    "shuttle_stop",
+    "shuttle stop",
+    "duplicate_stop_code",
+    get_stop,
+    (
+        ("code", validation.code_field("stop code")),
+        ("sequence", validation.bounded("sequence", MAX_STOP_SEQUENCE, 1)),
+        ("minute_offset", validation.bounded("minute_offset", MAX_STOP_OFFSET_MINUTES), 0),
+        ("route_code", None),
+        ("lot_code", None, None),
+        ("name", dc.clean_name),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code route_id lot_id name sequence minute_offset notes",
+    prepare=_stop_prepare,
+)
 
 
 def list_stops(
@@ -249,66 +218,53 @@ def _day_kinds_clash(first: str, second: str) -> bool:
     return first == second or "daily" in (first, second)
 
 
-def create_schedule(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    route_code: str,
-    day_kind: str,
-    first_minute: int,
-    last_minute: int,
-    headway_minutes: int,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "schedule code")
-    clean_day_kind = validation.require_choice(day_kind, "day_kind", DAY_KINDS)
-    first = validation.require_int(
-        first_minute, "first_minute", minimum=0, maximum=MAX_MINUTE_OF_DAY
-    )
-    last = validation.require_int(last_minute, "last_minute", minimum=0, maximum=MAX_MINUTE_OF_DAY)
-    headway = validation.require_int(
-        headway_minutes,
-        "headway_minutes",
-        minimum=MIN_HEADWAY_MINUTES,
-        maximum=MAX_HEADWAY_MINUTES,
-    )
-    if last <= first:
+def _schedule_midcheck(cleaned: dict[str, object]) -> None:
+    if int(str(cleaned["last_minute"])) <= int(str(cleaned["first_minute"])):
         raise ValidationError(
-            f"last_minute {last} must be after first_minute {first}",
+            f"last_minute {cleaned['last_minute']} must be after "
+            f"first_minute {cleaned['first_minute']}",
             code="invalid_schedule_window",
         )
-    with store.write_transaction():
-        route = get_route(store.conn, route_code)
-        existing = store.conn.execute(
-            "SELECT code, day_kind, first_minute, last_minute FROM shuttle_schedules "
-            "WHERE route_id = ? AND first_minute < ? AND last_minute > ? ORDER BY code",
-            (records.record_id(route), last, first),
-        ).fetchall()
-        for other in existing:
-            if _day_kinds_clash(clean_day_kind, str(other["day_kind"])):
-                raise ConflictError(
-                    f"schedule window {first}-{last} overlaps {other['code']} "
-                    f"({other['day_kind']} {other['first_minute']}-{other['last_minute']})",
-                    code="schedule_overlap",
-                )
-        dc.create_coded(
-            store,
-            actor,
-            table="shuttle_schedules",
-            entity="shuttle_schedule",
-            label="shuttle schedule",
-            duplicate_code="duplicate_schedule_code",
-            code=clean_code,
-            columns="code route_id day_kind first_minute last_minute headway_minutes notes",
-            values=(
-                clean_code,
-                records.record_id(route),
-                clean_day_kind,
-                first,
-                last,
-                headway,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_schedule(store.conn, clean_code)
+
+
+def _schedule_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    route = get_route(store.conn, str(cleaned["route_code"]))
+    first = int(str(cleaned["first_minute"]))
+    last = int(str(cleaned["last_minute"]))
+    existing = store.conn.execute(
+        "SELECT code, day_kind, first_minute, last_minute FROM shuttle_schedules "
+        "WHERE route_id = ? AND first_minute < ? AND last_minute > ? ORDER BY code",
+        (records.record_id(route), last, first),
+    ).fetchall()
+    for other in existing:
+        if _day_kinds_clash(str(cleaned["day_kind"]), str(other["day_kind"])):
+            raise ConflictError(
+                f"schedule window {first}-{last} overlaps {other['code']} "
+                f"({other['day_kind']} {other['first_minute']}-{other['last_minute']})",
+                code="schedule_overlap",
+            )
+    cleaned["route_id"] = records.record_id(route)
+
+
+create_schedule = creator(
+    "shuttle_schedules",
+    "shuttle_schedule",
+    "shuttle schedule",
+    "duplicate_schedule_code",
+    get_schedule,
+    (
+        ("code", validation.code_field("schedule code")),
+        ("day_kind", validation.choice("day_kind", DAY_KINDS)),
+        ("first_minute", validation.bounded("first_minute", MAX_MINUTE_OF_DAY)),
+        ("last_minute", validation.bounded("last_minute", MAX_MINUTE_OF_DAY)),
+        (
+            "headway_minutes",
+            validation.bounded("headway_minutes", MAX_HEADWAY_MINUTES, MIN_HEADWAY_MINUTES),
+        ),
+        ("route_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code route_id day_kind first_minute last_minute headway_minutes notes",
+    midcheck=("headway_minutes", _schedule_midcheck),
+    prepare=_schedule_prepare,
+)

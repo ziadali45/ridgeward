@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
+from ridgeward.declared_creates import creator
 from ridgeward.register_lists import listing
 from ridgeward.retail_common import (
     refuse,
@@ -61,46 +62,38 @@ def require_openable(shop: dict[str, object]) -> None:
         )
 
 
-def create_shop(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    kind: str,
-    name: str,
-    zone_code: str,
-    status: str = "closed",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "shop code")
-    clean_status = validation.require_choice(status, "status", SHOP_STATUSES)
-    if clean_status == "open":
+def _shop_midcheck(cleaned: dict[str, object]) -> None:
+    if cleaned["status"] == "open":
         # A brand-new shop has no shelf yet, so the earned-open
         # rule refuses here exactly as it would on a later update.
         refuse(
-            f"shop {clean_code} cannot open with no stocked active product",
+            f"shop {cleaned['code']} cannot open with no stocked active product",
             "shop_no_stocked_products",
         )
-    with store.write_transaction():
-        dc.create_coded(
-            store,
-            actor,
-            "retail_shops",
-            "retail_shop",
-            "retail shop",
-            "duplicate_shop_code",
-            clean_code,
-            columns="code name kind zone_id status notes",
-            values=(
-                clean_code,
-                dc.clean_name(name),
-                validation.require_choice(kind, "kind", SHOP_KINDS),
-                zones.zone_id(store.conn, zone_code),
-                clean_status,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_shop(store.conn, clean_code)
+
+
+def _shop_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["zone_id"] = zones.zone_id(store.conn, str(cleaned["zone_code"]))
+
+
+create_shop = creator(
+    "retail_shops",
+    "retail_shop",
+    "retail shop",
+    "duplicate_shop_code",
+    get_shop,
+    (
+        ("code", validation.code_field("shop code")),
+        ("status", validation.choice("status", SHOP_STATUSES), "closed"),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", SHOP_KINDS)),
+        ("zone_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind zone_id status notes",
+    midcheck=("status", _shop_midcheck),
+    prepare=_shop_prepare,
+)
 
 
 list_shops = listing(
