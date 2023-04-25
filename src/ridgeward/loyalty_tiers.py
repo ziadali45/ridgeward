@@ -21,7 +21,7 @@ from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.loyalty_common import (
     account_states,
-    register,
+    creator,
     updater,
 )
 from ridgeward.register_lists import listing
@@ -79,46 +79,28 @@ def _require_threshold_free(
         )
 
 
-def create_tier(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    threshold_points: int,
-    earn_multiplier_bps: int,
-    benefits: tuple[str, ...] = (),
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "tier code")
-    threshold = validation.require_int(
-        threshold_points, "threshold_points", minimum=0, maximum=MAX_THRESHOLD_POINTS
-    )
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        threshold,
-        validation.require_int(
-            earn_multiplier_bps,
+def _tier_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    _require_threshold_free(store.conn, int(str(cleaned["threshold_points"])), None)
+
+
+create_tier = creator(
+    "tier",
+    get_tier,
+    (
+        ("code", validation.code_field("tier code")),
+        ("threshold_points", validation.bounded("threshold_points", MAX_THRESHOLD_POINTS)),
+        ("name", dc.clean_name),
+        (
             "earn_multiplier_bps",
-            minimum=MIN_MULTIPLIER_BPS,
-            maximum=MAX_MULTIPLIER_BPS,
+            validation.bounded("earn_multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
         ),
-        dc.clean_set(benefits, "benefits", BENEFITS),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        _require_threshold_free(store.conn, threshold, None)
-        register(
-            store,
-            actor,
-            "tier",
-            clean_code,
-            columns="code name threshold_points earn_multiplier_bps benefits status notes",
-            literals={"status": "active"},
-            values=values,
-        )
-    return get_tier(store.conn, clean_code)
+        ("benefits", BENEFITS, ()),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name threshold_points earn_multiplier_bps benefits status notes",
+    literals={"status": "active"},
+    prepare=_tier_prepare,
+)
 
 
 def _tier_postprocess(

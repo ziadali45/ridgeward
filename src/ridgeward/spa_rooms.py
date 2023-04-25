@@ -22,8 +22,8 @@ from ridgeward import dining_common, records, timeutil, validation
 from ridgeward import dining_common as dc
 from ridgeward.register_lists import listing
 from ridgeward.spa_common import (
+    creator,
     latest_water_check,
-    register,
     require_pool_ready,
     updater,
 )
@@ -90,38 +90,20 @@ def get_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return room
 
 
-def create_room(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone: str,
-    kind: str,
-    capacity: int,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "room code")
-    notes_clean = dc.clean_notes(notes)
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(zone, "zone", ROOM_ZONES),
-        validation.require_choice(kind, "kind", ROOM_KINDS),
-        validation.require_int(capacity, "capacity", minimum=1, maximum=MAX_ROOM_CAPACITY),
-        notes_clean,
-    )
-    with store.write_transaction():
-        register(
-            store,
-            actor,
-            "room",
-            clean_code,
-            columns="code name zone kind capacity status notes",
-            literals={"status": "closed"},
-            values=values,
-        )
-    return get_room(store.conn, clean_code)
+create_room = creator(
+    "room",
+    get_room,
+    (
+        ("code", validation.code_field("room code")),
+        ("notes", dc.clean_notes, ""),
+        ("name", dc.clean_name),
+        ("zone", validation.choice("zone", ROOM_ZONES)),
+        ("kind", validation.choice("kind", ROOM_KINDS)),
+        ("capacity", validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
+    ),
+    "code name zone kind capacity status notes",
+    literals={"status": "closed"},
+)
 
 
 def _room_postprocess(

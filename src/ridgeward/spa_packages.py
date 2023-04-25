@@ -22,8 +22,8 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_common import (
+    creator,
     move_status,
-    register,
 )
 from ridgeward.spa_treatments import get_treatment
 from ridgeward.store import Store
@@ -62,59 +62,47 @@ get_package = dc.mapped_getter(
 )
 
 
-def create_package(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    guest_name: str,
-    sessions_total: int,
-    price_cents: int,
-    expires_on: str,
-    treatment_code: str | None = None,
-    purchased_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "package code")
-    guest = dc.clean_guest(guest_name)
-    sessions = validation.require_int(
-        sessions_total, "sessions_total", minimum=1, maximum=MAX_PACKAGE_SESSIONS
-    )
-    price = validation.require_int(price_cents, "price_cents", minimum=0, maximum=MAX_PRICE_CENTS)
-    purchased = (
-        timeutil.parse_date(purchased_on, "purchased_on") if purchased_on else timeutil.today_utc()
-    )
-    expires = timeutil.parse_date(expires_on, "expires_on")
-    if expires < purchased:
+def _package_midcheck(cleaned: dict[str, object]) -> None:
+    if str(cleaned["expires_on"]) < str(cleaned["purchased_on"]):
         raise ValidationError(
-            f"expires_on {expires} is before purchased_on {purchased}", code="invalid_interval"
+            f"expires_on {cleaned['expires_on']} is before purchased_on {cleaned['purchased_on']}",
+            code="invalid_interval",
         )
-    with store.write_transaction():
-        treatment_pk = (
-            records.record_id(get_treatment(store.conn, treatment_code)) if treatment_code else None
-        )
-        register(
-            store,
-            actor,
-            "package",
-            clean_code,
-            columns=(
-                "code guest_name treatment_id sessions_total price_cents purchased_on "
-                "expires_on status notes "
+
+
+def _package_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    treatment_code = cleaned["treatment_code"]
+    cleaned["treatment_id"] = (
+        records.record_id(get_treatment(store.conn, str(treatment_code)))
+        if treatment_code
+        else None
+    )
+
+
+create_package = creator(
+    "package",
+    get_package,
+    (
+        ("code", validation.code_field("package code")),
+        ("guest_name", dc.clean_guest),
+        ("sessions_total", validation.bounded("sessions_total", MAX_PACKAGE_SESSIONS, 1)),
+        ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
+        (
+            "purchased_on",
+            lambda v: timeutil.format_date(
+                timeutil.parse_date(v, "purchased_on") if v else timeutil.today_utc()
             ),
-            literals={"status": "active"},
-            values=(
-                clean_code,
-                guest,
-                treatment_pk,
-                sessions,
-                price,
-                timeutil.format_date(purchased),
-                timeutil.format_date(expires),
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_package(store.conn, clean_code)
+            None,
+        ),
+        ("expires_on", lambda v: timeutil.format_date(timeutil.parse_date(v, "expires_on"))),
+        ("treatment_code", None, None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code guest_name treatment_id sessions_total price_cents purchased_on expires_on status notes",
+    literals={"status": "active"},
+    midcheck=("expires_on", _package_midcheck),
+    prepare=_package_prepare,
+)
 
 
 def list_packages(

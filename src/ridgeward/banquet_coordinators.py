@@ -16,14 +16,14 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common as dc
-from ridgeward import members, records, validation
+from ridgeward import records, validation
 from ridgeward.banquet_common import (
-    register,
+    creator,
     updater,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
-from ridgeward.store import Store
+from ridgeward.stem_registers import unique_member
 from ridgeward.vocab_banquet import (
     COORDINATOR_SPECIALTIES,
     COORDINATOR_STATUSES,
@@ -66,45 +66,25 @@ get_coordinator = dc.mapped_getter(
 )
 
 
-def create_coordinator(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    member_code: str,
-    specialties: tuple[str, ...] = (),
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "coordinator code")
-    clean_specialties = dc.clean_set(specialties, "specialties", COORDINATOR_SPECIALTIES)
-    with store.write_transaction():
-        member = members.active_member(
-            store.conn, member_code, "banquet coordinator", error_code="coordinator_not_active"
-        )
-        existing = store.conn.execute(
-            "SELECT code FROM banquet_coordinators WHERE member_id = ?",
-            (records.record_id(member),),
-        ).fetchone()
-        if existing is not None:
-            raise ConflictError(
-                f"member {member['code']} is already coordinator {existing['code']}",
-                code="duplicate_coordinator_member",
-            )
-        register(
-            store,
-            actor,
-            "coordinator",
-            clean_code,
-            columns="code member_id specialties status notes",
-            literals={"status": "active"},
-            values=(
-                clean_code,
-                records.record_id(member),
-                clean_specialties,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_coordinator(store.conn, clean_code)
+create_coordinator = creator(
+    "coordinator",
+    get_coordinator,
+    (
+        ("code", validation.code_field("coordinator code")),
+        ("specialties", COORDINATOR_SPECIALTIES, ()),
+        ("member_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code member_id specialties status notes",
+    literals={"status": "active"},
+    prepare=unique_member(
+        "banquet_coordinators",
+        "banquet coordinator",
+        "coordinator_not_active",
+        "duplicate_coordinator_member",
+        "coordinator",
+    ),
+)
 
 
 list_coordinators = listing(

@@ -17,14 +17,14 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common as dc
-from ridgeward import members, records, validation
+from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
 from ridgeward.spa_common import (
-    register,
+    creator,
     updater,
 )
-from ridgeward.store import Store
+from ridgeward.stem_registers import unique_member
 from ridgeward.vocab_spa import (
     DEFAULT_TURNAROUND_MINUTES,
     MAX_TURNAROUND_MINUTES,
@@ -65,49 +65,30 @@ get_therapist = dc.mapped_getter(
 )
 
 
-def create_therapist(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    member_code: str,
-    qualifications: tuple[str, ...] = (),
-    turnaround_minutes: int = DEFAULT_TURNAROUND_MINUTES,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "therapist code")
-    clean_qualifications = dc.clean_set(qualifications, "qualifications", QUALIFICATIONS)
-    buffer = validation.require_int(
-        turnaround_minutes, "turnaround_minutes", minimum=0, maximum=MAX_TURNAROUND_MINUTES
-    )
-    with store.write_transaction():
-        member = members.active_member(
-            store.conn, member_code, "spa therapist", error_code="therapist_not_active"
-        )
-        existing = store.conn.execute(
-            "SELECT code FROM spa_therapists WHERE member_id = ?", (records.record_id(member),)
-        ).fetchone()
-        if existing is not None:
-            raise ConflictError(
-                f"member {member['code']} is already therapist {existing['code']}",
-                code="duplicate_therapist_member",
-            )
-        register(
-            store,
-            actor,
-            "therapist",
-            clean_code,
-            columns="code member_id qualifications turnaround_minutes status notes",
-            literals={"status": "active"},
-            values=(
-                clean_code,
-                records.record_id(member),
-                clean_qualifications,
-                buffer,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_therapist(store.conn, clean_code)
+create_therapist = creator(
+    "therapist",
+    get_therapist,
+    (
+        ("code", validation.code_field("therapist code")),
+        ("qualifications", QUALIFICATIONS, ()),
+        (
+            "turnaround_minutes",
+            validation.bounded("turnaround_minutes", MAX_TURNAROUND_MINUTES),
+            DEFAULT_TURNAROUND_MINUTES,
+        ),
+        ("member_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code member_id qualifications turnaround_minutes status notes",
+    literals={"status": "active"},
+    prepare=unique_member(
+        "spa_therapists",
+        "spa therapist",
+        "therapist_not_active",
+        "duplicate_therapist_member",
+        "therapist",
+    ),
+)
 
 
 list_therapists = listing(

@@ -20,7 +20,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_common import (
-    register,
+    creator,
     updater,
 )
 from ridgeward.register_lists import listing
@@ -63,27 +63,18 @@ get_property = dc.mapped_getter(
 )
 
 
-def create_property(
-    store: Store, actor: str, *, code: str, name: str, kind: str, notes: str = ""
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "property code")
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(kind, "kind", PROPERTY_KINDS),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        register(
-            store,
-            actor,
-            "property",
-            clean_code,
-            columns="code name kind status notes",
-            literals={"status": "open"},
-            values=values,
-        )
-    return get_property(store.conn, clean_code)
+create_property = creator(
+    "property",
+    get_property,
+    (
+        ("code", validation.code_field("property code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", PROPERTY_KINDS)),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind status notes",
+    literals={"status": "open"},
+)
 
 
 list_properties = listing(
@@ -140,46 +131,27 @@ get_room_type = dc.mapped_getter(
 )
 
 
-def create_room_type(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    property_code: str,
-    name: str,
-    capacity: int,
-    base_rate_cents: int,
-    bed_kind: str,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "room type code")
-    clean_capacity = validation.require_int(
-        capacity, "capacity", minimum=1, maximum=MAX_ROOM_TYPE_CAPACITY
-    )
-    clean_rate = validation.require_int(
-        base_rate_cents, "base_rate_cents", minimum=1, maximum=MAX_BASE_RATE_CENTS
-    )
-    clean_bed = validation.require_choice(bed_kind, "bed_kind", BED_KINDS)
-    with store.write_transaction():
-        prop = require_open_property(store.conn, property_code)
-        register(
-            store,
-            actor,
-            "room_type",
-            clean_code,
-            columns="code property_id name capacity base_rate_cents bed_kind status notes",
-            literals={"status": "active"},
-            values=(
-                clean_code,
-                records.record_id(prop),
-                dc.clean_name(name),
-                clean_capacity,
-                clean_rate,
-                clean_bed,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_room_type(store.conn, clean_code)
+def _room_type_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    prop = require_open_property(store.conn, str(cleaned["property_code"]))
+    cleaned["property_id"] = records.record_id(prop)
+
+
+create_room_type = creator(
+    "room_type",
+    get_room_type,
+    (
+        ("code", validation.code_field("room type code")),
+        ("capacity", validation.bounded("capacity", MAX_ROOM_TYPE_CAPACITY, 1)),
+        ("base_rate_cents", validation.bounded("base_rate_cents", MAX_BASE_RATE_CENTS, 1)),
+        ("bed_kind", validation.choice("bed_kind", BED_KINDS)),
+        ("property_code", None),
+        ("name", dc.clean_name),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code property_id name capacity base_rate_cents bed_kind status notes",
+    literals={"status": "active"},
+    prepare=_room_type_prepare,
+)
 
 
 list_room_types = listing(
@@ -254,77 +226,62 @@ get_season = dc.mapped_getter(
 )
 
 
-def create_season(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    room_type_code: str,
-    name: str,
-    starts_on: str,
-    ends_on: str,
-    multiplier_bps: int,
-    notes: str = "",
-) -> dict[str, object]:
-    """Register a rate season; overlaps for the type are refused.
-
-    Touching seasons are fine -- one ending 9 January and the
-    next starting 10 January share no night -- but sharing
-    even one night would make that night's rate ambiguous.
-    """
-    clean_code = validation.require_code(code, "season code")
-    starts = timeutil.parse_date(starts_on, "starts_on")
-    ends = timeutil.parse_date(ends_on, "ends_on")
+def _season_midcheck(cleaned: dict[str, object]) -> None:
+    starts = timeutil.parse_date(str(cleaned["starts_on"]), "starts_on")
+    ends = timeutil.parse_date(str(cleaned["ends_on"]), "ends_on")
     if ends < starts:
         raise ValidationError("ends_on must not be before starts_on", code="invalid_interval")
     if (ends - starts).days + 1 > MAX_SEASON_DAYS:
         raise ValidationError(
             f"a season spans at most {MAX_SEASON_DAYS} days", code="interval_too_long"
         )
-    clean_bps = validation.require_int(
-        multiplier_bps,
-        "multiplier_bps",
-        minimum=MIN_MULTIPLIER_BPS,
-        maximum=MAX_MULTIPLIER_BPS,
-    )
-    with store.write_transaction():
-        room_type = require_active_room_type(store.conn, room_type_code)
-        clash = store.conn.execute(
-            "SELECT code, starts_on, ends_on FROM lodge_rate_seasons "
-            "WHERE room_type_id = ? AND starts_on <= ? AND ends_on >= ? ORDER BY starts_on",
-            (
-                records.record_id(room_type),
-                timeutil.format_date(ends),
-                timeutil.format_date(starts),
-            ),
-        ).fetchone()
-        if clash is not None:
-            raise ConflictError(
-                f"season {clash['code']} already covers {clash['starts_on']} to "
-                f"{clash['ends_on']} for room type {room_type_code}",
-                code="season_overlap",
-            )
-        register(
-            store,
-            actor,
-            "season",
-            clean_code,
-            columns="code room_type_id name starts_on ends_on multiplier_bps notes",
-            values=(
-                clean_code,
-                records.record_id(room_type),
-                dc.clean_name(name),
-                timeutil.format_date(starts),
-                timeutil.format_date(ends),
-                clean_bps,
-                dc.clean_notes(notes),
-            ),
+
+
+def _season_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    room_type = require_active_room_type(store.conn, str(cleaned["room_type_code"]))
+    clash = store.conn.execute(
+        "SELECT code, starts_on, ends_on FROM lodge_rate_seasons "
+        "WHERE room_type_id = ? AND starts_on <= ? AND ends_on >= ? ORDER BY starts_on",
+        (records.record_id(room_type), cleaned["ends_on"], cleaned["starts_on"]),
+    ).fetchone()
+    if clash is not None:
+        raise ConflictError(
+            f"season {clash['code']} already covers {clash['starts_on']} to "
+            f"{clash['ends_on']} for room type {cleaned['room_type_code']}",
+            code="season_overlap",
         )
-    season = get_season(store.conn, clean_code)
+    cleaned["room_type_id"] = records.record_id(room_type)
+    cleaned["_base_rate_cents"] = room_type["base_rate_cents"]
+
+
+def _season_view(store: Store, cleaned: dict[str, object]) -> dict[str, object]:
+    season = get_season(store.conn, str(cleaned["code"]))
     season["example_night_cents"] = (
-        int(str(room_type["base_rate_cents"])) * clean_bps + 5_000
+        int(str(cleaned["_base_rate_cents"])) * int(str(cleaned["multiplier_bps"])) + 5_000
     ) // 10_000
     return season
+
+
+create_season = creator(
+    "season",
+    get_season,
+    (
+        ("code", validation.code_field("season code")),
+        ("starts_on", lambda v: timeutil.format_date(timeutil.parse_date(v, "starts_on"))),
+        ("ends_on", lambda v: timeutil.format_date(timeutil.parse_date(v, "ends_on"))),
+        (
+            "multiplier_bps",
+            validation.bounded("multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
+        ),
+        ("room_type_code", None),
+        ("name", dc.clean_name),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code room_type_id name starts_on ends_on multiplier_bps notes",
+    midcheck=("ends_on", _season_midcheck),
+    prepare=_season_prepare,
+    view=_season_view,
+)
 
 
 def list_seasons(
