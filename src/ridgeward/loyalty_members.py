@@ -23,7 +23,7 @@ from ridgeward.loyalty_common import (
     account_state,
     account_states,
     apply_register_update,
-    register,
+    creator,
     state_or_blank,
 )
 from ridgeward.store import Store
@@ -77,43 +77,40 @@ def _validate_pass_link(
     return clean
 
 
-def create_member(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    enrolled_on: str | None = None,
-    email: str = "",
-    pass_code: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "member code")
-    enrolled = (
-        timeutil.parse_date(enrolled_on, "enrolled_on") if enrolled_on else timeutil.today_utc()
+def _member_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    pass_code = cleaned["pass_code"]
+    cleaned["pass_code"] = (
+        _validate_pass_link(store.conn, str(pass_code), None) if pass_code else None
     )
-    values_head = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_email(email),
-    )
-    with store.write_transaction():
-        linked = _validate_pass_link(store.conn, pass_code, None) if pass_code else None
-        register(
-            store,
-            actor,
-            "member",
-            clean_code,
-            columns="code name email pass_code enrolled_on status notes",
-            literals={"status": "active"},
-            values=(
-                *values_head,
-                linked,
-                timeutil.format_date(enrolled),
-                dc.clean_notes(notes),
+
+
+def _member_view(store: Store, cleaned: dict[str, object]) -> dict[str, object]:
+    enrolled = timeutil.parse_date(str(cleaned["enrolled_on"]), "enrolled_on")
+    return member_view(store.conn, str(cleaned["code"]), enrolled)
+
+
+create_member = creator(
+    "member",
+    get_member,
+    (
+        ("code", validation.code_field("member code")),
+        (
+            "enrolled_on",
+            lambda v: timeutil.format_date(
+                timeutil.parse_date(v, "enrolled_on") if v else timeutil.today_utc()
             ),
-        )
-    return member_view(store.conn, clean_code, enrolled)
+            None,
+        ),
+        ("name", dc.clean_name),
+        ("email", validation.require_email, ""),
+        ("pass_code", None, None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name email pass_code enrolled_on status notes",
+    literals={"status": "active"},
+    prepare=_member_prepare,
+    view=_member_view,
+)
 
 
 def member_view(

@@ -20,7 +20,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.loyalty_common import (
     apply_register_update,
-    register,
+    creator,
 )
 from ridgeward.store import Store
 from ridgeward.tour_common import window_rows
@@ -81,48 +81,32 @@ def _require_window(starts: date, ends: date) -> None:
         )
 
 
-def create_campaign(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    starts_on: str,
-    ends_on: str,
-    name: str,
-    multiplier_bps: int,
-    source_kind: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "campaign code")
-    starts = timeutil.parse_date(starts_on, "starts_on")
-    ends = timeutil.parse_date(ends_on, "ends_on")
-    _require_window(starts, ends)
-    notes_clean = dc.clean_notes(notes)
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.optional_choice(source_kind, "source_kind", EARN_SOURCES),
-        validation.require_int(
-            multiplier_bps,
-            "multiplier_bps",
-            minimum=MIN_MULTIPLIER_BPS,
-            maximum=MAX_MULTIPLIER_BPS,
-        ),
-        timeutil.format_date(starts),
-        timeutil.format_date(ends),
-        notes_clean,
+def _campaign_midcheck(cleaned: dict[str, object]) -> None:
+    _require_window(
+        timeutil.parse_date(str(cleaned["starts_on"]), "starts_on"),
+        timeutil.parse_date(str(cleaned["ends_on"]), "ends_on"),
     )
-    with store.write_transaction():
-        register(
-            store,
-            actor,
-            "campaign",
-            clean_code,
-            columns="code name source_kind multiplier_bps starts_on ends_on status notes",
-            literals={"status": "active"},
-            values=values,
-        )
-    return get_campaign(store.conn, clean_code)
+
+
+create_campaign = creator(
+    "campaign",
+    get_campaign,
+    (
+        ("code", validation.code_field("campaign code")),
+        ("starts_on", lambda v: timeutil.format_date(timeutil.parse_date(v, "starts_on"))),
+        ("ends_on", lambda v: timeutil.format_date(timeutil.parse_date(v, "ends_on"))),
+        ("notes", dc.clean_notes, ""),
+        ("name", dc.clean_name),
+        ("source_kind", lambda v: validation.optional_choice(v, "source_kind", EARN_SOURCES), None),
+        (
+            "multiplier_bps",
+            validation.bounded("multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
+        ),
+    ),
+    "code name source_kind multiplier_bps starts_on ends_on status notes",
+    literals={"status": "active"},
+    midcheck=("ends_on", _campaign_midcheck),
+)
 
 
 def list_campaigns(

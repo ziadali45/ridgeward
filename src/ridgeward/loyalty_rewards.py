@@ -20,7 +20,7 @@ from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.loyalty_common import (
     apply_register_update,
-    register,
+    creator,
 )
 from ridgeward.loyalty_tiers import require_active_tier
 from ridgeward.register_lists import listing
@@ -71,46 +71,29 @@ get_reward = dc.mapped_getter(
 )
 
 
-def create_reward(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    kind: str,
-    name: str,
-    value_cents: int,
-    points_cost: int,
-    min_tier_code: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "reward code")
-    head = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(kind, "kind", REWARD_KINDS),
-        validation.require_int(points_cost, "points_cost", minimum=1, maximum=MAX_POINTS_COST),
-        validation.require_int(value_cents, "value_cents", minimum=0, maximum=MAX_VALUE_CENTS),
-    )
-    with store.write_transaction():
-        tier = require_active_tier(store.conn, min_tier_code) if min_tier_code else None
-        register(
-            store,
-            actor,
-            "reward",
-            clean_code,
-            columns=(
-                "code name kind points_cost value_cents min_tier_id min_threshold_points "
-                "status notes "
-            ),
-            literals={"status": "active"},
-            values=(
-                *head,
-                tier["id"] if tier else None,
-                tier["threshold_points"] if tier else 0,
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_reward(store.conn, clean_code)
+def _reward_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    min_tier = cleaned["min_tier_code"]
+    tier = require_active_tier(store.conn, str(min_tier)) if min_tier else None
+    cleaned["min_tier_id"] = tier["id"] if tier else None
+    cleaned["min_threshold_points"] = tier["threshold_points"] if tier else 0
+
+
+create_reward = creator(
+    "reward",
+    get_reward,
+    (
+        ("code", validation.code_field("reward code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", REWARD_KINDS)),
+        ("points_cost", validation.bounded("points_cost", MAX_POINTS_COST, 1)),
+        ("value_cents", validation.bounded("value_cents", MAX_VALUE_CENTS)),
+        ("min_tier_code", None, None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind points_cost value_cents min_tier_id min_threshold_points status notes",
+    literals={"status": "active"},
+    prepare=_reward_prepare,
+)
 
 
 list_rewards = listing(

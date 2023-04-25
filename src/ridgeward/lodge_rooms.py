@@ -18,7 +18,7 @@ from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_property, get_room_type
 from ridgeward.lodge_common import (
-    register,
+    creator,
     updater,
 )
 from ridgeward.register_lists import listing
@@ -63,46 +63,34 @@ get_room = dc.mapped_getter(
 )
 
 
-def create_room(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    property_code: str,
-    room_type_code: str,
-    floor: int,
-    features: tuple[str, ...] = (),
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "room code")
-    clean_floor = validation.require_int(floor, "floor", minimum=MIN_FLOOR, maximum=MAX_FLOOR)
-    clean_features = dc.clean_set(features, "features", ROOM_FEATURES)
-    with store.write_transaction():
-        prop = get_property(store.conn, property_code)
-        room_type = get_room_type(store.conn, room_type_code)
-        if room_type["property_code"] != prop["code"]:
-            raise ConflictError(
-                f"room type {room_type_code} belongs to property "
-                f"{room_type['property_code']}, not {property_code}",
-                code="room_type_property_mismatch",
-            )
-        register(
-            store,
-            actor,
-            "room",
-            clean_code,
-            columns="code property_id room_type_id floor features status notes",
-            literals={"status": "dirty"},
-            values=(
-                clean_code,
-                records.record_id(prop),
-                records.record_id(room_type),
-                clean_floor,
-                clean_features,
-                dc.clean_notes(notes),
-            ),
+def _room_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    prop = get_property(store.conn, str(cleaned["property_code"]))
+    room_type = get_room_type(store.conn, str(cleaned["room_type_code"]))
+    if room_type["property_code"] != prop["code"]:
+        raise ConflictError(
+            f"room type {cleaned['room_type_code']} belongs to property "
+            f"{room_type['property_code']}, not {cleaned['property_code']}",
+            code="room_type_property_mismatch",
         )
-    return get_room(store.conn, clean_code)
+    cleaned["property_id"] = records.record_id(prop)
+    cleaned["room_type_id"] = records.record_id(room_type)
+
+
+create_room = creator(
+    "room",
+    get_room,
+    (
+        ("code", validation.code_field("room code")),
+        ("floor", validation.bounded("floor", MAX_FLOOR, MIN_FLOOR)),
+        ("features", ROOM_FEATURES, ()),
+        ("property_code", None),
+        ("room_type_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code property_id room_type_id floor features status notes",
+    literals={"status": "dirty"},
+    prepare=_room_prepare,
+)
 
 
 list_rooms = listing(

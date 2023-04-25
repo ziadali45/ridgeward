@@ -139,6 +139,11 @@ def choice(field: str, choices: Iterable[str]) -> Callable[[str], str]:
     return lambda value: require_choice(value, field, choices)
 
 
+def code_field(label: str) -> Callable[[str], str]:
+    """A cleaner requiring a register code for ``label``."""
+    return lambda value: require_code(value, label)
+
+
 def bounded(field: str, maximum: int, minimum: int = 0) -> Callable[[int], int]:
     """A cleaner requiring an integer inside ``[minimum, maximum]``."""
     return lambda value: require_int(value, field, minimum=minimum, maximum=maximum)

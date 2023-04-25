@@ -20,12 +20,11 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
-    register,
+    creator,
     updater,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
-from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
     INCLUSIONS,
@@ -68,43 +67,21 @@ get_package = dc.mapped_getter(
 )
 
 
-def create_package(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    per_head_cents: int,
-    minimum_guests: int,
-    inclusions: tuple[str, ...] = (),
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "package code")
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(kind, "kind", PACKAGE_KINDS),
-        validation.require_int(
-            per_head_cents, "per_head_cents", minimum=0, maximum=MAX_PER_HEAD_CENTS
-        ),
-        validation.require_int(
-            minimum_guests, "minimum_guests", minimum=1, maximum=MAX_MINIMUM_GUESTS
-        ),
-        dc.clean_set(inclusions, "inclusions", INCLUSIONS),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        register(
-            store,
-            actor,
-            "package",
-            clean_code,
-            columns="code name kind per_head_cents minimum_guests inclusions status notes",
-            literals={"status": "active"},
-            values=values,
-        )
-    return get_package(store.conn, clean_code)
+create_package = creator(
+    "package",
+    get_package,
+    (
+        ("code", validation.code_field("package code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", PACKAGE_KINDS)),
+        ("per_head_cents", validation.bounded("per_head_cents", MAX_PER_HEAD_CENTS)),
+        ("minimum_guests", validation.bounded("minimum_guests", MAX_MINIMUM_GUESTS, 1)),
+        ("inclusions", INCLUSIONS, ()),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind per_head_cents minimum_guests inclusions status notes",
+    literals={"status": "active"},
+)
 
 
 list_packages = listing(

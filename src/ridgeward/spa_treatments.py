@@ -22,10 +22,9 @@ from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.spa_common import (
-    register,
+    creator,
     updater,
 )
-from ridgeward.store import Store
 from ridgeward.vocab_spa import (
     CONTRAINDICATIONS,
     MAX_DURATION_MINUTES,
@@ -73,49 +72,25 @@ get_treatment = dc.mapped_getter(
 )
 
 
-def create_treatment(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    duration_minutes: int,
-    price_cents: int,
-    kind: str,
-    name: str,
-    qualification: str,
-    contraindications: tuple[str, ...] = (),
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "treatment code")
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(kind, "kind", TREATMENT_KINDS),
-        validation.require_int(
-            duration_minutes,
+create_treatment = creator(
+    "treatment",
+    get_treatment,
+    (
+        ("code", validation.code_field("treatment code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", TREATMENT_KINDS)),
+        (
             "duration_minutes",
-            minimum=MIN_DURATION_MINUTES,
-            maximum=MAX_DURATION_MINUTES,
+            validation.bounded("duration_minutes", MAX_DURATION_MINUTES, MIN_DURATION_MINUTES),
         ),
-        validation.require_int(price_cents, "price_cents", minimum=0, maximum=MAX_PRICE_CENTS),
-        validation.require_choice(qualification, "qualification", QUALIFICATIONS),
-        dc.clean_set(contraindications, "contraindications", CONTRAINDICATIONS),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        register(
-            store,
-            actor,
-            "treatment",
-            clean_code,
-            columns=(
-                "code name kind duration_minutes price_cents qualification "
-                "contraindications status notes "
-            ),
-            literals={"status": "active"},
-            values=values,
-        )
-    return get_treatment(store.conn, clean_code)
+        ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
+        ("qualification", validation.choice("qualification", QUALIFICATIONS)),
+        ("contraindications", CONTRAINDICATIONS, ()),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind duration_minutes price_cents qualification contraindications status notes",
+    literals={"status": "active"},
+)
 
 
 list_treatments = listing(

@@ -18,8 +18,8 @@ from sqlite3 import Connection, Row
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
+    creator,
     layout_capacity,
-    register,
     updater,
 )
 from ridgeward.errors import ConflictError, ValidationError
@@ -74,53 +74,32 @@ def _capacity(value: int, field: str) -> int:
     return validation.require_int(value, field, minimum=0, maximum=MAX_SPACE_CAPACITY)
 
 
-def create_space(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    seated_capacity: int,
-    standing_capacity: int,
-    theatre_capacity: int,
-    cabaret_capacity: int,
-    rental_cents: int,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "space code")
-    capacities = (
-        _capacity(seated_capacity, "seated_capacity"),
-        _capacity(standing_capacity, "standing_capacity"),
-        _capacity(theatre_capacity, "theatre_capacity"),
-        _capacity(cabaret_capacity, "cabaret_capacity"),
-    )
-    if not any(capacities):
+def _space_midcheck(cleaned: dict[str, object]) -> None:
+    if not any(int(str(cleaned[field])) for field in _CAPACITY_FIELDS):
         raise ValidationError(
             "a space must hold guests in at least one layout", code="space_capacity_empty"
         )
-    values = (
-        clean_code,
-        dc.clean_name(name),
-        validation.require_choice(kind, "kind", SPACE_KINDS),
-        *capacities,
-        validation.require_int(rental_cents, "rental_cents", minimum=0, maximum=MAX_RENTAL_CENTS),
-        dc.clean_notes(notes),
-    )
-    with store.write_transaction():
-        register(
-            store,
-            actor,
-            "space",
-            clean_code,
-            columns=(
-                "code name kind seated_capacity standing_capacity theatre_capacity "
-                "cabaret_capacity rental_cents status notes "
-            ),
-            literals={"status": "closed"},
-            values=values,
-        )
-    return get_space(store.conn, clean_code)
+
+
+create_space = creator(
+    "space",
+    get_space,
+    (
+        ("code", validation.code_field("space code")),
+        ("seated_capacity", lambda v: _capacity(v, "seated_capacity")),
+        ("standing_capacity", lambda v: _capacity(v, "standing_capacity")),
+        ("theatre_capacity", lambda v: _capacity(v, "theatre_capacity")),
+        ("cabaret_capacity", lambda v: _capacity(v, "cabaret_capacity")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", SPACE_KINDS)),
+        ("rental_cents", validation.bounded("rental_cents", MAX_RENTAL_CENTS)),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind seated_capacity standing_capacity theatre_capacity "
+    "cabaret_capacity rental_cents status notes",
+    literals={"status": "closed"},
+    midcheck=("cabaret_capacity", _space_midcheck),
+)
 
 
 def list_spaces(
