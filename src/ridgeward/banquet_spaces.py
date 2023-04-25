@@ -18,9 +18,9 @@ from sqlite3 import Connection, Row
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
-    apply_register_update,
     layout_capacity,
     register,
+    updater,
 )
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -182,81 +182,35 @@ def _require_capacity_floor(
             )
 
 
-def update_space(
-    store: Store,
-    actor: str,
-    space_code: str,
-    *,
-    name: str | None = None,
-    seated_capacity: int | None = None,
-    standing_capacity: int | None = None,
-    theatre_capacity: int | None = None,
-    cabaret_capacity: int | None = None,
-    rental_cents: int | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Rename, resize, reprice, open, close, maintain, or retire.
+def _space_capacity_guard(
+    store: Store, space: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    if updates:
+        _require_capacity_floor(store.conn, space, updates)
+        merged = {field: updates.get(field, space[field]) for field in _CAPACITY_FIELDS}
+        if not any(int(str(value)) for value in merged.values()):
+            raise ValidationError(
+                "a space must hold guests in at least one layout", code="space_capacity_empty"
+            )
 
-    Kind is identity, not a correction: a barn does not become
-    a ballroom by update, because its bookings earned their
-    layout capacities from the space as registered. Closing,
-    maintenance, and retiring always state why.
-    """
-    clean_status, clean_reason = dc.status_reason(
-        status,
-        SPACE_STATUSES,
-        reason,
-        required_for=("closed", "maintenance", "retired"),
-        action="move a space to {status}",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        (
-            "seated_capacity",
-            seated_capacity,
-            validation.bounded("seated_capacity", MAX_SPACE_CAPACITY),
-        ),
-        (
-            "standing_capacity",
-            standing_capacity,
-            validation.bounded("standing_capacity", MAX_SPACE_CAPACITY),
-        ),
-        (
-            "theatre_capacity",
-            theatre_capacity,
-            validation.bounded("theatre_capacity", MAX_SPACE_CAPACITY),
-        ),
-        (
-            "cabaret_capacity",
-            cabaret_capacity,
-            validation.bounded("cabaret_capacity", MAX_SPACE_CAPACITY),
-        ),
-        ("rental_cents", rental_cents, validation.bounded("rental_cents", MAX_RENTAL_CENTS)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        space = get_space(store.conn, space_code)
-        if updates:
-            _require_capacity_floor(store.conn, space, updates)
-            merged = {field: updates.get(field, space[field]) for field in _CAPACITY_FIELDS}
-            if not any(int(str(value)) for value in merged.values()):
-                raise ValidationError(
-                    "a space must hold guests in at least one layout", code="space_capacity_empty"
-                )
-        apply_register_update(
-            store,
-            actor,
-            "space",
-            space,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=SPACE_TRANSITIONS,
-            label="banquet space",
-        )
-    return get_space(store.conn, space_code)
+
+update_space = updater(
+    "space",
+    get_space,
+    (
+        ("name", dc.clean_name),
+        ("seated_capacity", validation.bounded("seated_capacity", MAX_SPACE_CAPACITY)),
+        ("standing_capacity", validation.bounded("standing_capacity", MAX_SPACE_CAPACITY)),
+        ("theatre_capacity", validation.bounded("theatre_capacity", MAX_SPACE_CAPACITY)),
+        ("cabaret_capacity", validation.bounded("cabaret_capacity", MAX_SPACE_CAPACITY)),
+        ("rental_cents", validation.bounded("rental_cents", MAX_RENTAL_CENTS)),
+        ("notes", dc.clean_notes),
+    ),
+    SPACE_TRANSITIONS,
+    "banquet space",
+    status_spec=(SPACE_STATUSES, ("closed", "maintenance", "retired"), "move a space to {status}"),
+    guard=_space_capacity_guard,
+)
 
 
 def require_open_space(conn: Connection, code: str) -> dict[str, object]:

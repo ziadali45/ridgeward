@@ -22,8 +22,8 @@ from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.spa_common import (
-    apply_inline_update,
     register,
+    updater,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_spa import (
@@ -130,54 +130,24 @@ list_treatments = listing(
 )
 
 
-def update_treatment(
-    store: Store,
-    actor: str,
-    treatment_code: str,
-    *,
-    name: str | None = None,
-    duration_minutes: int | None = None,
-    price_cents: int | None = None,
-    qualification: str | None = None,
-    contraindications: tuple[str, ...] | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a treatment, reprice it, or retire it.
-
-    Kind is identity, not a correction: a hydro treatment does
-    not become a manicure by update, because its bookings
-    earned their room rules from the kind. Retiring follows
-    the transition table and is terminal.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
+update_treatment = updater(
+    "treatment",
+    get_treatment,
+    (
+        ("name", dc.clean_name),
         (
             "duration_minutes",
-            duration_minutes,
             validation.bounded("duration_minutes", MAX_DURATION_MINUTES, MIN_DURATION_MINUTES),
         ),
-        ("price_cents", price_cents, validation.bounded("price_cents", MAX_PRICE_CENTS)),
-        ("qualification", qualification, validation.choice("qualification", QUALIFICATIONS)),
-        ("status", status, validation.choice("status", TREATMENT_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    if contraindications is not None:
-        updates["contraindications"] = dc.clean_set(
-            contraindications, "contraindications", CONTRAINDICATIONS
-        )
-    with store.write_transaction():
-        treatment = get_treatment(store.conn, treatment_code)
-        apply_inline_update(
-            store,
-            actor,
-            "treatment",
-            dc.comparable_set(treatment, "contraindications"),
-            updates,
-            transitions=_TREATMENT_TRANSITIONS,
-            label="spa treatment",
-        )
-    return get_treatment(store.conn, treatment_code)
+        ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
+        ("qualification", validation.choice("qualification", QUALIFICATIONS)),
+        ("status", validation.choice("status", TREATMENT_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    _TREATMENT_TRANSITIONS,
+    "spa treatment",
+    set_fields=(("contraindications", CONTRAINDICATIONS),),
+)
 
 
 def require_active_treatment(conn: sqlite3.Connection, code: str) -> dict[str, object]:

@@ -21,8 +21,8 @@ from ridgeward import members, records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
 from ridgeward.spa_common import (
-    apply_inline_update,
     register,
+    updater,
 )
 from ridgeward.store import Store
 from ridgeward.vocab_spa import (
@@ -121,47 +121,18 @@ list_therapists = listing(
 )
 
 
-def update_therapist(
-    store: Store,
-    actor: str,
-    therapist_code: str,
-    *,
-    qualifications: tuple[str, ...] | None = None,
-    turnaround_minutes: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Requalify a therapist, retune the buffer, or move status.
-
-    The member link is identity: a therapist record does not
-    change hands by update. Removing a qualification never
-    rewrites existing bookings, but confirmation of a booking
-    whose treatment needs it will then be refused -- that is
-    what earned confirmation means. Retiring is terminal.
-    """
-    updates = validation.collect_updates(
-        (
-            "turnaround_minutes",
-            turnaround_minutes,
-            validation.bounded("turnaround_minutes", MAX_TURNAROUND_MINUTES),
-        ),
-        ("status", status, validation.choice("status", THERAPIST_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    if qualifications is not None:
-        updates["qualifications"] = dc.clean_set(qualifications, "qualifications", QUALIFICATIONS)
-    with store.write_transaction():
-        therapist = get_therapist(store.conn, therapist_code)
-        apply_inline_update(
-            store,
-            actor,
-            "therapist",
-            dc.comparable_set(therapist, "qualifications"),
-            updates,
-            transitions=THERAPIST_TRANSITIONS,
-            label="spa therapist",
-        )
-    return get_therapist(store.conn, therapist_code)
+update_therapist = updater(
+    "therapist",
+    get_therapist,
+    (
+        ("turnaround_minutes", validation.bounded("turnaround_minutes", MAX_TURNAROUND_MINUTES)),
+        ("status", validation.choice("status", THERAPIST_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    THERAPIST_TRANSITIONS,
+    "spa therapist",
+    set_fields=(("qualifications", QUALIFICATIONS),),
+)
 
 
 def require_bookable_therapist(

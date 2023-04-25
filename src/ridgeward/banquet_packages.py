@@ -20,8 +20,8 @@ import sqlite3
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
-    apply_inline_update,
     register,
+    updater,
 )
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
@@ -117,54 +117,20 @@ list_packages = listing(
 )
 
 
-def update_package(
-    store: Store,
-    actor: str,
-    package_code: str,
-    *,
-    name: str | None = None,
-    per_head_cents: int | None = None,
-    minimum_guests: int | None = None,
-    inclusions: tuple[str, ...] | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a package, reprice it, or retire it.
-
-    Kind is identity, not a correction: a wedding package does
-    not become a gala package by update, because its bookings
-    earned their inclusions from the kind as sold. Retiring
-    follows the transition table and is terminal.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        (
-            "per_head_cents",
-            per_head_cents,
-            validation.bounded("per_head_cents", MAX_PER_HEAD_CENTS),
-        ),
-        (
-            "minimum_guests",
-            minimum_guests,
-            validation.bounded("minimum_guests", MAX_MINIMUM_GUESTS, 1),
-        ),
-        ("status", status, validation.choice("status", PACKAGE_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    if inclusions is not None:
-        updates["inclusions"] = dc.clean_set(inclusions, "inclusions", INCLUSIONS)
-    with store.write_transaction():
-        package = get_package(store.conn, package_code)
-        apply_inline_update(
-            store,
-            actor,
-            "package",
-            dc.comparable_set(package, "inclusions"),
-            updates,
-            transitions=_PACKAGE_TRANSITIONS,
-            label="banquet package",
-        )
-    return get_package(store.conn, package_code)
+update_package = updater(
+    "package",
+    get_package,
+    (
+        ("name", dc.clean_name),
+        ("per_head_cents", validation.bounded("per_head_cents", MAX_PER_HEAD_CENTS)),
+        ("minimum_guests", validation.bounded("minimum_guests", MAX_MINIMUM_GUESTS, 1)),
+        ("status", validation.choice("status", PACKAGE_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    _PACKAGE_TRANSITIONS,
+    "banquet package",
+    set_fields=(("inclusions", INCLUSIONS),),
+)
 
 
 def require_active_package(conn: sqlite3.Connection, code: str) -> dict[str, object]:

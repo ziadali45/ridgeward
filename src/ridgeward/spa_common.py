@@ -19,8 +19,9 @@ from datetime import datetime, timedelta
 from typing import cast
 
 from ridgeward.errors import ConflictError
+from ridgeward.stem_registers import StemRegisters
 from ridgeward.ticketing_common import pct_of_cents
-from ridgeward.tour_common import StemRegisters, fee_terms, notice_cancellation
+from ridgeward.tour_common import fee_terms, notice_cancellation
 from ridgeward.vocab_spa import (
     CANCELLATION_TIERS,
     CHLORINE_MAX_X10,
@@ -52,6 +53,7 @@ register = _stem.register
 move_status = _stem.move_status
 apply_register_update = _stem.apply_register_update
 apply_inline_update = _stem.apply_inline_update
+updater = _stem.updater
 
 
 def booking_money(

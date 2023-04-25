@@ -20,8 +20,8 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_common import (
-    apply_register_update,
     register,
+    updater,
 )
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -93,46 +93,18 @@ list_properties = listing(
 )
 
 
-def update_property(
-    store: Store,
-    actor: str,
-    property_code: str,
-    *,
-    name: str | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Rename, close, maintain, reopen, or retire a property.
-
-    Kind is identity: a chalet does not become a hotel by
-    update. Closing, maintenance, and retiring state why;
-    maintenance returns through ``closed``.
-    """
-    clean_status, clean_reason = dc.status_reason(
-        status,
+update_property = updater(
+    "property",
+    get_property,
+    (("name", dc.clean_name), ("notes", dc.clean_notes)),
+    PROPERTY_TRANSITIONS,
+    "lodge property",
+    status_spec=(
         PROPERTY_STATUSES,
-        reason,
-        required_for=("closed", "maintenance", "retired"),
-        action="move a property to {status}",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name), ("notes", notes, dc.clean_notes)
-    )
-    with store.write_transaction():
-        prop = get_property(store.conn, property_code)
-        apply_register_update(
-            store,
-            actor,
-            "property",
-            prop,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=PROPERTY_TRANSITIONS,
-            label="lodge property",
-        )
-    return get_property(store.conn, property_code)
+        ("closed", "maintenance", "retired"),
+        "move a property to {status}",
+    ),
+)
 
 
 def require_open_property(conn: sqlite3.Connection, code: str) -> dict[str, object]:
@@ -225,60 +197,33 @@ list_room_types = listing(
 )
 
 
-def update_room_type(
-    store: Store,
-    actor: str,
-    room_type_code: str,
-    *,
-    name: str | None = None,
-    capacity: int | None = None,
-    base_rate_cents: int | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Rename, resize, reprice, or retire a room type.
-
-    Repricing never rewrites sold reservations: they snapshot
-    their nightly rates at creation. Retiring is terminal and
-    states why; a retired type sells nothing new.
-    """
-    clean_status, clean_reason = dc.status_reason(
-        status,
-        ROOM_TYPE_STATUSES,
-        reason,
-        required_for=("retired",),
-        action="retire a room type",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_TYPE_CAPACITY, 1)),
-        (
-            "base_rate_cents",
-            base_rate_cents,
-            validation.bounded("base_rate_cents", MAX_BASE_RATE_CENTS, 1),
-        ),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        room_type = get_room_type(store.conn, room_type_code)
-        if clean_status == "active" and room_type["status"] == "retired":
-            raise ConflictError(
-                f"lodge room type {room_type_code} is retired and cannot reactivate",
-                code="invalid_state_transition",
-            )
-        apply_register_update(
-            store,
-            actor,
-            "room_type",
-            room_type,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions={"active": ("retired",), "retired": ()},
-            label="lodge room type",
+def _room_type_guard(
+    _store: Store,
+    room_type: dict[str, object],
+    _updates: dict[str, object],
+    kw: dict[str, object],
+) -> None:
+    if kw["status"] == "active" and room_type["status"] == "retired":
+        raise ConflictError(
+            f"lodge room type {room_type['code']} is retired and cannot reactivate",
+            code="invalid_state_transition",
         )
-    return get_room_type(store.conn, room_type_code)
+
+
+update_room_type = updater(
+    "room_type",
+    get_room_type,
+    (
+        ("name", dc.clean_name),
+        ("capacity", validation.bounded("capacity", MAX_ROOM_TYPE_CAPACITY, 1)),
+        ("base_rate_cents", validation.bounded("base_rate_cents", MAX_BASE_RATE_CENTS, 1)),
+        ("notes", dc.clean_notes),
+    ),
+    {"active": ("retired",), "retired": ()},
+    "lodge room type",
+    status_spec=(ROOM_TYPE_STATUSES, ("retired",), "retire a room type"),
+    guard=_room_type_guard,
+)
 
 
 def require_active_room_type(conn: sqlite3.Connection, code: str) -> dict[str, object]:
