@@ -95,22 +95,26 @@ def create_vehicle(
     return get_vehicle(store.conn, clean_code)
 
 
-def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.VEHICLE_STATUSES)
-    with store.write_transaction():
-        vehicle = get_vehicle(store.conn, code)
-        if vehicle["status"] == "retired" and clean_status != "retired":
-            raise ConflictError(
-                f"vehicle {vehicle['code']} is retired and cannot return to service",
-                code="vehicle_retired",
-            )
-        records.require_status_change(vehicle, clean_status, "vehicle")
-        if clean_status == "in_service":
-            from ridgeward import fleet_common
+def _vehicle_guard(store: Store, vehicle: dict[str, object], status: str) -> None:
+    if vehicle["status"] == "retired" and status != "retired":
+        raise ConflictError(
+            f"vehicle {vehicle['code']} is retired and cannot return to service",
+            code="vehicle_retired",
+        )
+    if status == "in_service":
+        from ridgeward import fleet_common
 
-            fleet_common.require_in_service_gate(store.conn, vehicle)
-        records.apply_status(store, actor, "vehicles", "vehicle", vehicle, clean_status)
-    return get_vehicle(store.conn, code)
+        fleet_common.require_in_service_gate(store.conn, vehicle)
+
+
+set_vehicle_status = records.status_setter(
+    get_vehicle,
+    vocab.VEHICLE_STATUSES,
+    "vehicles",
+    "vehicle",
+    "vehicle",
+    guard=_vehicle_guard,
+)
 
 
 def list_vehicles(

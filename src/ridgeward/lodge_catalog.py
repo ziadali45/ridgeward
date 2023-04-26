@@ -98,11 +98,9 @@ update_property = updater(
 )
 
 
-def require_open_property(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    """A property that may sell stays: exists and open."""
-    prop = get_property(conn, code)
-    records.require_status(prop, "open", "lodge property", "property_not_open")
-    return prop
+require_open_property = records.status_guard(
+    get_property, "open", "lodge property", "property_not_open"
+)
 
 
 _ROOM_TYPE_SELECT = (
@@ -198,11 +196,9 @@ update_room_type = updater(
 )
 
 
-def require_active_room_type(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    """A room type that may sell stays: exists and active."""
-    room_type = get_room_type(conn, code)
-    records.require_status(room_type, "active", "lodge room type", "room_type_not_active")
-    return room_type
+require_active_room_type = records.status_guard(
+    get_room_type, "active", "lodge room type", "room_type_not_active"
+)
 
 
 _SEASON_SELECT = (

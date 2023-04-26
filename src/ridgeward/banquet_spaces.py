@@ -192,11 +192,7 @@ update_space = updater(
 )
 
 
-def require_open_space(conn: Connection, code: str) -> dict[str, object]:
-    """A space that may take a booking: exists and open."""
-    space = get_space(conn, code)
-    records.require_status(space, "open", "banquet space", "space_not_open")
-    return space
+require_open_space = records.status_guard(get_space, "open", "banquet space", "space_not_open")
 
 
 def require_layout_capacity(space: dict[str, object], layout: str, guests: int) -> int:

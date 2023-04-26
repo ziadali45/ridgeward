@@ -158,8 +158,4 @@ update_room = updater(
 )
 
 
-def require_ready_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    """A room a guest may be checked into: inspected clean."""
-    room = get_room(conn, code)
-    records.require_status(room, "ready", "lodge room", "room_not_ready")
-    return room
+require_ready_room = records.status_guard(get_room, "ready", "lodge room", "room_not_ready")

@@ -67,13 +67,7 @@ def create_zone(
     return get_zone(store.conn, clean_code)
 
 
-def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.ZONE_STATUSES)
-    with store.write_transaction():
-        zone = get_zone(store.conn, code)
-        records.require_status_change(zone, clean_status, "zone")
-        records.apply_status(store, actor, "zones", "zone", zone, clean_status)
-    return get_zone(store.conn, code)
+set_zone_status = records.status_setter(get_zone, vocab.ZONE_STATUSES, "zones", "zone", "zone")
 
 
 def list_zones(

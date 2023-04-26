@@ -92,13 +92,9 @@ def create_channel(
     return get_channel(store.conn, clean_code)
 
 
-def set_channel_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.CHANNEL_STATUSES)
-    with store.write_transaction():
-        channel = get_channel(store.conn, code)
-        records.require_status_change(channel, clean_status, "channel")
-        records.apply_status(store, actor, "radio_channels", "radio_channel", channel, clean_status)
-    return get_channel(store.conn, code)
+set_channel_status = records.status_setter(
+    get_channel, vocab.CHANNEL_STATUSES, "radio_channels", "radio_channel", "channel"
+)
 
 
 def list_channels(

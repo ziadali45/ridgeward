@@ -415,3 +415,51 @@ def apply_status(
         (status, timeutil.now_stamp(), record["id"]),
         {"code": record["code"], "from": record["status"], "to": status},
     )
+
+
+def status_guard(
+    getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+    status: str,
+    label: str,
+    code: str,
+) -> Callable[[sqlite3.Connection, str], dict[str, object]]:
+    """A fetch-by-code guard refusing records not in ``status``."""
+
+    def guard(conn: sqlite3.Connection, record_code: str) -> dict[str, object]:
+        record = getter(conn, record_code)
+        require_status(record, status, label, code)
+        return record
+
+    return guard
+
+
+def status_setter(
+    getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+    statuses: tuple[str, ...],
+    table: str,
+    entity: str,
+    label: str,
+    *,
+    transitions: Mapping[str, tuple[str, ...]] | None = None,
+    guard: Callable[[Store, dict[str, object], str], None] | None = None,
+) -> Callable[[Store, str, str, str], dict[str, object]]:
+    """A status command: clean, fetch, check the move, apply, refetch.
+
+    Without a transition table the move must merely change the
+    status; guards run after that check, inside the transaction.
+    """
+
+    def set_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
+        clean_status = validation.require_choice(status, "status", statuses)
+        with store.write_transaction():
+            record = getter(store.conn, code)
+            if transitions is not None:
+                require_transition(transitions, record, clean_status, label)
+            else:
+                require_status_change(record, clean_status, label)
+            if guard is not None:
+                guard(store, record, clean_status)
+            apply_status(store, actor, table, entity, record, clean_status)
+        return getter(store.conn, code)
+
+    return set_status

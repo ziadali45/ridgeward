@@ -121,13 +121,14 @@ def list_items(
     return [records.row_dict(row, _ITEM_FIELDS) for row in rows]
 
 
-def set_item_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_school.ITEM_STATUSES)
-    with store.write_transaction():
-        item = get_item(store.conn, code)
-        records.require_transition(vocab_school.ITEM_TRANSITIONS, item, clean_status, "rental item")
-        records.apply_status(store, actor, "rental_items", "rental_item", item, clean_status)
-    return get_item(store.conn, code)
+set_item_status = records.status_setter(
+    get_item,
+    vocab_school.ITEM_STATUSES,
+    "rental_items",
+    "rental_item",
+    "rental item",
+    transitions=vocab_school.ITEM_TRANSITIONS,
+)
 
 
 def rent_out(

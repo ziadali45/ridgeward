@@ -199,11 +199,7 @@ def set_room_status(
     return get_room(store.conn, room_code)
 
 
-def require_open_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    """A room that may take a check-in: exists and open."""
-    room = get_room(conn, code)
-    records.require_status(room, "open", "room", "room_not_open")
-    return room
+require_open_room = records.status_guard(get_room, "open", "room", "room_not_open")
 
 
 def require_bookable_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:

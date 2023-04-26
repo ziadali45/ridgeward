@@ -102,17 +102,16 @@ def create_shift(
     return get_shift(store.conn, clean_code)
 
 
-def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.SHIFT_STATUSES)
-    with store.write_transaction():
-        shift = get_shift(store.conn, code)
-        if shift["status"] == "cancelled" and clean_status != "cancelled":
-            raise ConflictError(
-                f"shift {shift['code']} is cancelled and cannot be reopened", code="shift_cancelled"
-            )
-        records.require_status_change(shift, clean_status, "shift")
-        records.apply_status(store, actor, "shifts", "shift", shift, clean_status)
-    return get_shift(store.conn, code)
+def _shift_guard(_store: Store, shift: dict[str, object], status: str) -> None:
+    if shift["status"] == "cancelled" and status != "cancelled":
+        raise ConflictError(
+            f"shift {shift['code']} is cancelled and cannot be reopened", code="shift_cancelled"
+        )
+
+
+set_shift_status = records.status_setter(
+    get_shift, vocab.SHIFT_STATUSES, "shifts", "shift", "shift", guard=_shift_guard
+)
 
 
 def list_shifts(

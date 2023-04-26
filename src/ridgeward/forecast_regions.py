@@ -53,15 +53,13 @@ def create_region(
     return get_region(store.conn, clean_code)
 
 
-def set_region_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.FORECAST_REGION_STATUSES)
-    with store.write_transaction():
-        region = get_region(store.conn, code)
-        records.require_status_change(region, clean_status, "forecast region")
-        records.apply_status(
-            store, actor, "forecast_regions", "forecast_region", region, clean_status
-        )
-    return get_region(store.conn, code)
+set_region_status = records.status_setter(
+    get_region,
+    vocab.FORECAST_REGION_STATUSES,
+    "forecast_regions",
+    "forecast_region",
+    "forecast region",
+)
 
 
 def list_regions(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:

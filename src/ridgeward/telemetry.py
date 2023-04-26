@@ -84,15 +84,9 @@ def create_station(
     return get_station(store.conn, clean_code)
 
 
-def set_station_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.STATION_STATUSES)
-    with store.write_transaction():
-        station = get_station(store.conn, code)
-        records.require_status_change(station, clean_status, "station")
-        records.apply_status(
-            store, actor, "weather_stations", "weather_station", station, clean_status
-        )
-    return get_station(store.conn, code)
+set_station_status = records.status_setter(
+    get_station, vocab.STATION_STATUSES, "weather_stations", "weather_station", "station"
+)
 
 
 def list_stations(
