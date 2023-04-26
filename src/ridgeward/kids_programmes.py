@@ -106,10 +106,10 @@ def _check_shape(kind: str, min_age: int, max_age: int, start: int, end: int) ->
 def _programme_midcheck(cleaned: dict[str, object]) -> None:
     _check_shape(
         str(cleaned["kind"]),
-        cleaned["min_age_months"],
-        cleaned["max_age_months"],
-        cleaned["start_minute"],
-        cleaned["end_minute"],
+        int(str(cleaned["min_age_months"])),
+        int(str(cleaned["max_age_months"])),
+        int(str(cleaned["start_minute"])),
+        int(str(cleaned["end_minute"])),
     )
 
 
