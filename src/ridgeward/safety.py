@@ -91,20 +91,22 @@ def create_campaign(
     return get_campaign(store.conn, clean_code)
 
 
-def set_campaign_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.CAMPAIGN_STATUSES)
-    with store.write_transaction():
-        campaign = get_campaign(store.conn, code)
-        records.require_status_change(campaign, clean_status, "campaign")
-        if campaign["status"] in ("completed", "cancelled"):
-            raise ConflictError(
-                f"campaign {campaign['code']} is {campaign['status']} and cannot reopen",
-                code="campaign_closed",
-            )
-        records.apply_status(
-            store, actor, "safety_campaigns", "safety_campaign", campaign, clean_status
+def _campaign_guard(_store: Store, campaign: dict[str, object], _status: str) -> None:
+    if campaign["status"] in ("completed", "cancelled"):
+        raise ConflictError(
+            f"campaign {campaign['code']} is {campaign['status']} and cannot reopen",
+            code="campaign_closed",
         )
-    return get_campaign(store.conn, code)
+
+
+set_campaign_status = records.status_setter(
+    get_campaign,
+    vocab.CAMPAIGN_STATUSES,
+    "safety_campaigns",
+    "safety_campaign",
+    "campaign",
+    guard=_campaign_guard,
+)
 
 
 def list_campaigns(

@@ -140,30 +140,34 @@ def open_critical_count(conn: sqlite3.Connection, gun_id: int) -> int:
     return int(row[0])
 
 
-def set_gun_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_snowmaking.GUN_STATUSES)
-    with store.write_transaction():
-        gun = get_gun(store.conn, code)
-        records.require_transition(vocab_snowmaking.GUN_TRANSITIONS, gun, clean_status, "snow gun")
-        if clean_status == "ready" and int(str(gun["open_critical_service"])) > 0:
+def _gun_guard(store: Store, gun: dict[str, object], status: str) -> None:
+    if status == "ready" and int(str(gun["open_critical_service"])) > 0:
+        raise ConflictError(
+            f"snow gun {gun['code']} has open critical service and stays in maintenance",
+            code="gun_held_by_critical_service",
+        )
+    if status == "retired":
+        planned = store.conn.execute(
+            "SELECT COUNT(*) FROM snow_runs WHERE gun_id = ? AND status IN ('planned', 'started')",
+            (gun["id"],),
+        ).fetchone()
+        if int(planned[0]) > 0:
             raise ConflictError(
-                f"snow gun {gun['code']} has open critical service and stays in maintenance",
-                code="gun_held_by_critical_service",
+                f"snow gun {gun['code']} still has planned or started runs; "
+                "cancel them before retiring",
+                code="gun_has_open_runs",
             )
-        if clean_status == "retired":
-            planned = store.conn.execute(
-                "SELECT COUNT(*) FROM snow_runs WHERE gun_id = ? "
-                "AND status IN ('planned', 'started')",
-                (gun["id"],),
-            ).fetchone()
-            if int(planned[0]) > 0:
-                raise ConflictError(
-                    f"snow gun {gun['code']} still has planned or started runs; "
-                    "cancel them before retiring",
-                    code="gun_has_open_runs",
-                )
-        records.apply_status(store, actor, "snow_guns", "snow_gun", gun, clean_status)
-    return get_gun(store.conn, code)
+
+
+set_gun_status = records.status_setter(
+    get_gun,
+    vocab_snowmaking.GUN_STATUSES,
+    "snow_guns",
+    "snow_gun",
+    "snow gun",
+    transitions=vocab_snowmaking.GUN_TRANSITIONS,
+    guard=_gun_guard,
+)
 
 
 def update_gun(

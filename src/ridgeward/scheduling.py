@@ -210,15 +210,13 @@ def list_requirements(
     return [_requirement_dict(row) for row in rows]
 
 
-def set_requirement_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.REQUIREMENT_STATUSES)
-    with store.write_transaction():
-        current = show_requirement(store.conn, code)
-        records.require_status_change(current, clean_status, "requirement")
-        records.apply_status(
-            store, actor, "coverage_requirements", "coverage_requirement", current, clean_status
-        )
-    return show_requirement(store.conn, code)
+set_requirement_status = records.status_setter(
+    show_requirement,
+    vocab.REQUIREMENT_STATUSES,
+    "coverage_requirements",
+    "coverage_requirement",
+    "requirement",
+)
 
 
 def requirement_applies(record: dict[str, object], on_date: date) -> bool:

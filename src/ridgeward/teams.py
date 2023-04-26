@@ -75,25 +75,24 @@ def create_team(
     return get_team(store.conn, clean_code)
 
 
-def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.TEAM_STATUSES)
-    with store.write_transaction():
-        team = get_team(store.conn, code)
-        records.require_status_change(team, clean_status, "team")
-        if clean_status in ("off_duty", "disbanded"):
-            open_dispatch = store.conn.execute(
-                "SELECT code FROM dispatch_assignments WHERE team_id = ? "
-                "AND status IN ('assigned', 'en_route', 'on_scene', 'returning')",
-                (team["id"],),
-            ).fetchone()
-            if open_dispatch is not None:
-                raise ConflictError(
-                    f"team {team['code']} holds open dispatch {open_dispatch['code']} "
-                    f"and cannot go {clean_status}",
-                    code="team_dispatched",
-                )
-        records.apply_status(store, actor, "teams", "team", team, clean_status)
-    return get_team(store.conn, code)
+def _team_guard(store: Store, team: dict[str, object], status: str) -> None:
+    if status in ("off_duty", "disbanded"):
+        open_dispatch = store.conn.execute(
+            "SELECT code FROM dispatch_assignments WHERE team_id = ? "
+            "AND status IN ('assigned', 'en_route', 'on_scene', 'returning')",
+            (team["id"],),
+        ).fetchone()
+        if open_dispatch is not None:
+            raise ConflictError(
+                f"team {team['code']} holds open dispatch {open_dispatch['code']} "
+                f"and cannot go {status}",
+                code="team_dispatched",
+            )
+
+
+set_team_status = records.status_setter(
+    get_team, vocab.TEAM_STATUSES, "teams", "team", "team", guard=_team_guard
+)
 
 
 def list_teams(

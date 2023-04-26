@@ -117,23 +117,24 @@ list_products = listing(
 )
 
 
-def set_product_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_school.PRODUCT_STATUSES)
-    with store.write_transaction():
-        product = get_product(store.conn, code)
-        records.require_transition(
-            vocab_school.PRODUCT_TRANSITIONS, product, clean_status, "lesson product"
+def _product_guard(_store: Store, product: dict[str, object], _status: str) -> None:
+    if int(str(product["bookings_live"])) > 0:
+        raise ConflictError(
+            f"lesson product {product['code']} still has "
+            f"{product['bookings_live']} live booking(s); retire it after them",
+            code="product_has_live_bookings",
         )
-        if int(str(product["bookings_live"])) > 0:
-            raise ConflictError(
-                f"lesson product {product['code']} still has "
-                f"{product['bookings_live']} live booking(s); retire it after them",
-                code="product_has_live_bookings",
-            )
-        records.apply_status(
-            store, actor, "lesson_products", "lesson_product", product, clean_status
-        )
-    return get_product(store.conn, code)
+
+
+set_product_status = records.status_setter(
+    get_product,
+    vocab_school.PRODUCT_STATUSES,
+    "lesson_products",
+    "lesson_product",
+    "lesson product",
+    transitions=vocab_school.PRODUCT_TRANSITIONS,
+    guard=_product_guard,
+)
 
 
 def require_bookable(conn: sqlite3.Connection, code: str) -> dict[str, object]:

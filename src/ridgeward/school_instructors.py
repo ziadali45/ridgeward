@@ -131,24 +131,25 @@ def list_instructors(
     return [records.row_dict(row, _FIELDS) for row in rows]
 
 
-def set_instructor_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_school.INSTRUCTOR_STATUSES)
-    with store.write_transaction():
-        instructor = get_instructor(store.conn, code)
-        records.require_transition(
-            vocab_school.INSTRUCTOR_TRANSITIONS, instructor, clean_status, "instructor"
+def _instructor_guard(_store: Store, instructor: dict[str, object], status: str) -> None:
+    if status in ("inactive", "retired") and int(str(instructor["bookings_live"])) > 0:
+        raise ConflictError(
+            f"instructor {instructor['code']} still has "
+            f"{instructor['bookings_live']} live booking(s); "
+            "cancel or complete them first",
+            code="instructor_has_live_bookings",
         )
-        if clean_status in ("inactive", "retired") and int(str(instructor["bookings_live"])) > 0:
-            raise ConflictError(
-                f"instructor {instructor['code']} still has "
-                f"{instructor['bookings_live']} live booking(s); "
-                "cancel or complete them first",
-                code="instructor_has_live_bookings",
-            )
-        records.apply_status(
-            store, actor, "school_instructors", "school_instructor", instructor, clean_status
-        )
-    return get_instructor(store.conn, code)
+
+
+set_instructor_status = records.status_setter(
+    get_instructor,
+    vocab_school.INSTRUCTOR_STATUSES,
+    "school_instructors",
+    "school_instructor",
+    "instructor",
+    transitions=vocab_school.INSTRUCTOR_TRANSITIONS,
+    guard=_instructor_guard,
+)
 
 
 def require_teachable(

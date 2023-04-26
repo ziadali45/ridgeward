@@ -129,24 +129,28 @@ def update_onboarding(
     return get_volunteer(store.conn, code)
 
 
-def set_volunteer_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.VOLUNTEER_STATUSES)
-    with store.write_transaction():
-        volunteer = get_volunteer(store.conn, code)
-        records.require_status_change(volunteer, clean_status, "volunteer")
-        if clean_status == "active":
-            missing = [
-                field
-                for field in ("orientation_on", "waiver_on", "emergency_contact")
-                if not volunteer[field]
-            ]
-            if missing:
-                raise ConflictError(
-                    f"volunteer {volunteer['code']} cannot go active; missing {', '.join(missing)}",
-                    code="volunteer_onboarding_incomplete",
-                )
-        records.apply_status(store, actor, "volunteers", "volunteer", volunteer, clean_status)
-    return get_volunteer(store.conn, code)
+def _volunteer_guard(_store: Store, volunteer: dict[str, object], status: str) -> None:
+    if status == "active":
+        missing = [
+            field
+            for field in ("orientation_on", "waiver_on", "emergency_contact")
+            if not volunteer[field]
+        ]
+        if missing:
+            raise ConflictError(
+                f"volunteer {volunteer['code']} cannot go active; missing {', '.join(missing)}",
+                code="volunteer_onboarding_incomplete",
+            )
+
+
+set_volunteer_status = records.status_setter(
+    get_volunteer,
+    vocab.VOLUNTEER_STATUSES,
+    "volunteers",
+    "volunteer",
+    "volunteer",
+    guard=_volunteer_guard,
+)
 
 
 def list_volunteers(

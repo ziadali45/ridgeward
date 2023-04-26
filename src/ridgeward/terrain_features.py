@@ -216,32 +216,33 @@ def update_feature(
     return get_feature(store.conn, code)
 
 
-def set_feature_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_terrain.FEATURE_STATUSES)
-    with store.write_transaction():
-        feature = get_feature(store.conn, code)
-        records.require_transition(
-            vocab_terrain.FEATURE_TRANSITIONS, feature, clean_status, "feature"
-        )
-        if clean_status == "open":
-            blocking = blocking_closures(store.conn, records.record_id(feature))
-            if blocking:
-                raise ConflictError(
-                    f"feature {feature['code']} cannot open while closure "
-                    f"{', '.join(blocking)} is scheduled or active",
-                    code="feature_closure_blocking",
-                )
-            latest = latest_inspection(store.conn, records.record_id(feature))
-            if latest is not None and latest["result"] == "fail":
-                raise ConflictError(
-                    f"feature {feature['code']} failed its latest inspection at "
-                    f"{latest['inspected_at']}; a passing inspection must reopen it",
-                    code="feature_inspection_failed",
-                )
-        records.apply_status(
-            store, actor, "terrain_features", "terrain_feature", feature, clean_status
-        )
-    return get_feature(store.conn, code)
+def _feature_guard(store: Store, feature: dict[str, object], status: str) -> None:
+    if status == "open":
+        blocking = blocking_closures(store.conn, records.record_id(feature))
+        if blocking:
+            raise ConflictError(
+                f"feature {feature['code']} cannot open while closure "
+                f"{', '.join(blocking)} is scheduled or active",
+                code="feature_closure_blocking",
+            )
+        latest = latest_inspection(store.conn, records.record_id(feature))
+        if latest is not None and latest["result"] == "fail":
+            raise ConflictError(
+                f"feature {feature['code']} failed its latest inspection at "
+                f"{latest['inspected_at']}; a passing inspection must reopen it",
+                code="feature_inspection_failed",
+            )
+
+
+set_feature_status = records.status_setter(
+    get_feature,
+    vocab_terrain.FEATURE_STATUSES,
+    "terrain_features",
+    "terrain_feature",
+    "feature",
+    transitions=vocab_terrain.FEATURE_TRANSITIONS,
+    guard=_feature_guard,
+)
 
 
 def record_inspection(
