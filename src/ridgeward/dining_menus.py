@@ -96,13 +96,13 @@ get_item = dc.mapped_getter(
 def _menu_midcheck(cleaned: dict[str, object]) -> None:
     default_start, default_end = _SERVICE_WINDOWS[str(cleaned["service"])]
     start = validation.require_int(
-        default_start if cleaned["starts_minute"] is None else cleaned["starts_minute"],
+        default_start if cleaned["starts_minute"] is None else int(str(cleaned["starts_minute"])),
         "starts_minute",
         minimum=0,
         maximum=MAX_MINUTE_OF_DAY,
     )
     end = validation.require_int(
-        default_end if cleaned["ends_minute"] is None else cleaned["ends_minute"],
+        default_end if cleaned["ends_minute"] is None else int(str(cleaned["ends_minute"])),
         "ends_minute",
         minimum=0,
         maximum=MAX_MINUTE_OF_DAY,

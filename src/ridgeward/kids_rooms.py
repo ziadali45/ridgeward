@@ -61,7 +61,7 @@ def _clean_capacity(capacity: int, age_band: str) -> int:
 
 
 def _room_midcheck(cleaned: dict[str, object]) -> None:
-    cleaned["capacity"] = _clean_capacity(cleaned["capacity"], str(cleaned["age_band"]))
+    cleaned["capacity"] = _clean_capacity(int(str(cleaned["capacity"])), str(cleaned["age_band"]))
 
 
 def _room_prepare(store: Store, cleaned: dict[str, object]) -> None:
