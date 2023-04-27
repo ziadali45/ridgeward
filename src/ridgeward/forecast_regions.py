@@ -8,9 +8,8 @@ new may publish for it until it is reactivated.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _REGION_SELECT = (
@@ -62,11 +61,9 @@ set_region_status = records.status_setter(
 )
 
 
-def list_regions(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.FORECAST_REGION_STATUSES)
-    return records.list_rows(
-        conn,
-        _REGION_SELECT + "WHERE (? IS NULL OR r.status = ?) ORDER BY r.code",
-        (clean_status, clean_status),
-        _REGION_FIELDS,
-    )
+list_regions = listing(
+    _REGION_SELECT,
+    _REGION_FIELDS,
+    (("status", "r.status", vocab.FORECAST_REGION_STATUSES),),
+    search_columns=(),
+)

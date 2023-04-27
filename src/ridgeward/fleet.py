@@ -12,6 +12,7 @@ import sqlite3
 
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _VEHICLE_FIELDS_TEXT = "id code name kind status odometer_km engine_hours acquired_on notes"
@@ -117,18 +118,13 @@ set_vehicle_status = records.status_setter(
 )
 
 
-def list_vehicles(
-    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.VEHICLE_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
-    return records.list_rows(
-        conn,
-        "SELECT * FROM vehicles WHERE (? IS NULL OR status = ?) "
-        "AND (? IS NULL OR kind = ?) ORDER BY code",
-        (clean_status, clean_status, clean_kind, clean_kind),
-        _VEHICLE_FIELDS,
-    )
+list_vehicles = listing(
+    "SELECT * FROM vehicles ",
+    _VEHICLE_FIELDS,
+    (("status", "status", vocab.VEHICLE_STATUSES), ("kind", "kind", vocab.VEHICLE_KINDS)),
+    search_columns=(),
+    order_by="code",
+)
 
 
 def schedule_maintenance(
@@ -244,19 +240,20 @@ def complete_maintenance(
     return records.row_dict(row, _MAINTENANCE_FIELDS)
 
 
-def list_maintenance(
-    conn: sqlite3.Connection, *, vehicle_code: str | None = None, status: str | None = None
-) -> list[dict[str, object]]:
-    vehicle_pk = records.record_id(get_vehicle(conn, vehicle_code)) if vehicle_code else None
-    clean_status = validation.optional_choice(status, "status", vocab.MAINTENANCE_STATUSES)
-    return records.list_rows(
-        conn,
-        _MAINTENANCE_SELECT
-        + "WHERE (? IS NULL OR m.vehicle_id = ?) AND (? IS NULL OR m.status = ?) "
-        "ORDER BY m.due_on IS NULL, m.due_on, m.id",
-        (vehicle_pk, vehicle_pk, clean_status, clean_status),
-        _MAINTENANCE_FIELDS,
-    )
+list_maintenance = listing(
+    _MAINTENANCE_SELECT,
+    _MAINTENANCE_FIELDS,
+    (
+        (
+            "vehicle_code",
+            "m.vehicle_id",
+            lambda conn, v: records.record_id(get_vehicle(conn, str(v))) if v else None,
+        ),
+        ("status", "m.status", vocab.MAINTENANCE_STATUSES),
+    ),
+    search_columns=(),
+    order_by="m.due_on IS NULL, m.due_on, m.id",
+)
 
 
 def maintenance_due(conn: sqlite3.Connection, *, within_days: int = 14) -> list[dict[str, object]]:

@@ -12,6 +12,7 @@ import sqlite3
 
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _VOLUNTEER_FIELDS_TEXT = (
@@ -153,16 +154,13 @@ set_volunteer_status = records.status_setter(
 )
 
 
-def list_volunteers(
-    conn: sqlite3.Connection, *, status: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.VOLUNTEER_STATUSES)
-    return records.list_rows(
-        conn,
-        "SELECT * FROM volunteers WHERE (? IS NULL OR status = ?) ORDER BY code",
-        (clean_status, clean_status),
-        _VOLUNTEER_FIELDS,
-    )
+list_volunteers = listing(
+    "SELECT * FROM volunteers ",
+    _VOLUNTEER_FIELDS,
+    (("status", "status", vocab.VOLUNTEER_STATUSES),),
+    search_columns=(),
+    order_by="code",
+)
 
 
 def log_hours(

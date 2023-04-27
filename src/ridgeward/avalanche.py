@@ -12,6 +12,7 @@ import sqlite3
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _PATH_SELECT = (
@@ -69,18 +70,15 @@ def create_path(
     return get_path(store.conn, clean_code)
 
 
-def list_paths(
-    conn: sqlite3.Connection, *, status: str | None = None, zone_code: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.CONTROL_PATH_STATUSES)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.list_rows(
-        conn,
-        _PATH_SELECT
-        + "WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.zone_id = ?) ORDER BY p.code",
-        (clean_status, clean_status, zone_pk, zone_pk),
-        _PATH_FIELDS,
-    )
+list_paths = listing(
+    _PATH_SELECT,
+    _PATH_FIELDS,
+    (
+        ("status", "p.status", vocab.CONTROL_PATH_STATUSES),
+        ("zone_code", "p.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    search_columns=(),
+)
 
 
 get_mission = records.code_getter(
@@ -234,18 +232,20 @@ def advance_mission(
     return get_mission(store.conn, code)
 
 
-def list_missions(
-    conn: sqlite3.Connection, *, status: str | None = None, path_code: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.MISSION_STATUSES)
-    path_pk = records.record_id(get_path(conn, path_code)) if path_code else None
-    return records.list_rows(
-        conn,
-        _MISSION_SELECT + "WHERE (? IS NULL OR m.status = ?) AND (? IS NULL OR m.path_id = ?) "
-        "ORDER BY m.planned_at, m.code",
-        (clean_status, clean_status, path_pk, path_pk),
-        _MISSION_FIELDS,
-    )
+list_missions = listing(
+    _MISSION_SELECT,
+    _MISSION_FIELDS,
+    (
+        ("status", "m.status", vocab.MISSION_STATUSES),
+        (
+            "path_code",
+            "m.path_id",
+            lambda conn, v: records.record_id(get_path(conn, str(v))) if v else None,
+        ),
+    ),
+    search_columns=(),
+    order_by="m.planned_at, m.code",
+)
 
 
 def avalanche_summary(conn: sqlite3.Connection) -> dict[str, object]:

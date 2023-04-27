@@ -14,6 +14,7 @@ import sqlite3
 
 from ridgeward import incidents, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _LZ_SELECT = (
@@ -120,16 +121,12 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
     return get_landing_zone(store.conn, code)
 
 
-def list_landing_zones(
-    conn: sqlite3.Connection, *, status: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.LANDING_ZONE_STATUSES)
-    return records.list_rows(
-        conn,
-        _LZ_SELECT + "WHERE (? IS NULL OR lz.status = ?) ORDER BY lz.code",
-        (clean_status, clean_status),
-        _LZ_FIELDS,
-    )
+list_landing_zones = listing(
+    _LZ_SELECT,
+    _LZ_FIELDS,
+    (("status", "lz.status", vocab.LANDING_ZONE_STATUSES),),
+    search_columns=(),
+)
 
 
 get_flight = records.code_getter(
@@ -317,18 +314,13 @@ def advance_flight(
     return get_flight(store.conn, code)
 
 
-def list_flights(
-    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.FLIGHT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.FLIGHT_KINDS)
-    return records.list_rows(
-        conn,
-        _FLIGHT_SELECT + "WHERE (? IS NULL OR f.status = ?) "
-        "AND (? IS NULL OR f.kind = ?) ORDER BY f.requested_at, f.code",
-        (clean_status, clean_status, clean_kind, clean_kind),
-        _FLIGHT_FIELDS,
-    )
+list_flights = listing(
+    _FLIGHT_SELECT,
+    _FLIGHT_FIELDS,
+    (("status", "f.status", vocab.FLIGHT_STATUSES), ("kind", "f.kind", vocab.FLIGHT_KINDS)),
+    search_columns=(),
+    order_by="f.requested_at, f.code",
+)
 
 
 def heli_summary(conn: sqlite3.Connection) -> dict[str, object]:

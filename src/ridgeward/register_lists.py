@@ -44,7 +44,7 @@ def listing(
     columns and ordering default to the first filter's alias.
     """
     alias = filters[0][1].split(".")[0] if filters else "p"
-    columns = search_columns or (f"{alias}.code", f"{alias}.name")
+    columns = search_columns if search_columns is not None else (f"{alias}.code", f"{alias}.name")
     ordering = order_by or f"{alias}.code"
     extras = extra_defaults or {}
 
