@@ -324,9 +324,23 @@ def filtered_rows(
     shape; columns are literal identifiers from the call site, values
     stay bound parameters.
     """
-    for column in [name for name, _ in equals] + list(search_columns) + [order_by]:
+    for column in [name for name, _ in equals] + list(search_columns):
         if not _IDENTIFIER.fullmatch(column):
             raise ValidationError(f"invalid column identifier {column!r}", code="invalid_field")
+    for term in order_by.split(","):
+        parts = term.strip().split()
+        if (
+            not parts
+            or not _IDENTIFIER.fullmatch(parts[0])
+            or parts[1:]
+            not in (
+                [],
+                ["ASC"],
+                ["DESC"],
+                ["IS", "NULL"],
+            )
+        ):
+            raise ValidationError(f"invalid order term {term!r}", code="invalid_field")
     clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
     values: list[object] = []
     for _, value in equals:

@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _PLAN_SELECT = (
@@ -74,11 +73,9 @@ def create_plan(
     return get_plan(store.conn, clean_code)
 
 
-def list_plans(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.EVAC_PLAN_STATUSES)
-    return records.list_rows(
-        conn,
-        _PLAN_SELECT + "WHERE (? IS NULL OR p.status = ?) ORDER BY p.code",
-        (clean_status, clean_status),
-        _PLAN_FIELDS,
-    )
+list_plans = listing(
+    _PLAN_SELECT,
+    _PLAN_FIELDS,
+    (("status", "p.status", vocab.EVAC_PLAN_STATUSES),),
+    search_columns=(),
+)

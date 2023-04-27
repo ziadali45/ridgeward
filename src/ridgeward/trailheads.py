@@ -6,10 +6,9 @@ close while parties are still out under its permits.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _TRAILHEAD_SELECT = (
@@ -92,13 +91,9 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
     return get_trailhead(store.conn, code)
 
 
-def list_trailheads(
-    conn: sqlite3.Connection, *, status: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.TRAILHEAD_STATUSES)
-    return records.list_rows(
-        conn,
-        _TRAILHEAD_SELECT + "WHERE (? IS NULL OR t.status = ?) ORDER BY t.code",
-        (clean_status, clean_status),
-        _TRAILHEAD_FIELDS,
-    )
+list_trailheads = listing(
+    _TRAILHEAD_SELECT,
+    _TRAILHEAD_FIELDS,
+    (("status", "t.status", vocab.TRAILHEAD_STATUSES),),
+    search_columns=(),
+)

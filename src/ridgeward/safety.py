@@ -13,6 +13,7 @@ from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _CAMPAIGN_FIELDS_TEXT = "id code name theme status starts_on ends_on audience notes"
@@ -109,18 +110,13 @@ set_campaign_status = records.status_setter(
 )
 
 
-def list_campaigns(
-    conn: sqlite3.Connection, *, status: str | None = None, theme: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.CAMPAIGN_STATUSES)
-    clean_theme = validation.optional_choice(theme, "theme", vocab.CAMPAIGN_THEMES)
-    return records.list_rows(
-        conn,
-        "SELECT * FROM safety_campaigns WHERE (? IS NULL OR status = ?) "
-        "AND (? IS NULL OR theme = ?) ORDER BY starts_on, code",
-        (clean_status, clean_status, clean_theme, clean_theme),
-        _CAMPAIGN_FIELDS,
-    )
+list_campaigns = listing(
+    "SELECT * FROM safety_campaigns ",
+    _CAMPAIGN_FIELDS,
+    (("status", "status", vocab.CAMPAIGN_STATUSES), ("theme", "theme", vocab.CAMPAIGN_THEMES)),
+    search_columns=(),
+    order_by="starts_on, code",
+)
 
 
 get_sign = records.code_getter(

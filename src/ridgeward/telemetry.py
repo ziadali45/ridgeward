@@ -11,6 +11,7 @@ import sqlite3
 
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _STATION_SELECT = (
@@ -89,18 +90,15 @@ set_station_status = records.status_setter(
 )
 
 
-def list_stations(
-    conn: sqlite3.Connection, *, status: str | None = None, zone_code: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.STATION_STATUSES)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.list_rows(
-        conn,
-        _STATION_SELECT
-        + "WHERE (? IS NULL OR s.status = ?) AND (? IS NULL OR s.zone_id = ?) ORDER BY s.code",
-        (clean_status, clean_status, zone_pk, zone_pk),
-        _STATION_FIELDS,
-    )
+list_stations = listing(
+    _STATION_SELECT,
+    _STATION_FIELDS,
+    (
+        ("status", "s.status", vocab.STATION_STATUSES),
+        ("zone_code", "s.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    search_columns=(),
+)
 
 
 def _alerts_for(reading: dict[str, int | None]) -> list[tuple[str, str, str]]:

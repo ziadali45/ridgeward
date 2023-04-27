@@ -12,6 +12,7 @@ import sqlite3
 
 from ridgeward import fleet, members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _RUN_SELECT = (
@@ -171,18 +172,16 @@ def advance_run(
     return get_run(store.conn, code)
 
 
-def list_runs(
-    conn: sqlite3.Connection, *, zone_code: str | None = None, status: str | None = None
-) -> list[dict[str, object]]:
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_status = validation.optional_choice(status, "status", vocab.GROOMING_STATUSES)
-    return records.list_rows(
-        conn,
-        _RUN_SELECT + "WHERE (? IS NULL OR g.zone_id = ?) AND (? IS NULL OR g.status = ?) "
-        "ORDER BY g.planned_start DESC, g.code",
-        (zone_pk, zone_pk, clean_status, clean_status),
-        _RUN_FIELDS,
-    )
+list_runs = listing(
+    _RUN_SELECT,
+    _RUN_FIELDS,
+    (
+        ("zone_code", "g.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+        ("status", "g.status", vocab.GROOMING_STATUSES),
+    ),
+    search_columns=(),
+    order_by="g.planned_start DESC, g.code",
+)
 
 
 def set_plan(
