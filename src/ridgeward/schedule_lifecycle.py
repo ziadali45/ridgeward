@@ -9,7 +9,6 @@ back, leaving the plan a draft. Reports read only stored plan rows.
 from __future__ import annotations
 
 import json
-import sqlite3
 from datetime import date
 
 from ridgeward import records, schedule_plan, scheduling, shifts, timeutil, vocab
@@ -38,7 +37,7 @@ def discard_plan(store: Store, actor: str, code: str) -> dict[str, object]:
 
 
 def _shift_code_for(
-    conn: sqlite3.Connection, plan: dict[str, object], group: dict[str, object]
+    conn: records.Connection, plan: dict[str, object], group: dict[str, object]
 ) -> str:
     on_date = timeutil.parse_stored_date(str(group["on_date"]))
     readable = f"{plan['code']}-{group['requirement_code']}-{on_date:%m%d}"
@@ -138,7 +137,7 @@ def _parse_explanation(raw: str) -> dict[str, object]:
 
 
 def explain_slot(
-    conn: sqlite3.Connection, code: str, *, requirement_code: str, on_date: str
+    conn: records.Connection, code: str, *, requirement_code: str, on_date: str
 ) -> dict[str, object]:
     plan = schedule_plan.get_plan(conn, code)
     requirement = scheduling.show_requirement(conn, requirement_code)
@@ -175,7 +174,7 @@ def explain_slot(
     }
 
 
-def fairness_report(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def fairness_report(conn: records.Connection, code: str) -> dict[str, object]:
     plan = schedule_plan.get_plan(conn, code)
     rows = conn.execute(
         "SELECT m.code AS member_code, a.role, a.starts_at, a.ends_at "
@@ -215,7 +214,7 @@ def fairness_report(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     }
 
 
-def coverage_report(conn: sqlite3.Connection, code: str) -> list[dict[str, object]]:
+def coverage_report(conn: records.Connection, code: str) -> list[dict[str, object]]:
     plan = schedule_plan.get_plan(conn, code)
     rows = conn.execute(
         "SELECT z.code AS zone_code, a.role, COUNT(*) AS required, "
@@ -241,7 +240,7 @@ def coverage_report(conn: sqlite3.Connection, code: str) -> list[dict[str, objec
     return report
 
 
-def gaps_report(conn: sqlite3.Connection, code: str) -> list[dict[str, object]]:
+def gaps_report(conn: records.Connection, code: str) -> list[dict[str, object]]:
     plan = schedule_plan.get_plan(conn, code)
     rows = conn.execute(
         "SELECT a.on_date, a.seat, a.role, a.priority, a.starts_at, a.ends_at, "

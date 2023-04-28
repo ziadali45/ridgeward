@@ -9,7 +9,6 @@ an old failure superseded by a pass never haunts the report.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import facilities, members, records, timeutil, validation
@@ -36,7 +35,7 @@ def _enrich(inspection: dict[str, object], as_of: date) -> dict[str, object]:
 
 
 def get_inspection(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE i.code = ?", code, "inspection", "inspection_not_found"
@@ -126,7 +125,7 @@ def record_inspection(
 
 
 def list_inspections(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     facility_code: str | None = None,
     kind: str | None = None,
@@ -159,7 +158,7 @@ def list_inspections(
 
 
 def overdue_inspections(
-    conn: sqlite3.Connection, *, as_of: str | None = None, facility_code: str | None = None
+    conn: records.Connection, *, as_of: str | None = None, facility_code: str | None = None
 ) -> list[dict[str, object]]:
     """Latest inspection per facility+kind whose next due has passed."""
     when = facilities.parse_day(as_of, "as_of")

@@ -14,8 +14,6 @@ you cannot spoil what you do not have.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_venues import get_venue
@@ -59,7 +57,7 @@ _MOVEMENT_SELECT = (
 )
 
 
-def _ingredient_dict(row: sqlite3.Row) -> dict[str, object]:
+def _ingredient_dict(row: records.Row) -> dict[str, object]:
     ingredient = records.row_dict(row, _INGREDIENT_FIELDS)
     stock = dc.num(ingredient, "stock_units")
     par = dc.num(ingredient, "par_units")
@@ -130,7 +128,7 @@ def create_ingredient(
 
 
 def list_ingredients(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     unit: str | None = None,

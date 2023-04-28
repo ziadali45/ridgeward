@@ -14,8 +14,6 @@ or a repeat is refused rather than silently cleaned up.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
@@ -54,7 +52,7 @@ _THERAPIST_FIELDS_TEXT = (
 _THERAPIST_FIELDS: tuple[str, ...] = tuple(_THERAPIST_FIELDS_TEXT.split())
 
 
-def _therapist_dict(row: sqlite3.Row) -> dict[str, object]:
+def _therapist_dict(row: records.Row) -> dict[str, object]:
     therapist = records.row_dict(row, _THERAPIST_FIELDS)
     therapist["qualifications"] = dc.stored_list(row["qualifications"])
     return therapist
@@ -117,7 +115,7 @@ update_therapist = updater(
 
 
 def require_bookable_therapist(
-    conn: sqlite3.Connection, code: str, qualification: str
+    conn: records.Connection, code: str, qualification: str
 ) -> dict[str, object]:
     """A therapist who may take a treatment: active and qualified.
 

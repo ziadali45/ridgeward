@@ -7,8 +7,6 @@ readings that caused it; alert lifecycle lives in weather_alerts.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -226,7 +224,7 @@ def add_reading(
 
 
 def list_readings(
-    conn: sqlite3.Connection, *, station_code: str | None = None, limit: int = 200
+    conn: records.Connection, *, station_code: str | None = None, limit: int = 200
 ) -> list[dict[str, object]]:
     station_pk = records.record_id(get_station(conn, station_code)) if station_code else None
     clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=5000)
@@ -239,7 +237,7 @@ def list_readings(
     )
 
 
-def latest_readings(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def latest_readings(conn: records.Connection) -> list[dict[str, object]]:
     """The newest reading per station, for the morning board."""
     return records.list_rows(
         conn,

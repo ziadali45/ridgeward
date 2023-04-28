@@ -8,7 +8,6 @@ the joining date, mirroring shift assignment rules.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
@@ -28,13 +27,13 @@ _TEAM_SELECT = (
 )
 
 
-def _team_dict(row: sqlite3.Row) -> dict[str, object]:
+def _team_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row, ("id", "code", "name", "kind", "status", "zone_code", "member_count", "notes")
     )
 
 
-def get_team(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_team(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _TEAM_SELECT + "WHERE t.code = ?", code, label="team", error_code="team_not_found"
     )
@@ -96,7 +95,7 @@ set_team_status = records.status_setter(
 
 
 def list_teams(
-    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
+    conn: records.Connection, *, status: str | None = None, kind: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.TEAM_STATUSES)
     clean_kind = validation.optional_choice(kind, "kind", vocab.TEAM_KINDS)
@@ -108,7 +107,7 @@ def list_teams(
     return [_team_dict(row) for row in rows]
 
 
-def team_roster(conn: sqlite3.Connection, team_code: str) -> list[dict[str, object]]:
+def team_roster(conn: records.Connection, team_code: str) -> list[dict[str, object]]:
     team = get_team(conn, team_code)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, tm.team_role, tm.status, "

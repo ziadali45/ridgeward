@@ -13,8 +13,6 @@ is earned only once the balance reaches exactly zero.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_bookings import get_booking
@@ -27,7 +25,7 @@ _PAYMENT_FIELDS_TEXT = "id booking_code kind method amount_cents paid_on notes"
 _PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
 
 
-def list_payments(conn: sqlite3.Connection, *, booking_code: str) -> list[dict[str, object]]:
+def list_payments(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:
     """Every payment on one booking, oldest first."""
     booking = get_booking(conn, booking_code)
     rows = conn.execute(

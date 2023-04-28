@@ -13,7 +13,6 @@ re-check the catalogue state they depend on.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
@@ -210,7 +209,7 @@ _SEASON_FIELDS_TEXT = "id code room_type_code name starts_on ends_on days multip
 _SEASON_FIELDS = tuple(_SEASON_FIELDS_TEXT.split())
 
 
-def _season_dict(row: sqlite3.Row) -> dict[str, object]:
+def _season_dict(row: records.Row) -> dict[str, object]:
     season = records.row_dict(row, _SEASON_FIELDS)
     bps = int(str(season["multiplier_bps"]))
     season["multiplier_pct_x10"] = bps // 10
@@ -281,7 +280,7 @@ create_season = creator(
 
 
 def list_seasons(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     room_type_code: str | None = None,
     from_on: str | None = None,
@@ -310,7 +309,7 @@ def list_seasons(
 
 
 def season_covering(
-    conn: sqlite3.Connection, room_type_pk: int, night: str
+    conn: records.Connection, room_type_pk: int, night: str
 ) -> dict[str, object] | None:
     """The season pricing one night of a room type, if any."""
     row = conn.execute(

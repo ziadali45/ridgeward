@@ -15,7 +15,6 @@ redeemed stay redeemed.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import dining_common as dc
@@ -47,7 +46,7 @@ _PACKAGE_FIELDS_TEXT = (
 _PACKAGE_FIELDS: tuple[str, ...] = tuple(_PACKAGE_FIELDS_TEXT.split())
 
 
-def _package_dict(row: sqlite3.Row) -> dict[str, object]:
+def _package_dict(row: records.Row) -> dict[str, object]:
     package = records.row_dict(row, _PACKAGE_FIELDS)
     total = num(package, "sessions_total")
     used = num(package, "sessions_used")
@@ -106,7 +105,7 @@ create_package = creator(
 
 
 def list_packages(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     guest_name: str | None = None,
@@ -160,7 +159,7 @@ def cancel_package(
 
 
 def require_redeemable(
-    conn: sqlite3.Connection, code: str, *, guest_name: str, treatment_code: str, on_date: date
+    conn: records.Connection, code: str, *, guest_name: str, treatment_code: str, on_date: date
 ) -> dict[str, object]:
     """A package that may pay for this booking, or a refusal.
 

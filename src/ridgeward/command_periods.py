@@ -8,8 +8,6 @@ explicitly dropped, never silently forgotten.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import command, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
@@ -70,7 +68,7 @@ def add_period(
     return records.row_dict(period, _PERIOD_FIELDS)
 
 
-def _get_period(conn: sqlite3.Connection, post_code: str, number: int) -> dict[str, object]:
+def _get_period(conn: records.Connection, post_code: str, number: int) -> dict[str, object]:
     clean_number = validation.require_int(number, "number", minimum=1)
     post = command.get_post(conn, post_code)
     row = conn.execute(
@@ -133,7 +131,7 @@ def set_period_status(
     return _get_period(store.conn, post_code, number)
 
 
-def list_periods(conn: sqlite3.Connection, post_code: str) -> list[dict[str, object]]:
+def list_periods(conn: records.Connection, post_code: str) -> list[dict[str, object]]:
     post = command.get_post(conn, post_code)
     return records.list_rows(
         conn,
@@ -211,7 +209,7 @@ def set_objective_status(
 
 
 def list_objectives(
-    conn: sqlite3.Connection, post_code: str, number: int, *, status: str | None = None
+    conn: records.Connection, post_code: str, number: int, *, status: str | None = None
 ) -> list[dict[str, object]]:
     period = _get_period(conn, post_code, number)
     clean_status = validation.optional_choice(status, "status", vocab.OBJECTIVE_STATUSES)

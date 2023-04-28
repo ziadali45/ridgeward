@@ -14,8 +14,6 @@ were posted under.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
@@ -52,7 +50,7 @@ _TIER_FIELDS_TEXT = (
 _TIER_FIELDS: tuple[str, ...] = tuple(_TIER_FIELDS_TEXT.split())
 
 
-def _tier_dict(row: sqlite3.Row) -> dict[str, object]:
+def _tier_dict(row: records.Row) -> dict[str, object]:
     tier = records.row_dict(row, _TIER_FIELDS)
     tier["benefits"] = dc.stored_list(row["benefits"])
     return tier
@@ -64,7 +62,7 @@ get_tier = dc.mapped_getter(
 
 
 def _require_threshold_free(
-    conn: sqlite3.Connection, threshold: int, exclude_code: str | None
+    conn: records.Connection, threshold: int, exclude_code: str | None
 ) -> None:
     """No second active tier may claim an exact threshold."""
     row = conn.execute(
@@ -104,7 +102,7 @@ create_tier = creator(
 
 
 def _tier_postprocess(
-    conn: sqlite3.Connection, rows: list[dict[str, object]], kw: dict[str, object]
+    conn: records.Connection, rows: list[dict[str, object]], kw: dict[str, object]
 ) -> list[dict[str, object]]:
     """Tiers by threshold, with derived member counts on a date."""
     # Code breaks threshold ties so retired rungs stay stable.
@@ -158,7 +156,7 @@ update_tier = updater(
 )
 
 
-def require_active_tier(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_tier(conn: records.Connection, code: str) -> dict[str, object]:
     """A tier that may gate a reward: exists and still active."""
     tier = get_tier(conn, code)
     if tier["status"] != "active":

@@ -11,8 +11,6 @@ short; over-rostering is allowed and reported as planned.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import planned_staffing, require_live_booking
@@ -28,7 +26,7 @@ from ridgeward.vocab_banquet import MAX_STAFF_COUNT
 _ROLES = ("servers", "bartenders", "chefs")
 
 
-def staffing_view(conn: sqlite3.Connection, booking: dict[str, object]) -> dict[str, object]:
+def staffing_view(conn: records.Connection, booking: dict[str, object]) -> dict[str, object]:
     """Required, planned, and shortfall staffing for one booking."""
     guests = num(booking, "guests")
     planned = planned_staffing(conn, records.record_id(booking))
@@ -43,7 +41,7 @@ def staffing_view(conn: sqlite3.Connection, booking: dict[str, object]) -> dict[
     }
 
 
-def get_staffing(conn: sqlite3.Connection, *, booking_code: str) -> dict[str, object]:
+def get_staffing(conn: records.Connection, *, booking_code: str) -> dict[str, object]:
     return staffing_view(conn, get_booking(conn, booking_code))
 
 

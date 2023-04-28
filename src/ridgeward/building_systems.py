@@ -8,7 +8,6 @@ critical system restricts the facility through
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import facilities, facility_contractors, members, records, timeutil, validation
@@ -41,7 +40,7 @@ def _enrich_system(system: dict[str, object], as_of: date) -> dict[str, object]:
 
 
 def get_system(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SYSTEM_SELECT + "WHERE s.code = ?", code, "building system", "system_not_found"
@@ -119,7 +118,7 @@ def _restrict(store: Store, actor: str, facility: dict[str, object]) -> None:
 
 
 def list_systems(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     facility_code: str | None = None,
     kind: str | None = None,
@@ -227,7 +226,7 @@ def record_service(
 
 
 def overdue_services(
-    conn: sqlite3.Connection, *, as_of: str | None = None, facility_code: str | None = None
+    conn: records.Connection, *, as_of: str | None = None, facility_code: str | None = None
 ) -> list[dict[str, object]]:
     when = facilities.parse_day(as_of, "as_of")
     systems = list_systems(conn, facility_code=facility_code, as_of=timeutil.format_date(when))

@@ -8,8 +8,6 @@ certification record itself is still issued through the cert commands.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -141,7 +139,7 @@ def create_session(
 
 
 def list_sessions(
-    conn: sqlite3.Connection, *, course_code: str | None = None
+    conn: records.Connection, *, course_code: str | None = None
 ) -> list[dict[str, object]]:
     course_pk = records.record_id(get_course(conn, course_code)) if course_code else None
     return records.list_rows(
@@ -223,7 +221,7 @@ def record_attendance(
 
 
 def list_attendance(
-    conn: sqlite3.Connection, *, session_code: str | None = None, member_code: str | None = None
+    conn: records.Connection, *, session_code: str | None = None, member_code: str | None = None
 ) -> list[dict[str, object]]:
     session_pk = records.record_id(get_session(conn, session_code)) if session_code else None
     member_pk = records.record_id(members.get_member(conn, member_code)) if member_code else None

@@ -10,8 +10,6 @@ were sold at because both are snapshotted onto the booking.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, school_common, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -137,7 +135,7 @@ set_product_status = records.status_setter(
 )
 
 
-def require_bookable(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_bookable(conn: records.Connection, code: str) -> dict[str, object]:
     product = get_product(conn, code)
     if product["status"] != "active":
         raise ConflictError(

@@ -12,7 +12,6 @@ the record says whether the reported wind was over the limit.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
 from ridgeward import lifts_common, members, records, timeutil, validation
@@ -41,7 +40,7 @@ _HOLD_FIELDS_TEXT = "id operation_id lift_code started_at ended_at wind_kmh reas
 HOLD_FIELDS: tuple[str, ...] = tuple(_HOLD_FIELDS_TEXT.split())
 
 
-def _operation_dict(row: sqlite3.Row) -> dict[str, object]:
+def _operation_dict(row: records.Row) -> dict[str, object]:
     operation = records.row_dict(row, OPERATION_FIELDS)
     operation["active_hold"] = bool(operation.pop("active_holds"))
     if operation["closed_at"]:
@@ -56,13 +55,13 @@ def _operation_dict(row: sqlite3.Row) -> dict[str, object]:
     return operation
 
 
-def _fetch_operation(conn: sqlite3.Connection, operation_id: int) -> dict[str, object]:
+def _fetch_operation(conn: records.Connection, operation_id: int) -> dict[str, object]:
     row = conn.execute(_OPERATION_SELECT + "WHERE o.id = ?", (operation_id,)).fetchone()
     return _operation_dict(row)
 
 
-def _open_operation_row(conn: sqlite3.Connection, lift: dict[str, object]) -> sqlite3.Row:
-    row: sqlite3.Row | None = conn.execute(
+def _open_operation_row(conn: records.Connection, lift: dict[str, object]) -> records.Row:
+    row: records.Row | None = conn.execute(
         _OPERATION_SELECT + "WHERE o.lift_id = ? AND o.status = 'open'", (lift["id"],)
     ).fetchone()
     if row is None:
@@ -222,7 +221,7 @@ def resume_lift(store: Store, actor: str, code: str, *, at: str | None = None) -
     return resumed
 
 
-def _fetch_hold(conn: sqlite3.Connection, hold_id: int) -> dict[str, object]:
+def _fetch_hold(conn: records.Connection, hold_id: int) -> dict[str, object]:
     row = conn.execute(
         "SELECT h.*, l.code AS lift_code FROM lift_holds h "
         "JOIN lifts l ON l.id = h.lift_id WHERE h.id = ?",
@@ -239,7 +238,7 @@ def _fetch_hold(conn: sqlite3.Connection, hold_id: int) -> dict[str, object]:
 
 
 def list_operations(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     lift_code: str | None = None,
     status: str | None = None,

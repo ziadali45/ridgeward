@@ -8,7 +8,6 @@ the manual gun-status command refuses to shortcut that hold.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import (
@@ -39,7 +38,7 @@ _PRIORITY_ORDER = (
 )
 
 
-def _service_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def _service_dict(row: records.Row, as_of: date) -> dict[str, object]:
     task = records.row_dict(row, _SERVICE_FIELDS)
     late = snowmaking_common.overdue_days(str(task["due_on"]), as_of)
     task["overdue"] = late > 0 and task["status"] in vocab_snowmaking.SERVICE_OPEN_STATUSES
@@ -48,7 +47,7 @@ def _service_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
 
 
 def get_service(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SERVICE_SELECT + "WHERE t.code = ?", code, "service task", "service_not_found"
@@ -140,7 +139,7 @@ def create_service(
 
 
 def list_service(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     priority: str | None = None,
@@ -173,7 +172,7 @@ def list_service(
 
 
 def overdue_service(
-    conn: sqlite3.Connection, *, as_of: str | None = None
+    conn: records.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
     return list_service(conn, overdue_only=True, as_of=as_of)
 

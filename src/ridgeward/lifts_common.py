@@ -11,7 +11,6 @@ is what opening enforces.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, datetime
 
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
@@ -102,7 +101,7 @@ def open_blockers(lift: dict[str, object], on_day: date) -> list[str]:
     return blockers
 
 
-def lift_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def lift_dict(row: records.Row, as_of: date) -> dict[str, object]:
     lift = records.row_dict(row, LIFT_FIELDS)
     state, overdue = inspection_state(lift, as_of)
     checked_at = lift["last_check_at"]
@@ -114,7 +113,7 @@ def lift_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
 
 
 def get_lift(
-    conn: sqlite3.Connection, code: str, *, as_of: date | None = None
+    conn: records.Connection, code: str, *, as_of: date | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, LIFT_SELECT + "WHERE l.code = ?", code, "lift", "lift_not_found"
@@ -242,7 +241,7 @@ def safety_stop(
     set_status(store, actor, lift, to_status, reason=reason)
 
 
-def lift_pk(conn: sqlite3.Connection, lift_code: str | None) -> int | None:
+def lift_pk(conn: records.Connection, lift_code: str | None) -> int | None:
     """A lift filter code as its id, or None for no filter."""
     if not lift_code:
         return None

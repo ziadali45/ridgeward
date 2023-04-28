@@ -8,8 +8,6 @@ hand-set flag.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -225,7 +223,7 @@ def log_hours(
 
 
 def list_hours(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     volunteer_code: str | None = None,
     activity: str | None = None,
@@ -251,7 +249,7 @@ def recognition_tier(total_minutes: int) -> str | None:
     return None
 
 
-def volunteer_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def volunteer_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM volunteers GROUP BY status"
     ).fetchall()

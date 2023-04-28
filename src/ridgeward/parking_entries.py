@@ -13,7 +13,6 @@ fee in place of the base.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import dining_common as dc
@@ -41,14 +40,14 @@ _ENTRY_FIELDS_TEXT = (
 _ENTRY_FIELDS: tuple[str, ...] = tuple(_ENTRY_FIELDS_TEXT.split())
 
 
-def _entry_dict(row: sqlite3.Row) -> dict[str, object]:
+def _entry_dict(row: records.Row) -> dict[str, object]:
     entry = records.row_dict(row, _ENTRY_FIELDS)
     entry["lost_ticket"] = bool(entry["lost_ticket"])
     entry["permit_covered"] = entry["permit_code"] is not None
     return entry
 
 
-def get_entry(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_entry(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _ENTRY_SELECT + "WHERE e.code = ?", code, "parking entry", "entry_not_found"
     )
@@ -56,8 +55,8 @@ def get_entry(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def _covering_permit(
-    conn: sqlite3.Connection, plate: str, lot_pk: int, on: date
-) -> sqlite3.Row | None:
+    conn: records.Connection, plate: str, lot_pk: int, on: date
+) -> records.Row | None:
     """The permit covering this plate at this lot on this date.
 
     A lot-bound permit wins over an all-lots one, and the permit
@@ -65,7 +64,7 @@ def _covering_permit(
     access the driver holds.
     """
     day = timeutil.format_date(on)
-    row: sqlite3.Row | None = conn.execute(
+    row: records.Row | None = conn.execute(
         "SELECT id, code FROM parking_permits WHERE plate = ? "
         "AND status = 'active' AND valid_from <= ? AND valid_until >= ? "
         "AND (lot_id IS NULL OR lot_id = ?) "
@@ -162,7 +161,7 @@ def create_entry(
 
 
 def list_entries(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     lot_code: str | None = None,
     status: str | None = None,

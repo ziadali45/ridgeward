@@ -12,7 +12,6 @@ refused, so pass-back attempts stay visible in reports.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
 from ridgeward import (
@@ -43,14 +42,14 @@ _SCAN_FIELDS: tuple[str, ...] = tuple(_SCAN_FIELDS_TEXT.split())
 _STATUS_REASONS = {"suspended": "suspended", "lost": "lost", "refunded": "refunded"}
 
 
-def _scan_dict(row: sqlite3.Row) -> dict[str, object]:
+def _scan_dict(row: records.Row) -> dict[str, object]:
     scan = records.row_dict(row, _SCAN_FIELDS)
     scan["duplicate"] = bool(ticketing_common.num(scan, "duplicate"))
     return scan
 
 
 def _last_accepted_minutes(
-    conn: sqlite3.Connection, pass_pk: int, gate_pk: int, scanned: datetime
+    conn: records.Connection, pass_pk: int, gate_pk: int, scanned: datetime
 ) -> int | None:
     """Whole minutes since the previous accepted scan at this gate."""
     row = conn.execute(
@@ -65,7 +64,7 @@ def _last_accepted_minutes(
 
 
 def _verdict(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     holder_pass: dict[str, object],
     gate: dict[str, object],
     scanned: datetime,
@@ -100,7 +99,7 @@ def _verdict(
     return "ok", False
 
 
-def _product_pk(conn: sqlite3.Connection, holder_pass: dict[str, object]) -> int:
+def _product_pk(conn: records.Connection, holder_pass: dict[str, object]) -> int:
     row = conn.execute(
         "SELECT product_id FROM ticket_passes WHERE id = ?", (holder_pass["id"],)
     ).fetchone()
@@ -174,7 +173,7 @@ def record_scan(
 
 
 def list_scans(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     pass_code: str | None = None,
     gate_code: str | None = None,

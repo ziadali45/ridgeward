@@ -18,8 +18,6 @@ once any payment has landed.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import (
@@ -68,7 +66,7 @@ _PAYMENT_FIELDS_TEXT = "id sale_code method amount_cents reference paid_at"
 _PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
 
 
-def _line_dict(row: sqlite3.Row, discount_pct: int) -> dict[str, object]:
+def _line_dict(row: records.Row, discount_pct: int) -> dict[str, object]:
     line = records.row_dict(row, _LINE_FIELDS)
     line.update(
         line_money(
@@ -82,7 +80,7 @@ def _line_dict(row: sqlite3.Row, discount_pct: int) -> dict[str, object]:
     return line
 
 
-def sale_lines(conn: sqlite3.Connection, sale: dict[str, object]) -> list[dict[str, object]]:
+def sale_lines(conn: records.Connection, sale: dict[str, object]) -> list[dict[str, object]]:
     """One sale's lines with exact per-line money, oldest first."""
     rows = conn.execute(
         "SELECT l.*, v.code AS sale_code FROM retail_sale_lines l "
@@ -103,7 +101,7 @@ def _finish_sale(sale: dict[str, object], lines: list[dict[str, object]]) -> dic
     return sale
 
 
-def get_sale(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_sale(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SALE_SELECT + "WHERE v.code = ?", code, "sale", "sale_not_found"
     )
@@ -168,7 +166,7 @@ def open_sale(
 
 
 def list_sales(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     shop_code: str | None = None,
     status: str | None = None,
@@ -206,7 +204,7 @@ def list_sales(
     return [_finish_sale(sale, by_sale[dc.num(sale, "id")]) for sale in sales]
 
 
-def sale_payments(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, object]]:
+def sale_payments(conn: records.Connection, sale_pk: int) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT p.*, v.code AS sale_code FROM retail_sale_payments p "
         "JOIN retail_sales v ON v.id = p.sale_id WHERE p.sale_id = ? ORDER BY p.id",

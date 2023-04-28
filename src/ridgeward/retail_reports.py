@@ -15,8 +15,6 @@ overdue purchase orders, and any shrinkage in its window, exit
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import (
@@ -82,7 +80,7 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def _completed_lines(
-    conn: sqlite3.Connection, start: str | None, end: str | None
+    conn: records.Connection, start: str | None, end: str | None
 ) -> list[dict[str, object]]:
     """Completed-sale lines in a window with per-line exact money."""
     rows = conn.execute(
@@ -117,7 +115,7 @@ def _completed_lines(
     return lines
 
 
-def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     day_text = timeutil.format_date(dc.as_of_date(as_of))
     summary_row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
     report: dict[str, object] = {"as_of": day_text}
@@ -157,7 +155,7 @@ def _blank_bucket() -> dict[str, object]:
 
 
 def revenue(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     by: str = "shop",
     from_on: str | None = None,
@@ -222,7 +220,7 @@ def revenue(
 
 
 def shrinkage_report(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     shop_code: str | None = None,
     from_on: str | None = None,

@@ -13,7 +13,6 @@ never silently forfeited by an account move.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import dining_common as dc
@@ -53,7 +52,7 @@ get_member = records.code_getter(
 
 
 def _validate_pass_link(
-    conn: sqlite3.Connection, pass_code: str, exclude_member: str | None
+    conn: records.Connection, pass_code: str, exclude_member: str | None
 ) -> str:
     """A pass that may link: exists, active, and unclaimed."""
     clean = validation.require_code(pass_code, "pass code")
@@ -114,7 +113,7 @@ create_member = creator(
 
 
 def member_view(
-    conn: sqlite3.Connection, code: str, as_of: str | date | None = None
+    conn: records.Connection, code: str, as_of: str | date | None = None
 ) -> dict[str, object]:
     """One account with derived tier and balance on a date."""
     member = get_member(conn, code)
@@ -125,7 +124,7 @@ def member_view(
 
 
 def list_members(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     search: str | None = None,

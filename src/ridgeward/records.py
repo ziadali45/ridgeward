@@ -26,6 +26,11 @@ from ridgeward.errors import (
 if TYPE_CHECKING:
     from ridgeward.store import Store
 
+# Connection/Row aliases so domain modules need no sqlite3 import
+# for annotations alone.
+Connection = sqlite3.Connection
+Row = sqlite3.Row
+
 # Column identifiers interpolated into filtered_rows SQL must be plain
 # (optionally table-qualified) names from literal call sites.
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")

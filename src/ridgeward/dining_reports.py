@@ -15,8 +15,6 @@ exit 1 so the desk sees them in the exit code.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import dining_venues, records, timeutil, validation
 from ridgeward.vocab_dining import RESERVATION_STATUSES, REVENUE_GROUPINGS, WASTE_KINDS
@@ -84,7 +82,7 @@ _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def _paid_tab_money(
-    conn: sqlite3.Connection, start: str | None, end: str | None
+    conn: records.Connection, start: str | None, end: str | None
 ) -> list[dict[str, object]]:
     """Paid tabs in a window with per-tab exact money recomputed."""
     rows = conn.execute(
@@ -130,7 +128,7 @@ def _paid_tab_money(
     return tabs
 
 
-def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
     day_tabs = _paid_tab_money(conn, day_text, day_text)
     for field in _MONEY_FIELDS:
@@ -154,7 +152,7 @@ def _blank_bucket() -> dict[str, int]:
 
 
 def revenue(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     by: str = "venue",
     from_on: str | None = None,
@@ -225,7 +223,7 @@ def revenue(
 
 
 def waste_report(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     from_on: str | None = None,

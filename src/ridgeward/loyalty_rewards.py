@@ -13,8 +13,6 @@ never a float.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -52,7 +50,7 @@ _REWARD_FIELDS_TEXT = (
 _REWARD_FIELDS: tuple[str, ...] = tuple(_REWARD_FIELDS_TEXT.split())
 
 
-def _reward_dict(row: sqlite3.Row) -> dict[str, object]:
+def _reward_dict(row: records.Row) -> dict[str, object]:
     reward = records.row_dict(row, _REWARD_FIELDS)
     cost = num(reward, "points_cost")
     # Hundredths of a cent per point, half up: 8,000 cents for
@@ -166,7 +164,7 @@ def update_reward(
     return get_reward(store.conn, reward_code)
 
 
-def require_active_reward(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_reward(conn: records.Connection, code: str) -> dict[str, object]:
     """A reward that may be redeemed: exists and still active."""
     reward = get_reward(conn, code)
     if reward["status"] != "active":

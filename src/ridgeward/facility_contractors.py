@@ -8,7 +8,6 @@ date itself is still covered; cover lapses the day after.
 from __future__ import annotations
 
 import re
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import facilities, records, timeutil, validation
@@ -30,7 +29,7 @@ def _enrich(contractor: dict[str, object], as_of: date) -> dict[str, object]:
 
 
 def get_contractor(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, "SELECT * FROM contractors WHERE code = ?", code, "contractor", "contractor_not_found"
@@ -39,7 +38,7 @@ def get_contractor(
 
 
 def require_usable_contractor(
-    conn: sqlite3.Connection, code: str, on_date: date
+    conn: records.Connection, code: str, on_date: date
 ) -> dict[str, object]:
     """The contractor, refused when inactive or uninsured on that date."""
     contractor = get_contractor(conn, code, as_of=timeutil.format_date(on_date))
@@ -117,7 +116,7 @@ def create_contractor(
 
 
 def list_contractors(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     trade: str | None = None,
@@ -142,7 +141,7 @@ def list_contractors(
 
 
 def expiring_insurance(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     as_of: str | None = None,
     within_days: int = vocab.DEFAULT_INSURANCE_WINDOW_DAYS,
@@ -164,7 +163,7 @@ def expiring_insurance(
 
 
 def expired_insurance(
-    conn: sqlite3.Connection, *, as_of: str | None = None
+    conn: records.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
     """Active contractors whose insurance has already lapsed."""
     when = facilities.parse_day(as_of, "as_of")

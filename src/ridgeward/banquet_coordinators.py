@@ -13,8 +13,6 @@ or a repeat is refused rather than silently cleaned up.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
@@ -52,7 +50,7 @@ _COORDINATOR_FIELDS_TEXT = (
 _COORDINATOR_FIELDS: tuple[str, ...] = tuple(_COORDINATOR_FIELDS_TEXT.split())
 
 
-def _coordinator_dict(row: sqlite3.Row) -> dict[str, object]:
+def _coordinator_dict(row: records.Row) -> dict[str, object]:
     coordinator = records.row_dict(row, _COORDINATOR_FIELDS)
     coordinator["specialties"] = dc.stored_list(row["specialties"])
     return coordinator
@@ -108,7 +106,7 @@ update_coordinator = updater(
 )
 
 
-def require_active_coordinator(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_coordinator(conn: records.Connection, code: str) -> dict[str, object]:
     """A coordinator who may own an event: record and member active.
 
     Checked at assignment and again at confirmation, so leave

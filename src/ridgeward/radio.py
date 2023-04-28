@@ -9,7 +9,6 @@ traffic so emergency capacity stays clear.
 from __future__ import annotations
 
 import re
-import sqlite3
 
 from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
@@ -173,7 +172,7 @@ def log_message(
 
 
 def list_log(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     channel_code: str | None = None,
     incident_code: str | None = None,
@@ -267,7 +266,7 @@ list_checks = listing(
 )
 
 
-def radio_summary(conn: sqlite3.Connection, *, stale_hours: int = 12) -> dict[str, object]:
+def radio_summary(conn: records.Connection, *, stale_hours: int = 12) -> dict[str, object]:
     """Traffic by kind and active members with no recent clear check."""
     clean_hours = validation.require_int(stale_hours, "stale_hours", minimum=1, maximum=168)
     traffic = conn.execute("SELECT kind, COUNT(*) AS n FROM radio_log GROUP BY kind").fetchall()

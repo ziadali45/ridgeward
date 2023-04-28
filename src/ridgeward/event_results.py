@@ -10,8 +10,6 @@ audited as an amendment, never a quiet overwrite.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import event_entries, event_register, records, timeutil, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, DuplicateError, ValidationError
@@ -44,7 +42,7 @@ def result_shape(outcome: str, finish_time_ms: int | None) -> int | None:
     return None
 
 
-def get_result(conn: sqlite3.Connection, entry_code: str) -> dict[str, object] | None:
+def get_result(conn: records.Connection, entry_code: str) -> dict[str, object] | None:
     entry = event_entries.get_entry(conn, entry_code)
     row = conn.execute(_RESULT_SELECT + "WHERE r.entry_id = ?", (entry["id"],)).fetchone()
     return records.row_dict(row, _RESULT_FIELDS) if row is not None else None
@@ -147,7 +145,7 @@ def _ranked(rows: list[dict[str, object]]) -> list[dict[str, object]]:
 
 
 def list_results(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     event_code: str,
     category: str | None = None,
@@ -164,7 +162,7 @@ def list_results(
     return _ranked([records.row_dict(row, _RESULT_FIELDS) for row in rows])
 
 
-def podiums(conn: sqlite3.Connection, *, event_code: str) -> dict[str, object]:
+def podiums(conn: records.Connection, *, event_code: str) -> dict[str, object]:
     """The top three ranks of every category; ties widen the podium."""
     event = event_register.get_event(conn, event_code)
     rows = conn.execute(

@@ -7,7 +7,6 @@ under care or being transported, and a handover closes the care episode.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
 from ridgeward import incidents, members, patients, records, timeutil, validation, vocab
@@ -118,7 +117,7 @@ def record_assessment(
     return get_assessment(store.conn, new_id)
 
 
-def get_assessment(conn: sqlite3.Connection, assessment_id: int) -> dict[str, object]:
+def get_assessment(conn: records.Connection, assessment_id: int) -> dict[str, object]:
     row = conn.execute(_ASSESSMENT_SELECT + "WHERE a.id = ?", (assessment_id,)).fetchone()
     return records.row_dict(row, _ASSESSMENT_FIELDS)
 
@@ -139,7 +138,7 @@ _ASSESSMENT_SELECT = (
 )
 
 
-def list_assessments(conn: sqlite3.Connection, patient_code: str) -> list[dict[str, object]]:
+def list_assessments(conn: records.Connection, patient_code: str) -> list[dict[str, object]]:
     patient = patients.get_patient(conn, patient_code)
     return records.list_rows(
         conn,
@@ -197,7 +196,7 @@ def record_treatment(
     )
 
 
-def list_treatments(conn: sqlite3.Connection, patient_code: str) -> list[dict[str, object]]:
+def list_treatments(conn: records.Connection, patient_code: str) -> list[dict[str, object]]:
     patient = patients.get_patient(conn, patient_code)
     rows = conn.execute(
         "SELECT t.*, p.code AS patient_code, m.code AS provider_member_code "
@@ -267,7 +266,7 @@ def record_handover(
     return get_handover(store.conn, new_id)
 
 
-def get_handover(conn: sqlite3.Connection, handover_id: int) -> dict[str, object]:
+def get_handover(conn: records.Connection, handover_id: int) -> dict[str, object]:
     row = conn.execute(
         "SELECT h.*, p.code AS patient_code FROM handovers h "
         "JOIN patients p ON p.id = h.patient_id WHERE h.id = ?",
@@ -276,7 +275,7 @@ def get_handover(conn: sqlite3.Connection, handover_id: int) -> dict[str, object
     return records.row_dict(row, _HANDOVER_FIELDS)
 
 
-def list_handovers(conn: sqlite3.Connection, patient_code: str) -> list[dict[str, object]]:
+def list_handovers(conn: records.Connection, patient_code: str) -> list[dict[str, object]]:
     patient = patients.get_patient(conn, patient_code)
     rows = conn.execute(
         "SELECT h.*, p.code AS patient_code FROM handovers h "

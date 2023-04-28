@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation, vocab
@@ -13,11 +12,11 @@ MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on"
 CERT_FIELDS = ("member_code", "kind", "issued_on", "expires_on", "issuer", "cert_number")
 
 
-def _member_dict(row: sqlite3.Row) -> dict[str, object]:
+def _member_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(row, ("id", *MEMBER_FIELDS, "created_at", "updated_at"))
 
 
-def get_member(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_member(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, "SELECT * FROM members WHERE code = ?", code, "member", "member_not_found"
     )
@@ -25,7 +24,7 @@ def get_member(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def active_member(
-    conn: sqlite3.Connection, code: str, label: str, *, error_code: str = "member_not_active"
+    conn: records.Connection, code: str, label: str, *, error_code: str = "member_not_active"
 ) -> dict[str, object]:
     """A member who may take a role: exists and is currently active.
 
@@ -37,12 +36,12 @@ def active_member(
     return member
 
 
-def active_member_id(conn: sqlite3.Connection, code: str, label: str) -> int:
+def active_member_id(conn: records.Connection, code: str, label: str) -> int:
     """The id of a member who may take a role: exists and is active."""
     return records.record_id(active_member(conn, code, label))
 
 
-def member_id(conn: sqlite3.Connection, code: str) -> int:
+def member_id(conn: records.Connection, code: str) -> int:
     member = get_member(conn, code)
     return records.record_id(member)
 
@@ -132,7 +131,7 @@ def update_member(
 
 
 def list_members(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     role: str | None = None,
@@ -210,14 +209,14 @@ def add_certification(
     return _cert_dict(row)
 
 
-def _cert_dict(row: sqlite3.Row) -> dict[str, object]:
+def _cert_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row, ("id", "member_code", "kind", "issued_on", "expires_on", "issuer", "cert_number")
     )
 
 
 def list_certifications(
-    conn: sqlite3.Connection, *, member_code: str | None = None
+    conn: records.Connection, *, member_code: str | None = None
 ) -> list[dict[str, object]]:
     member_filter = member_id(conn, member_code) if member_code else None
     rows = conn.execute(
@@ -229,7 +228,7 @@ def list_certifications(
     return [_cert_dict(row) for row in rows]
 
 
-def valid_certification_kinds(conn: sqlite3.Connection, member_pk: int, on_date: date) -> set[str]:
+def valid_certification_kinds(conn: records.Connection, member_pk: int, on_date: date) -> set[str]:
     rows = conn.execute(
         "SELECT DISTINCT kind FROM certifications WHERE member_id = ? "
         "AND issued_on <= ? AND expires_on >= ?",

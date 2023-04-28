@@ -13,8 +13,6 @@ invoice as their own exact figures, never folded in.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.banquet_bookings import get_booking
@@ -23,7 +21,7 @@ from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 
 
-def invoice_view(conn: sqlite3.Connection, booking: dict[str, object]) -> dict[str, object]:
+def invoice_view(conn: records.Connection, booking: dict[str, object]) -> dict[str, object]:
     """The final-invoice block for one booking, exact cents."""
     tasting_row = conn.execute(
         "SELECT COALESCE(SUM(fee_cents), 0) AS fees FROM banquet_tastings WHERE booking_id = ?",
@@ -48,7 +46,7 @@ def invoice_view(conn: sqlite3.Connection, booking: dict[str, object]) -> dict[s
     }
 
 
-def get_invoice(conn: sqlite3.Connection, *, booking_code: str) -> dict[str, object]:
+def get_invoice(conn: records.Connection, *, booking_code: str) -> dict[str, object]:
     return invoice_view(conn, get_booking(conn, booking_code))
 
 

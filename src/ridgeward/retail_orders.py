@@ -13,8 +13,6 @@ a line is refused rather than quietly inflating stock.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import (
@@ -77,7 +75,7 @@ _PO_LINE_FIELDS_TEXT = (
 _PO_LINE_FIELDS: tuple[str, ...] = tuple(_PO_LINE_FIELDS_TEXT.split())
 
 
-def _order_dict(row: sqlite3.Row) -> dict[str, object]:
+def _order_dict(row: records.Row) -> dict[str, object]:
     order = records.row_dict(row, _ORDER_FIELDS)
     order["units_outstanding"] = dc.num(order, "units_ordered") - dc.num(order, "units_received")
     order["cost_variance_cents"] = dc.num(order, "received_cost_cents") - dc.num(
@@ -92,14 +90,14 @@ def _order_dict(row: sqlite3.Row) -> dict[str, object]:
     return order
 
 
-def get_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_order(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _ORDER_SELECT + "WHERE o.code = ?", code, "purchase order", "order_not_found"
     )
     return _order_dict(row)
 
 
-def order_lines(conn: sqlite3.Connection, order_pk: int) -> list[dict[str, object]]:
+def order_lines(conn: records.Connection, order_pk: int) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT l.*, o.code AS order_code, p.code AS product_code "
         "FROM retail_po_lines l JOIN retail_purchase_orders o ON o.id = l.order_id "
@@ -201,7 +199,7 @@ def create_order(
 
 
 def list_orders(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     shop_code: str | None = None,
     supplier_code: str | None = None,

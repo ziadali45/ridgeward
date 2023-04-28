@@ -7,8 +7,6 @@ so editing the price list never rewrites an issued invoice.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.register_lists import listing
@@ -74,7 +72,7 @@ list_rate_cards = listing(
 )
 
 
-def current_rate(conn: sqlite3.Connection, service: str, on_date: str) -> dict[str, object]:
+def current_rate(conn: records.Connection, service: str, on_date: str) -> dict[str, object]:
     """The rate card in force for a service on a date, or a loud refusal."""
     clean_service = validation.require_choice(service, "service", vocab.BILLABLE_SERVICES)
     clean_date = timeutil.format_date(timeutil.parse_date(on_date, "on_date"))

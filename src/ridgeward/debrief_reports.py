@@ -9,21 +9,20 @@ shows who is carrying the review work, open debriefs first.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import debrief_actions, debrief_lessons, records, timeutil, vocab_debrief
 from ridgeward.errors import ValidationError
 
 
-def _counts(conn: sqlite3.Connection, sql: str, vocab: tuple[str, ...]) -> dict[str, int]:
+def _counts(conn: records.Connection, sql: str, vocab: tuple[str, ...]) -> dict[str, int]:
     found = dict.fromkeys(vocab, 0)
     for row in conn.execute(sql).fetchall():
         found[str(row["bucket"])] = int(row["n"])
     return found
 
 
-def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     by_status = _counts(
         conn,
@@ -63,7 +62,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 
 def coverage(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     from_on: str | None = None,
     to_on: str | None = None,
@@ -104,7 +103,7 @@ def coverage(
     }
 
 
-def facilitator_load(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def facilitator_load(conn: records.Connection) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT f.code AS facilitator_code, f.name AS facilitator_name, "
         "SUM(CASE WHEN d.status = 'scheduled' THEN 1 ELSE 0 END) AS scheduled_count, "

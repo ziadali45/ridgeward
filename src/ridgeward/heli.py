@@ -10,8 +10,6 @@ work is always on the record.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -220,7 +218,7 @@ def create_flight(
     return get_flight(store.conn, clean_code)
 
 
-def _usable_lz(conn: sqlite3.Connection, code: str | None) -> int | None:
+def _usable_lz(conn: records.Connection, code: str | None) -> int | None:
     if not code:
         return None
     landing_zone = get_landing_zone(conn, code)
@@ -256,7 +254,7 @@ def _check_minima(flight: dict[str, object]) -> None:
         )
 
 
-def _check_weight(conn: sqlite3.Connection, flight: dict[str, object]) -> None:
+def _check_weight(conn: records.Connection, flight: dict[str, object]) -> None:
     weight = flight["aircraft_weight_kg"]
     if not isinstance(weight, int):
         return
@@ -323,7 +321,7 @@ list_flights = listing(
 )
 
 
-def heli_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def heli_summary(conn: records.Connection) -> dict[str, object]:
     flights = conn.execute(
         "SELECT status, COUNT(*) AS n FROM flight_requests GROUP BY status"
     ).fetchall()

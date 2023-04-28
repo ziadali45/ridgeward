@@ -11,8 +11,6 @@ are not patrol members.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.register_lists import listing
@@ -36,7 +34,7 @@ get_post = records.code_getter(
 )
 
 
-def require_active_post(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_post(conn: records.Connection, code: str) -> dict[str, object]:
     """A command post still taking work, or the demobilized refusal.
 
     Roles, periods, and resource orders all hang off an active
@@ -266,7 +264,7 @@ def relieve_role(store: Store, actor: str, *, post_code: str, role: str) -> dict
 
 
 def list_roles(
-    conn: sqlite3.Connection, post_code: str, *, include_relieved: bool = False
+    conn: records.Connection, post_code: str, *, include_relieved: bool = False
 ) -> list[dict[str, object]]:
     post = get_post(conn, post_code)
     return records.list_rows(

@@ -9,8 +9,6 @@ it, and the reports keep counting it until then.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
@@ -37,13 +35,13 @@ _INCIDENT_FIELDS_TEXT = (
 _INCIDENT_FIELDS: tuple[str, ...] = tuple(_INCIDENT_FIELDS_TEXT.split())
 
 
-def _incident_dict(row: sqlite3.Row) -> dict[str, object]:
+def _incident_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _INCIDENT_FIELDS)
     record["parent_notified"] = bool(record["parent_notified"])
     return record
 
 
-def get_incident(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_incident(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _INCIDENT_SELECT + "WHERE i.code = ?", code, "kids incident", "incident_not_found"
     )
@@ -148,7 +146,7 @@ def notify_parent(
 
 
 def list_incidents(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     enrolment_code: str | None = None,
     kind: str | None = None,

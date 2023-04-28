@@ -19,7 +19,6 @@ tiers by whole days of notice against what was actually paid.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
@@ -84,7 +83,7 @@ _BOOKING_FIELDS_TEXT = (
 _BOOKING_FIELDS: tuple[str, ...] = tuple(_BOOKING_FIELDS_TEXT.split())
 
 
-def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
+def _booking_dict(row: records.Row) -> dict[str, object]:
     booking = records.row_dict(row, _BOOKING_FIELDS)
     total = num(booking, "total_cents")
     paid = num(booking, "paid_cents")
@@ -121,7 +120,7 @@ def _event_window(starts_at: str, ends_at: str) -> tuple[datetime, datetime]:
 
 
 def check_holds(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     space: dict[str, object],
     coordinator: dict[str, object] | None,
@@ -227,7 +226,7 @@ def create_booking(
 
 
 def list_bookings(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     space_code: str | None = None,
     package_code: str | None = None,

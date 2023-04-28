@@ -12,7 +12,6 @@ bonus forever.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import dining_common as dc
@@ -50,7 +49,7 @@ _CAMPAIGN_FIELDS_TEXT = (
 _CAMPAIGN_FIELDS: tuple[str, ...] = tuple(_CAMPAIGN_FIELDS_TEXT.split())
 
 
-def _campaign_dict(row: sqlite3.Row) -> dict[str, object]:
+def _campaign_dict(row: records.Row) -> dict[str, object]:
     campaign = records.row_dict(row, _CAMPAIGN_FIELDS)
     starts = timeutil.parse_stored_date(str(campaign["starts_on"]))
     ends = timeutil.parse_stored_date(str(campaign["ends_on"]))
@@ -58,7 +57,7 @@ def _campaign_dict(row: sqlite3.Row) -> dict[str, object]:
     return campaign
 
 
-def get_campaign(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_campaign(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn,
         _CAMPAIGN_SELECT + "WHERE c.code = ?",
@@ -110,7 +109,7 @@ create_campaign = creator(
 
 
 def list_campaigns(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     source_kind: str | None = None,

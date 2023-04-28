@@ -2,26 +2,24 @@
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, validation, vocab
 from ridgeward.store import Store
 
 ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
 
 
-def _zone_dict(row: sqlite3.Row) -> dict[str, object]:
+def _zone_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(row, ("id", *ZONE_FIELDS, "created_at", "updated_at"))
 
 
-def get_zone(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_zone(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, "SELECT * FROM zones WHERE code = ?", code, label="zone", error_code="zone_not_found"
     )
     return _zone_dict(row)
 
 
-def zone_id(conn: sqlite3.Connection, code: str) -> int:
+def zone_id(conn: records.Connection, code: str) -> int:
     return int(str(get_zone(conn, code)["id"]))
 
 
@@ -71,7 +69,7 @@ set_zone_status = records.status_setter(get_zone, vocab.ZONE_STATUSES, "zones", 
 
 
 def list_zones(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

@@ -12,8 +12,6 @@ no-show keeps the first night.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -61,7 +59,7 @@ _RES_FIELDS_TEXT = (
 _RES_FIELDS = tuple(_RES_FIELDS_TEXT.split())
 
 
-def _res_dict(row: sqlite3.Row) -> dict[str, object]:
+def _res_dict(row: records.Row) -> dict[str, object]:
     res = records.row_dict(row, _RES_FIELDS)
     res["nightly_rates_cents"] = [int(part) for part in str(row["nightly_rates_cents"]).split(",")]
     res["deposit_shortfall_cents"] = max(
@@ -76,7 +74,7 @@ get_reservation = dc.mapped_getter(
 )
 
 
-def reservation_view(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def reservation_view(conn: records.Connection, code: str) -> dict[str, object]:
     """One reservation with its folio totals folded in."""
     res = get_reservation(conn, code)
     res.update(folio_totals(conn, res))
@@ -187,7 +185,7 @@ def create_reservation(
 
 
 def list_reservations(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     property_code: str | None = None,
     room_type_code: str | None = None,

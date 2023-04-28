@@ -8,8 +8,6 @@ tests record fracture behaviour against the same pit.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -162,7 +160,7 @@ def add_layer(
     return records.row_dict(row, _LAYER_FIELDS)
 
 
-def list_layers(conn: sqlite3.Connection, pit_code: str) -> list[dict[str, object]]:
+def list_layers(conn: records.Connection, pit_code: str) -> list[dict[str, object]]:
     pit = get_pit(conn, pit_code)
     return records.list_rows(
         conn,
@@ -233,7 +231,7 @@ def add_stability_test(
     return records.row_dict(row, _TEST_FIELDS)
 
 
-def list_stability_tests(conn: sqlite3.Connection, pit_code: str) -> list[dict[str, object]]:
+def list_stability_tests(conn: records.Connection, pit_code: str) -> list[dict[str, object]]:
     pit = get_pit(conn, pit_code)
     return records.list_rows(
         conn,
@@ -244,7 +242,7 @@ def list_stability_tests(conn: sqlite3.Connection, pit_code: str) -> list[dict[s
     )
 
 
-def pit_summary(conn: sqlite3.Connection, pit_code: str) -> dict[str, object]:
+def pit_summary(conn: records.Connection, pit_code: str) -> dict[str, object]:
     """Profile completeness, weak layers, and worst test result."""
     pit = get_pit(conn, pit_code)
     layers = list_layers(conn, pit_code)

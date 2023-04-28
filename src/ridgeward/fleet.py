@@ -8,8 +8,6 @@ report instead of being silently rescheduled.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.register_lists import listing
@@ -256,7 +254,7 @@ list_maintenance = listing(
 )
 
 
-def maintenance_due(conn: sqlite3.Connection, *, within_days: int = 14) -> list[dict[str, object]]:
+def maintenance_due(conn: records.Connection, *, within_days: int = 14) -> list[dict[str, object]]:
     """Scheduled work due by date within the window or already by odometer."""
     clean_window = validation.require_int(within_days, "within_days", minimum=0, maximum=365)
     rows = conn.execute(
@@ -352,7 +350,7 @@ def log_fuel(
     return records.row_dict(row, _FUEL_FIELDS)
 
 
-def fleet_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def fleet_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM vehicles GROUP BY status"
     ).fetchall()

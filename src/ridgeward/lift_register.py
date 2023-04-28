@@ -9,8 +9,6 @@ while a critical defect is open or the latest inspection failed.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import lifts_common, records, validation, zones
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ConflictError, ValidationError
@@ -104,7 +102,7 @@ def create_lift(
 
 
 def list_lifts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

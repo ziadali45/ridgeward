@@ -7,7 +7,6 @@ audited shape instead of a copy per register.
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Callable, Mapping
 
 from ridgeward import dining_common as dc
@@ -181,7 +180,7 @@ class StemRegisters:
     def updater(
         self,
         stem: str,
-        getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+        getter: Callable[[records.Connection, str], dict[str, object]],
         fields: tuple[tuple[str, validation.Cleaner], ...],
         transitions: Mapping[str, tuple[str, ...]],
         label: str,
@@ -273,7 +272,7 @@ class StemRegisters:
     def creator(
         self,
         stem: str,
-        getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+        getter: Callable[[records.Connection, str], dict[str, object]],
         fields: tuple[tuple[object, ...], ...],
         columns: str,
         *,

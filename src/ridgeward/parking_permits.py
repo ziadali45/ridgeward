@@ -12,7 +12,6 @@ day and ends the permit for good.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import dining_common as dc
@@ -47,7 +46,7 @@ _PERMIT_FIELDS_TEXT = (
 _PERMIT_FIELDS: tuple[str, ...] = tuple(_PERMIT_FIELDS_TEXT.split())
 
 
-def _permit_dict(row: sqlite3.Row, on: date) -> dict[str, object]:
+def _permit_dict(row: records.Row, on: date) -> dict[str, object]:
     permit = records.row_dict(row, _PERMIT_FIELDS)
     valid_from = timeutil.parse_stored_date(str(permit["valid_from"]))
     valid_until = timeutil.parse_stored_date(str(permit["valid_until"]))
@@ -60,7 +59,7 @@ def _permit_dict(row: sqlite3.Row, on: date) -> dict[str, object]:
 
 
 def get_permit(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _PERMIT_SELECT + "WHERE p.code = ?", code, "parking permit", "permit_not_found"
@@ -86,14 +85,14 @@ def _check_window(kind: str, valid_from: date, valid_until: date) -> None:
 
 
 def _overlapping_permit(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     plate: str,
     lot_pk: int | None,
     valid_from: date,
     valid_until: date,
-) -> sqlite3.Row | None:
+) -> records.Row | None:
     """A live permit for this plate whose window and lot coverage clash."""
-    row: sqlite3.Row | None = conn.execute(
+    row: records.Row | None = conn.execute(
         "SELECT code FROM parking_permits WHERE plate = ? AND status = 'active' "
         "AND valid_from <= ? AND valid_until >= ? "
         "AND (lot_id IS NULL OR ? IS NULL OR lot_id = ?) ORDER BY code LIMIT 1",
@@ -173,7 +172,7 @@ def create_permit(
 
 
 def list_permits(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     kind: str | None = None,
     status: str | None = None,

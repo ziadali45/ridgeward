@@ -11,8 +11,6 @@ leave, and capacity may not shrink below the cars already parked.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.declared_creates import creator
@@ -57,7 +55,7 @@ _LOT_FIELDS_TEXT = (
 _LOT_FIELDS: tuple[str, ...] = tuple(_LOT_FIELDS_TEXT.split())
 
 
-def _lot_dict(row: sqlite3.Row) -> dict[str, object]:
+def _lot_dict(row: records.Row) -> dict[str, object]:
     lot = records.row_dict(row, _LOT_FIELDS)
     capacity = dc.num(lot, "capacity")
     occupancy = dc.num(lot, "occupancy")
@@ -70,7 +68,7 @@ def _lot_dict(row: sqlite3.Row) -> dict[str, object]:
     return lot
 
 
-def get_lot(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_lot(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _LOT_SELECT + "WHERE l.code = ?", code, "parking lot", "lot_not_found"
     )

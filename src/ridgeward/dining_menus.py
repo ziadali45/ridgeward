@@ -12,8 +12,6 @@ lines already sold, because lines snapshot the charged price.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator
@@ -69,7 +67,7 @@ _SERVICE_WINDOWS: dict[str, tuple[int, int]] = {
 }
 
 
-def _menu_dict(row: sqlite3.Row) -> dict[str, object]:
+def _menu_dict(row: records.Row) -> dict[str, object]:
     menu = records.row_dict(row, _MENU_FIELDS)
     menu["window_minutes"] = dc.num(menu, "ends_minute") - dc.num(menu, "starts_minute")
     return menu
@@ -80,7 +78,7 @@ get_menu = dc.mapped_getter(
 )
 
 
-def _item_dict(row: sqlite3.Row) -> dict[str, object]:
+def _item_dict(row: records.Row) -> dict[str, object]:
     item = records.row_dict(row, _ITEM_FIELDS)
     item["allergens"] = dc.stored_list(row["allergens"])
     item["dietary"] = dc.stored_list(row["dietary"])
@@ -184,7 +182,7 @@ create_item = creator(
 
 
 def list_items(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     menu_code: str | None = None,

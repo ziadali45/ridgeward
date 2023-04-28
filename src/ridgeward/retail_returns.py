@@ -18,8 +18,6 @@ back to the customer, a negative net is money collected.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.retail_common import (
@@ -57,7 +55,7 @@ get_return = records.code_getter(
 )
 
 
-def list_returns(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, object]]:
+def list_returns(conn: records.Connection, sale_pk: int) -> list[dict[str, object]]:
     """One sale's returns and exchanges, oldest first."""
     rows = conn.execute(_RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk,)).fetchall()
     return [records.row_dict(row, _RETURN_FIELDS) for row in rows]
