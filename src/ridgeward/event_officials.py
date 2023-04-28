@@ -8,8 +8,6 @@ open event never quietly loses the people who made it openable.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import event_register, members, records, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, DuplicateError, NotFoundError
@@ -35,7 +33,7 @@ def _mutable_event(store: Store, event_code: str, role: str) -> tuple[str, dict[
 
 
 def list_officials(
-    conn: sqlite3.Connection, *, event_code: str | None = None, role: str | None = None
+    conn: records.Connection, *, event_code: str | None = None, role: str | None = None
 ) -> list[dict[str, object]]:
     clean_role = validation.optional_choice(role, "role", vocab.OFFICIAL_ROLES)
     event_pk = records.record_id(event_register.get_event(conn, event_code)) if event_code else None
@@ -48,9 +46,9 @@ def list_officials(
 
 
 def _official_row(
-    conn: sqlite3.Connection, event_pk: int, member_pk: int, role: str
-) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+    conn: records.Connection, event_pk: int, member_pk: int, role: str
+) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         _OFFICIAL_SELECT + "WHERE o.event_id = ? AND o.member_id = ? AND o.role = ?",
         (event_pk, member_pk, role),
     ).fetchone()

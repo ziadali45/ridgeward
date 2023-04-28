@@ -11,8 +11,6 @@ times and no passengers, kept as history rather than deleted.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import members, records, snowmaking_common, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -34,7 +32,7 @@ _RUN_FIELDS_TEXT = (
 _RUN_FIELDS: tuple[str, ...] = tuple(_RUN_FIELDS_TEXT.split())
 
 
-def _run_dict(row: sqlite3.Row) -> dict[str, object]:
+def _run_dict(row: records.Row) -> dict[str, object]:
     run = records.row_dict(row, _RUN_FIELDS)
     start = timeutil.parse_stored_datetime(str(run["scheduled_start"]))
     end = timeutil.parse_stored_datetime(str(run["scheduled_end"]))
@@ -49,7 +47,7 @@ def _run_dict(row: sqlite3.Row) -> dict[str, object]:
     return run
 
 
-def get_run(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_run(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _RUN_SELECT + "WHERE ru.code = ?", code, "shuttle run", "run_not_found"
     )
@@ -57,7 +55,7 @@ def get_run(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def _check_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     driver_pk: int,
     vehicle_code: str,
@@ -146,7 +144,7 @@ def create_run(
 
 
 def list_runs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     route_code: str | None = None,
     driver_code: str | None = None,

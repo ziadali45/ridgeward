@@ -11,7 +11,6 @@ shift assignment path consults.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import members, records, timeutil, validation, vocab_wellness
@@ -31,7 +30,7 @@ __FIELDS_TEXT = (
 _FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 
-def _derived_status(row: sqlite3.Row, as_of: date) -> str:
+def _derived_status(row: records.Row, as_of: date) -> str:
     if str(row["status"]) == "cleared":
         return "cleared"
     if timeutil.parse_stored_date(str(row["ends_on"])) < as_of:
@@ -39,7 +38,7 @@ def _derived_status(row: sqlite3.Row, as_of: date) -> str:
     return "active"
 
 
-def _dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def _dict(row: records.Row, as_of: date) -> dict[str, object]:
     record = records.row_dict(row, _FIELDS)
     record["status"] = _derived_status(row, as_of)
     record["days"] = (
@@ -53,7 +52,7 @@ def _as_of(value: str | None) -> date:
     return timeutil.parse_date(value, "as_of") if value else timeutil.today_utc()
 
 
-def _require_lead(conn: sqlite3.Connection, code: str, what: str) -> dict[str, object]:
+def _require_lead(conn: records.Connection, code: str, what: str) -> dict[str, object]:
     member = members.get_member(conn, code)
     if member["role"] != "lead":
         raise ConflictError(
@@ -131,7 +130,7 @@ def create_standdown(
 
 
 def get_standdown(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE d.code = ?", code, "stand-down", "standdown_not_found"
@@ -140,7 +139,7 @@ def get_standdown(
 
 
 def list_standdowns(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     member_code: str | None = None,
     status: str | None = None,
@@ -162,7 +161,7 @@ def list_standdowns(
     return records_out
 
 
-def active_on(conn: sqlite3.Connection, *, on_date: str | None = None) -> list[dict[str, object]]:
+def active_on(conn: records.Connection, *, on_date: str | None = None) -> list[dict[str, object]]:
     """Orders covering one date (stored active and spanning it)."""
     day = timeutil.parse_date(on_date, "on_date") if on_date else timeutil.today_utc()
     rows = conn.execute(
@@ -174,7 +173,7 @@ def active_on(conn: sqlite3.Connection, *, on_date: str | None = None) -> list[d
 
 
 def active_standdown_on(
-    conn: sqlite3.Connection, member_pk: int, on_date: date
+    conn: records.Connection, member_pk: int, on_date: date
 ) -> dict[str, object] | None:
     """The active order covering ``on_date`` for a member, if any."""
     row = conn.execute(

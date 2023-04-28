@@ -8,7 +8,6 @@ forecasters describing the same slope produce the same row.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import forecast, records, timeutil, validation, vocab
@@ -40,13 +39,13 @@ def parse_aspects(raw: str) -> str:
     return ",".join(aspect for aspect in vocab.COMPASS_ASPECTS if aspect in parts)
 
 
-def _rating_dict(row: sqlite3.Row) -> dict[str, object]:
+def _rating_dict(row: records.Row) -> dict[str, object]:
     rating = records.row_dict(row, _RATING_FIELDS)
     rating["label"] = forecast.danger_label(rating["level"])
     return rating
 
 
-def list_ratings(conn: sqlite3.Connection, bulletin_id: object) -> list[dict[str, object]]:
+def list_ratings(conn: records.Connection, bulletin_id: object) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT * FROM forecast_ratings WHERE bulletin_id = ? "
         "ORDER BY CASE band WHEN 'alpine' THEN 0 WHEN 'treeline' THEN 1 ELSE 2 END",
@@ -102,7 +101,7 @@ def set_rating(
     }
 
 
-def list_problems(conn: sqlite3.Connection, bulletin_id: object) -> list[dict[str, object]]:
+def list_problems(conn: records.Connection, bulletin_id: object) -> list[dict[str, object]]:
     rows = records.list_rows(
         conn,
         "SELECT * FROM forecast_problems WHERE bulletin_id = ? ORDER BY destructive_size DESC, id",
@@ -211,7 +210,7 @@ def remove_problem(
     return {"bulletin": bulletin["code"], "removed_problem_id": clean_id, "problems": problems}
 
 
-def list_evidence(conn: sqlite3.Connection, bulletin_id: object) -> list[dict[str, object]]:
+def list_evidence(conn: records.Connection, bulletin_id: object) -> list[dict[str, object]]:
     return records.list_rows(
         conn,
         "SELECT * FROM forecast_evidence WHERE bulletin_id = ? ORDER BY observed_at, id",
@@ -268,7 +267,7 @@ def add_evidence(
     return {"bulletin": bulletin["code"], "evidence_entry": added[0], "evidence": evidence}
 
 
-def bulletin_detail(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def bulletin_detail(conn: records.Connection, code: str) -> dict[str, object]:
     """The bulletin exactly as published, with its content attached."""
     bulletin = forecast.get_bulletin(conn, code)
     ratings = list_ratings(conn, bulletin["id"])
@@ -306,7 +305,7 @@ def _problem_key(problem: dict[str, object]) -> tuple[object, ...]:
     )
 
 
-def diff_bulletins(conn: sqlite3.Connection, old_code: str, new_code: str) -> dict[str, object]:
+def diff_bulletins(conn: records.Connection, old_code: str, new_code: str) -> dict[str, object]:
     """What changed between two bulletins, for shift handover briefings."""
     old = bulletin_detail(conn, old_code)
     new = bulletin_detail(conn, new_code)

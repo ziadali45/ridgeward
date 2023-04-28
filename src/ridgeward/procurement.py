@@ -10,7 +10,6 @@ same transaction, so stock and the asset register can never disagree.
 from __future__ import annotations
 
 import json
-import sqlite3
 
 from ridgeward import assets, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
@@ -32,7 +31,7 @@ _LINE_SELECT = (
 )
 
 
-def _order_lines(conn: sqlite3.Connection, order_id: int) -> list[dict[str, object]]:
+def _order_lines(conn: records.Connection, order_id: int) -> list[dict[str, object]]:
     return records.list_rows(conn, _LINE_SELECT, (order_id,), _LINE_FIELDS)
 
 
@@ -51,7 +50,7 @@ def _enrich_order(order: dict[str, object], lines: list[dict[str, object]]) -> d
     return order
 
 
-def get_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_order(conn: records.Connection, code: str) -> dict[str, object]:
     order = records.code_getter(
         "SELECT * FROM purchase_orders WHERE code = ?",
         _ORDER_FIELDS,
@@ -159,7 +158,7 @@ def add_line(
 
 
 def list_orders(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     vendor: str | None = None,
@@ -246,7 +245,7 @@ def advance_order(
     return get_order(store.conn, code)
 
 
-def _next_asset_code(conn: sqlite3.Connection, prefix: str) -> str:
+def _next_asset_code(conn: records.Connection, prefix: str) -> str:
     """First free ``PREFIX-NNN`` asset code, from one bounded query.
 
     Existing suffixes are read once; the first gap (or one past the

@@ -9,8 +9,6 @@ standing a member down on patrol also stands them down here.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, school_common, validation, vocab_school
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -100,7 +98,7 @@ def create_instructor(
 
 
 def list_instructors(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     cert_level: str | None = None,
@@ -153,7 +151,7 @@ set_instructor_status = records.status_setter(
 
 
 def require_teachable(
-    conn: sqlite3.Connection, code: str, *, discipline: str, kind: str
+    conn: records.Connection, code: str, *, discipline: str, kind: str
 ) -> dict[str, object]:
     """An instructor who may take this lesson, or a typed refusal."""
     instructor = get_instructor(conn, code)

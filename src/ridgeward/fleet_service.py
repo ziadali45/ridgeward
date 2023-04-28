@@ -13,8 +13,6 @@ row the cost report sums.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import fleet_common as fc
 from ridgeward import records, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
@@ -40,7 +38,7 @@ _FIELDS = (
 )
 
 
-def _view(row: sqlite3.Row) -> dict[str, object]:
+def _view(row: records.Row) -> dict[str, object]:
     entry = records.row_dict(row, _FIELDS)
     next_hours = (
         int(row["last_hours"]) + int(row["interval_hours"])
@@ -74,7 +72,7 @@ get_schedule = records.code_getter(
 )
 
 
-def _schedule_view(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def _schedule_view(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE s.code = ?", code, "service schedule", "service_schedule_not_found"
     )
@@ -182,7 +180,7 @@ def _baseline(
 
 
 def list_schedules(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     vehicle_code: str | None = None,
     kind: str | None = None,
@@ -285,7 +283,7 @@ def complete_schedule(
 
 
 def service_due(
-    conn: sqlite3.Connection, *, vehicle_code: str | None = None
+    conn: records.Connection, *, vehicle_code: str | None = None
 ) -> list[dict[str, object]]:
     """Active schedules due soon or overdue, worst remaining first.
 

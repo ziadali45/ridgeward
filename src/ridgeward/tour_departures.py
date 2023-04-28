@@ -20,7 +20,6 @@ snapshotted capacity, never stored.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
@@ -86,7 +85,7 @@ _DEPARTURE_FIELDS_TEXT = (
 _DEPARTURE_FIELDS: tuple[str, ...] = tuple(_DEPARTURE_FIELDS_TEXT.split())
 
 
-def _departure_dict(row: sqlite3.Row) -> dict[str, object]:
+def _departure_dict(row: records.Row) -> dict[str, object]:
     departure = records.row_dict(row, _DEPARTURE_FIELDS)
     capacity = dc.num(departure, "capacity")
     live = dc.num(departure, "live_guests")
@@ -105,7 +104,7 @@ _get_raw = mapped_getter(
 )
 
 
-def _enrich_guides(conn: sqlite3.Connection, rows: list[dict[str, object]]) -> None:
+def _enrich_guides(conn: records.Connection, rows: list[dict[str, object]]) -> None:
     """Attach guide qualification to departure views in one query.
 
     Qualification depends on the product kind and the departure
@@ -138,14 +137,14 @@ def _enrich_guides(conn: sqlite3.Connection, rows: list[dict[str, object]]) -> N
         row["guide_missing_certs"] = missing
 
 
-def get_departure(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_departure(conn: records.Connection, code: str) -> dict[str, object]:
     departure = _get_raw(conn, code)
     _enrich_guides(conn, [departure])
     return departure
 
 
 def _require_vehicle(
-    conn: sqlite3.Connection, product_kind: str, vehicle_code: str | None
+    conn: records.Connection, product_kind: str, vehicle_code: str | None
 ) -> int | None:
     """Snowcat departures take an in-service snowcat; others none."""
     if product_kind != VEHICLE_PRODUCT_KIND:
@@ -172,7 +171,7 @@ def _require_vehicle(
 
 
 def _require_no_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     column: str,
     owner_pk: int,
@@ -265,7 +264,7 @@ def create_departure(
 
 
 def list_departures(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     product_code: str | None = None,
     guide_code: str | None = None,

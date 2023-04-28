@@ -19,8 +19,6 @@ that would overfill the tour is refused with the seats left.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import mapped_getter
@@ -71,7 +69,7 @@ _BOOKING_FIELDS_TEXT = (
 _BOOKING_FIELDS: tuple[str, ...] = tuple(_BOOKING_FIELDS_TEXT.split())
 
 
-def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
+def _booking_dict(row: records.Row) -> dict[str, object]:
     booking = records.row_dict(row, _BOOKING_FIELDS)
     booking["waiver_signed"] = bool(booking["waiver_signed"])
     booking["discount_pct"] = discount_pct(dc.num(booking, "party_size"))
@@ -176,7 +174,7 @@ def create_booking(
 
 
 def list_bookings(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     departure_code: str | None = None,
     status: str | None = None,

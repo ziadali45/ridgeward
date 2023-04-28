@@ -10,8 +10,6 @@ walk away mid-session.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -41,13 +39,13 @@ _CARER_FIELDS_TEXT = (
 _CARER_FIELDS: tuple[str, ...] = tuple(_CARER_FIELDS_TEXT.split())
 
 
-def _carer_dict(row: sqlite3.Row) -> dict[str, object]:
+def _carer_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _CARER_FIELDS)
     record["required_certifications"] = list(CARER_CERTIFICATIONS[str(record["role"])])
     return record
 
 
-def _get_carer(conn: sqlite3.Connection, carer_pk: int) -> dict[str, object]:
+def _get_carer(conn: records.Connection, carer_pk: int) -> dict[str, object]:
     row = conn.execute(_CARER_SELECT + "WHERE c.id = ?", (carer_pk,)).fetchone()
     return _carer_dict(row)
 
@@ -128,7 +126,7 @@ def assign_carer(
 
 
 def list_carers(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     room_code: str | None = None,
     member_code: str | None = None,

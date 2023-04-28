@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, searchareas, searchops, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -22,7 +20,7 @@ _CLUE_FIELDS_TEXT = (
 _CLUE_FIELDS: tuple[str, ...] = tuple(_CLUE_FIELDS_TEXT.split())
 
 
-def _clue_dict(row: sqlite3.Row) -> dict[str, object]:
+def _clue_dict(row: records.Row) -> dict[str, object]:
     result = records.row_dict(row, _CLUE_FIELDS)
     result["verified"] = bool(result["verified"])
     return result
@@ -93,13 +91,13 @@ def record_clue(
     return get_clue(store.conn, new_id)
 
 
-def get_clue(conn: sqlite3.Connection, clue_id: int) -> dict[str, object]:
+def get_clue(conn: records.Connection, clue_id: int) -> dict[str, object]:
     row = conn.execute(_CLUE_SELECT + "WHERE c.id = ?", (clue_id,)).fetchone()
     return _clue_dict(row)
 
 
 def list_clues(
-    conn: sqlite3.Connection, operation_code: str, *, significance: str | None = None
+    conn: records.Connection, operation_code: str, *, significance: str | None = None
 ) -> list[dict[str, object]]:
     operation = searchops.get_operation(conn, operation_code)
     clean_significance = (

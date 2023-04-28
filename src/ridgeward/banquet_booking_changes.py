@@ -13,7 +13,6 @@ was actually paid. Creation and listing live in
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
@@ -41,7 +40,7 @@ from ridgeward.vocab_banquet import (
 )
 
 
-def planned_staffing(conn: sqlite3.Connection, booking_pk: int) -> dict[str, int]:
+def planned_staffing(conn: records.Connection, booking_pk: int) -> dict[str, int]:
     """The staffing plan recorded for one booking, zeros if none."""
     row = conn.execute(
         "SELECT servers, bartenders, chefs FROM banquet_staffing WHERE booking_id = ?",

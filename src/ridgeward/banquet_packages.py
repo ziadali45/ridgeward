@@ -15,8 +15,6 @@ rather than silently cleaned up.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.banquet_common import (
@@ -56,7 +54,7 @@ _PACKAGE_FIELDS: tuple[str, ...] = tuple(_PACKAGE_FIELDS_TEXT.split())
 _PACKAGE_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
 
 
-def _package_dict(row: sqlite3.Row) -> dict[str, object]:
+def _package_dict(row: records.Row) -> dict[str, object]:
     package = records.row_dict(row, _PACKAGE_FIELDS)
     package["inclusions"] = dc.stored_list(row["inclusions"])
     return package
@@ -110,7 +108,7 @@ update_package = updater(
 )
 
 
-def require_active_package(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_package(conn: records.Connection, code: str) -> dict[str, object]:
     """A package that may take or confirm a booking: active."""
     package = get_package(conn, code)
     if package["status"] != "active":

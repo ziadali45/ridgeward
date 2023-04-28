@@ -8,8 +8,6 @@ contains no instructions for handling control materials.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -248,7 +246,7 @@ list_missions = listing(
 )
 
 
-def avalanche_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def avalanche_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM control_missions GROUP BY status ORDER BY status"
     ).fetchall()

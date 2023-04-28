@@ -12,8 +12,6 @@ an entry races under the number it was checked in with.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import event_register, records, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
@@ -33,7 +31,7 @@ _ENTRY_FIELDS_TEXT = (
 _ENTRY_FIELDS: tuple[str, ...] = tuple(_ENTRY_FIELDS_TEXT.split())
 
 
-def _entry_dict(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, object]:
+def _entry_dict(conn: records.Connection, row: records.Row) -> dict[str, object]:
     entry = records.row_dict(row, _ENTRY_FIELDS)
     entry["net_cents"] = tc.num(entry, "fee_paid_cents") - tc.num(entry, "fee_refunded_cents")
     entry["waitlist_position"] = None
@@ -47,14 +45,14 @@ def _entry_dict(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, object]
     return entry
 
 
-def get_entry(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_entry(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _ENTRY_SELECT + "WHERE en.code = ?", code, "event entry", "entry_not_found"
     )
     return _entry_dict(conn, row)
 
 
-def _bib_taken(conn: sqlite3.Connection, event_pk: int, bib: int, except_pk: int = 0) -> bool:
+def _bib_taken(conn: records.Connection, event_pk: int, bib: int, except_pk: int = 0) -> bool:
     row = conn.execute(
         "SELECT id FROM event_entries WHERE event_id = ? AND bib_number = ? "
         "AND status NOT IN ('withdrawn', 'refunded') AND id != ?",
@@ -64,7 +62,7 @@ def _bib_taken(conn: sqlite3.Connection, event_pk: int, bib: int, except_pk: int
 
 
 def _require_bib_free(
-    conn: sqlite3.Connection, event_pk: int, bib: int, except_pk: int = 0
+    conn: records.Connection, event_pk: int, bib: int, except_pk: int = 0
 ) -> None:
     if _bib_taken(conn, event_pk, bib, except_pk):
         raise DuplicateError(f"bib {bib} is already issued in this event", code="duplicate_bib")
@@ -175,7 +173,7 @@ def add_entry(
 
 
 def list_entries(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     event_code: str | None = None,
     status: str | None = None,

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -15,7 +13,7 @@ _INCIDENT_SELECT = (
 )
 
 
-def _incident_dict(row: sqlite3.Row) -> dict[str, object]:
+def _incident_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row,
         (
@@ -35,14 +33,14 @@ def _incident_dict(row: sqlite3.Row) -> dict[str, object]:
     )
 
 
-def get_incident(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_incident(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _INCIDENT_SELECT + "WHERE i.code = ?", code, "incident", "incident_not_found"
     )
     return _incident_dict(row)
 
 
-def require_open_incident(conn: sqlite3.Connection, code: str, takes: str) -> dict[str, object]:
+def require_open_incident(conn: records.Connection, code: str, takes: str) -> dict[str, object]:
     """An incident still taking work, or the terminal refusal.
 
     Command posts, dispatch, mutual aid, and patients all hang off
@@ -58,7 +56,7 @@ def require_open_incident(conn: sqlite3.Connection, code: str, takes: str) -> di
     return incident
 
 
-def incident_id(conn: sqlite3.Connection, code: str | None) -> int | None:
+def incident_id(conn: records.Connection, code: str | None) -> int | None:
     """The incident id for an optional code, refusing unknown codes."""
     if not code:
         return None
@@ -124,7 +122,7 @@ def report_incident(
 
 
 def _add_event(
-    conn: sqlite3.Connection, incident_id: int, actor: str, kind: str, note: str
+    conn: records.Connection, incident_id: int, actor: str, kind: str, note: str
 ) -> None:
     conn.execute(
         "INSERT INTO incident_events(incident_id, at, kind, actor, note) VALUES (?, ?, ?, ?, ?)",
@@ -133,7 +131,7 @@ def _add_event(
 
 
 def record_event(
-    conn: sqlite3.Connection, incident_id: int, actor: str, kind: str, note: str
+    conn: records.Connection, incident_id: int, actor: str, kind: str, note: str
 ) -> None:
     """Append a timeline event from another domain area (dispatch, care).
 
@@ -224,7 +222,7 @@ def add_note(store: Store, actor: str, code: str, note: str) -> dict[str, object
 
 
 def list_incidents(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     severity: str | None = None,
@@ -242,7 +240,7 @@ def list_incidents(
     return [_incident_dict(row) for row in rows]
 
 
-def timeline(conn: sqlite3.Connection, code: str) -> list[dict[str, object]]:
+def timeline(conn: records.Connection, code: str) -> list[dict[str, object]]:
     incident = get_incident(conn, code)
     rows = conn.execute(
         "SELECT id, at, kind, actor, note FROM incident_events "

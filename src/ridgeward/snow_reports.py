@@ -7,10 +7,9 @@ run records, so a report never disagrees with the runs under it.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
-from ridgeward import snowmaking_common, timeutil, validation, vocab_snowmaking
+from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 from ridgeward.snow_service import overdue_service
 from ridgeward.snow_sources import list_sources
@@ -31,7 +30,7 @@ def _range_params(from_on: str | None, to_on: str | None) -> tuple[str | None, s
     )
 
 
-def _totals_row(row: sqlite3.Row, key: str | None) -> dict[str, object]:
+def _totals_row(row: records.Row, key: str | None) -> dict[str, object]:
     minutes = int(row["minutes"])
     water = int(row["water_litres"])
     energy = int(row["energy_kwh_x10"])
@@ -50,7 +49,7 @@ def _totals_row(row: sqlite3.Row, key: str | None) -> dict[str, object]:
 
 
 def production(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     by: str = "zone",
     from_on: str | None = None,
@@ -77,7 +76,7 @@ def production(
 
 
 def season(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Season totals over completed runs, with a per-kind breakdown."""
     start_stamp, end_stamp = _range_params(from_on, to_on)
@@ -128,7 +127,7 @@ def season(
     return totals
 
 
-def utilization(conn: sqlite3.Connection, *, from_on: str, to_on: str) -> list[dict[str, object]]:
+def utilization(conn: records.Connection, *, from_on: str, to_on: str) -> list[dict[str, object]]:
     """Per-gun completed minutes as a share of the period, busiest first."""
     start_day, end_day = snowmaking_common.date_range(from_on, to_on)
     if start_day is None or end_day is None:
@@ -165,7 +164,7 @@ def utilization(conn: sqlite3.Connection, *, from_on: str, to_on: str) -> list[d
     return guns
 
 
-def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     """Morning snowmaking picture; negative on low water or overdue service."""
     when = snowmaking_common.as_of_date(as_of)
     stamp = timeutil.format_date(when)

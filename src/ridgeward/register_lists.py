@@ -7,7 +7,6 @@ filters instead of restating that function body.
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Callable
 
 from ridgeward import records, validation
@@ -16,10 +15,10 @@ from ridgeward import records, validation
 # value cleans -- a choices tuple, a (conn, value) cleaner for
 # parent codes and bounded numbers, or None to bind as stated.
 ListingFilter = tuple[
-    str, str, tuple[str, ...] | Callable[[sqlite3.Connection, object], object] | None
+    str, str, tuple[str, ...] | Callable[[records.Connection, object], object] | None
 ]
 ListingPostprocess = Callable[
-    [sqlite3.Connection, list[dict[str, object]], dict[str, object]],
+    [records.Connection, list[dict[str, object]], dict[str, object]],
     list[dict[str, object]],
 ]
 
@@ -31,7 +30,7 @@ def listing(
     *,
     search_columns: tuple[str, ...] | None = None,
     order_by: str | None = None,
-    mapper: Callable[[sqlite3.Row], dict[str, object]] | None = None,
+    mapper: Callable[[records.Row], dict[str, object]] | None = None,
     postprocess: ListingPostprocess | None = None,
     extra_defaults: dict[str, object] | None = None,
 ) -> Callable[..., list[dict[str, object]]]:
@@ -48,7 +47,7 @@ def listing(
     ordering = order_by or f"{alias}.code"
     extras = extra_defaults or {}
 
-    def list_rows_for(conn: sqlite3.Connection, **kw: object) -> list[dict[str, object]]:
+    def list_rows_for(conn: records.Connection, **kw: object) -> list[dict[str, object]]:
         unknown = set(kw) - {name for name, _, _ in filters} - {"search"} - set(extras)
         if unknown:
             raise TypeError(f"unexpected list filter(s): {', '.join(sorted(unknown))}")
@@ -86,7 +85,7 @@ def set_filter(field: str, param: str, choices: tuple[str, ...]) -> ListingPostp
     """Keep rows whose stored set field contains the wanted value."""
 
     def postprocess(
-        _conn: sqlite3.Connection,
+        _conn: records.Connection,
         rows: list[dict[str, object]],
         kw: dict[str, object],
     ) -> list[dict[str, object]]:

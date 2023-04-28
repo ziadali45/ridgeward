@@ -11,7 +11,6 @@ rule itself imposed, never a manual one.
 from __future__ import annotations
 
 import re
-import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation, zones
@@ -83,14 +82,14 @@ def code_and_name(code: str, label: str, name: str) -> tuple[str, str]:
     )
 
 
-def get_facility(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_facility(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _FACILITY_SELECT + "WHERE f.code = ?", code, "facility", "facility_not_found"
     )
     return records.row_dict(row, _FACILITY_FIELDS)
 
 
-def facility_id(conn: sqlite3.Connection, code: str) -> int:
+def facility_id(conn: records.Connection, code: str) -> int:
     return records.record_id(get_facility(conn, code))
 
 
@@ -108,7 +107,7 @@ def apply_facility_status(
     )
 
 
-def critical_failure_open(conn: sqlite3.Connection, facility_pk: int) -> bool:
+def critical_failure_open(conn: records.Connection, facility_pk: int) -> bool:
     kinds = ",".join("?" for _ in vocab.CRITICAL_SYSTEM_KINDS)
     row = conn.execute(
         f"SELECT COUNT(*) AS n FROM building_systems WHERE facility_id = ? "
@@ -118,7 +117,7 @@ def critical_failure_open(conn: sqlite3.Connection, facility_pk: int) -> bool:
     return int(row["n"]) > 0
 
 
-def fire_hold_open(conn: sqlite3.Connection, facility_pk: int) -> bool:
+def fire_hold_open(conn: records.Connection, facility_pk: int) -> bool:
     """True when the latest fire inspection failed with no pass since."""
     row = conn.execute(
         "SELECT result FROM facility_inspections WHERE facility_id = ? AND kind = 'fire' "
@@ -152,7 +151,7 @@ def refresh_facility_hold(store: Store, actor: str, facility_pk: int) -> None:
 
 
 def facility_detail(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     """One facility with its system, work, and inspection counts."""
     facility = get_facility(conn, code)
@@ -231,7 +230,7 @@ def create_facility(
 
 
 def list_facilities(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

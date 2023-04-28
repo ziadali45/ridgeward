@@ -11,8 +11,6 @@ windows that could both govern the same morning may not overlap.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator
@@ -68,7 +66,7 @@ _SCHEDULE_FIELDS_TEXT = "id code route_code day_kind first_minute last_minute he
 _SCHEDULE_FIELDS: tuple[str, ...] = tuple(_SCHEDULE_FIELDS_TEXT.split())
 
 
-def get_route(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_route(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _ROUTE_SELECT + "WHERE r.code = ?", code, "shuttle route", "route_not_found"
     )
@@ -96,7 +94,7 @@ create_route = creator(
 list_routes = listing(_ROUTE_SELECT, _ROUTE_FIELDS, (("status", "r.status", ROUTE_STATUSES),))
 
 
-def get_stop(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_stop(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _STOP_SELECT + "WHERE s.code = ?", code, "shuttle stop", "stop_not_found"
     )
@@ -104,7 +102,7 @@ def get_stop(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def _check_stop_position(
-    conn: sqlite3.Connection, route_pk: int, sequence: int, minute_offset: int
+    conn: records.Connection, route_pk: int, sequence: int, minute_offset: int
 ) -> None:
     clash = conn.execute(
         "SELECT code FROM shuttle_stops WHERE route_id = ? AND sequence = ?",
@@ -163,7 +161,7 @@ create_stop = creator(
 
 
 def list_stops(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     route_code: str | None = None,
     lot_code: str | None = None,
@@ -181,7 +179,7 @@ def list_stops(
     return [records.row_dict(row, _STOP_FIELDS) for row in rows]
 
 
-def _schedule_dict(row: sqlite3.Row) -> dict[str, object]:
+def _schedule_dict(row: records.Row) -> dict[str, object]:
     schedule = records.row_dict(row, _SCHEDULE_FIELDS)
     count, last_departure = departures(
         dc.num(schedule, "first_minute"),
@@ -194,7 +192,7 @@ def _schedule_dict(row: sqlite3.Row) -> dict[str, object]:
     return schedule
 
 
-def get_schedule(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_schedule(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SCHEDULE_SELECT + "WHERE sc.code = ?", code, "shuttle schedule", "schedule_not_found"
     )
@@ -202,7 +200,7 @@ def get_schedule(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def list_schedules(
-    conn: sqlite3.Connection, *, route_code: str | None = None
+    conn: records.Connection, *, route_code: str | None = None
 ) -> list[dict[str, object]]:
     """Schedules for the shuttle report and route detail composition."""
     route_pk = records.record_id(get_route(conn, route_code)) if route_code else None

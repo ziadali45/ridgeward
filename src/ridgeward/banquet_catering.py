@@ -14,8 +14,6 @@ to a completed or cancelled booking.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
@@ -40,7 +38,7 @@ _TASTING_FIELDS_TEXT = "id booking_code scheduled_on attendees fee_cents outcome
 _TASTING_FIELDS: tuple[str, ...] = tuple(_TASTING_FIELDS_TEXT.split())
 
 
-def list_menu_lines(conn: sqlite3.Connection, *, booking_code: str) -> list[dict[str, object]]:
+def list_menu_lines(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:
     """Every menu upgrade line on one booking, by course then id."""
     booking = get_booking(conn, booking_code)
     rows = conn.execute(
@@ -127,7 +125,7 @@ def add_menu_line(
     }
 
 
-def list_tastings(conn: sqlite3.Connection, *, booking_code: str) -> list[dict[str, object]]:
+def list_tastings(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:
     """Every tasting recorded for one booking, oldest first."""
     booking = get_booking(conn, booking_code)
     rows = conn.execute(

@@ -12,8 +12,6 @@ ride on the enrolment where carers read them at check-in.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -80,7 +78,7 @@ def _check_age(programme: dict[str, object], room: dict[str, object], months: in
         )
 
 
-def _sibling_count(conn: sqlite3.Connection, guardian: str, day_text: str) -> int:
+def _sibling_count(conn: records.Connection, guardian: str, day_text: str) -> int:
     """Live enrolments of one guardian already booked that day."""
     row = conn.execute(
         "SELECT COUNT(*) AS n FROM kids_enrolments WHERE lower(guardian_name) = lower(?) "
@@ -91,7 +89,7 @@ def _sibling_count(conn: sqlite3.Connection, guardian: str, day_text: str) -> in
 
 
 def _refuse_duplicate_child(
-    conn: sqlite3.Connection, child: str, birth_text: str, day_text: str
+    conn: records.Connection, child: str, birth_text: str, day_text: str
 ) -> None:
     """One live enrolment per child per day, however it is spelled."""
     row = conn.execute(
@@ -190,7 +188,7 @@ def create_enrolment(
 
 
 def list_enrolments(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     programme_code: str | None = None,
     room_code: str | None = None,
@@ -292,8 +290,8 @@ _PICKUP_SELECT = (
 )
 
 
-def _pickup_row(conn: sqlite3.Connection, enrolment_pk: int, name: str) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def _pickup_row(conn: records.Connection, enrolment_pk: int, name: str) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         _PICKUP_SELECT + "WHERE k.enrolment_id = ? AND lower(k.name) = lower(?) ORDER BY k.id DESC",
         (enrolment_pk, name),
     ).fetchone()
@@ -301,7 +299,7 @@ def _pickup_row(conn: sqlite3.Connection, enrolment_pk: int, name: str) -> sqlit
 
 
 def list_pickups(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     enrolment_code: str,
     *,
     status: str | None = None,
@@ -425,7 +423,7 @@ def remove_pickup(
 
 
 def authorised_pickup(
-    conn: sqlite3.Connection, enrolment: dict[str, object], name: str
+    conn: records.Connection, enrolment: dict[str, object], name: str
 ) -> str | None:
     """The authorised spelling of a collector's name, or None.
 

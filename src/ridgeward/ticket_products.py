@@ -12,7 +12,6 @@ sales; passes already sold keep their terms.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation, zones
@@ -47,13 +46,13 @@ _BLACKOUT_FIELDS_TEXT = "id product_code blackout_on reason notes"
 _BLACKOUT_FIELDS: tuple[str, ...] = tuple(_BLACKOUT_FIELDS_TEXT.split())
 
 
-def _product_dict(row: sqlite3.Row) -> dict[str, object]:
+def _product_dict(row: records.Row) -> dict[str, object]:
     product = records.row_dict(row, _PRODUCT_FIELDS)
     product["zone_scope"] = product["zone_code"] or "all"
     return product
 
 
-def get_product(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_product(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _PRODUCT_SELECT + "WHERE p.code = ?", code, "ticket product", "product_not_found"
     )
@@ -222,15 +221,15 @@ def require_sellable(product: dict[str, object]) -> None:
         )
 
 
-def _blackout_row(conn: sqlite3.Connection, product_pk: int, on: date) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def _blackout_row(conn: records.Connection, product_pk: int, on: date) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         _BLACKOUT_SELECT + "WHERE b.product_id = ? AND b.blackout_on = ?",
         (product_pk, timeutil.format_date(on)),
     ).fetchone()
     return row
 
 
-def is_blackout(conn: sqlite3.Connection, product_pk: int, on: date) -> bool:
+def is_blackout(conn: records.Connection, product_pk: int, on: date) -> bool:
     """Whether a product refuses scans on one date."""
     return _blackout_row(conn, product_pk, on) is not None
 
@@ -277,7 +276,7 @@ def add_blackout(
 
 
 def list_blackouts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     product_code: str | None = None,
     from_on: str | None = None,

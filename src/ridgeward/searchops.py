@@ -8,8 +8,6 @@ An operation completes only when every area is cleared or excluded.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -35,7 +33,7 @@ get_operation = records.code_getter(
 )
 
 
-def open_operation(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:
+def open_operation(conn: records.Connection, operation_code: str) -> dict[str, object]:
     """Fetch a search operation that still accepts areas and clues."""
     operation = get_operation(conn, operation_code)
     if operation["status"] in ("completed", "cancelled"):
@@ -170,7 +168,7 @@ list_operations = listing(
 )
 
 
-def operation_summary(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:
+def operation_summary(conn: records.Connection, operation_code: str) -> dict[str, object]:
     operation = get_operation(conn, operation_code)
     weighted = conn.execute(
         "SELECT COALESCE(SUM(probability_percent), 0) AS probability, "

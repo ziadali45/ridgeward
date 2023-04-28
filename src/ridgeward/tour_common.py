@@ -12,7 +12,6 @@ be a second chance to drift by a cent or an audit row.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, datetime, timedelta
 
 from ridgeward import dining_common as dc
@@ -167,7 +166,7 @@ def settle_status(
 
 
 def require_no_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     table: str,
     column: str,
@@ -223,7 +222,7 @@ def loss_fee_cents(lost: dict[str, int]) -> int:
 
 
 def missing_guide_certs(
-    conn: sqlite3.Connection, guide_pk: int, product_kind: str, on_date: date
+    conn: records.Connection, guide_pk: int, product_kind: str, on_date: date
 ) -> list[str]:
     """Required certifications the guide lacks or holds expired."""
     held = members.valid_certification_kinds(conn, guide_pk, on_date)
@@ -231,7 +230,7 @@ def missing_guide_certs(
 
 
 def require_qualified_guide(
-    conn: sqlite3.Connection, guide: dict[str, object], product_kind: str, starts_at: datetime
+    conn: records.Connection, guide: dict[str, object], product_kind: str, starts_at: datetime
 ) -> None:
     """Confirmation is earned: the guide must be qualified that day.
 
@@ -250,7 +249,7 @@ def require_qualified_guide(
         )
 
 
-def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
+def manifest(conn: records.Connection, departure_pk: int) -> dict[str, int]:
     """Live manifest aggregates for one departure, in one query.
 
     Live means booked or checked in: cancelled and no-show parties
@@ -307,7 +306,7 @@ def unsigned_subquery(alias: str) -> str:
 
 
 def window_rows(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     select_sql: str,
     *,
     equals: tuple[tuple[str, object], ...],
@@ -317,7 +316,7 @@ def window_rows(
     order_by: str,
     search: str | None = None,
     search_columns: tuple[str, ...] = (),
-) -> list[sqlite3.Row]:
+) -> list[records.Row]:
     """Rows of a tour list query: equality filters, a date window
     on one column, and an optional name search.
 

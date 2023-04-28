@@ -8,8 +8,6 @@ quarantine only after its recall rows carry an inspection note.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import assets, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -144,7 +142,7 @@ def issue_recall(
 
 
 def list_recalls(
-    conn: sqlite3.Connection, *, status: str | None = None, severity: str | None = None
+    conn: records.Connection, *, status: str | None = None, severity: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.RECALL_STATUSES)
     clean_severity = validation.optional_choice(severity, "severity", vocab.RECALL_SEVERITIES)
@@ -164,7 +162,7 @@ def list_recalls(
 
 
 def affected_assets(
-    conn: sqlite3.Connection, recall_code: str | None = None
+    conn: records.Connection, recall_code: str | None = None
 ) -> list[dict[str, object]]:
     recall_id: int | None = None
     if recall_code:

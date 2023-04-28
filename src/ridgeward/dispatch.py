@@ -8,8 +8,6 @@ rescue record reads as one story.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, records, teams, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -22,7 +20,7 @@ _DISPATCH_SELECT = (
 _OPEN = "('assigned', 'en_route', 'on_scene', 'returning')"
 
 
-def _dispatch_dict(row: sqlite3.Row) -> dict[str, object]:
+def _dispatch_dict(row: records.Row) -> dict[str, object]:
     fields = (
         "id",
         "code",
@@ -38,7 +36,7 @@ def _dispatch_dict(row: sqlite3.Row) -> dict[str, object]:
     return {field: row[field] for field in fields}
 
 
-def get_dispatch(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_dispatch(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _DISPATCH_SELECT + "WHERE d.code = ?", code, "dispatch", "dispatch_not_found"
     )
@@ -173,7 +171,7 @@ def advance_dispatch(
 
 
 def list_dispatches(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     incident_code: str | None = None,
     team_code: str | None = None,
@@ -191,7 +189,7 @@ def list_dispatches(
     return [_dispatch_dict(row) for row in rows]
 
 
-def dispatch_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def dispatch_summary(conn: records.Connection) -> dict[str, object]:
     """Open dispatches, mutual-aid pipeline, and response-time average."""
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM dispatch_assignments GROUP BY status ORDER BY status"

@@ -8,8 +8,6 @@ passes and fuel actually used.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import fleet, members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -237,7 +235,7 @@ def set_plan(
     return records.row_dict(row, _PLAN_FIELDS)
 
 
-def list_plans(conn: sqlite3.Connection, *, weekday: str | None = None) -> list[dict[str, object]]:
+def list_plans(conn: records.Connection, *, weekday: str | None = None) -> list[dict[str, object]]:
     clean_weekday = validation.optional_choice(weekday, "weekday", vocab.WEEKDAYS)
     return records.list_rows(
         conn,
@@ -250,7 +248,7 @@ def list_plans(conn: sqlite3.Connection, *, weekday: str | None = None) -> list[
     )
 
 
-def grooming_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def grooming_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM grooming_runs GROUP BY status"
     ).fetchall()

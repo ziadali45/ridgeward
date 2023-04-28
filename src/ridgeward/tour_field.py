@@ -18,8 +18,6 @@ turnaround, the exact minutes the decision cost the tour.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -77,7 +75,7 @@ get_incident = records.code_getter(
 )
 
 
-def _issue_dict(row: sqlite3.Row) -> dict[str, object]:
+def _issue_dict(row: records.Row) -> dict[str, object]:
     issue = records.row_dict(row, _ISSUE_FIELDS)
     outstanding = 0
     for kind in EQUIPMENT_KINDS:
@@ -92,7 +90,7 @@ def _issue_dict(row: sqlite3.Row) -> dict[str, object]:
     return issue
 
 
-def _issue_for_booking(conn: sqlite3.Connection, booking_pk: int) -> dict[str, object] | None:
+def _issue_for_booking(conn: records.Connection, booking_pk: int) -> dict[str, object] | None:
     row = conn.execute(_ISSUE_SELECT + "WHERE e.booking_id = ?", (booking_pk,)).fetchone()
     return _issue_dict(row) if row is not None else None
 
@@ -260,7 +258,7 @@ def return_equipment(
 
 
 def list_equipment(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     departure_code: str | None = None,
     status: str | None = None,
@@ -356,7 +354,7 @@ def create_incident(
 
 
 def list_incidents(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     departure_code: str | None = None,
     kind: str | None = None,

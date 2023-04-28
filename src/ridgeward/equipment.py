@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
@@ -14,7 +13,7 @@ _EQUIPMENT_SELECT = (
 )
 
 
-def _equipment_dict(row: sqlite3.Row) -> dict[str, object]:
+def _equipment_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row,
         (
@@ -31,7 +30,7 @@ def _equipment_dict(row: sqlite3.Row) -> dict[str, object]:
     )
 
 
-def get_equipment(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_equipment(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _EQUIPMENT_SELECT + "WHERE e.code = ?", code, "equipment", "equipment_not_found"
     )
@@ -165,7 +164,7 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
 
 
 def list_equipment(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,
@@ -183,7 +182,7 @@ def list_equipment(
     return [_equipment_dict(row) for row in rows]
 
 
-def check_history(conn: sqlite3.Connection, code: str) -> list[dict[str, object]]:
+def check_history(conn: records.Connection, code: str) -> list[dict[str, object]]:
     item = get_equipment(conn, code)
     rows = conn.execute(
         "SELECT c.id, c.checked_on, c.result, m.code AS checker_member_code, c.note "

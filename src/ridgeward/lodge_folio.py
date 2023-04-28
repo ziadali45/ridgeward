@@ -12,8 +12,6 @@ transaction as every line that moves it.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
@@ -39,7 +37,7 @@ _CHARGEABLE = ("held", "confirmed", "checked_in")
 
 
 def list_charges(
-    conn: sqlite3.Connection, *, reservation_code: str | None = None
+    conn: records.Connection, *, reservation_code: str | None = None
 ) -> list[dict[str, object]]:
     res_pk = (
         records.record_id(get_reservation(conn, reservation_code)) if reservation_code else None
@@ -54,7 +52,7 @@ def list_charges(
 
 
 def list_payments(
-    conn: sqlite3.Connection, *, reservation_code: str | None = None
+    conn: records.Connection, *, reservation_code: str | None = None
 ) -> list[dict[str, object]]:
     res_pk = (
         records.record_id(get_reservation(conn, reservation_code)) if reservation_code else None

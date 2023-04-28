@@ -8,7 +8,6 @@ outstanding balance, and invoice status follows the money.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import incidents, rates, records, timeutil, validation, vocab
@@ -25,7 +24,7 @@ _LINE_FIELDS_TEXT = "id invoice_code service description quantity unit_rate_cent
 _LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
 
 
-def _invoice_totals(conn: sqlite3.Connection, invoice_pk: int) -> tuple[int, int]:
+def _invoice_totals(conn: records.Connection, invoice_pk: int) -> tuple[int, int]:
     row = conn.execute(
         "SELECT (SELECT COALESCE(SUM(amount_cents), 0) FROM invoice_lines "
         "WHERE invoice_id = ?) AS total, "
@@ -36,7 +35,7 @@ def _invoice_totals(conn: sqlite3.Connection, invoice_pk: int) -> tuple[int, int
     return int(row["total"]), int(row["paid"])
 
 
-def get_invoice(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_invoice(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _INVOICE_SELECT + "WHERE i.code = ?", code, "invoice", "invoice_not_found"
     )
@@ -156,7 +155,7 @@ def add_line(
     return records.row_dict(row, _LINE_FIELDS)
 
 
-def list_lines(conn: sqlite3.Connection, invoice_code: str) -> list[dict[str, object]]:
+def list_lines(conn: records.Connection, invoice_code: str) -> list[dict[str, object]]:
     invoice = get_invoice(conn, invoice_code)
     return records.list_rows(
         conn,
@@ -225,7 +224,7 @@ def void_invoice(store: Store, actor: str, code: str) -> dict[str, object]:
 
 
 def list_invoices(
-    conn: sqlite3.Connection, *, status: str | None = None, overdue_only: bool = False
+    conn: records.Connection, *, status: str | None = None, overdue_only: bool = False
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.INVOICE_STATUSES)
     # One set-based query: line and payment totals are grouped joins, so
@@ -254,7 +253,7 @@ def list_invoices(
     return invoices
 
 
-def billing_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def billing_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM invoices GROUP BY status"
     ).fetchall()

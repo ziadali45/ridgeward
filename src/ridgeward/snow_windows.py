@@ -10,7 +10,6 @@ unsuitable, and must sit inside it.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking
@@ -34,7 +33,7 @@ _WINDOW_FIELDS_TEXT = (
 _WINDOW_FIELDS: tuple[str, ...] = tuple(_WINDOW_FIELDS_TEXT.split())
 
 
-def _window_dict(row: sqlite3.Row) -> dict[str, object]:
+def _window_dict(row: records.Row) -> dict[str, object]:
     window = records.row_dict(row, _WINDOW_FIELDS)
     start = timeutil.parse_stored_datetime(str(window["starts_at"]))
     end = timeutil.parse_stored_datetime(str(window["ends_at"]))
@@ -47,7 +46,7 @@ def _window_dict(row: sqlite3.Row) -> dict[str, object]:
     return window
 
 
-def get_window(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_window(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _WINDOW_SELECT + "WHERE w.code = ?", code, "weather window", "window_not_found"
     )
@@ -100,7 +99,7 @@ def create_window(
 
 
 def list_windows(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     verdict: str | None = None,
     from_on: str | None = None,
@@ -140,7 +139,7 @@ def require_plannable(window: dict[str, object], start: datetime, end: datetime)
         )
 
 
-def window_report(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def window_report(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     """Upcoming suitability: verdict counts and the next good window.
 
     Windows ending on or after the as-of day count as upcoming. The

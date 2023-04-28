@@ -10,8 +10,6 @@ report, so the record shows what was actually done.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import lifts_common, members, records, timeutil, validation
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ValidationError
@@ -85,7 +83,7 @@ def create_defect(
 
 
 def list_defects(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     lift_code: str | None = None,
     status: str | None = None,

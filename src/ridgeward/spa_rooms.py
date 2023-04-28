@@ -15,7 +15,6 @@ their own terms and confirmation re-checks the room.
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Callable
 
 from ridgeward import dining_common, records, timeutil, validation
@@ -58,7 +57,7 @@ _ROOM_FIELDS_TEXT = (
 _ROOM_FIELDS: tuple[str, ...] = tuple(_ROOM_FIELDS_TEXT.split())
 
 
-def _room_dict(row: sqlite3.Row) -> dict[str, object]:
+def _room_dict(row: records.Row) -> dict[str, object]:
     room = records.row_dict(row, _ROOM_FIELDS)
     room["is_pool"] = room["kind"] == POOL_ROOM_KIND
     return room
@@ -69,7 +68,7 @@ _get_raw = dining_common.mapped_getter(
 )
 
 
-def _attach_latest_check(conn: sqlite3.Connection, room: dict[str, object]) -> None:
+def _attach_latest_check(conn: records.Connection, room: dict[str, object]) -> None:
     """Attach the newest water check, or explicit nulls, to a room."""
     check = latest_water_check(conn, records.record_id(room))
     if check is None:
@@ -84,7 +83,7 @@ def _attach_latest_check(conn: sqlite3.Connection, room: dict[str, object]) -> N
     room["latest_in_range"] = bool(int(check["in_range"]))
 
 
-def get_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_room(conn: records.Connection, code: str) -> dict[str, object]:
     room = _get_raw(conn, code)
     _attach_latest_check(conn, room)
     return room
@@ -107,7 +106,7 @@ create_room = creator(
 
 
 def _room_postprocess(
-    conn: sqlite3.Connection, rows: list[dict[str, object]], _kw: dict[str, object]
+    conn: records.Connection, rows: list[dict[str, object]], _kw: dict[str, object]
 ) -> list[dict[str, object]]:
     for room in rows:
         _attach_latest_check(conn, room)
@@ -155,7 +154,7 @@ update_room = updater(
 )
 
 
-def require_open_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_open_room(conn: records.Connection, code: str) -> dict[str, object]:
     """A room that may take a booking: exists and open.
 
     Pool readiness on the booking day is checked by the booking

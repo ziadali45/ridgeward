@@ -11,8 +11,6 @@ already on the back of a truck.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
@@ -41,7 +39,7 @@ _INCIDENT_FIELDS_TEXT = (
 _INCIDENT_FIELDS: tuple[str, ...] = tuple(_INCIDENT_FIELDS_TEXT.split())
 
 
-def get_incident(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_incident(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn,
         _INCIDENT_SELECT + "WHERE i.code = ?",
@@ -97,7 +95,7 @@ def create_incident(
 
 
 def list_incidents(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     lot_code: str | None = None,
     status: str | None = None,

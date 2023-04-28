@@ -13,8 +13,6 @@ actually paid. Settled bookings take no add-ons.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
@@ -33,7 +31,7 @@ _ADDON_FIELDS: tuple[str, ...] = tuple(_ADDON_FIELDS_TEXT.split())
 
 
 def list_addons(
-    conn: sqlite3.Connection, *, booking_code: str | None = None
+    conn: records.Connection, *, booking_code: str | None = None
 ) -> list[dict[str, object]]:
     """Add-on lines, optionally for one booking, oldest first."""
     booking_pk = records.record_id(get_booking(conn, booking_code)) if booking_code else None

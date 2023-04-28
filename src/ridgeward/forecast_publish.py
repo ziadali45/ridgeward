@@ -9,14 +9,12 @@ which links the replacement to the bulletin it retires.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import forecast, members, records, timeutil, vocab
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 
 
-def content_counts(conn: sqlite3.Connection, bulletin_id: object) -> dict[str, int]:
+def content_counts(conn: records.Connection, bulletin_id: object) -> dict[str, int]:
     row = conn.execute(
         "SELECT (SELECT COUNT(*) FROM forecast_ratings WHERE bulletin_id = ?) AS ratings, "
         "(SELECT COUNT(*) FROM forecast_problems WHERE bulletin_id = ?) AS problems, "
@@ -31,7 +29,7 @@ def content_counts(conn: sqlite3.Connection, bulletin_id: object) -> dict[str, i
 
 
 def _publish_checks(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     bulletin: dict[str, object],
     reviewer_code: str,
     *,

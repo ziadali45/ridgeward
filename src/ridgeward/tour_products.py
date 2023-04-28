@@ -12,8 +12,6 @@ leaving scheduled ones to run or cancel on their own terms.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator
@@ -148,7 +146,7 @@ def update_product(
     return get_product(store.conn, product_code)
 
 
-def require_active_product(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_product(conn: records.Connection, code: str) -> dict[str, object]:
     """A product that may take a new departure: exists and active."""
     product = get_product(conn, code)
     if product["status"] != "active":

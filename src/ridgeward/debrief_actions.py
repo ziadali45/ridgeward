@@ -11,7 +11,6 @@ what the overdue, at-risk, and stale reports read.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import debriefs, members, records, timeutil, validation, vocab_debrief
@@ -57,7 +56,7 @@ def _enrich(action: dict[str, object], as_of: date) -> dict[str, object]:
 
 
 def get_action(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _ACTION_SELECT + "WHERE x.code = ?", code, "action", "action_not_found"
@@ -132,7 +131,7 @@ def create_action(
 
 
 def list_actions(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     owner_code: str | None = None,
@@ -236,7 +235,7 @@ def advance_action(
     return get_action(store.conn, code)
 
 
-def overdue_actions(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def overdue_actions(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     actions = list_actions(conn, as_of=timeutil.format_date(when))
     overdue = [action for action in actions if action["overdue"]]
@@ -258,7 +257,7 @@ def overdue_actions(conn: sqlite3.Connection, *, as_of: str | None = None) -> di
 
 
 def owner_workload(
-    conn: sqlite3.Connection, *, as_of: str | None = None
+    conn: records.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     rows = conn.execute(
@@ -350,7 +349,7 @@ def add_review(
     return records.row_dict(row, _REVIEW_FIELDS)
 
 
-def list_reviews(conn: sqlite3.Connection, action_code: str) -> list[dict[str, object]]:
+def list_reviews(conn: records.Connection, action_code: str) -> list[dict[str, object]]:
     action = get_action(conn, action_code)
     rows = conn.execute(
         _REVIEW_SELECT + "WHERE r.action_id = ? ORDER BY r.reviewed_at, r.id",
@@ -359,7 +358,7 @@ def list_reviews(conn: sqlite3.Connection, action_code: str) -> list[dict[str, o
     return [records.row_dict(row, _REVIEW_FIELDS) for row in rows]
 
 
-def stale_actions(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
+def stale_actions(conn: records.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     horizon = when + timedelta(days=vocab_debrief.STALE_DUE_WITHIN_DAYS)
     stale: list[dict[str, object]] = []

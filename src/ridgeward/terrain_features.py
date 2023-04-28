@@ -10,7 +10,6 @@ retired feature cannot be inspected.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab_terrain, zones
@@ -51,7 +50,7 @@ _INSPECTION_FIELDS_TEXT = "id feature_code member_code inspected_at result landi
 _INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
 
 
-def _feature_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def _feature_dict(row: records.Row, as_of: date) -> dict[str, object]:
     feature = records.row_dict(row, _FEATURE_FIELDS)
     interval = vocab_terrain.FEATURE_INSPECTION_INTERVAL_DAYS[str(feature["kind"])]
     base = timeutil.parse_stored_date(str(feature["last_inspected_on"] or feature["built_on"]))
@@ -65,7 +64,7 @@ def _feature_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
 
 
 def get_feature(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _FEATURE_SELECT + "WHERE f.code = ?", code, "feature", "feature_not_found"
@@ -133,7 +132,7 @@ def create_feature(
 
 
 def list_features(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,
@@ -166,8 +165,8 @@ def list_features(
     return [f for f in found if f["inspection_overdue"]] if overdue_only else found
 
 
-def latest_inspection(conn: sqlite3.Connection, feature_id: int) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def latest_inspection(conn: records.Connection, feature_id: int) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         "SELECT * FROM feature_inspections WHERE feature_id = ? "
         "ORDER BY inspected_at DESC, id DESC LIMIT 1",
         (feature_id,),
@@ -175,7 +174,7 @@ def latest_inspection(conn: sqlite3.Connection, feature_id: int) -> sqlite3.Row 
     return row
 
 
-def blocking_closures(conn: sqlite3.Connection, feature_id: int) -> list[str]:
+def blocking_closures(conn: records.Connection, feature_id: int) -> list[str]:
     rows = conn.execute(
         "SELECT code FROM feature_closures WHERE feature_id = ? "
         "AND status IN ('scheduled', 'active') ORDER BY starts_on, code",
@@ -324,7 +323,7 @@ def record_inspection(
     return inspection
 
 
-def list_inspections(conn: sqlite3.Connection, feature_code: str) -> list[dict[str, object]]:
+def list_inspections(conn: records.Connection, feature_code: str) -> list[dict[str, object]]:
     feature = get_feature(conn, feature_code)
     return records.list_rows(
         conn,
@@ -335,7 +334,7 @@ def list_inspections(conn: sqlite3.Connection, feature_code: str) -> list[dict[s
 
 
 def inspections_due(
-    conn: sqlite3.Connection, *, as_of: str | None = None
+    conn: records.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
     when = as_of_date(as_of)
     rows = conn.execute(_FEATURE_SELECT + "WHERE f.status != 'retired' ORDER BY f.code").fetchall()

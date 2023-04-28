@@ -11,7 +11,6 @@ is final: a decided protest cannot be decided again.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import event_entries, event_register, event_results, records, timeutil, validation
@@ -32,7 +31,7 @@ _PROTEST_FIELDS_TEXT = (
 _PROTEST_FIELDS: tuple[str, ...] = tuple(_PROTEST_FIELDS_TEXT.split())
 
 
-def get_protest(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_protest(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _PROTEST_SELECT + "WHERE pr.code = ?", code, "event protest", "protest_not_found"
     )
@@ -115,7 +114,7 @@ def file_protest(
 
 
 def list_protests(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     event_code: str | None = None,
     status: str | None = None,

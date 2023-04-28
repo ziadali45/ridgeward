@@ -8,7 +8,6 @@ next inspection due date is always derived from the last one.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
@@ -183,7 +182,7 @@ def create_sign(
 
 
 def list_signs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     zone_code: str | None = None,
     status: str | None = None,
@@ -288,7 +287,7 @@ def inspect_sign(
     return inspection
 
 
-def list_inspections(conn: sqlite3.Connection, sign_code: str) -> list[dict[str, object]]:
+def list_inspections(conn: records.Connection, sign_code: str) -> list[dict[str, object]]:
     sign = get_sign(conn, sign_code)
     return records.list_rows(
         conn,
@@ -301,7 +300,7 @@ def list_inspections(conn: sqlite3.Connection, sign_code: str) -> list[dict[str,
     )
 
 
-def overdue_signs(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def overdue_signs(conn: records.Connection) -> list[dict[str, object]]:
     """In-place signs past their inspection due date, worst first."""
     return records.list_rows(
         conn,
@@ -312,7 +311,7 @@ def overdue_signs(conn: sqlite3.Connection) -> list[dict[str, object]]:
     )
 
 
-def safety_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def safety_summary(conn: records.Connection) -> dict[str, object]:
     campaigns = conn.execute(
         "SELECT status, COUNT(*) AS n FROM safety_campaigns GROUP BY status"
     ).fetchall()

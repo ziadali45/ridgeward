@@ -13,7 +13,6 @@ one, is a whole 1 to 5 recorded at close.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime, timedelta
 from functools import partial
 
@@ -35,7 +34,7 @@ _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 _transition = partial(gc.transition, table="guest_feedback", entity="guest_feedback")
 
 
-def _feedback_dict(row: sqlite3.Row) -> dict[str, object]:
+def _feedback_dict(row: records.Row) -> dict[str, object]:
     feedback = records.row_dict(row, _FIELDS)
     received = gc.stored_datetime(feedback["received_at"])
     responded = feedback["responded_at"]
@@ -55,7 +54,7 @@ def _feedback_dict(row: sqlite3.Row) -> dict[str, object]:
     return feedback
 
 
-def get_feedback(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_feedback(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE f.code = ?", code, "guest feedback", "feedback_not_found"
     )
@@ -116,7 +115,7 @@ def record_feedback(
 
 
 def _overdue_postprocess(
-    _conn: sqlite3.Connection, rows: list[dict[str, object]], kw: dict[str, object]
+    _conn: records.Connection, rows: list[dict[str, object]], kw: dict[str, object]
 ) -> list[dict[str, object]]:
     if not kw["overdue_only"]:
         return rows

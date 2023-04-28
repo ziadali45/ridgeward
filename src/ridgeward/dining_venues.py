@@ -14,8 +14,6 @@ sold at the old price, because lines snapshot what was charged.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.declared_creates import creator
@@ -53,7 +51,7 @@ get_venue = records.code_getter(
 )
 
 
-def available_item_count(conn: sqlite3.Connection, venue_pk: int) -> int:
+def available_item_count(conn: records.Connection, venue_pk: int) -> int:
     """Available items across every menu of one venue."""
     row = conn.execute(
         "SELECT COUNT(*) AS n FROM dining_items i "
@@ -64,7 +62,7 @@ def available_item_count(conn: sqlite3.Connection, venue_pk: int) -> int:
     return int(row["n"])
 
 
-def require_openable(conn: sqlite3.Connection, venue: dict[str, object]) -> None:
+def require_openable(conn: records.Connection, venue: dict[str, object]) -> None:
     """Opening is earned: something must actually be servable."""
     if available_item_count(conn, records.record_id(venue)) == 0:
         raise ConflictError(
@@ -119,7 +117,7 @@ list_venues = listing(
 )
 
 
-def _seats_floor(conn: sqlite3.Connection, venue_pk: int) -> int:
+def _seats_floor(conn: records.Connection, venue_pk: int) -> int:
     """Seats already promised to live reservations and open tabs."""
     row = conn.execute(
         "SELECT MAX(promised) AS floor_seats FROM ("

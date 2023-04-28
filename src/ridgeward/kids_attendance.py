@@ -10,8 +10,6 @@ and late fee per started 15 minutes settle on the row.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -44,13 +42,13 @@ _ATTENDANCE_FIELDS_TEXT = (
 _ATTENDANCE_FIELDS: tuple[str, ...] = tuple(_ATTENDANCE_FIELDS_TEXT.split())
 
 
-def _get_attendance(conn: sqlite3.Connection, attendance_pk: int) -> dict[str, object]:
+def _get_attendance(conn: records.Connection, attendance_pk: int) -> dict[str, object]:
     row = conn.execute(_ATTENDANCE_SELECT + "WHERE a.id = ?", (attendance_pk,)).fetchone()
     return records.row_dict(row, _ATTENDANCE_FIELDS)
 
 
-def _attendance_for(conn: sqlite3.Connection, enrolment_pk: int) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def _attendance_for(conn: records.Connection, enrolment_pk: int) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         "SELECT * FROM kids_attendance WHERE enrolment_id = ?", (enrolment_pk,)
     ).fetchone()
     return row
@@ -206,7 +204,7 @@ def check_out(
 
 
 def list_attendance(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     room_code: str | None = None,

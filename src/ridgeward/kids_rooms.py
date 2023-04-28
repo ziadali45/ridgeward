@@ -11,8 +11,6 @@ or go to maintenance under them.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation, zones
 from ridgeward.declared_creates import creator
@@ -42,7 +40,7 @@ _ROOM_FIELDS_TEXT = (
 _ROOM_FIELDS: tuple[str, ...] = tuple(_ROOM_FIELDS_TEXT.split())
 
 
-def _room_dict(row: sqlite3.Row) -> dict[str, object]:
+def _room_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _ROOM_FIELDS)
     _youngest, _oldest, ratio, ceiling = AGE_BANDS[str(record["age_band"])]
     record["ratio_children_per_carer"] = ratio
@@ -101,7 +99,7 @@ list_rooms = listing(
 )
 
 
-def _peak_enrolled(conn: sqlite3.Connection, room_pk: int) -> int:
+def _peak_enrolled(conn: records.Connection, room_pk: int) -> int:
     """Most live enrolments booked into the room on any one day."""
     row = conn.execute(
         "SELECT COALESCE(MAX(n), 0) AS peak FROM ("
@@ -202,7 +200,7 @@ def set_room_status(
 require_open_room = records.status_guard(get_room, "open", "room", "room_not_open")
 
 
-def require_bookable_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_bookable_room(conn: records.Connection, code: str) -> dict[str, object]:
     """A room that may take an enrolment: not in maintenance."""
     room = get_room(conn, code)
     if room["status"] == "maintenance":

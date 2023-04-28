@@ -10,7 +10,6 @@ second chance to drift by a cent.
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Callable
 from datetime import date, datetime
 
@@ -179,8 +178,8 @@ def mapped_getter(
     select_sql: str,
     label: str,
     error_code: str,
-    mapper: Callable[[sqlite3.Row], dict[str, object]],
-) -> Callable[[sqlite3.Connection, str], dict[str, object]]:
+    mapper: Callable[[records.Row], dict[str, object]],
+) -> Callable[[records.Connection, str], dict[str, object]]:
     """A get-by-code function whose rows need derived fields.
 
     Menus gain their window length, items their allergen lists,
@@ -190,7 +189,7 @@ def mapped_getter(
     fetched row into the record callers read.
     """
 
-    def get(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+    def get(conn: records.Connection, code: str) -> dict[str, object]:
         row = records.fetch_by_code(conn, select_sql, code, label, error_code)
         return mapper(row)
 
@@ -275,7 +274,7 @@ def clean_notes(notes: str) -> str:
 
 
 def day_summary(
-    conn: sqlite3.Connection, as_of: str | None, sql: str, fields_text: str
+    conn: records.Connection, as_of: str | None, sql: str, fields_text: str
 ) -> tuple[dict[str, object], str]:
     """The integer field block of a day summary report.
 
@@ -294,7 +293,7 @@ def day_summary(
 
 
 def status_counts(
-    conn: sqlite3.Connection, sql: str, day_text: str, statuses: tuple[str, ...]
+    conn: records.Connection, sql: str, day_text: str, statuses: tuple[str, ...]
 ) -> dict[str, int]:
     """Counts by status for one day, every status present at zero.
 
@@ -309,7 +308,7 @@ def status_counts(
 
 
 def grouped_entries(
-    rows: list[sqlite3.Row], fields: tuple[str, ...]
+    rows: list[records.Row], fields: tuple[str, ...]
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
     """Grouped revenue rows and their exact totals.
 

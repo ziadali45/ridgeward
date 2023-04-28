@@ -15,8 +15,6 @@ because a safety list that quietly drops a typo is a hazard.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
@@ -61,7 +59,7 @@ _INT_BOUNDS = {
 _TREATMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
 
 
-def _treatment_dict(row: sqlite3.Row) -> dict[str, object]:
+def _treatment_dict(row: records.Row) -> dict[str, object]:
     treatment = records.row_dict(row, _TREATMENT_FIELDS)
     treatment["contraindications"] = dc.stored_list(row["contraindications"])
     return treatment
@@ -125,7 +123,7 @@ update_treatment = updater(
 )
 
 
-def require_active_treatment(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_treatment(conn: records.Connection, code: str) -> dict[str, object]:
     """A treatment that may take a new booking: exists and active."""
     treatment = get_treatment(conn, code)
     if treatment["status"] != "active":

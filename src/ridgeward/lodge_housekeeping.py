@@ -11,8 +11,6 @@ same transaction that dirties the room.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
@@ -55,7 +53,7 @@ get_task = dc.mapped_getter(
 
 
 def _require_no_live_task(
-    conn: sqlite3.Connection, room_pk: int, room_code: str, kind: str
+    conn: records.Connection, room_pk: int, room_code: str, kind: str
 ) -> None:
     live = ", ".join(f"'{status}'" for status in HOUSEKEEPING_LIVE_STATUSES)
     clash = conn.execute(
@@ -132,7 +130,7 @@ def create_task(
 
 
 def list_tasks(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     room_code: str | None = None,
     kind: str | None = None,

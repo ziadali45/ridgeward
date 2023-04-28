@@ -8,7 +8,6 @@ per-row loops, so the reports stay flat as the register grows.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import (
@@ -28,13 +27,13 @@ def _spend_window(from_on: str | None, to_on: str | None, as_of: date) -> tuple[
 
 
 def _grouped_cents(
-    conn: sqlite3.Connection, sql: str, values: tuple[object, ...]
+    conn: records.Connection, sql: str, values: tuple[object, ...]
 ) -> dict[str, int]:
     return {str(row["label"]): int(row["cents"]) for row in conn.execute(sql, values)}
 
 
 def spend_report(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     from_on: str | None = None,
     to_on: str | None = None,
@@ -105,7 +104,7 @@ def spend_report(
 
 
 def contractor_workload(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     from_on: str | None = None,
     to_on: str | None = None,
@@ -162,7 +161,7 @@ def contractor_workload(
 
 
 def facility_summary(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     as_of: str | None = None,
     from_on: str | None = None,

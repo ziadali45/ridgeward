@@ -11,7 +11,6 @@ after the old one lapses or is superseded by dates that do not clash.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import k9_common, members, records, timeutil, validation, vocab_k9
@@ -27,7 +26,7 @@ _CERT_FIELDS_TEXT = "id dog_code dog_status kind issued_on expires_on assessor_c
 _CERT_FIELDS: tuple[str, ...] = tuple(_CERT_FIELDS_TEXT.split())
 
 
-def _cert_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def _cert_dict(row: records.Row, as_of: date) -> dict[str, object]:
     cert = records.row_dict(row, _CERT_FIELDS)
     issued = timeutil.parse_stored_date(str(cert["issued_on"]))
     expires = timeutil.parse_stored_date(str(cert["expires_on"]))
@@ -100,7 +99,7 @@ def create_dog(
 
 
 def list_dogs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     handler_code: str | None = None,
@@ -274,7 +273,7 @@ def add_certification(
 
 
 def list_certifications(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     dog_code: str | None = None,
     kind: str | None = None,
@@ -292,7 +291,7 @@ def list_certifications(
 
 
 def expiring_certifications(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     as_of: str | None = None,
     within_days: int = vocab_k9.CERT_EXPIRY_WARNING_DAYS,

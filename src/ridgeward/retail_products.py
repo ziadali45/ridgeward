@@ -13,8 +13,6 @@ lines snapshot what was charged.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator
@@ -52,7 +50,7 @@ _PRODUCT_FIELDS_TEXT = (
 _PRODUCT_FIELDS: tuple[str, ...] = tuple(_PRODUCT_FIELDS_TEXT.split())
 
 
-def _product_dict(row: sqlite3.Row) -> dict[str, object]:
+def _product_dict(row: records.Row) -> dict[str, object]:
     product = records.row_dict(row, _PRODUCT_FIELDS)
     price, cost = dc.num(product, "price_cents"), dc.num(product, "cost_cents")
     stock, point = dc.num(product, "stock_units"), dc.num(product, "reorder_point")
@@ -104,7 +102,7 @@ create_product = creator(
 
 
 def list_products(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     shop_code: str | None = None,
     category: str | None = None,

@@ -11,8 +11,6 @@ Retiring stops new enrolments while leaving sold ones to run.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator
@@ -51,13 +49,13 @@ _PROGRAMME_FIELDS_TEXT = (
 _PROGRAMME_FIELDS: tuple[str, ...] = tuple(_PROGRAMME_FIELDS_TEXT.split())
 
 
-def _programme_dict(row: sqlite3.Row) -> dict[str, object]:
+def _programme_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _PROGRAMME_FIELDS)
     record["duration_minutes"] = int(str(record["end_minute"])) - int(str(record["start_minute"]))
     return record
 
 
-def get_programme(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_programme(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn,
         _PROGRAMME_SELECT + "WHERE p.code = ?",
@@ -202,7 +200,7 @@ def update_programme(
     return get_programme(store.conn, programme_code)
 
 
-def require_active_programme(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_programme(conn: records.Connection, code: str) -> dict[str, object]:
     """A programme that may take an enrolment: exists and active."""
     programme = get_programme(conn, code)
     if programme["status"] != "active":

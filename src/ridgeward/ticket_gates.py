@@ -8,8 +8,6 @@ until it is reopened; closing a gate never rewrites past scans.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, terrain_common, timeutil, validation, zones
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.store import Store
@@ -33,7 +31,7 @@ _GATE_FIELDS_TEXT = (
 _GATE_FIELDS: tuple[str, ...] = tuple(_GATE_FIELDS_TEXT.split())
 
 
-def get_gate(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_gate(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _GATE_SELECT + "WHERE g.code = ?", code, "ticket gate", "gate_not_found"
     )
@@ -102,7 +100,7 @@ def create_gate(
 
 
 def list_gates(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     zone_code: str | None = None,

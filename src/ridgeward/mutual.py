@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -14,7 +12,7 @@ _MUTUAL_SELECT = (
 )
 
 
-def _mutual_dict(row: sqlite3.Row) -> dict[str, object]:
+def _mutual_dict(row: records.Row) -> dict[str, object]:
     fields = (
         "id",
         "code",
@@ -30,7 +28,7 @@ def _mutual_dict(row: sqlite3.Row) -> dict[str, object]:
     return {field: row[field] for field in fields}
 
 
-def get_mutual_aid(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_mutual_aid(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _MUTUAL_SELECT + "WHERE m.code = ?", code, "mutual aid", "mutual_aid_not_found"
     )
@@ -132,7 +130,7 @@ def advance_mutual_aid(
 
 
 def list_mutual_aid(
-    conn: sqlite3.Connection, *, incident_code: str | None = None, status: str | None = None
+    conn: records.Connection, *, incident_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     incident_pk = incidents.incident_id(conn, incident_code)
     clean_status = validation.optional_choice(status, "status", vocab.MUTUAL_AID_STATUSES)

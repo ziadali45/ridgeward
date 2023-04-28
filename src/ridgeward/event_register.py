@@ -12,7 +12,6 @@ less what it was already refunded, in one transaction.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import records, terrain_common, timeutil, validation, zones
@@ -54,7 +53,7 @@ _EVENT_FIELDS_TEXT = (
 _EVENT_FIELDS: tuple[str, ...] = tuple(_EVENT_FIELDS_TEXT.split())
 
 
-def _event_dict(row: sqlite3.Row) -> dict[str, object]:
+def _event_dict(row: records.Row) -> dict[str, object]:
     event = records.row_dict(row, _EVENT_FIELDS)
     confirmed = tc.num(event, "confirmed_entries")
     event["spots_remaining"] = max(0, tc.num(event, "capacity") - confirmed)
@@ -78,7 +77,7 @@ def require_status(
         raise ConflictError(f"event {event['code']} is {event['status']}; {detail}", code=code)
 
 
-def get_event(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_event(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _EVENT_SELECT + "WHERE e.code = ?", code, "event", "event_not_found"
     )
@@ -360,7 +359,7 @@ def _require_openable(event: dict[str, object]) -> None:
         )
 
 
-def _require_completable(conn: sqlite3.Connection, event: dict[str, object]) -> None:
+def _require_completable(conn: records.Connection, event: dict[str, object]) -> None:
     unresulted = conn.execute(
         "SELECT COUNT(*) AS n FROM event_entries en WHERE en.event_id = ? "
         "AND en.status IN ('entered', 'checked_in') AND NOT EXISTS "

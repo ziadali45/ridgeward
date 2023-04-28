@@ -9,8 +9,6 @@ from maintenance to ready while a critical service task is open.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -43,7 +41,7 @@ _GUN_FIELDS_TEXT = (
 _GUN_FIELDS: tuple[str, ...] = tuple(_GUN_FIELDS_TEXT.split())
 
 
-def _gun_dict(row: sqlite3.Row) -> dict[str, object]:
+def _gun_dict(row: records.Row) -> dict[str, object]:
     gun = records.row_dict(row, _GUN_FIELDS)
     gun["season_kwh_per_m3_x100"] = snowmaking_common.kwh_per_m3_x100(
         int(str(gun["total_energy_kwh_x10"])), int(str(gun["total_water_litres"]))
@@ -51,7 +49,7 @@ def _gun_dict(row: sqlite3.Row) -> dict[str, object]:
     return gun
 
 
-def get_gun(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_gun(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _GUN_SELECT + "WHERE g.code = ?", code, "snow gun", "gun_not_found"
     )
@@ -110,7 +108,7 @@ def create_gun(
 
 
 def list_guns(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,
@@ -131,7 +129,7 @@ def list_guns(
     return [_gun_dict(row) for row in rows]
 
 
-def open_critical_count(conn: sqlite3.Connection, gun_id: int) -> int:
+def open_critical_count(conn: records.Connection, gun_id: int) -> int:
     row = conn.execute(
         "SELECT COUNT(*) FROM snow_service_tasks WHERE gun_id = ? "
         "AND status IN ('open', 'in_progress') AND priority = 'critical'",

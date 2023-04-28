@@ -12,8 +12,6 @@ latest check of the day. Checks belong to pool rooms only.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
@@ -41,7 +39,7 @@ _CHECK_FIELDS_TEXT = "id room_code checked_at chlorine_x10 ph_x10 temperature_x1
 _CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 
 
-def _check_dict(row: sqlite3.Row) -> dict[str, object]:
+def _check_dict(row: records.Row) -> dict[str, object]:
     check = records.row_dict(row, _CHECK_FIELDS)
     check["in_range"] = bool(int(row["in_range"]))
     check["chlorine_status"] = chemistry_status(
@@ -129,7 +127,7 @@ def record_water_check(
 
 
 def list_water_checks(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     room_code: str | None = None,
     out_of_range_only: bool = False,

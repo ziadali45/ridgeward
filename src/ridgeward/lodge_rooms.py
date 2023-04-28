@@ -11,8 +11,6 @@ retire a room but can never assert it clean or occupied.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
@@ -51,7 +49,7 @@ _ROOM_FIELDS_TEXT = (
 _ROOM_FIELDS = tuple(_ROOM_FIELDS_TEXT.split())
 
 
-def _room_dict(row: sqlite3.Row) -> dict[str, object]:
+def _room_dict(row: records.Row) -> dict[str, object]:
     room = records.row_dict(row, _ROOM_FIELDS)
     room["features"] = dc.stored_list(row["features"])
     room["is_ready"] = room["status"] == "ready"

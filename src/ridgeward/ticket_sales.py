@@ -13,7 +13,6 @@ revenue stays honest.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import (
@@ -44,7 +43,7 @@ _SALE_FIELDS_TEXT = (
 _SALE_FIELDS: tuple[str, ...] = tuple(_SALE_FIELDS_TEXT.split())
 
 
-def _sale_dict(row: sqlite3.Row) -> dict[str, object]:
+def _sale_dict(row: records.Row) -> dict[str, object]:
     sale = records.row_dict(row, _SALE_FIELDS)
     sale["net_cents"] = (
         tc.num(sale, "paid_cents")
@@ -56,7 +55,7 @@ def _sale_dict(row: sqlite3.Row) -> dict[str, object]:
     return sale
 
 
-def get_sale(conn: sqlite3.Connection, pass_code: str) -> dict[str, object]:
+def get_sale(conn: records.Connection, pass_code: str) -> dict[str, object]:
     holder_pass = ticket_passes.get_pass(conn, pass_code)
     row = conn.execute(_SALE_SELECT + "WHERE s.pass_id = ?", (holder_pass["id"],)).fetchone()
     if row is None:
@@ -67,7 +66,7 @@ def get_sale(conn: sqlite3.Connection, pass_code: str) -> dict[str, object]:
 
 
 def list_sales(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     channel: str | None = None,
     product_code: str | None = None,

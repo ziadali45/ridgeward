@@ -11,7 +11,6 @@ leaves the room cleaned before the therapist goes home.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
 from ridgeward import dining_common as dc
@@ -40,7 +39,7 @@ _SHIFT_FIELDS_TEXT = "id code therapist_code member_code starts_at ends_at booki
 _SHIFT_FIELDS: tuple[str, ...] = tuple(_SHIFT_FIELDS_TEXT.split())
 
 
-def _shift_dict(row: sqlite3.Row) -> dict[str, object]:
+def _shift_dict(row: records.Row) -> dict[str, object]:
     shift = records.row_dict(row, _SHIFT_FIELDS)
     start = timeutil.parse_stored_datetime(str(shift["starts_at"]))
     end = timeutil.parse_stored_datetime(str(shift["ends_at"]))
@@ -106,7 +105,7 @@ def create_shift(
 
 
 def list_shifts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     therapist_code: str | None = None,
     from_on: str | None = None,
@@ -130,7 +129,7 @@ def list_shifts(
 
 
 def require_shift_cover(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     therapist: dict[str, object],
     starts_at: datetime,
     ends_at: datetime,
@@ -164,7 +163,7 @@ def require_shift_cover(
 
 
 def shift_minutes_in_window(
-    conn: sqlite3.Connection, therapist_pk: int, from_on: str | None, to_on: str | None
+    conn: records.Connection, therapist_pk: int, from_on: str | None, to_on: str | None
 ) -> int:
     """Exact shift minutes for one therapist starting in a window."""
     total = 0

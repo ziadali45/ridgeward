@@ -11,7 +11,6 @@ import csv
 import io
 import json
 import os
-import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 
@@ -55,6 +54,7 @@ from ridgeward import (
     parking_shuttle,
     patients,
     permits,
+    records,
     retail_products,
     retail_shops,
     safety,
@@ -225,7 +225,7 @@ EXPORT_KINDS = (
 
 # Kinds that export as one list call projected onto a field tuple.
 # Kinds with reshaping logic keep explicit branches below.
-_ListRows = Callable[[sqlite3.Connection], list[dict[str, object]]]
+_ListRows = Callable[[records.Connection], list[dict[str, object]]]
 _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "teams": (teams.list_teams, TEAM_FIELDS),
     "courses": (training.list_courses, COURSE_FIELDS),
@@ -303,7 +303,7 @@ def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, objec
     return record
 
 
-def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
+def export_records(conn: records.Connection, kind: str) -> list[dict[str, object]]:
     projected = _PROJECTED.get(kind)
     if projected is not None:
         list_rows, fields = projected
@@ -354,12 +354,12 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
     )
 
 
-def export_json(conn: sqlite3.Connection, kind: str) -> str:
+def export_json(conn: records.Connection, kind: str) -> str:
     payload = {"kind": kind, "records": export_records(conn, kind)}
     return json.dumps(payload, indent=2, sort_keys=True) + "\n"
 
 
-def export_csv(conn: sqlite3.Connection, kind: str) -> str:
+def export_csv(conn: records.Connection, kind: str) -> str:
     records = export_records(conn, kind)
     if not records:
         raise ValidationError(

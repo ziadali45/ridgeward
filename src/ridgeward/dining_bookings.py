@@ -17,7 +17,6 @@ wherever they are.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
@@ -74,7 +73,7 @@ get_reservation = records.code_getter(
 
 
 def _overlapping_party(
-    conn: sqlite3.Connection, venue_pk: int, starts_at: str, ends_at: str
+    conn: records.Connection, venue_pk: int, starts_at: str, ends_at: str
 ) -> int:
     """Party size already promised seats across one window."""
     row = conn.execute(
@@ -161,7 +160,7 @@ def create_reservation(
 
 
 def list_reservations(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     status: str | None = None,
@@ -227,7 +226,7 @@ def set_reservation_status(
     return get_reservation(store.conn, code)
 
 
-def _roster_dict(row: sqlite3.Row) -> dict[str, object]:
+def _roster_dict(row: records.Row) -> dict[str, object]:
     shift = records.row_dict(row, _ROSTER_FIELDS)
     start = timeutil.parse_stored_datetime(str(shift["starts_at"]))
     end = timeutil.parse_stored_datetime(str(shift["ends_at"]))
@@ -289,7 +288,7 @@ def create_roster_shift(
 
 
 def list_roster_shifts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     member_code: str | None = None,

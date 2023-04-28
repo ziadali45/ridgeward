@@ -22,7 +22,6 @@ more; a no-show keeps 75 percent and forfeits the session.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
@@ -83,7 +82,7 @@ _BOOKING_FIELDS_TEXT = (
 _BOOKING_FIELDS: tuple[str, ...] = tuple(_BOOKING_FIELDS_TEXT.split())
 
 
-def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
+def _booking_dict(row: records.Row) -> dict[str, object]:
     booking = records.row_dict(row, _BOOKING_FIELDS)
     booking["guest_conditions"] = dc.stored_list(row["guest_conditions"])
     booking["package_session_returned"] = bool(booking["package_session_returned"])
@@ -101,7 +100,7 @@ get_booking = dc.mapped_getter(
 
 
 def _check_slot(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     treatment: dict[str, object],
     room: dict[str, object],
     therapist: dict[str, object],
@@ -271,7 +270,7 @@ def create_booking(
 
 
 def list_bookings(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     therapist_code: str | None = None,
     room_code: str | None = None,

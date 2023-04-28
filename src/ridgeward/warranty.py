@@ -8,8 +8,6 @@ and a denial or resolution must carry its reason.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import assets, depreciation, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -150,7 +148,7 @@ def advance_claim(
     return get_claim(store.conn, code)
 
 
-def claims_for_asset(conn: sqlite3.Connection, asset_code: str) -> list[dict[str, object]]:
+def claims_for_asset(conn: records.Connection, asset_code: str) -> list[dict[str, object]]:
     asset = assets.get_asset(conn, asset_code)
     return records.list_rows(
         conn,

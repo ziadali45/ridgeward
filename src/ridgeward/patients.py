@@ -8,8 +8,6 @@ so the rescue record and the care record cannot silently disagree.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -21,11 +19,11 @@ _PATIENT_FIELDS_TEXT = "id code incident_code age_band triage status complaint a
 _PATIENT_FIELDS: tuple[str, ...] = tuple(_PATIENT_FIELDS_TEXT.split())
 
 
-def _patient_dict(row: sqlite3.Row) -> dict[str, object]:
+def _patient_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(row, _PATIENT_FIELDS)
 
 
-def get_patient(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_patient(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _PATIENT_SELECT + "WHERE p.code = ?", code, "patient", "patient_not_found"
     )
@@ -121,7 +119,7 @@ def set_patient_status(
 
 
 def list_patients(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     incident_code: str | None = None,
     status: str | None = None,
@@ -140,7 +138,7 @@ def list_patients(
     return [_patient_dict(row) for row in rows]
 
 
-def patient_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def patient_summary(conn: records.Connection) -> dict[str, object]:
     by_triage = conn.execute(
         "SELECT triage, COUNT(*) AS n FROM patients GROUP BY triage ORDER BY triage"
     ).fetchall()

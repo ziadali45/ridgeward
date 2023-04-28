@@ -19,8 +19,6 @@ always sum to the total.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_bookings import get_reservation
@@ -65,7 +63,7 @@ _PAYMENT_FIELDS_TEXT = "id tab_code method amount_cents reference paid_at"
 _PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
 
 
-def _tab_dict(row: sqlite3.Row) -> dict[str, object]:
+def _tab_dict(row: records.Row) -> dict[str, object]:
     tab = records.row_dict(row, _TAB_FIELDS)
     money = dc.tab_money(
         dc.num(tab, "subtotal_cents"),
@@ -212,7 +210,7 @@ def open_tab(
 
 
 def list_tabs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     venue_code: str | None = None,
@@ -245,7 +243,7 @@ _TAB_CHILDREN: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 
 
-def tab_children(conn: sqlite3.Connection, tab_pk: int, kind: str) -> list[dict[str, object]]:
+def tab_children(conn: records.Connection, tab_pk: int, kind: str) -> list[dict[str, object]]:
     """One tab's lines, adjustments, or payments, oldest first."""
     table, fields = _TAB_CHILDREN[kind]
     rows = conn.execute(

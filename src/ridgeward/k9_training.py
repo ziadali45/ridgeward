@@ -7,7 +7,6 @@ names the dogs below it, including dogs with no sessions at all.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import k9_common, members, records, timeutil, validation, vocab_k9
@@ -78,7 +77,7 @@ def add_training(
 
 
 def list_training(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     dog_code: str | None = None,
     handler_code: str | None = None,
@@ -111,7 +110,7 @@ def list_training(
 
 
 def weekly_training(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     as_of: str | None = None,
     week_start: str | None = None,
