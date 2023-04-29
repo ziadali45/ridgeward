@@ -21,9 +21,9 @@ from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.loyalty_common import (
     account_state,
     account_states,
-    apply_register_update,
     creator,
     state_or_blank,
+    updater,
 )
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -108,7 +108,7 @@ create_member = creator(
     "code name email pass_code enrolled_on status notes",
     literals={"status": "active"},
     prepare=_member_prepare,
-    view=_member_view,
+    view=_member_update_view,
 )
 
 
@@ -153,59 +153,45 @@ def list_members(
     return members
 
 
-def update_member(
+def _member_guard(
     store: Store,
-    actor: str,
-    member_code: str,
-    *,
-    name: str | None = None,
-    email: str | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    as_of: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct an account, suspend, reactivate, or close it.
+    member: dict[str, object],
+    _updates: dict[str, object],
+    kw: dict[str, object],
+) -> None:
+    raw_as_of = kw.get("as_of")
+    day = dc.as_of_date(raw_as_of if isinstance(raw_as_of, str) else None)
+    if kw["status"] == "closed" and member["status"] != "closed":
+        balance = num(account_state(store.conn, int(str(member["id"])), day), "balance_points")
+        if balance > 0:
+            raise ConflictError(
+                f"loyalty member {member['code']} holds {balance} unexpired "
+                f"points on {day} and cannot close",
+                code="member_has_balance",
+            )
 
-    Closing checks the unexpired balance on ``as_of`` (today
-    by default) inside the same transaction: a balance above
-    zero refuses with its exact size.
-    """
-    clean_status, clean_reason = dc.status_reason(
-        status,
-        MEMBER_STATUSES,
-        reason,
-        required_for=("suspended", "closed"),
-        action="move a loyalty member to {status}",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("email", email, validation.require_email),
-        ("notes", notes, dc.clean_notes),
-    )
-    day = dc.as_of_date(as_of)
-    with store.write_transaction():
-        member = get_member(store.conn, member_code)
-        if clean_status == "closed" and member["status"] != "closed":
-            balance = num(account_state(store.conn, int(str(member["id"])), day), "balance_points")
-            if balance > 0:
-                raise ConflictError(
-                    f"loyalty member {member['code']} holds {balance} unexpired "
-                    f"points on {day} and cannot close",
-                    code="member_has_balance",
-                )
-        apply_register_update(
-            store,
-            actor,
-            "member",
-            member,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=MEMBER_TRANSITIONS,
-            label="loyalty member",
-        )
-    return member_view(store.conn, member_code, day)
+
+def _member_update_view(store: Store, code: str, kw: dict[str, object]) -> dict[str, object]:
+    raw_as_of = kw.get("as_of")
+    day = dc.as_of_date(raw_as_of if isinstance(raw_as_of, str) else None)
+    return member_view(store.conn, code, day)
+
+
+update_member = updater(
+    "member",
+    get_member,
+    (
+        ("name", dc.clean_name),
+        ("email", validation.require_email),
+        ("notes", dc.clean_notes),
+    ),
+    MEMBER_TRANSITIONS,
+    "loyalty member",
+    status_spec=(MEMBER_STATUSES, ("suspended", "closed"), "move a loyalty member to {status}"),
+    guard=_member_guard,
+    view=_member_update_view,
+    extra_defaults={"as_of": None},
+)
 
 
 def link_pass(

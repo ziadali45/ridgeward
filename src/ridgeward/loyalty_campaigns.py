@@ -18,8 +18,8 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.loyalty_common import (
-    apply_register_update,
     creator,
+    updater,
 )
 from ridgeward.store import Store
 from ridgeward.tour_common import window_rows
@@ -135,63 +135,65 @@ def list_campaigns(
     return [_campaign_dict(row) for row in rows]
 
 
-def update_campaign(
-    store: Store,
-    actor: str,
-    campaign_code: str,
-    *,
-    name: str | None = None,
-    multiplier_bps: int | None = None,
-    starts_on: str | None = None,
-    ends_on: str | None = None,
-    source_kind: str | None = None,
-    clear_source: bool = False,
-    status: str | None = None,
-    reason: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Retune a window or cancel terminally, stating why."""
-    if clear_source and source_kind:
+def _campaign_precheck(kw: dict[str, object]) -> None:
+    if kw.get("clear_source") and kw.get("source_kind"):
         raise ValidationError("state only one of --source or --clear-source", code="invalid_source")
-    clean_status, clean_reason = dc.status_reason(
-        status,
-        CAMPAIGN_STATUSES,
-        reason,
-        required_for=("cancelled",),
-        action="cancel a loyalty campaign",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
+
+
+def _campaign_derive(kw: dict[str, object], updates: dict[str, object]) -> None:
+    if kw.get("starts_on"):
+        updates["starts_on"] = timeutil.format_date(
+            timeutil.parse_date(str(kw["starts_on"]), "starts_on")
+        )
+    if kw.get("ends_on"):
+        updates["ends_on"] = timeutil.format_date(
+            timeutil.parse_date(str(kw["ends_on"]), "ends_on")
+        )
+    if kw.get("clear_source"):
+        updates["source_kind"] = None
+    elif kw.get("source_kind"):
+        updates["source_kind"] = validation.require_choice(
+            str(kw["source_kind"]), "source_kind", EARN_SOURCES
+        )
+
+
+def _campaign_guard(
+    _store: Store,
+    campaign: dict[str, object],
+    updates: dict[str, object],
+    _kw: dict[str, object],
+) -> None:
+    starts = timeutil.parse_stored_date(str(updates.get("starts_on", campaign["starts_on"])))
+    ends = timeutil.parse_stored_date(str(updates.get("ends_on", campaign["ends_on"])))
+    _require_window(starts, ends)
+
+
+def _campaign_transform(_store: Store, campaign: dict[str, object]) -> dict[str, object]:
+    return {key: campaign[key] for key in _CAMPAIGN_FIELDS if key in campaign}
+
+
+update_campaign = updater(
+    "campaign",
+    get_campaign,
+    (
+        ("name", dc.clean_name),
         (
             "multiplier_bps",
-            multiplier_bps,
             validation.bounded("multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
         ),
-        ("notes", notes, dc.clean_notes),
-    )
-    if starts_on:
-        updates["starts_on"] = timeutil.format_date(timeutil.parse_date(starts_on, "starts_on"))
-    if ends_on:
-        updates["ends_on"] = timeutil.format_date(timeutil.parse_date(ends_on, "ends_on"))
-    if clear_source:
-        updates["source_kind"] = None
-    elif source_kind:
-        updates["source_kind"] = validation.require_choice(source_kind, "source_kind", EARN_SOURCES)
-    with store.write_transaction():
-        campaign = get_campaign(store.conn, campaign_code)
-        starts = timeutil.parse_stored_date(str(updates.get("starts_on", campaign["starts_on"])))
-        ends = timeutil.parse_stored_date(str(updates.get("ends_on", campaign["ends_on"])))
-        _require_window(starts, ends)
-        comparable = {key: campaign[key] for key in _CAMPAIGN_FIELDS if key in campaign}
-        apply_register_update(
-            store,
-            actor,
-            "campaign",
-            comparable,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=CAMPAIGN_TRANSITIONS,
-            label="loyalty campaign",
-        )
-    return get_campaign(store.conn, campaign_code)
+        ("notes", dc.clean_notes),
+    ),
+    CAMPAIGN_TRANSITIONS,
+    "loyalty campaign",
+    status_spec=(CAMPAIGN_STATUSES, ("cancelled",), "cancel a loyalty campaign"),
+    precheck=_campaign_precheck,
+    derive=_campaign_derive,
+    guard=_campaign_guard,
+    transform=_campaign_transform,
+    extra_defaults={
+        "starts_on": None,
+        "ends_on": None,
+        "source_kind": None,
+        "clear_source": False,
+    },
+)

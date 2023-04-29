@@ -17,8 +17,8 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.loyalty_common import (
-    apply_register_update,
     creator,
+    updater,
 )
 from ridgeward.loyalty_tiers import require_active_tier
 from ridgeward.register_lists import listing
@@ -102,66 +102,56 @@ list_rewards = listing(
 )
 
 
-def update_reward(
-    store: Store,
-    actor: str,
-    reward_code: str,
-    *,
-    name: str | None = None,
-    points_cost: int | None = None,
-    value_cents: int | None = None,
-    min_tier_code: str | None = None,
-    clear_min_tier: bool = False,
-    status: str | None = None,
-    reason: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Reprice, re-gate, or retire a reward; kind is identity."""
-    if clear_min_tier and min_tier_code:
+def _reward_precheck(kw: dict[str, object]) -> None:
+    if kw.get("clear_min_tier") and kw.get("min_tier_code"):
         raise ValidationError(
             "state only one of --min-tier or --clear-min-tier", code="invalid_min_tier"
         )
-    clean_status, clean_reason = dc.status_reason(
-        status,
-        REWARD_STATUSES,
-        reason,
-        required_for=("retired",),
-        action="retire a loyalty reward",
-    )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("points_cost", points_cost, validation.bounded("points_cost", MAX_POINTS_COST, 1)),
-        ("value_cents", value_cents, validation.bounded("value_cents", MAX_VALUE_CENTS)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        reward = get_reward(store.conn, reward_code)
-        if clear_min_tier:
-            updates["min_tier_id"] = None
-            updates["min_threshold_points"] = 0
-        elif min_tier_code:
-            tier = require_active_tier(store.conn, min_tier_code)
-            updates["min_tier_id"] = tier["id"]
-            updates["min_threshold_points"] = tier["threshold_points"]
-        comparable = dict(reward)
-        # The view names the gate by code; compare the stored id
-        # and threshold so restating the same gate is a no-op.
-        row = store.conn.execute(
-            "SELECT min_tier_id FROM loyalty_rewards WHERE id = ?", (reward["id"],)
-        ).fetchone()
-        comparable["min_tier_id"] = row["min_tier_id"]
-        apply_register_update(
-            store,
-            actor,
-            "reward",
-            comparable,
-            updates,
-            status=clean_status,
-            reason=clean_reason,
-            transitions=TIER_TRANSITIONS,
-            label="loyalty reward",
-        )
-    return get_reward(store.conn, reward_code)
+
+
+def _reward_guard(
+    store: Store,
+    _reward: dict[str, object],
+    updates: dict[str, object],
+    kw: dict[str, object],
+) -> None:
+    if kw.get("clear_min_tier"):
+        updates["min_tier_id"] = None
+        updates["min_threshold_points"] = 0
+    elif kw.get("min_tier_code"):
+        tier = require_active_tier(store.conn, str(kw["min_tier_code"]))
+        updates["min_tier_id"] = tier["id"]
+        updates["min_threshold_points"] = tier["threshold_points"]
+
+
+def _reward_transform(store: Store, reward: dict[str, object]) -> dict[str, object]:
+    comparable = dict(reward)
+    # The view names the gate by code; compare the stored id
+    # and threshold so restating the same gate is a no-op.
+    row = store.conn.execute(
+        "SELECT min_tier_id FROM loyalty_rewards WHERE id = ?", (reward["id"],)
+    ).fetchone()
+    comparable["min_tier_id"] = row["min_tier_id"]
+    return comparable
+
+
+update_reward = updater(
+    "reward",
+    get_reward,
+    (
+        ("name", dc.clean_name),
+        ("points_cost", validation.bounded("points_cost", MAX_POINTS_COST, 1)),
+        ("value_cents", validation.bounded("value_cents", MAX_VALUE_CENTS)),
+        ("notes", dc.clean_notes),
+    ),
+    TIER_TRANSITIONS,
+    "loyalty reward",
+    status_spec=(REWARD_STATUSES, ("retired",), "retire a loyalty reward"),
+    precheck=_reward_precheck,
+    guard=_reward_guard,
+    transform=_reward_transform,
+    extra_defaults={"min_tier_code": None, "clear_min_tier": False},
+)
 
 
 def require_active_reward(conn: records.Connection, code: str) -> dict[str, object]:
