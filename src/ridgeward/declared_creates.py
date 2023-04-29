@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from ridgeward import dining_common as dc
+from ridgeward import records, validation
 from ridgeward.store import Store
 
 _REQUIRED = object()
@@ -97,3 +98,65 @@ def creator(
         )
 
     return declared_creator(getter, fields, columns, insert, **options)  # type: ignore[arg-type]
+
+
+def updater(
+    table: str,
+    entity: str,
+    getter: Callable[[records.Connection, str], dict[str, object]],
+    fields: tuple[tuple[str, validation.Cleaner], ...],
+    *,
+    transitions: Mapping[str, tuple[str, ...]] | None = None,
+    label: str = "",
+    set_fields: tuple[tuple[str, tuple[str, ...]], ...] = (),
+    nonempty_sets: bool = False,
+    guard: Callable[[Store, dict[str, object], dict[str, object], dict[str, object]], None]
+    | None = None,
+    precheck: Callable[[dict[str, object]], None] | None = None,
+    transform: Callable[[Store, dict[str, object]], dict[str, object]] | None = None,
+    extra_defaults: dict[str, object] | None = None,
+) -> Callable[..., dict[str, object]]:
+    """Build one register correction from its field declaration.
+
+    Fields clean through collect_updates in stated order; an
+    inline status is transition-checked before the audited
+    update, and guards run inside the transaction.
+    """
+    extras = extra_defaults or {}
+
+    def update(store: Store, actor: str, code: str, **kw: object) -> dict[str, object]:
+        allowed = {name for name, _ in fields} | {name for name, _ in set_fields} | set(extras)
+        unknown = set(kw) - allowed
+        if unknown:
+            raise TypeError(f"unexpected update field(s): {', '.join(sorted(unknown))}")
+        values = {**extras, **kw}
+        if precheck is not None:
+            precheck(values)
+        updates = validation.collect_updates(
+            *((name, values.get(name), cleaner) for name, cleaner in fields)
+        )
+        for name, choices in set_fields:
+            raw_set = values.get(name)
+            if raw_set is not None and (raw_set or not nonempty_sets):
+                updates[name] = dc.clean_set(
+                    raw_set if isinstance(raw_set, tuple) else (), name, choices
+                )
+        with store.write_transaction():
+            record = getter(store.conn, code)
+            for name, _choices in set_fields:
+                record = dc.comparable_set(record, name)
+            if transform is not None:
+                record = transform(store, record)
+            if guard is not None:
+                guard(store, record, updates, values)
+            new_status = updates.get("status")
+            if (
+                transitions is not None
+                and isinstance(new_status, str)
+                and new_status != record["status"]
+            ):
+                records.require_transition(transitions, record, new_status, label)
+            dc.apply_updates(store, actor, table, entity, record, updates)
+        return getter(store.conn, code)
+
+    return update

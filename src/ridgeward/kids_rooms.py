@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation, zones
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError
 from ridgeward.kids_common import (
     audit_status,
@@ -110,39 +110,31 @@ def _peak_enrolled(conn: records.Connection, room_pk: int) -> int:
     return int(row["peak"])
 
 
-def update_room(
-    store: Store,
-    actor: str,
-    room_code: str,
-    *,
-    name: str | None = None,
-    capacity: int | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Rename or resize a room; band and zone are identity.
+def _room_guard(
+    store: Store, room: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    if "capacity" in updates:
+        _clean_capacity(int(str(updates["capacity"])), str(room["age_band"]))
+        peak = _peak_enrolled(store.conn, int(str(room["id"])))
+        if int(str(updates["capacity"])) < peak:
+            raise ConflictError(
+                f"room {room['code']} already has {peak} children enrolled on its "
+                f"fullest day; capacity cannot shrink below that",
+                code="capacity_below_enrolled",
+            )
 
-    Capacity stays inside the band ceiling and never shrinks
-    below the fullest day already enrolled, so a resize cannot
-    strand a booked child outside the room.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("capacity", capacity, validation.bounded("capacity", 10_000, 1)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        room = get_room(store.conn, room_code)
-        if "capacity" in updates:
-            _clean_capacity(int(str(updates["capacity"])), str(room["age_band"]))
-            peak = _peak_enrolled(store.conn, int(str(room["id"])))
-            if int(str(updates["capacity"])) < peak:
-                raise ConflictError(
-                    f"room {room['code']} already has {peak} children enrolled on its "
-                    f"fullest day; capacity cannot shrink below that",
-                    code="capacity_below_enrolled",
-                )
-        dc.apply_updates(store, actor, "kids_rooms", "kids_room", room, updates)
-    return get_room(store.conn, room_code)
+
+update_room = updater(
+    "kids_rooms",
+    "kids_room",
+    get_room,
+    (
+        ("name", dc.clean_name),
+        ("capacity", validation.bounded("capacity", 10_000, 1)),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_room_guard,
+)
 
 
 def set_room_status(

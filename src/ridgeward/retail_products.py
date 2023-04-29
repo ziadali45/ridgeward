@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.retail_common import (
     margin_bps,
     refuse,
@@ -126,46 +126,36 @@ def list_products(
     return [_product_dict(row) for row in rows]
 
 
-def update_product(
+def _product_guard(
     store: Store,
-    actor: str,
-    code: str,
-    *,
-    category: str | None = None,
-    name: str | None = None,
-    price_cents: int | None = None,
-    cost_cents: int | None = None,
-    tax_bps: int | None = None,
-    reorder_point: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Reprice, recategorise, or discontinue a product.
+    product: dict[str, object],
+    updates: dict[str, object],
+    _kw: dict[str, object],
+) -> None:
+    if updates.get("status") == "discontinued" and product["status"] == "active":
+        shop = get_shop(store.conn, str(product["shop_code"]))
+        stocked = dc.num(shop, "stocked_products")
+        if shop["status"] == "open" and stocked == 1 and dc.num(product, "stock_units") > 0:
+            refuse(
+                f"product {product['code']} is the last stocked product "
+                f"of open shop {shop['code']}",
+                "shop_last_stocked_product",
+            )
 
-    Discontinuing the last stocked active product of an open shop
-    is refused: the open sign would be lying. Stock is absent on
-    purpose -- counts and adjustments own it, with a movement row.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("category", category, validation.choice("category", PRODUCT_CATEGORIES)),
-        ("price_cents", price_cents, validation.bounded("price_cents", MAX_PRICE_CENTS)),
-        ("cost_cents", cost_cents, validation.bounded("cost_cents", MAX_COST_CENTS)),
-        ("tax_bps", tax_bps, validation.bounded("tax_bps", MAX_TAX_BPS)),
-        ("reorder_point", reorder_point, validation.bounded("reorder_point", MAX_STOCK_UNITS)),
-        ("status", status, validation.choice("status", PRODUCT_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        product = get_product(store.conn, code)
-        if updates.get("status") == "discontinued" and product["status"] == "active":
-            shop = get_shop(store.conn, str(product["shop_code"]))
-            stocked = dc.num(shop, "stocked_products")
-            if shop["status"] == "open" and stocked == 1 and dc.num(product, "stock_units") > 0:
-                refuse(
-                    f"product {product['code']} is the last stocked product "
-                    f"of open shop {shop['code']}",
-                    "shop_last_stocked_product",
-                )
-        dc.apply_updates(store, actor, "retail_products", "retail_product", product, updates)
-    return get_product(store.conn, code)
+
+update_product = updater(
+    "retail_products",
+    "retail_product",
+    get_product,
+    (
+        ("name", dc.clean_name),
+        ("category", validation.choice("category", PRODUCT_CATEGORIES)),
+        ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
+        ("cost_cents", validation.bounded("cost_cents", MAX_COST_CENTS)),
+        ("tax_bps", validation.bounded("tax_bps", MAX_TAX_BPS)),
+        ("reorder_point", validation.bounded("reorder_point", MAX_STOCK_UNITS)),
+        ("status", validation.choice("status", PRODUCT_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_product_guard,
+)

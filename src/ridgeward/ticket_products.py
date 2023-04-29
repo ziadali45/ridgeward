@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation, zones
+from ridgeward import records, snowmaking_common, timeutil, validation, zones
 from ridgeward import vocab_ticketing as vocab
+from ridgeward.declared_creates import updater
 from ridgeward.errors import ConflictError, DuplicateError, NotFoundError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -187,29 +188,17 @@ list_products = listing(
 )
 
 
-def update_product(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str | None = None,
-    price_cents: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a product or retire/reactivate it; sold passes keep terms."""
-    updates = validation.collect_updates(
-        ("name", name, validation.text("name")),
-        ("price_cents", price_cents, validation.bounded("price_cents", vocab.MAX_PRICE_CENTS)),
-        ("status", status, validation.choice("status", vocab.PRODUCT_STATUSES)),
-        ("notes", notes, validation.optional("notes")),
-    )
-    with store.write_transaction():
-        product = get_product(store.conn, code)
-        terrain_common.apply_updates(
-            store, actor, "ticket_products", "ticket_product", product, updates
-        )
-    return get_product(store.conn, code)
+update_product = updater(
+    "ticket_products",
+    "ticket_product",
+    get_product,
+    (
+        ("name", validation.text("name")),
+        ("price_cents", validation.bounded("price_cents", vocab.MAX_PRICE_CENTS)),
+        ("status", validation.choice("status", vocab.PRODUCT_STATUSES)),
+        ("notes", validation.optional("notes")),
+    ),
+)
 
 
 def require_sellable(product: dict[str, object]) -> None:
