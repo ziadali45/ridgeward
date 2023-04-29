@@ -193,6 +193,9 @@ class StemRegisters:
         before_move: Callable[[Store, dict[str, object], dict[str, object]], Callable[[], None]]
         | None = None,
         extra_defaults: dict[str, object] | None = None,
+        transform: Callable[[Store, dict[str, object]], dict[str, object]] | None = None,
+        view: Callable[[Store, str, dict[str, object]], dict[str, object]] | None = None,
+        derive: Callable[[dict[str, object], dict[str, object]], None] | None = None,
     ) -> Callable[..., dict[str, object]]:
         """Build one register correction from its field declaration.
 
@@ -236,10 +239,14 @@ class StemRegisters:
                     updates[name] = dc.clean_set(
                         raw_set if isinstance(raw_set, tuple) else (), name, choices
                     )
+            if derive is not None:
+                derive(values, updates)
             with store.write_transaction():
                 record = getter(store.conn, code)
                 for name, _choices in set_fields:
                     record = dc.comparable_set(record, name)
+                if transform is not None:
+                    record = transform(store, record)
                 if guard is not None:
                     guard(store, record, updates, {**values, "status": clean_status})
                 if status_spec is None:
@@ -265,6 +272,8 @@ class StemRegisters:
                         label=label,
                         before_move=(before_move(store, record, values) if before_move else None),
                     )
+            if view is not None:
+                return view(store, code, values)
             return getter(store.conn, code)
 
         return update

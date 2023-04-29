@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -130,41 +130,31 @@ def _seats_floor(conn: records.Connection, venue_pk: int) -> int:
     return int(row["floor_seats"] or 0)
 
 
-def update_venue(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str | None = None,
-    kind: str | None = None,
-    seats: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a venue, resize it, or move its status.
+def _venue_guard(
+    store: Store, venue: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    if updates.get("status") == "open" and venue["status"] != "open":
+        require_openable(store.conn, venue)
+    new_seats = updates.get("seats")
+    if isinstance(new_seats, int):
+        floor = _seats_floor(store.conn, records.record_id(venue))
+        if new_seats < floor:
+            raise ConflictError(
+                f"venue {venue['code']} seats {new_seats} below {floor} already promised",
+                code="seats_below_bookings",
+            )
 
-    Opening re-checks the earned rule against the live menu, and
-    shrinking seats below a party already promised a table (or a
-    tab already seated) is refused instead of overbooking quietly.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("kind", kind, validation.choice("kind", VENUE_KINDS)),
-        ("seats", seats, validation.bounded("seats", MAX_SEATS, 1)),
-        ("status", status, validation.choice("status", VENUE_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        venue = get_venue(store.conn, code)
-        if updates.get("status") == "open" and venue["status"] != "open":
-            require_openable(store.conn, venue)
-        new_seats = updates.get("seats")
-        if isinstance(new_seats, int):
-            floor = _seats_floor(store.conn, records.record_id(venue))
-            if new_seats < floor:
-                raise ConflictError(
-                    f"venue {venue['code']} seats {new_seats} below {floor} already promised",
-                    code="seats_below_bookings",
-                )
-        dc.apply_updates(store, actor, "dining_venues", "dining_venue", venue, updates)
-    return get_venue(store.conn, code)
+
+update_venue = updater(
+    "dining_venues",
+    "dining_venue",
+    get_venue,
+    (
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", VENUE_KINDS)),
+        ("seats", validation.bounded("seats", MAX_SEATS, 1)),
+        ("status", validation.choice("status", VENUE_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_venue_guard,
+)

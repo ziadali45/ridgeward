@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -163,84 +163,62 @@ list_lots = listing(
 )
 
 
-def update_lot(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    status: str | None = None,
-    name: str | None = None,
-    capacity: int | None = None,
-    ev_spaces: int | None = None,
-    accessible_spaces: int | None = None,
-    hourly_cents: int | None = None,
-    overstay_cents_per_hour: int | None = None,
-    lost_ticket_fee_cents: int | None = None,
-    grace_minutes: int | None = None,
-    max_stay_minutes: int | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a lot, resize it, reprice it, or move its status.
+def _lot_guard(
+    _store: Store, lot: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    merged = {**lot, **updates}
+    floors = (
+        ("capacity", "occupancy"),
+        ("ev_spaces", "ev_inside"),
+        ("accessible_spaces", "accessible_inside"),
+    )
+    for field, inside_field in floors:
+        if dc.num(merged, field) < dc.num(lot, inside_field):
+            raise ConflictError(
+                f"lot {lot['code']} {field} {merged[field]} below "
+                f"{lot[inside_field]} already inside",
+                code="capacity_below_occupancy",
+            )
+    _check_space_mix(
+        dc.num(merged, "capacity"),
+        dc.num(merged, "ev_spaces"),
+        dc.num(merged, "accessible_spaces"),
+    )
+    standard_spaces = (
+        dc.num(merged, "capacity")
+        - dc.num(merged, "ev_spaces")
+        - dc.num(merged, "accessible_spaces")
+    )
+    if standard_spaces < dc.num(lot, "standard_inside"):
+        raise ConflictError(
+            f"lot {lot['code']} standard spaces {standard_spaces} below "
+            f"{lot['standard_inside']} already inside",
+            code="capacity_below_occupancy",
+        )
 
-    The merged space mix must still fit the merged capacity, and no
-    count may shrink below the vehicles of that kind already inside:
-    repainting a bay does not move the car parked in it.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("capacity", capacity, validation.bounded("capacity", MAX_CAPACITY, 1)),
-        ("ev_spaces", ev_spaces, validation.bounded("ev_spaces", MAX_CAPACITY)),
-        (
-            "accessible_spaces",
-            accessible_spaces,
-            validation.bounded("accessible_spaces", MAX_CAPACITY),
-        ),
-        ("status", status, validation.choice("status", LOT_STATUSES)),
-        ("hourly_cents", hourly_cents, validation.bounded("hourly_cents", MAX_HOURLY_CENTS)),
+
+update_lot = updater(
+    "parking_lots",
+    "parking_lot",
+    get_lot,
+    (
+        ("name", dc.clean_name),
+        ("capacity", validation.bounded("capacity", MAX_CAPACITY, 1)),
+        ("ev_spaces", validation.bounded("ev_spaces", MAX_CAPACITY)),
+        ("accessible_spaces", validation.bounded("accessible_spaces", MAX_CAPACITY)),
+        ("status", validation.choice("status", LOT_STATUSES)),
+        ("hourly_cents", validation.bounded("hourly_cents", MAX_HOURLY_CENTS)),
         (
             "overstay_cents_per_hour",
-            overstay_cents_per_hour,
             validation.bounded("overstay_cents_per_hour", MAX_OVERSTAY_CENTS_PER_HOUR),
         ),
         (
             "lost_ticket_fee_cents",
-            lost_ticket_fee_cents,
             validation.bounded("lost_ticket_fee_cents", MAX_LOST_TICKET_FEE_CENTS),
         ),
-        ("grace_minutes", grace_minutes, validation.bounded("grace_minutes", MAX_GRACE_MINUTES)),
-        ("max_stay_minutes", max_stay_minutes, _check_max_stay),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        lot = get_lot(store.conn, code)
-        merged = {**lot, **updates}
-        floors = (
-            ("capacity", "occupancy"),
-            ("ev_spaces", "ev_inside"),
-            ("accessible_spaces", "accessible_inside"),
-        )
-        for field, inside_field in floors:
-            if dc.num(merged, field) < dc.num(lot, inside_field):
-                raise ConflictError(
-                    f"lot {lot['code']} {field} {merged[field]} below "
-                    f"{lot[inside_field]} already inside",
-                    code="capacity_below_occupancy",
-                )
-        _check_space_mix(
-            dc.num(merged, "capacity"),
-            dc.num(merged, "ev_spaces"),
-            dc.num(merged, "accessible_spaces"),
-        )
-        standard_spaces = (
-            dc.num(merged, "capacity")
-            - dc.num(merged, "ev_spaces")
-            - dc.num(merged, "accessible_spaces")
-        )
-        if standard_spaces < dc.num(lot, "standard_inside"):
-            raise ConflictError(
-                f"lot {lot['code']} standard spaces {standard_spaces} below "
-                f"{lot['standard_inside']} already inside",
-                code="capacity_below_occupancy",
-            )
-        dc.apply_updates(store, actor, "parking_lots", "parking_lot", lot, updates)
-    return get_lot(store.conn, code)
+        ("grace_minutes", validation.bounded("grace_minutes", MAX_GRACE_MINUTES)),
+        ("max_stay_minutes", _check_max_stay),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_lot_guard,
+)

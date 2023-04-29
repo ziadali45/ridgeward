@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -228,67 +228,57 @@ def list_items(
     return [_item_dict(row) for row in rows]
 
 
-def update_item(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str | None = None,
-    category: str | None = None,
-    price_cents: int | None = None,
-    prep_minutes: int | None = None,
-    allergens: tuple[str, ...] = (),
-    dietary: tuple[str, ...] = (),
-    available: bool = False,
-    unavailable: bool = False,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Reprice, recategorise, or 86 an item; sold lines keep prices.
-
-    An empty allergen or dietary tuple means "leave the set alone"
-    (the CLI cannot spell an empty set), while a stated set replaces
-    the stored one whole. 86-ing the last available item of an open
-    venue is refused: close the venue first, or put something else
-    on before taking the last dish off.
-    """
-    if available and unavailable:
+def _item_precheck(kw: dict[str, object]) -> None:
+    if kw.get("available") and kw.get("unavailable"):
         raise ValidationError(
             "pass only one of --available and --unavailable", code="conflicting_flags"
         )
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("category", category, validation.choice("category", ITEM_CATEGORIES)),
-        ("price_cents", price_cents, validation.bounded("price_cents", MAX_ITEM_PRICE_CENTS)),
-        ("prep_minutes", prep_minutes, validation.bounded("prep_minutes", MAX_PREP_MINUTES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    if allergens:
-        updates["allergens"] = dc.clean_set(allergens, "allergens", ALLERGENS)
-    if dietary:
-        updates["dietary"] = dc.clean_set(dietary, "dietary", DIETARY_FLAGS)
-    with store.write_transaction():
-        item = get_item(store.conn, code)
-        if available or unavailable:
-            desired = 1 if available else 0
-            if desired == 0 and item["available"]:
-                venue = get_venue(store.conn, str(item["venue_code"]))
-                if venue["status"] == "open" and dc.num(venue, "available_items") <= 1:
-                    raise ConflictError(
-                        f"item {item['code']} is the last available item at open "
-                        f"venue {venue['code']}",
-                        code="venue_last_available_item",
-                    )
-            updates["available"] = desired
-        # apply_updates compares against the record dict, whose
-        # allergen/dietary values are lists; compare stored forms by
-        # handing it the raw row values for those two keys.
-        comparable = dict(item)
-        row = store.conn.execute(
-            "SELECT allergens, dietary, available FROM dining_items WHERE id = ?",
-            (item["id"],),
-        ).fetchone()
-        comparable["allergens"] = str(row["allergens"])
-        comparable["dietary"] = str(row["dietary"])
-        comparable["available"] = int(row["available"])
-        dc.apply_updates(store, actor, "dining_items", "dining_item", comparable, updates)
-    return get_item(store.conn, code)
+
+
+def _item_guard(
+    store: Store, item: dict[str, object], updates: dict[str, object], kw: dict[str, object]
+) -> None:
+    if kw.get("available") or kw.get("unavailable"):
+        desired = 1 if kw.get("available") else 0
+        if desired == 0 and item["available"]:
+            venue = get_venue(store.conn, str(item["venue_code"]))
+            if venue["status"] == "open" and dc.num(venue, "available_items") <= 1:
+                raise ConflictError(
+                    f"item {item['code']} is the last available item at open venue {venue['code']}",
+                    code="venue_last_available_item",
+                )
+        updates["available"] = desired
+
+
+def _item_transform(store: Store, item: dict[str, object]) -> dict[str, object]:
+    # apply_updates compares against the record dict, whose
+    # allergen/dietary values are lists; compare stored forms.
+    comparable = dict(item)
+    row = store.conn.execute(
+        "SELECT allergens, dietary, available FROM dining_items WHERE id = ?",
+        (item["id"],),
+    ).fetchone()
+    comparable["allergens"] = str(row["allergens"])
+    comparable["dietary"] = str(row["dietary"])
+    comparable["available"] = int(row["available"])
+    return comparable
+
+
+update_item = updater(
+    "dining_items",
+    "dining_item",
+    get_item,
+    (
+        ("name", dc.clean_name),
+        ("category", validation.choice("category", ITEM_CATEGORIES)),
+        ("price_cents", validation.bounded("price_cents", MAX_ITEM_PRICE_CENTS)),
+        ("prep_minutes", validation.bounded("prep_minutes", MAX_PREP_MINUTES)),
+        ("notes", dc.clean_notes),
+    ),
+    set_fields=(("allergens", ALLERGENS), ("dietary", DIETARY_FLAGS)),
+    nonempty_sets=True,
+    precheck=_item_precheck,
+    guard=_item_guard,
+    transform=_item_transform,
+    extra_defaults={"available": False, "unavailable": False, "allergens": (), "dietary": ()},
+)

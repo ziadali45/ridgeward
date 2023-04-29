@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.register_lists import listing
 from ridgeward.retail_common import (
     refuse,
@@ -107,38 +107,29 @@ list_shops = listing(
 )
 
 
-def update_shop(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    kind: str | None = None,
-    name: str | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a shop or move its status, honouring the earned rules.
+def _shop_guard(
+    _store: Store, shop: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    target = updates.get("status")
+    if target == "open" and shop["status"] != "open":
+        require_openable(shop)
+    leaving_open = shop["status"] == "open" and target not in (None, "open")
+    if leaving_open and dc.num(shop, "open_sales"):
+        refuse(
+            f"shop {shop['code']} has {shop['open_sales']} open sale(s) at the till",
+            "shop_has_open_sales",
+        )
 
-    Opening re-checks the stocked shelf, and leaving ``open``
-    while sales sit unfinished at the till is refused: those
-    customers are mid-transaction, not a rounding error.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("kind", kind, validation.choice("kind", SHOP_KINDS)),
-        ("status", status, validation.choice("status", SHOP_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        shop = get_shop(store.conn, code)
-        target = updates.get("status")
-        if target == "open" and shop["status"] != "open":
-            require_openable(shop)
-        leaving_open = shop["status"] == "open" and target not in (None, "open")
-        if leaving_open and dc.num(shop, "open_sales"):
-            refuse(
-                f"shop {shop['code']} has {shop['open_sales']} open sale(s) at the till",
-                "shop_has_open_sales",
-            )
-        dc.apply_updates(store, actor, "retail_shops", "retail_shop", shop, updates)
-    return get_shop(store.conn, code)
+
+update_shop = updater(
+    "retail_shops",
+    "retail_shop",
+    get_shop,
+    (
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", SHOP_KINDS)),
+        ("status", validation.choice("status", SHOP_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_shop_guard,
+)

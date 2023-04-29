@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
     bounded_cleaner,
@@ -148,56 +148,41 @@ list_programmes = listing(
 _PROGRAMME_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
 
 
-def update_programme(
-    store: Store,
-    actor: str,
-    programme_code: str,
-    *,
-    name: str | None = None,
-    price_cents: int | None = None,
-    min_age_months: int | None = None,
-    max_age_months: int | None = None,
-    start_minute: int | None = None,
-    end_minute: int | None = None,
-    late_fee_cents: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a programme, reprice it, or retire it.
-
-    Kind is identity, not a correction: a half day does not
-    become a full day by update, because sold enrolments earned
-    their window from the kind. The merged shape is rechecked,
-    so moving one window edge cannot break the kind's length.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("price_cents", price_cents, _int_cleaner("price_cents")),
-        ("min_age_months", min_age_months, _int_cleaner("min_age_months")),
-        ("max_age_months", max_age_months, _int_cleaner("max_age_months")),
-        ("start_minute", start_minute, _int_cleaner("start_minute")),
-        ("end_minute", end_minute, _int_cleaner("end_minute")),
-        ("late_fee_cents", late_fee_cents, _int_cleaner("late_fee_cents")),
-        ("status", status, validation.choice("status", PROGRAMME_STATUSES)),
-        ("notes", notes, dc.clean_notes),
+def _programme_guard(
+    _store: Store,
+    programme: dict[str, object],
+    updates: dict[str, object],
+    _kw: dict[str, object],
+) -> None:
+    merged = {**programme, **updates}
+    _check_shape(
+        str(merged["kind"]),
+        int(str(merged["min_age_months"])),
+        int(str(merged["max_age_months"])),
+        int(str(merged["start_minute"])),
+        int(str(merged["end_minute"])),
     )
-    with store.write_transaction():
-        programme = get_programme(store.conn, programme_code)
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != programme["status"]:
-            records.require_transition(
-                _PROGRAMME_TRANSITIONS, programme, new_status, "kids programme"
-            )
-        merged = {**programme, **updates}
-        _check_shape(
-            str(merged["kind"]),
-            int(str(merged["min_age_months"])),
-            int(str(merged["max_age_months"])),
-            int(str(merged["start_minute"])),
-            int(str(merged["end_minute"])),
-        )
-        dc.apply_updates(store, actor, "kids_programmes", "kids_programme", programme, updates)
-    return get_programme(store.conn, programme_code)
+
+
+update_programme = updater(
+    "kids_programmes",
+    "kids_programme",
+    get_programme,
+    (
+        ("name", dc.clean_name),
+        ("price_cents", _int_cleaner("price_cents")),
+        ("min_age_months", _int_cleaner("min_age_months")),
+        ("max_age_months", _int_cleaner("max_age_months")),
+        ("start_minute", _int_cleaner("start_minute")),
+        ("end_minute", _int_cleaner("end_minute")),
+        ("late_fee_cents", _int_cleaner("late_fee_cents")),
+        ("status", validation.choice("status", PROGRAMME_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    transitions=_PROGRAMME_TRANSITIONS,
+    label="kids programme",
+    guard=_programme_guard,
+)
 
 
 def require_active_programme(conn: records.Connection, code: str) -> dict[str, object]:

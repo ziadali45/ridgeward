@@ -14,10 +14,9 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.declared_creates import creator
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
-from ridgeward.store import Store
 from ridgeward.vocab_tour import (
     ABILITY_LEVELS,
     MAX_CAPACITY,
@@ -106,44 +105,23 @@ list_products = listing(
 )
 
 
-def update_product(
-    store: Store,
-    actor: str,
-    product_code: str,
-    *,
-    duration_minutes: int | None = None,
-    name: str | None = None,
-    capacity: int | None = None,
-    price_cents: int | None = None,
-    min_age: int | None = None,
-    ability_level: str | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a product, reprice it, or retire it.
-
-    Kind is identity, not a correction: a snowcat tour does not
-    become a snowshoe tour by update, because scheduled departures
-    earned their guide and vehicle rules from the kind. Retiring
-    follows the transition table and is terminal.
-    """
-    updates = validation.collect_updates(
-        ("name", name, dc.clean_name),
-        ("duration_minutes", duration_minutes, _int_cleaner("duration_minutes")),
-        ("capacity", capacity, _int_cleaner("capacity")),
-        ("price_cents", price_cents, _int_cleaner("price_cents")),
-        ("min_age", min_age, _int_cleaner("min_age")),
-        ("ability_level", ability_level, validation.choice("ability_level", ABILITY_LEVELS)),
-        ("status", status, validation.choice("status", PRODUCT_STATUSES)),
-        ("notes", notes, dc.clean_notes),
-    )
-    with store.write_transaction():
-        product = get_product(store.conn, product_code)
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != product["status"]:
-            records.require_transition(_PRODUCT_TRANSITIONS, product, new_status, "tour product")
-        dc.apply_updates(store, actor, "tour_products", "tour_product", product, updates)
-    return get_product(store.conn, product_code)
+update_product = updater(
+    "tour_products",
+    "tour_product",
+    get_product,
+    (
+        ("name", dc.clean_name),
+        ("duration_minutes", _int_cleaner("duration_minutes")),
+        ("capacity", _int_cleaner("capacity")),
+        ("price_cents", _int_cleaner("price_cents")),
+        ("min_age", _int_cleaner("min_age")),
+        ("ability_level", validation.choice("ability_level", ABILITY_LEVELS)),
+        ("status", validation.choice("status", PRODUCT_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    transitions=_PRODUCT_TRANSITIONS,
+    label="tour product",
+)
 
 
 def require_active_product(conn: records.Connection, code: str) -> dict[str, object]:
