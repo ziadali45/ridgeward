@@ -108,7 +108,7 @@ create_member = creator(
     "code name email pass_code enrolled_on status notes",
     literals={"status": "active"},
     prepare=_member_prepare,
-    view=_member_update_view,
+    view=_member_view,
 )
 
 
