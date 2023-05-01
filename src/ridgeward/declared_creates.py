@@ -79,7 +79,8 @@ def creator(
     **options: object,
 ) -> Callable[..., dict[str, object]]:
     """A declared creation inserting through create_coded."""
-    literals = options.get("literals")
+    literals = options.pop("literals", None)
+    detail = options.pop("detail", None)
 
     def insert(
         store: Store, actor: str, cleaned: dict[str, object], values: tuple[object, ...]
@@ -95,9 +96,17 @@ def creator(
             columns,
             values,
             literals if isinstance(literals, dict) else None,
+            detail(cleaned) if callable(detail) else None,
         )
 
-    return declared_creator(getter, fields, columns, insert, **options)  # type: ignore[arg-type]
+    return declared_creator(
+        getter,
+        fields,
+        columns,
+        insert,
+        literals=literals if isinstance(literals, dict) else None,
+        **options,  # type: ignore[arg-type]
+    )
 
 
 def updater(

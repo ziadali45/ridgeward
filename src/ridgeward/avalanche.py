@@ -9,6 +9,7 @@ contains no instructions for handling control materials.
 from __future__ import annotations
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -36,36 +37,26 @@ get_path = records.code_getter(
 )
 
 
-def create_path(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    zone_code: str,
-    name: str,
-    aspect: str = "",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "control path code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_aspect = validation.optional_text(aspect, "aspect", max_length=40)
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code)
-        records.ensure_code_available(
-            store.conn, "control_paths", clean_code, "control path", "duplicate_control_path_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "control_path",
-            "INSERT INTO control_paths(code, zone_id, name, status, aspect, notes, "
-            "created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?)",
-            (clean_code, zone_pk, clean_name, clean_aspect, clean_notes, stamp, stamp),
-            {"code": clean_code, "zone": zone_code},
-        )
-    return get_path(store.conn, clean_code)
+create_path = creator(
+    "control_paths",
+    "control_path",
+    "control path",
+    "duplicate_control_path_code",
+    get_path,
+    (
+        ("code", validation.code_field("control path code")),
+        ("name", validation.text("name", 120)),
+        ("aspect", validation.optional("aspect", 40), ""),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None),
+    ),
+    "code zone_id name status aspect notes",
+    literals={"status": "active"},
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
+    ),
+    detail=lambda c: {"code": c["code"], "zone": c["zone_code"]},
+)
 
 
 list_paths = listing(

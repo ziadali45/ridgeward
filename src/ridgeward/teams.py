@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -40,38 +41,25 @@ def get_team(conn: records.Connection, code: str) -> dict[str, object]:
     return _team_dict(row)
 
 
-def create_team(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    status: str = "standby",
-    zone_code: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "team code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_kind = validation.require_choice(kind, "kind", vocab.TEAM_KINDS)
-    clean_status = validation.require_choice(status, "status", vocab.TEAM_STATUSES)
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn, "teams", clean_code, label="team", error_code="duplicate_team_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "team",
-            "INSERT INTO teams(code, name, kind, status, zone_id, notes, created_at, "
-            "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (clean_code, clean_name, clean_kind, clean_status, zone_pk, clean_notes, stamp, stamp),
-            {"code": clean_code},
-        )
-    return get_team(store.conn, clean_code)
+create_team = creator(
+    "teams",
+    "team",
+    "team",
+    "duplicate_team_code",
+    get_team,
+    (
+        ("code", validation.code_field("team code")),
+        ("name", validation.text("name", 120)),
+        ("kind", validation.choice("kind", vocab.TEAM_KINDS)),
+        ("status", validation.choice("status", vocab.TEAM_STATUSES), "standby"),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code name kind status zone_id notes",
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+)
 
 
 def _team_guard(store: Store, team: dict[str, object], status: str) -> None:

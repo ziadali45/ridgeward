@@ -15,6 +15,7 @@ from datetime import date
 
 from ridgeward import records, timeutil, validation, zones
 from ridgeward import vocab_facilities as vocab
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -180,53 +181,34 @@ def facility_detail(
     return facility
 
 
-def create_facility(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str,
-    kind: str,
-    zone_code: str | None = None,
-    status: str = "open",
-    capacity: int = 0,
-    opened_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code, clean_name = code_and_name(code, "facility", name)
-    clean_kind = validation.require_choice(kind, "kind", vocab.FACILITY_KINDS)
-    clean_status = validation.require_choice(status, "status", vocab.FACILITY_STATUSES)
-    clean_capacity = validation.require_int(
-        capacity, "capacity", minimum=0, maximum=vocab.MAX_CAPACITY
-    )
-    opened = require_not_future(parse_day(opened_on, "opened_on"), "opened_on")
-    clean_notes, stamp = notes_and_stamp(notes)
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn, "facilities", clean_code, "facility", "duplicate_facility_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "facility",
-            "INSERT INTO facilities(code, name, kind, zone_id, status, capacity, "
-            "opened_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                clean_name,
-                clean_kind,
-                zone_pk,
-                clean_status,
-                clean_capacity,
-                timeutil.format_date(opened),
-                clean_notes,
-                stamp,
-                stamp,
+create_facility = creator(
+    "facilities",
+    "facility",
+    "facility",
+    "duplicate_facility_code",
+    get_facility,
+    (
+        ("code", validation.code_field("facility code")),
+        ("name", validation.text("name", 160)),
+        ("kind", validation.choice("kind", vocab.FACILITY_KINDS)),
+        ("status", validation.choice("status", vocab.FACILITY_STATUSES), "open"),
+        ("capacity", validation.bounded("capacity", vocab.MAX_CAPACITY), 0),
+        (
+            "opened_on",
+            lambda v: timeutil.format_date(
+                require_not_future(parse_day(v, "opened_on"), "opened_on")
             ),
-            {"code": clean_code, "kind": clean_kind, "status": clean_status},
-        )
-    return get_facility(store.conn, clean_code)
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code name kind zone_id status capacity opened_on notes",
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+    detail=lambda c: {"code": c["code"], "kind": c["kind"], "status": c["status"]},
+)
 
 
 def list_facilities(
