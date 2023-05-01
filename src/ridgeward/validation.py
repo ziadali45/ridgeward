@@ -149,6 +149,13 @@ def bounded(field: str, maximum: int, minimum: int = 0) -> Callable[[int], int]:
     return lambda value: require_int(value, field, minimum=minimum, maximum=maximum)
 
 
+def optional_int_field(
+    field: str, maximum: int, minimum: int = 0
+) -> Callable[[int | None], int | None]:
+    """A cleaner for an optional integer inside ``[minimum, maximum]``."""
+    return lambda value: optional_int(value, field, minimum=minimum, maximum=maximum)
+
+
 def text(field: str, max_length: int = 160) -> Callable[[str], str]:
     """A cleaner requiring trimmed text for ``field``."""
     return lambda value: require_text(value, field, max_length=max_length)

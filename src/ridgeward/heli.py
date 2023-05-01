@@ -11,6 +11,7 @@ work is always on the record.
 from __future__ import annotations
 
 from ridgeward import incidents, records, timeutil, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -40,53 +41,27 @@ get_landing_zone = records.code_getter(
 )
 
 
-def create_landing_zone(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str | None = None,
-    elevation_m: int | None = None,
-    surface: str = "snow",
-    max_weight_kg: int = 6000,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "landing zone code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
-    clean_surface = validation.require_choice(surface, "surface", vocab.LANDING_ZONE_SURFACES)
-    clean_weight = validation.require_int(
-        max_weight_kg, "max_weight_kg", minimum=500, maximum=50000
-    )
-    clean_notes = validation.optional_text(notes, "notes")
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn,
-            "landing_zones",
-            clean_code,
-            label="landing zone",
-            error_code="duplicate_landing_zone_code",
-        )
-        store.insert_register(
-            actor,
-            "landing_zone",
-            "INSERT INTO landing_zones(code, zone_id, name, elevation_m, surface, "
-            "status, max_weight_kg, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
-            (
-                clean_code,
-                zone_pk,
-                clean_name,
-                clean_elevation,
-                clean_surface,
-                clean_weight,
-                clean_notes,
-            ),
-            clean_code,
-        )
-    return get_landing_zone(store.conn, clean_code)
+create_landing_zone = creator(
+    "landing_zones",
+    "landing_zone",
+    "landing zone",
+    "duplicate_landing_zone_code",
+    get_landing_zone,
+    (
+        ("code", validation.code_field("landing zone code")),
+        ("name", validation.text("name", 160)),
+        ("elevation_m", validation.optional_int_field("elevation_m", 9000), None),
+        ("surface", validation.choice("surface", vocab.LANDING_ZONE_SURFACES), "snow"),
+        ("max_weight_kg", validation.bounded("max_weight_kg", 50000, 500), 6000),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code zone_id name elevation_m surface status max_weight_kg notes",
+    literals={"status": "active"},
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+)
 
 
 def set_landing_zone_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:

@@ -154,6 +154,7 @@ def create_coded(
     columns: str,
     values: tuple[object, ...],
     literals: dict[str, object] | None = None,
+    detail: dict[str, object] | None = None,
 ) -> None:
     """Register one coded row, refusing a taken code.
 
@@ -171,7 +172,11 @@ def create_coded(
     params = tuple(fixed[name] if name in fixed else next(bound) for name in names)
     marks = ", ".join("?" for _ in names)
     sql = f"INSERT INTO {table}({', '.join(names)}, created_at, updated_at) VALUES ({marks}, ?, ?)"
-    store.insert_register(actor, entity, sql, params, code)
+    if detail is None:
+        store.insert_register(actor, entity, sql, params, code)
+    else:
+        stamp = timeutil.now_stamp()
+        store.insert_audited(actor, "create", entity, sql, (*params, stamp, stamp), detail)
 
 
 def mapped_getter(

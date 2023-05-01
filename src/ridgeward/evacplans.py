@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward import records, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -19,58 +20,37 @@ get_plan = records.code_getter(
 )
 
 
-def create_plan(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    zone_code: str,
-    name: str,
-    chair_count: int,
-    seats_per_chair: int = 4,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "evacuation plan code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_chairs = validation.require_int(chair_count, "chair_count", minimum=1, maximum=1000)
-    clean_seats = validation.require_int(seats_per_chair, "seats_per_chair", minimum=1, maximum=12)
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone = zones.get_zone(store.conn, zone_code)
-        if zone["kind"] != "lift":
-            raise ValidationError(
-                f"zone {zone['code']} is a {zone['kind']}, not a lift; "
-                "evacuation plans belong to lifts",
-                code="zone_not_lift",
-            )
-        records.ensure_code_available(
-            store.conn,
-            "evacuation_plans",
-            clean_code,
-            "evacuation plan",
-            "duplicate_evac_plan_code",
+def _plan_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    zone = zones.get_zone(store.conn, str(cleaned["zone_code"]))
+    if zone["kind"] != "lift":
+        raise ValidationError(
+            f"zone {zone['code']} is a {zone['kind']}, not a lift; "
+            "evacuation plans belong to lifts",
+            code="zone_not_lift",
         )
-        store.insert_audited(
-            actor,
-            "create",
-            "evacuation_plan",
-            "INSERT INTO evacuation_plans(code, zone_id, name, chair_count, "
-            "seats_per_chair, status, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)",
-            (
-                clean_code,
-                records.record_id(zone),
-                clean_name,
-                clean_chairs,
-                clean_seats,
-                clean_notes,
-                stamp,
-                stamp,
-            ),
-            {"code": clean_code, "zone": zone["code"], "chairs": clean_chairs},
-        )
-    return get_plan(store.conn, clean_code)
+    cleaned["zone_id"] = records.record_id(zone)
+    cleaned["_zone_code"] = zone["code"]
+
+
+create_plan = creator(
+    "evacuation_plans",
+    "evacuation_plan",
+    "evacuation plan",
+    "duplicate_evac_plan_code",
+    get_plan,
+    (
+        ("code", validation.code_field("evacuation plan code")),
+        ("name", validation.text("name", 120)),
+        ("chair_count", validation.bounded("chair_count", 1000, 1)),
+        ("seats_per_chair", validation.bounded("seats_per_chair", 12, 1), 4),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None),
+    ),
+    "code zone_id name chair_count seats_per_chair status notes",
+    literals={"status": "active"},
+    prepare=_plan_prepare,
+    detail=lambda c: {"code": c["code"], "zone": c["_zone_code"], "chairs": c["chair_count"]},
+)
 
 
 list_plans = listing(

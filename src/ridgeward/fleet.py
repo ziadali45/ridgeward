@@ -9,6 +9,7 @@ report instead of being silently rescheduled.
 from __future__ import annotations
 
 from ridgeward import records, timeutil, validation, vocab
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -39,59 +40,29 @@ get_vehicle = records.code_getter(
 )
 
 
-def create_vehicle(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    status: str = "in_service",
-    odometer_km: int = 0,
-    engine_hours: int = 0,
-    acquired_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "vehicle code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_kind = validation.require_choice(kind, "kind", vocab.VEHICLE_KINDS)
-    clean_status = validation.require_choice(status, "status", vocab.VEHICLE_STATUSES)
-    clean_odometer = validation.require_int(
-        odometer_km, "odometer_km", minimum=0, maximum=10_000_000
-    )
-    clean_hours = validation.require_int(engine_hours, "engine_hours", minimum=0, maximum=1_000_000)
-    clean_acquired = (
-        timeutil.format_date(timeutil.parse_date(acquired_on, "acquired_on"))
-        if acquired_on
-        else None
-    )
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        records.ensure_code_available(
-            store.conn, "vehicles", clean_code, label="vehicle", error_code="duplicate_vehicle_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "vehicle",
-            "INSERT INTO vehicles(code, name, kind, status, odometer_km, engine_hours, "
-            "acquired_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                clean_name,
-                clean_kind,
-                clean_status,
-                clean_odometer,
-                clean_hours,
-                clean_acquired,
-                clean_notes,
-                stamp,
-                stamp,
-            ),
-            {"code": clean_code, "kind": clean_kind},
-        )
-    return get_vehicle(store.conn, clean_code)
+create_vehicle = creator(
+    "vehicles",
+    "vehicle",
+    "vehicle",
+    "duplicate_vehicle_code",
+    get_vehicle,
+    (
+        ("code", validation.code_field("vehicle code")),
+        ("name", validation.text("name", 120)),
+        ("kind", validation.choice("kind", vocab.VEHICLE_KINDS)),
+        ("status", validation.choice("status", vocab.VEHICLE_STATUSES), "in_service"),
+        ("odometer_km", validation.bounded("odometer_km", 10_000_000), 0),
+        ("engine_hours", validation.bounded("engine_hours", 1_000_000), 0),
+        (
+            "acquired_on",
+            lambda v: timeutil.format_date(timeutil.parse_date(v, "acquired_on")) if v else None,
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+    ),
+    "code name kind status odometer_km engine_hours acquired_on notes",
+    detail=lambda c: {"code": c["code"], "kind": c["kind"]},
+)
 
 
 def _vehicle_guard(store: Store, vehicle: dict[str, object], status: str) -> None:

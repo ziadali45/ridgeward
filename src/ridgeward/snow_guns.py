@@ -10,6 +10,7 @@ from maintenance to ready while a critical service task is open.
 from __future__ import annotations
 
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -56,55 +57,39 @@ def get_gun(conn: records.Connection, code: str) -> dict[str, object]:
     return _gun_dict(row)
 
 
-def create_gun(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str,
-    kind: str,
-    rated_flow_lpm: int,
-    installed_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "gun code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_kind = validation.require_choice(kind, "kind", vocab_snowmaking.GUN_KINDS)
-    rated = validation.require_int(
-        rated_flow_lpm,
-        "rated_flow_lpm",
-        minimum=vocab_snowmaking.MIN_RATED_FLOW_LPM,
-        maximum=vocab_snowmaking.MAX_RATED_FLOW_LPM,
-    )
-    installed = snowmaking_common.past_date(installed_on, "installed_on")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code)
-        records.ensure_code_available(
-            store.conn, "snow_guns", clean_code, "snow gun", "duplicate_gun_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "snow_gun",
-            "INSERT INTO snow_guns(code, zone_id, name, kind, status, rated_flow_lpm, "
-            "installed_on, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, 'ready', ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                zone_pk,
-                clean_name,
-                clean_kind,
-                rated,
-                timeutil.format_date(installed),
-                validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
+create_gun = creator(
+    "snow_guns",
+    "snow_gun",
+    "snow gun",
+    "duplicate_gun_code",
+    get_gun,
+    (
+        ("code", validation.code_field("gun code")),
+        ("name", validation.text("name", 160)),
+        ("kind", validation.choice("kind", vocab_snowmaking.GUN_KINDS)),
+        (
+            "rated_flow_lpm",
+            validation.bounded(
+                "rated_flow_lpm",
+                vocab_snowmaking.MAX_RATED_FLOW_LPM,
+                vocab_snowmaking.MIN_RATED_FLOW_LPM,
             ),
-            {"code": clean_code, "zone": zone_code, "kind": clean_kind},
-        )
-    return get_gun(store.conn, clean_code)
+        ),
+        (
+            "installed_on",
+            lambda v: timeutil.format_date(snowmaking_common.past_date(v, "installed_on")),
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None),
+    ),
+    "code zone_id name kind status rated_flow_lpm installed_on notes",
+    literals={"status": "ready"},
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
+    ),
+    detail=lambda c: {"code": c["code"], "zone": c["zone_code"], "kind": c["kind"]},
+)
 
 
 def list_guns(
