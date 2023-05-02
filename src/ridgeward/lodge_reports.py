@@ -215,7 +215,20 @@ def revenue(
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
     start, end = dc.window_bounds(from_on, to_on)
     group_sql = {"property": "p.code", "room_type": "t.code", "day": "v.check_in_on"}[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        # Early/late fees live inside charges, so the fee
+        # column is cancellation/no-show money only and net
+        # counts every cent exactly once.
+        entry["net_cents"] = (
+            num(entry, "room_cents") + num(entry, "charges_cents") + num(entry, "fee_cents")
+        )
+
+    def totals_derive(entries: list[dict[str, object]], totals: dict[str, int]) -> None:
+        totals["net_cents"] = sum(num(entry, "net_cents") for entry in entries)
+
+    return dc.grouped_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS reservations, "
         "COALESCE(SUM(v.nights), 0) AS nights, "
         "COALESCE(SUM(v.party_size), 0) AS guests, "
@@ -235,25 +248,15 @@ def revenue(
         "JOIN lodge_room_types t ON t.id = v.room_type_id "
         "WHERE (? IS NULL OR v.check_in_on >= ?) AND (? IS NULL OR v.check_in_on <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    fields = ("reservations", "nights", "guests", *_MONEY_FIELDS[:-1])
-    report_rows, totals = dc.grouped_entries(rows, fields)
-    for entry in report_rows:
-        # Early/late fees live inside charges, so the fee
-        # column is cancellation/no-show money only and net
-        # counts every cent exactly once.
-        entry["net_cents"] = (
-            num(entry, "room_cents") + num(entry, "charges_cents") + num(entry, "fee_cents")
-        )
-    totals["net_cents"] = sum(num(entry, "net_cents") for entry in report_rows)
-    return dc.revenue_payload(
-        report_rows,
+        ("reservations", "nights", "guests", *_MONEY_FIELDS[:-1]),
         grouping,
         start,
         end,
-        totals,
-        {"net_per_night_cents": dc.per_unit(totals["net_cents"], totals["nights"])},
+        derive=derive,
+        totals_derive=totals_derive,
+        extra=lambda totals: {
+            "net_per_night_cents": dc.per_unit(totals["net_cents"], totals["nights"])
+        },
     )
 
 

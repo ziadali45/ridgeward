@@ -246,7 +246,14 @@ def revenue(
         "room": "r.code",
         "day": "e.session_date",
     }[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        entry["net_per_enrolment_cents"] = dc.per_unit(
+            dc.num(entry, "net_cents"), dc.num(entry, "enrolments")
+        )
+
+    return dc.grouped_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS enrolments, "
         "COALESCE(SUM(e.price_cents), 0) AS gross_cents, "
         "COALESCE(SUM(e.discount_cents), 0) AS discount_cents, "
@@ -263,18 +270,12 @@ def revenue(
         "WHERE (? IS NULL OR e.session_date >= ?) "
         "AND (? IS NULL OR e.session_date <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    report_rows, totals = dc.grouped_entries(rows, ("enrolments", *_MONEY_FIELDS))
-    for entry in report_rows:
-        entry["net_per_enrolment_cents"] = dc.per_unit(
-            dc.num(entry, "net_cents"), dc.num(entry, "enrolments")
-        )
-    return dc.revenue_payload(
-        report_rows,
+        ("enrolments", *_MONEY_FIELDS),
         grouping,
         start,
         end,
-        totals,
-        {"net_per_enrolment_cents": dc.per_unit(totals["net_cents"], totals["enrolments"])},
+        derive=derive,
+        extra=lambda totals: {
+            "net_per_enrolment_cents": dc.per_unit(totals["net_cents"], totals["enrolments"])
+        },
     )

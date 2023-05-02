@@ -148,7 +148,28 @@ def revenue(
         "room": "r.code",
         "day": "date(b.starts_at)",
     }[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
+
+    def extra(totals: dict[str, int]) -> dict[str, int]:
+        package_row = conn.execute(
+            "SELECT COUNT(*) AS packages_sold, "
+            "COALESCE(SUM(price_cents), 0) AS package_sales_cents, "
+            "COALESCE(SUM(sessions_total), 0) AS sessions_sold "
+            "FROM spa_packages WHERE (? IS NULL OR purchased_on >= ?) "
+            "AND (? IS NULL OR purchased_on <= ?)",
+            (start, start, end, end),
+        ).fetchone()
+        return {
+            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
+            "packages_sold": int(package_row["packages_sold"]),
+            "package_sales_cents": int(package_row["package_sales_cents"]),
+            "sessions_sold": int(package_row["sessions_sold"]),
+        }
+
+    return dc.grouped_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.party_size), 0) AS guests, "
         "COALESCE(SUM(b.gross_cents), 0) AS gross_cents, "
@@ -165,31 +186,12 @@ def revenue(
         "WHERE (? IS NULL OR date(b.starts_at) >= ?) "
         "AND (? IS NULL OR date(b.starts_at) <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    report_rows, totals = dc.grouped_entries(rows, ("bookings", "guests", *_MONEY_FIELDS))
-    for entry in report_rows:
-        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
-    package_row = conn.execute(
-        "SELECT COUNT(*) AS packages_sold, "
-        "COALESCE(SUM(price_cents), 0) AS package_sales_cents, "
-        "COALESCE(SUM(sessions_total), 0) AS sessions_sold "
-        "FROM spa_packages WHERE (? IS NULL OR purchased_on >= ?) "
-        "AND (? IS NULL OR purchased_on <= ?)",
-        (start, start, end, end),
-    ).fetchone()
-    return dc.revenue_payload(
-        report_rows,
+        ("bookings", "guests", *_MONEY_FIELDS),
         grouping,
         start,
         end,
-        totals,
-        {
-            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
-            "packages_sold": int(package_row["packages_sold"]),
-            "package_sales_cents": int(package_row["package_sales_cents"]),
-            "sessions_sold": int(package_row["sessions_sold"]),
-        },
+        derive=derive,
+        extra=extra,
     )
 
 
