@@ -123,7 +123,28 @@ def revenue(
         "kind": "b.kind",
         "month": "substr(b.starts_at, 1, 7)",
     }[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
+        entry["balance_cents"] = num(entry, "total_cents") - num(entry, "paid_cents")
+
+    def extra(totals: dict[str, int]) -> dict[str, int]:
+        payment_row = conn.execute(
+            "SELECT COUNT(*) AS payments_received, "
+            "COALESCE(SUM(amount_cents), 0) AS payments_cents "
+            "FROM banquet_payments WHERE (? IS NULL OR paid_on >= ?) "
+            "AND (? IS NULL OR paid_on <= ?)",
+            (start, start, end, end),
+        ).fetchone()
+        return {
+            "balance_cents": totals["total_cents"] - totals["paid_cents"],
+            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
+            "payments_received": int(payment_row["payments_received"]),
+            "payments_cents": int(payment_row["payments_cents"]),
+        }
+
+    return dc.grouped_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.guests), 0) AS guests, "
         "COALESCE(SUM(b.rental_cents), 0) AS rental_cents, "
@@ -142,31 +163,12 @@ def revenue(
         "WHERE (? IS NULL OR date(b.starts_at) >= ?) "
         "AND (? IS NULL OR date(b.starts_at) <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    report_rows, totals = dc.grouped_entries(rows, ("bookings", "guests", *_MONEY_FIELDS))
-    for entry in report_rows:
-        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
-        entry["balance_cents"] = num(entry, "total_cents") - num(entry, "paid_cents")
-    payment_row = conn.execute(
-        "SELECT COUNT(*) AS payments_received, "
-        "COALESCE(SUM(amount_cents), 0) AS payments_cents "
-        "FROM banquet_payments WHERE (? IS NULL OR paid_on >= ?) "
-        "AND (? IS NULL OR paid_on <= ?)",
-        (start, start, end, end),
-    ).fetchone()
-    return dc.revenue_payload(
-        report_rows,
+        ("bookings", "guests", *_MONEY_FIELDS),
         grouping,
         start,
         end,
-        totals,
-        {
-            "balance_cents": totals["total_cents"] - totals["paid_cents"],
-            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
-            "payments_received": int(payment_row["payments_received"]),
-            "payments_cents": int(payment_row["payments_cents"]),
-        },
+        derive=derive,
+        extra=extra,
     )
 
 

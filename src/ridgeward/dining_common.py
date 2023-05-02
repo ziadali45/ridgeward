@@ -352,6 +352,34 @@ def revenue_payload(
     }
 
 
+def grouped_revenue(
+    conn: records.Connection,
+    sql: str,
+    fields: tuple[str, ...],
+    grouping: str,
+    start: str | None,
+    end: str | None,
+    *,
+    derive: Callable[[dict[str, object]], None] | None = None,
+    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
+    totals_derive: Callable[[list[dict[str, object]], dict[str, int]], None] | None = None,
+) -> dict[str, object]:
+    """Run one grouped revenue query and build its payload.
+
+    The literal SQL states its joins and money columns with the
+    window bound twice at each end; grouping, per-entry derived
+    figures, and extra totals stay declared at the call site.
+    """
+    rows = conn.execute(sql, (start, start, end, end)).fetchall()
+    entries, totals = grouped_entries(rows, fields)
+    if derive is not None:
+        for entry in entries:
+            derive(entry)
+    if totals_derive is not None:
+        totals_derive(entries, totals)
+    return revenue_payload(entries, grouping, start, end, totals, extra(totals) if extra else None)
+
+
 def per_unit(numerator: int, denominator: int) -> int:
     """Exact cents per guest/night/enrolment, zero when none."""
     return ratio_round(numerator, denominator) if denominator else 0
