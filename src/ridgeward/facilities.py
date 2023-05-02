@@ -17,6 +17,7 @@ from ridgeward import records, timeutil, validation, zones
 from ridgeward import vocab_facilities as vocab
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _FACILITY_SELECT = (
@@ -211,28 +212,15 @@ create_facility = creator(
 )
 
 
-def list_facilities(
-    conn: records.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clause, values = where_clause(
-        (
-            ("f.status = ?", validation.optional_choice(status, "status", vocab.FACILITY_STATUSES)),
-            ("f.kind = ?", validation.optional_choice(kind, "kind", vocab.FACILITY_KINDS)),
-            ("f.zone_id = ?", zones.zone_id(conn, zone_code) if zone_code else None),
-            (
-                "(f.code LIKE ? ESCAPE '\\' OR f.name LIKE ? ESCAPE '\\')",
-                validation.search_pattern(search),
-            ),
-        )
-    )
-    return records.list_rows(
-        conn, _FACILITY_SELECT + clause + "ORDER BY f.code", values, _FACILITY_FIELDS
-    )
+list_facilities = listing(
+    _FACILITY_SELECT,
+    _FACILITY_FIELDS,
+    (
+        ("status", "f.status", vocab.FACILITY_STATUSES),
+        ("kind", "f.kind", vocab.FACILITY_KINDS),
+        ("zone_code", "f.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+)
 
 
 def set_facility_status(
