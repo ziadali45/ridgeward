@@ -12,6 +12,7 @@ from __future__ import annotations
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _GUN_SELECT = (
@@ -92,26 +93,16 @@ create_gun = creator(
 )
 
 
-def list_guns(
-    conn: records.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab_snowmaking.GUN_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab_snowmaking.GUN_KINDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    pattern = validation.search_pattern(search)
-    rows = conn.execute(
-        _GUN_SELECT + "WHERE (? IS NULL OR g.status = ?) AND (? IS NULL OR g.kind = ?) "
-        "AND (? IS NULL OR g.zone_id = ?) "
-        "AND (? IS NULL OR g.code LIKE ? ESCAPE '\\' OR g.name LIKE ? ESCAPE '\\') "
-        "ORDER BY g.code",
-        (clean_status,) * 2 + (clean_kind,) * 2 + (zone_pk,) * 2 + (pattern,) * 3,
-    ).fetchall()
-    return [_gun_dict(row) for row in rows]
+list_guns = listing(
+    _GUN_SELECT,
+    (),
+    (
+        ("status", "g.status", vocab_snowmaking.GUN_STATUSES),
+        ("kind", "g.kind", vocab_snowmaking.GUN_KINDS),
+        ("zone_code", "g.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    mapper=_gun_dict,
+)
 
 
 def open_critical_count(conn: records.Connection, gun_id: int) -> int:
