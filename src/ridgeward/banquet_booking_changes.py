@@ -13,7 +13,7 @@ was actually paid. Creation and listing live in
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, tour_common, validation
@@ -222,67 +222,47 @@ def _confirm(store: Store, booking: dict[str, object]) -> None:
     )
 
 
-def set_booking_status(
+def _complete_guard(booking: dict[str, object], settled_at: datetime, starts: datetime) -> None:
+    if settled_at < starts:
+        raise ConflictError(
+            f"booking {booking['code']} cannot complete before the {booking['starts_at']} start",
+            code="event_not_started",
+        )
+
+
+def _cancel_booking(
     store: Store,
     actor: str,
-    code: str,
-    status: str,
-    *,
-    settled_at_text: str | None = None,
-    reason: str | None = None,
+    booking: dict[str, object],
+    reason: str,
+    settled_at: datetime,
+    starts: datetime,
 ) -> dict[str, object]:
-    """Confirm earned, complete, or cancel on the exact tier.
-
-    Cancellation always states why and settles against what
-    was paid; completing settles only from ``confirmed`` and
-    only once the event has started, so an enquiry is never
-    completed by assertion.
-    """
-    clean_status, clean_reason, settled_at = dc.booking_status_prologue(
-        status, BOOKING_STATUSES, reason, settled_at_text
+    terms = cancellation_terms(
+        num(booking, "total_cents"), num(booking, "paid_cents"), starts, settled_at
     )
-    extra: dict[str, object] = {}
-    with store.write_transaction():
-        booking = get_booking(store.conn, code)
-        records.require_transition(BOOKING_TRANSITIONS, booking, clean_status, "banquet booking")
-        starts = timeutil.parse_stored_datetime(str(booking["starts_at"]))
-        if clean_status == "confirmed":
-            _confirm(store, booking)
-            move_status(store, actor, "booking", booking, clean_status, clean_reason)
-        elif clean_status == "completed":
-            if settled_at < starts:
-                raise ConflictError(
-                    f"booking {booking['code']} cannot complete before "
-                    f"the {booking['starts_at']} start",
-                    code="event_not_started",
-                )
-            move_status(store, actor, "booking", booking, clean_status, clean_reason)
-            store.conn.execute(
-                "UPDATE banquet_bookings SET settled_at = ? WHERE id = ?",
-                (timeutil.format_datetime(settled_at), booking["id"]),
-            )
-        else:  # cancelled
-            if settled_at >= starts:
-                raise ConflictError(
-                    f"booking {booking['code']} cannot cancel at or after "
-                    f"the {booking['starts_at']} start",
-                    code="cancellation_after_start",
-                )
-            terms = cancellation_terms(
-                num(booking, "total_cents"), num(booking, "paid_cents"), starts, settled_at
-            )
-            tour_common.settle_status(
-                store,
-                actor,
-                table="banquet_bookings",
-                entity="banquet_booking",
-                record=booking,
-                status="cancelled",
-                reason=clean_reason,
-                terms=terms,
-                at_text=timeutil.format_datetime(settled_at),
-            )
-            extra = dict(terms)
-    settled = get_booking(store.conn, code)
-    settled.update(extra)
-    return settled
+    tour_common.settle_status(
+        store,
+        actor,
+        table="banquet_bookings",
+        entity="banquet_booking",
+        record=booking,
+        status="cancelled",
+        reason=reason,
+        terms=terms,
+        at_text=timeutil.format_datetime(settled_at),
+    )
+    return dict(terms)
+
+
+set_booking_status = tour_common.booking_status_setter(
+    get_booking,
+    BOOKING_STATUSES,
+    BOOKING_TRANSITIONS,
+    "banquet booking",
+    "banquet_bookings",
+    move_status,
+    confirm=_confirm,
+    cancel=_cancel_booking,
+    complete_guard=_complete_guard,
+)

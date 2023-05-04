@@ -369,68 +369,55 @@ def _settle(
     return extra
 
 
-def set_booking_status(
+def _cancel_booking(
     store: Store,
     actor: str,
-    code: str,
-    status: str,
-    *,
-    settled_at_text: str | None = None,
-    reason: str | None = None,
+    booking: dict[str, object],
+    reason: str,
+    settled_at: datetime,
+    starts: datetime,
 ) -> dict[str, object]:
-    """Confirm earned, complete, cancel on tier, or no-show.
-
-    Cancellation always states why and settles on the exact
-    notice tier; completing and no-show settle only from
-    ``confirmed``, so a merely booked guest is never charged
-    the no-show fee.
-    """
-    clean_status, clean_reason, settled_at = dc.booking_status_prologue(
-        status, BOOKING_STATUSES, reason, settled_at_text
+    terms = cancellation_terms(num(booking, "total_cents"), starts, settled_at)
+    return _settle(
+        store,
+        booking,
+        actor,
+        status="cancelled",
+        terms=terms,
+        reason=reason,
+        at_text=timeutil.format_datetime(settled_at),
+        return_package_session=terms["hours_before"] >= PACKAGE_RETURN_HOURS,
     )
-    extra: dict[str, object] = {}
-    with store.write_transaction():
-        booking = get_booking(store.conn, code)
-        records.require_transition(BOOKING_TRANSITIONS, booking, clean_status, "spa booking")
-        if clean_status in ("confirmed", "completed"):
-            if clean_status == "confirmed":
-                _confirm(store, booking)
-            move_status(store, actor, "booking", booking, clean_status, clean_reason)
-            if clean_status == "completed":
-                store.conn.execute(
-                    "UPDATE spa_bookings SET settled_at = ? WHERE id = ?",
-                    (timeutil.format_datetime(settled_at), booking["id"]),
-                )
-        elif clean_status == "cancelled":
-            starts = timeutil.parse_stored_datetime(str(booking["starts_at"]))
-            if settled_at >= starts:
-                raise ConflictError(
-                    f"booking {booking['code']} cannot cancel at or after "
-                    f"the {booking['starts_at']} start",
-                    code="cancellation_after_start",
-                )
-            terms = cancellation_terms(num(booking, "total_cents"), starts, settled_at)
-            extra = _settle(
-                store,
-                booking,
-                actor,
-                status=clean_status,
-                terms=terms,
-                reason=clean_reason,
-                at_text=timeutil.format_datetime(settled_at),
-                return_package_session=terms["hours_before"] >= PACKAGE_RETURN_HOURS,
-            )
-        else:  # no_show
-            extra = _settle(
-                store,
-                booking,
-                actor,
-                status=clean_status,
-                terms=no_show_terms(num(booking, "total_cents")),
-                reason=clean_reason,
-                at_text=timeutil.format_datetime(settled_at),
-                return_package_session=False,
-            )
-    settled = get_booking(store.conn, code)
-    settled.update(extra)
-    return settled
+
+
+def _no_show_booking(
+    store: Store,
+    actor: str,
+    booking: dict[str, object],
+    status: str,
+    reason: str,
+    settled_at: datetime,
+) -> dict[str, object]:
+    return _settle(
+        store,
+        booking,
+        actor,
+        status=status,
+        terms=no_show_terms(num(booking, "total_cents")),
+        reason=reason,
+        at_text=timeutil.format_datetime(settled_at),
+        return_package_session=False,
+    )
+
+
+set_booking_status = tour_common.booking_status_setter(
+    get_booking,
+    BOOKING_STATUSES,
+    BOOKING_TRANSITIONS,
+    "spa booking",
+    "spa_bookings",
+    move_status,
+    confirm=_confirm,
+    cancel=_cancel_booking,
+    other=_no_show_booking,
+)
