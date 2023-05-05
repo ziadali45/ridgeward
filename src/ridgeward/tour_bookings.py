@@ -23,6 +23,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import window_listing
 from ridgeward.store import Store
 from ridgeward.tour_common import (
     EQUIPMENT_OUTSTANDING,
@@ -30,7 +31,6 @@ from ridgeward.tour_common import (
     cancellation_terms,
     discount_pct,
     manifest,
-    window_rows,
 )
 from ridgeward.tour_departures import get_departure
 from ridgeward.tour_products import get_product
@@ -173,33 +173,21 @@ def create_booking(
     return get_booking(store.conn, clean_code)
 
 
-def list_bookings(
-    conn: records.Connection,
-    *,
-    departure_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    rows = window_rows(
-        conn,
-        _BOOKING_SELECT,
-        equals=(
-            (
-                "b.departure_id",
-                records.record_id(get_departure(conn, departure_code)) if departure_code else None,
-            ),
-            ("b.status", validation.optional_choice(status, "status", BOOKING_STATUSES)),
+list_bookings = window_listing(
+    _BOOKING_SELECT,
+    (
+        (
+            "departure_code",
+            "b.departure_id",
+            lambda conn, v: records.record_id(get_departure(conn, str(v))) if v else None,
         ),
-        date_column="d.starts_at",
-        from_on=from_on,
-        to_on=to_on,
-        order_by="d.starts_at, b.code",
-        search=search,
-        search_columns=("b.code", "b.guest_name"),
-    )
-    return [_booking_dict(row) for row in rows]
+        ("status", "b.status", BOOKING_STATUSES),
+    ),
+    date_column="d.starts_at",
+    order_by="d.starts_at, b.code",
+    search_columns=("b.code", "b.guest_name"),
+    mapper=_booking_dict,
+)
 
 
 def _require_booked(booking: dict[str, object], action: str) -> None:

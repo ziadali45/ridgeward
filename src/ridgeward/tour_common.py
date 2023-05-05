@@ -16,10 +16,11 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import members, records, timeutil, validation
+from ridgeward import members, records, timeutil
+from ridgeward.register_lists import window_rows
 from ridgeward.stem_registers import StemRegisters, audit_status
 
-__all__ = ["StemRegisters", "audit_status"]
+__all__ = ["StemRegisters", "audit_status", "window_rows"]
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.vocab_tour import (
@@ -304,44 +305,6 @@ def unsigned_subquery(alias: str) -> str:
         f"WHERE b.departure_id = {alias}.id "
         "AND b.status IN ('booked', 'checked_in') AND b.waiver_signed = 0)"
     )
-
-
-def window_rows(
-    conn: records.Connection,
-    select_sql: str,
-    *,
-    equals: tuple[tuple[str, object], ...],
-    date_column: str,
-    from_on: str | None,
-    to_on: str | None,
-    order_by: str,
-    search: str | None = None,
-    search_columns: tuple[str, ...] = (),
-) -> list[records.Row]:
-    """Rows of a tour list query: equality filters, a date window
-    on one column, and an optional name search.
-
-    Columns and ordering are literal identifiers from call sites
-    in the tour modules; every value travels as a bound parameter
-    through ``list_params``, whose tuple order matches the clause
-    order built here.
-    """
-    clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
-    clauses.append(f"(? IS NULL OR date({date_column}) >= ?)")
-    clauses.append(f"(? IS NULL OR date({date_column}) <= ?)")
-    pattern = validation.search_pattern(search)
-    if search_columns:
-        likes = " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in search_columns)
-        clauses.append(f"(? IS NULL OR {likes})")
-    sql = select_sql + "WHERE " + " AND ".join(clauses) + f" ORDER BY {order_by}"
-    params = dc.list_params(
-        tuple(value for _, value in equals),
-        from_on,
-        to_on,
-        pattern,
-        pattern_slots=len(search_columns),
-    )
-    return conn.execute(sql, params).fetchall()
 
 
 def booking_status_setter(

@@ -33,9 +33,9 @@ from ridgeward.banquet_coordinators import require_active_coordinator
 from ridgeward.banquet_packages import require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
 from ridgeward.errors import ValidationError
+from ridgeward.register_lists import window_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
-from ridgeward.tour_common import window_rows
 from ridgeward.vocab_banquet import (
     BOOKING_OCCUPYING_STATUSES,
     BOOKING_STATUSES,
@@ -225,44 +225,33 @@ def create_booking(
     return get_booking(store.conn, clean_code)
 
 
-def list_bookings(
-    conn: records.Connection,
-    *,
-    space_code: str | None = None,
-    package_code: str | None = None,
-    coordinator_code: str | None = None,
-    status: str | None = None,
-    kind: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    from ridgeward.banquet_coordinators import get_coordinator
+def _package_filter(conn: records.Connection, value: object) -> object:
     from ridgeward.banquet_packages import get_package
 
-    rows = window_rows(
-        conn,
-        _BOOKING_SELECT,
-        equals=(
-            ("b.space_id", records.record_id(get_space(conn, space_code)) if space_code else None),
-            (
-                "b.package_id",
-                records.record_id(get_package(conn, package_code)) if package_code else None,
-            ),
-            (
-                "b.coordinator_id",
-                records.record_id(get_coordinator(conn, coordinator_code))
-                if coordinator_code
-                else None,
-            ),
-            ("b.status", validation.optional_choice(status, "status", BOOKING_STATUSES)),
-            ("b.kind", validation.optional_choice(kind, "kind", EVENT_KINDS)),
+    return records.record_id(get_package(conn, str(value))) if value else None
+
+
+def _coordinator_filter(conn: records.Connection, value: object) -> object:
+    from ridgeward.banquet_coordinators import get_coordinator
+
+    return records.record_id(get_coordinator(conn, str(value))) if value else None
+
+
+list_bookings = window_listing(
+    _BOOKING_SELECT,
+    (
+        (
+            "space_code",
+            "b.space_id",
+            lambda conn, v: records.record_id(get_space(conn, str(v))) if v else None,
         ),
-        date_column="b.starts_at",
-        from_on=from_on,
-        to_on=to_on,
-        order_by="b.starts_at, b.code",
-        search=search,
-        search_columns=("b.code", "b.client_name"),
-    )
-    return [_booking_dict(row) for row in rows]
+        ("package_code", "b.package_id", _package_filter),
+        ("coordinator_code", "b.coordinator_id", _coordinator_filter),
+        ("status", "b.status", BOOKING_STATUSES),
+        ("kind", "b.kind", EVENT_KINDS),
+    ),
+    date_column="b.starts_at",
+    order_by="b.starts_at, b.code",
+    search_columns=("b.code", "b.client_name"),
+    mapper=_booking_dict,
+)
