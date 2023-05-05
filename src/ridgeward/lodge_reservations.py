@@ -27,9 +27,9 @@ from ridgeward.lodge_common import (
     register,
     require_inventory,
 )
+from ridgeward.register_lists import window_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
-from ridgeward.tour_common import window_rows
 from ridgeward.vocab_lodge import (
     MAX_NIGHTS,
     MAX_PARTY_SIZE,
@@ -184,43 +184,35 @@ def create_reservation(
     return view
 
 
-def list_reservations(
-    conn: records.Connection,
-    *,
-    property_code: str | None = None,
-    room_type_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+def _folio_postprocess(
+    conn: records.Connection, rows: list[dict[str, object]], _kw: dict[str, object]
 ) -> list[dict[str, object]]:
-    rows = window_rows(
-        conn,
-        _RES_SELECT,
-        equals=(
-            (
-                "v.property_id",
-                records.record_id(get_property(conn, property_code)) if property_code else None,
-            ),
-            (
-                "v.room_type_id",
-                records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None,
-            ),
-            ("v.status", validation.optional_choice(status, "status", RESERVATION_STATUSES)),
-        ),
-        date_column="v.check_in_on",
-        from_on=from_on,
-        to_on=to_on,
-        order_by="v.check_in_on, v.code",
-        search=search,
-        search_columns=("v.code", "v.guest_name"),
-    )
-    views = []
-    for row in rows:
-        view = _res_dict(row)
+    for view in rows:
         view.update(folio_totals(conn, view))
-        views.append(view)
-    return views
+    return rows
+
+
+list_reservations = window_listing(
+    _RES_SELECT,
+    (
+        (
+            "property_code",
+            "v.property_id",
+            lambda conn, v: records.record_id(get_property(conn, str(v))) if v else None,
+        ),
+        (
+            "room_type_code",
+            "v.room_type_id",
+            lambda conn, v: records.record_id(get_room_type(conn, str(v))) if v else None,
+        ),
+        ("status", "v.status", RESERVATION_STATUSES),
+    ),
+    date_column="v.check_in_on",
+    order_by="v.check_in_on, v.code",
+    search_columns=("v.code", "v.guest_name"),
+    mapper=_res_dict,
+    postprocess=_folio_postprocess,
+)
 
 
 def _confirm(store: Store, res: dict[str, object]) -> None:

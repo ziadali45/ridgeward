@@ -27,6 +27,7 @@ from datetime import datetime, timedelta
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import window_listing
 from ridgeward.spa_common import (
     booking_money,
     buffered_end,
@@ -43,7 +44,6 @@ from ridgeward.spa_therapists import require_bookable_therapist
 from ridgeward.spa_treatments import require_active_treatment
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
-from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import (
     BOOKING_OCCUPYING_STATUSES,
     BOOKING_STATUSES,
@@ -269,43 +269,35 @@ def create_booking(
     return booking
 
 
-def list_bookings(
-    conn: records.Connection,
-    *,
-    therapist_code: str | None = None,
-    room_code: str | None = None,
-    treatment_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
+def _therapist_filter(conn: records.Connection, value: object) -> object:
     from ridgeward.spa_therapists import get_therapist
+
+    return records.record_id(get_therapist(conn, str(value))) if value else None
+
+
+def _treatment_filter(conn: records.Connection, value: object) -> object:
     from ridgeward.spa_treatments import get_treatment
 
-    rows = window_rows(
-        conn,
-        _BOOKING_SELECT,
-        equals=(
-            (
-                "b.therapist_id",
-                records.record_id(get_therapist(conn, therapist_code)) if therapist_code else None,
-            ),
-            ("b.room_id", records.record_id(get_room(conn, room_code)) if room_code else None),
-            (
-                "b.treatment_id",
-                records.record_id(get_treatment(conn, treatment_code)) if treatment_code else None,
-            ),
-            ("b.status", validation.optional_choice(status, "status", BOOKING_STATUSES)),
+    return records.record_id(get_treatment(conn, str(value))) if value else None
+
+
+list_bookings = window_listing(
+    _BOOKING_SELECT,
+    (
+        ("therapist_code", "b.therapist_id", _therapist_filter),
+        (
+            "room_code",
+            "b.room_id",
+            lambda conn, v: records.record_id(get_room(conn, str(v))) if v else None,
         ),
-        date_column="b.starts_at",
-        from_on=from_on,
-        to_on=to_on,
-        order_by="b.starts_at, b.code",
-        search=search,
-        search_columns=("b.code", "b.guest_name"),
-    )
-    return [_booking_dict(row) for row in rows]
+        ("treatment_code", "b.treatment_id", _treatment_filter),
+        ("status", "b.status", BOOKING_STATUSES),
+    ),
+    date_column="b.starts_at",
+    order_by="b.starts_at, b.code",
+    search_columns=("b.code", "b.guest_name"),
+    mapper=_booking_dict,
+)
 
 
 def _confirm(store: Store, booking: dict[str, object]) -> None:
