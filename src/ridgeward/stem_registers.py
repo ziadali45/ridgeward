@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 
 from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
-from ridgeward.declared_creates import declared_creator
+from ridgeward.declared_creates import declared_creator, update_factory
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -186,97 +186,67 @@ class StemRegisters:
         label: str,
         *,
         status_spec: tuple[tuple[str, ...], tuple[str, ...], str] | None = None,
-        set_fields: tuple[tuple[str, tuple[str, ...]], ...] = (),
-        guard: Callable[[Store, dict[str, object], dict[str, object], dict[str, object]], None]
-        | None = None,
-        precheck: Callable[[dict[str, object]], None] | None = None,
         before_move: Callable[[Store, dict[str, object], dict[str, object]], Callable[[], None]]
         | None = None,
-        extra_defaults: dict[str, object] | None = None,
-        transform: Callable[[Store, dict[str, object]], dict[str, object]] | None = None,
-        view: Callable[[Store, str, dict[str, object]], dict[str, object]] | None = None,
-        derive: Callable[[dict[str, object], dict[str, object]], None] | None = None,
+        **options: object,
     ) -> Callable[..., dict[str, object]]:
         """Build one register correction from its field declaration.
 
-        Fields clean through collect_updates in stated order, set
-        fields through the vocabulary set cleaner, and status
-        either rides inline among the fields or moves separately
-        with its reason rule. Guards run inside the transaction
-        against the pre-update record.
+        Status either rides inline among the fields or moves
+        separately with its reason rule; the remaining options
+        state the shared field mechanics.
         """
-        extras = extra_defaults or {}
 
-        def update(store: Store, actor: str, code: str, **kw: object) -> dict[str, object]:
-            allowed = {name for name, _ in fields} | {name for name, _ in set_fields} | set(extras)
-            if status_spec is not None:
-                allowed |= {"status", "reason"}
-            unknown = set(kw) - allowed
-            if unknown:
-                raise TypeError(f"unexpected update field(s): {', '.join(sorted(unknown))}")
-            values = {**extras, **kw}
-            if precheck is not None:
-                precheck(values)
-            clean_status: str | None = None
-            clean_reason = ""
-            if status_spec is not None:
-                statuses, required_for, action = status_spec
-                raw_status = values.get("status")
-                raw_reason = values.get("reason")
-                clean_status, clean_reason = dc.status_reason(
-                    raw_status if isinstance(raw_status, str) else None,
-                    statuses,
-                    raw_reason if isinstance(raw_reason, str) else None,
-                    required_for=required_for,
-                    action=action,
-                )
-            updates = validation.collect_updates(
-                *((name, values.get(name), cleaner) for name, cleaner in fields)
+        def before_collect(values: dict[str, object]) -> dict[str, object]:
+            if status_spec is None:
+                return {}
+            statuses, required_for, action = status_spec
+            raw_status = values.get("status")
+            raw_reason = values.get("reason")
+            clean_status, clean_reason = dc.status_reason(
+                raw_status if isinstance(raw_status, str) else None,
+                statuses,
+                raw_reason if isinstance(raw_reason, str) else None,
+                required_for=required_for,
+                action=action,
             )
-            for name, choices in set_fields:
-                raw_set = values.get(name)
-                if raw_set is not None:
-                    updates[name] = dc.clean_set(
-                        raw_set if isinstance(raw_set, tuple) else (), name, choices
-                    )
-            if derive is not None:
-                derive(values, updates)
-            with store.write_transaction():
-                record = getter(store.conn, code)
-                for name, _choices in set_fields:
-                    record = dc.comparable_set(record, name)
-                if transform is not None:
-                    record = transform(store, record)
-                if guard is not None:
-                    guard(store, record, updates, {**values, "status": clean_status})
-                if status_spec is None:
-                    self.apply_inline_update(
-                        store,
-                        actor,
-                        stem,
-                        record,
-                        updates,
-                        transitions=transitions,
-                        label=label,
-                    )
-                else:
-                    self.apply_register_update(
-                        store,
-                        actor,
-                        stem,
-                        record,
-                        updates,
-                        status=clean_status,
-                        reason=clean_reason,
-                        transitions=transitions,
-                        label=label,
-                        before_move=(before_move(store, record, values) if before_move else None),
-                    )
-            if view is not None:
-                return view(store, code, values)
-            return getter(store.conn, code)
+            return {"status": clean_status, "reason": clean_reason}
 
-        return update
+        def apply(
+            store: Store,
+            actor: str,
+            record: dict[str, object],
+            updates: dict[str, object],
+            values: dict[str, object],
+            state: dict[str, object],
+        ) -> None:
+            if status_spec is None:
+                self.apply_inline_update(
+                    store, actor, stem, record, updates, transitions=transitions, label=label
+                )
+            else:
+                clean_status = state["status"]
+                self.apply_register_update(
+                    store,
+                    actor,
+                    stem,
+                    record,
+                    updates,
+                    status=clean_status if isinstance(clean_status, str) else None,
+                    reason=str(state["reason"]),
+                    transitions=transitions,
+                    label=label,
+                    before_move=(before_move(store, record, values) if before_move else None),
+                )
+
+        return update_factory(
+            getter,
+            fields,
+            extra_allowed=("status", "reason") if status_spec is not None else (),
+            before_collect=before_collect,
+            apply=apply,
+            **options,  # type: ignore[arg-type]
+        )
 
     def creator(
         self,
@@ -284,13 +254,10 @@ class StemRegisters:
         getter: Callable[[records.Connection, str], dict[str, object]],
         fields: tuple[tuple[object, ...], ...],
         columns: str,
-        *,
-        literals: dict[str, object] | None = None,
-        midcheck: tuple[str, Callable[[dict[str, object]], None]] | None = None,
-        prepare: Callable[[Store, dict[str, object]], None] | None = None,
-        view: Callable[[Store, dict[str, object]], dict[str, object]] | None = None,
+        **options: object,
     ) -> Callable[..., dict[str, object]]:
         """Build one register creation from its field declaration."""
+        literals = options.get("literals")
 
         def insert(
             store: Store, actor: str, cleaned: dict[str, object], values: tuple[object, ...]
@@ -301,20 +268,11 @@ class StemRegisters:
                 stem,
                 str(cleaned["code"]),
                 columns=columns,
-                literals=literals,
+                literals=literals if isinstance(literals, dict) else None,
                 values=values,
             )
 
-        return declared_creator(
-            getter,
-            fields,
-            columns,
-            insert,
-            literals=literals,
-            midcheck=midcheck,
-            prepare=prepare,
-            view=view,
-        )
+        return declared_creator(getter, fields, columns, insert, **options)  # type: ignore[arg-type]
 
 
 def unique_member(
