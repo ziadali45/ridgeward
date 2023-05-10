@@ -380,6 +380,37 @@ def grouped_revenue(
     return revenue_payload(entries, grouping, start, end, totals, extra(totals) if extra else None)
 
 
+def booking_revenue(
+    conn: records.Connection,
+    select_sql: str,
+    group_sql: str,
+    money_fields: tuple[str, ...],
+    grouping: str,
+    start: str | None,
+    end: str | None,
+    *,
+    derive: Callable[[dict[str, object]], None] | None = None,
+    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
+) -> dict[str, object]:
+    """Grouped booking revenue over the starts_at window."""
+    sql = (
+        select_sql
+        + "WHERE (? IS NULL OR date(b.starts_at) >= ?) "
+        + "AND (? IS NULL OR date(b.starts_at) <= ?) "
+        + f"GROUP BY {group_sql} ORDER BY grp"
+    )
+    return grouped_revenue(
+        conn,
+        sql,
+        ("bookings", "guests", *money_fields),
+        grouping,
+        start,
+        end,
+        derive=derive,
+        extra=extra,
+    )
+
+
 def per_unit(numerator: int, denominator: int) -> int:
     """Exact cents per guest/night/enrolment, zero when none."""
     return ratio_round(numerator, denominator) if denominator else 0
