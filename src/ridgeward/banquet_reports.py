@@ -143,7 +143,7 @@ def revenue(
             "payments_cents": int(payment_row["payments_cents"]),
         }
 
-    return dc.grouped_revenue(
+    return dc.booking_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.guests), 0) AS guests, "
@@ -159,11 +159,9 @@ def revenue(
         "THEN b.cancellation_fee_cents ELSE b.total_cents END), 0) AS net_cents "
         "FROM banquet_bookings b "
         "JOIN banquet_spaces s ON s.id = b.space_id "
-        "JOIN banquet_packages p ON p.id = b.package_id "
-        "WHERE (? IS NULL OR date(b.starts_at) >= ?) "
-        "AND (? IS NULL OR date(b.starts_at) <= ?) "
-        f"GROUP BY {group_sql} ORDER BY grp",
-        ("bookings", "guests", *_MONEY_FIELDS),
+        "JOIN banquet_packages p ON p.id = b.package_id ",
+        group_sql,
+        _MONEY_FIELDS,
         grouping,
         start,
         end,

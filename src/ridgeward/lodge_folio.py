@@ -36,34 +36,35 @@ _PAYMENT_FIELDS = tuple(_PAYMENT_FIELDS_TEXT.split())
 _CHARGEABLE = ("held", "confirmed", "checked_in")
 
 
-def list_charges(
-    conn: records.Connection, *, reservation_code: str | None = None
+def _folio_rows(
+    conn: records.Connection,
+    table: str,
+    alias: str,
+    fields: tuple[str, ...],
+    reservation_code: str | None,
 ) -> list[dict[str, object]]:
     res_pk = (
         records.record_id(get_reservation(conn, reservation_code)) if reservation_code else None
     )
     rows = conn.execute(
-        "SELECT c.*, v.code AS reservation_code FROM lodge_folio_charges c "
-        "JOIN lodge_reservations v ON v.id = c.reservation_id "
-        "WHERE (? IS NULL OR c.reservation_id = ?) ORDER BY c.id",
+        f"SELECT {alias}.*, v.code AS reservation_code FROM {table} {alias} "
+        f"JOIN lodge_reservations v ON v.id = {alias}.reservation_id "
+        f"WHERE (? IS NULL OR {alias}.reservation_id = ?) ORDER BY {alias}.id",
         (res_pk, res_pk),
     ).fetchall()
-    return [records.row_dict(row, _CHARGE_FIELDS) for row in rows]
+    return [records.row_dict(row, fields) for row in rows]
+
+
+def list_charges(
+    conn: records.Connection, *, reservation_code: str | None = None
+) -> list[dict[str, object]]:
+    return _folio_rows(conn, "lodge_folio_charges", "c", _CHARGE_FIELDS, reservation_code)
 
 
 def list_payments(
     conn: records.Connection, *, reservation_code: str | None = None
 ) -> list[dict[str, object]]:
-    res_pk = (
-        records.record_id(get_reservation(conn, reservation_code)) if reservation_code else None
-    )
-    rows = conn.execute(
-        "SELECT p.*, v.code AS reservation_code FROM lodge_folio_payments p "
-        "JOIN lodge_reservations v ON v.id = p.reservation_id "
-        "WHERE (? IS NULL OR p.reservation_id = ?) ORDER BY p.id",
-        (res_pk, res_pk),
-    ).fetchall()
-    return [records.row_dict(row, _PAYMENT_FIELDS) for row in rows]
+    return _folio_rows(conn, "lodge_folio_payments", "p", _PAYMENT_FIELDS, reservation_code)
 
 
 def insert_charge(

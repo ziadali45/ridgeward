@@ -168,7 +168,7 @@ def revenue(
             "sessions_sold": int(package_row["sessions_sold"]),
         }
 
-    return dc.grouped_revenue(
+    return dc.booking_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.party_size), 0) AS guests, "
@@ -182,11 +182,9 @@ def revenue(
         "FROM spa_bookings b "
         "JOIN spa_treatments t ON t.id = b.treatment_id "
         "JOIN spa_therapists th ON th.id = b.therapist_id "
-        "JOIN spa_rooms r ON r.id = b.room_id "
-        "WHERE (? IS NULL OR date(b.starts_at) >= ?) "
-        "AND (? IS NULL OR date(b.starts_at) <= ?) "
-        f"GROUP BY {group_sql} ORDER BY grp",
-        ("bookings", "guests", *_MONEY_FIELDS),
+        "JOIN spa_rooms r ON r.id = b.room_id ",
+        group_sql,
+        _MONEY_FIELDS,
         grouping,
         start,
         end,
