@@ -180,6 +180,13 @@ def show_work_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return entry
 
 
+def _line_entry(store: Store, code: str, line_id: int, total: int) -> dict[str, object]:
+    entry = _work_view(store.conn, code)
+    entry["line_id"] = line_id
+    entry["line_total_cents"] = total
+    return entry
+
+
 def _open_order(store: Store, code: str, action: str) -> dict[str, object]:
     entry = _work_view(store.conn, code)
     if entry["status"] != "open":
@@ -225,10 +232,7 @@ def add_part(
             },
             entity_id=fc.num(order, "id"),
         )
-    entry = _work_view(store.conn, code)
-    entry["line_id"] = line_id
-    entry["line_total_cents"] = total
-    return entry
+    return _line_entry(store, code, line_id, total)
 
 
 def add_labour(
@@ -302,10 +306,7 @@ def add_labour(
             },
             entity_id=fc.num(order, "id"),
         )
-    entry = _work_view(store.conn, code)
-    entry["line_id"] = line_id
-    entry["line_total_cents"] = total
-    return entry
+    return _line_entry(store, code, line_id, total)
 
 
 def close_work_order(

@@ -28,6 +28,41 @@ from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 
 
+def _move_room(
+    store: Store,
+    actor: str,
+    room: dict[str, object],
+    status: str,
+    reason: str,
+    reservation: str,
+) -> None:
+    store.execute_audited(
+        actor,
+        "status",
+        "lodge_room",
+        records.record_id(room),
+        f"UPDATE lodge_rooms SET status = '{status}', status_reason = ?, "
+        "updated_at = ? WHERE id = ?",
+        (reason, timeutil.now_stamp(), room["id"]),
+        {"code": room["code"], "from": room["status"], "to": status, "reservation": reservation},
+    )
+
+
+def _ring_fee(
+    store: Store,
+    actor: str,
+    res: dict[str, object],
+    fee: int,
+    *,
+    kind: str,
+    description: str,
+) -> None:
+    if fee:
+        insert_charge(
+            store, actor, res, kind=kind, description=description, quantity=1, unit_cents=fee
+        )
+
+
 def check_in(
     store: Store, actor: str, code: str, *, room_code: str, at: str | None = None
 ) -> dict[str, object]:
@@ -90,26 +125,15 @@ def check_in(
                 "early_fee_cents": fee,
             },
         )
-        store.execute_audited(
+        _move_room(store, actor, room, "occupied", f"checked in reservation {code}", code)
+        _ring_fee(
+            store,
             actor,
-            "status",
-            "lodge_room",
-            records.record_id(room),
-            "UPDATE lodge_rooms SET status = 'occupied', status_reason = ?, "
-            "updated_at = ? WHERE id = ?",
-            (f"checked in reservation {code}", timeutil.now_stamp(), room["id"]),
-            {"code": room_code, "from": "ready", "to": "occupied", "reservation": code},
+            res,
+            fee,
+            kind="early_checkin",
+            description=f"Early check-in {timeutil.format_datetime(arrived)}",
         )
-        if fee:
-            insert_charge(
-                store,
-                actor,
-                res,
-                kind="early_checkin",
-                description=f"Early check-in {timeutil.format_datetime(arrived)}",
-                quantity=1,
-                unit_cents=fee,
-            )
         refresh_folio(store, actor, get_reservation(store.conn, code))
     return reservation_view(store.conn, code)
 
@@ -161,26 +185,15 @@ def check_out(store: Store, actor: str, code: str, *, at: str | None = None) -> 
                 "late_fee_cents": fee,
             },
         )
-        store.execute_audited(
+        _move_room(store, actor, room, "dirty", f"checked out reservation {code}", code)
+        _ring_fee(
+            store,
             actor,
-            "status",
-            "lodge_room",
-            records.record_id(room),
-            "UPDATE lodge_rooms SET status = 'dirty', status_reason = ?, "
-            "updated_at = ? WHERE id = ?",
-            (f"checked out reservation {code}", timeutil.now_stamp(), room["id"]),
-            {"code": res["room_code"], "from": room["status"], "to": "dirty", "reservation": code},
+            res,
+            fee,
+            kind="late_checkout",
+            description=f"Late check-out {timeutil.format_datetime(left)}",
         )
-        if fee:
-            insert_charge(
-                store,
-                actor,
-                res,
-                kind="late_checkout",
-                description=f"Late check-out {timeutil.format_datetime(left)}",
-                quantity=1,
-                unit_cents=fee,
-            )
         task_code = raise_turnover(store, actor, room, res, timeutil.format_date(left.date()))
         refresh_folio(store, actor, get_reservation(store.conn, code))
     view = reservation_view(store.conn, code)
