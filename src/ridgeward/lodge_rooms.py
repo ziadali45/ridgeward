@@ -15,10 +15,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_property, get_room_type
-from ridgeward.lodge_common import (
-    creator,
-    updater,
-)
+from ridgeward.lodge_common import creator, updater
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_lodge import (

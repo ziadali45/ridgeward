@@ -12,12 +12,7 @@ from datetime import date
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.declared_creates import creator
-from ridgeward.errors import (
-    CertificationError,
-    ConflictError,
-    DuplicateError,
-    NotFoundError,
-)
+from ridgeward.errors import CertificationError, ConflictError, DuplicateError, NotFoundError
 from ridgeward.store import Store
 
 _TEAM_SELECT = (

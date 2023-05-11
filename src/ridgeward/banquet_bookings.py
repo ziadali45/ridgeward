@@ -23,12 +23,7 @@ from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, tour_common, validation
-from ridgeward.banquet_common import (
-    booking_money,
-    deposit_schedule,
-    register,
-    required_staffing,
-)
+from ridgeward.banquet_common import booking_money, deposit_schedule, register, required_staffing
 from ridgeward.banquet_coordinators import require_active_coordinator
 from ridgeward.banquet_packages import require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space

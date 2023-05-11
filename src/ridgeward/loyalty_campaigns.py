@@ -17,10 +17,7 @@ from datetime import date
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
-from ridgeward.loyalty_common import (
-    creator,
-    updater,
-)
+from ridgeward.loyalty_common import creator, updater
 from ridgeward.store import Store
 from ridgeward.tour_common import window_rows
 from ridgeward.vocab_loyalty import (

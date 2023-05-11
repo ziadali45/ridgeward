@@ -23,10 +23,7 @@ from datetime import date, timedelta
 from typing import cast
 
 from ridgeward import timeutil
-from ridgeward.dining_common import (
-    ratio_round,
-    stored_list,
-)
+from ridgeward.dining_common import ratio_round, stored_list
 from ridgeward.errors import ConflictError
 from ridgeward.stem_registers import StemRegisters
 from ridgeward.ticketing_common import num

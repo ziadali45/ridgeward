@@ -20,12 +20,7 @@ from collections.abc import Callable
 from ridgeward import dining_common, records, timeutil, validation
 from ridgeward import dining_common as dc
 from ridgeward.register_lists import listing
-from ridgeward.spa_common import (
-    creator,
-    latest_water_check,
-    require_pool_ready,
-    updater,
-)
+from ridgeward.spa_common import creator, latest_water_check, require_pool_ready, updater
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (

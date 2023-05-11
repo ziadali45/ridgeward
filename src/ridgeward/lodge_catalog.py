@@ -18,10 +18,7 @@ from datetime import timedelta
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.lodge_common import (
-    creator,
-    updater,
-)
+from ridgeward.lodge_common import creator, updater
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_lodge import (

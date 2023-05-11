@@ -17,11 +17,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.retail_common import (
-    MONEY_KEYS,
-    line_money,
-    margin_bps,
-)
+from ridgeward.retail_common import MONEY_KEYS, line_money, margin_bps
 from ridgeward.retail_products import list_products
 from ridgeward.retail_shops import get_shop
 from ridgeward.vocab_retail import REVENUE_GROUPINGS, SHRINKAGE_KINDS

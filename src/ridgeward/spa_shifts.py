@@ -16,10 +16,7 @@ from datetime import datetime
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.spa_common import (
-    buffered_end,
-    register,
-)
+from ridgeward.spa_common import buffered_end, register
 from ridgeward.spa_therapists import get_therapist
 from ridgeward.store import Store
 from ridgeward.tour_common import window_rows

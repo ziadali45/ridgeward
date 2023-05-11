@@ -14,10 +14,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.lodge_common import (
-    move_status,
-    register,
-)
+from ridgeward.lodge_common import move_status, register
 from ridgeward.lodge_reservations import get_reservation
 from ridgeward.lodge_rooms import get_room
 from ridgeward.store import Store

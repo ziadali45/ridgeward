@@ -17,10 +17,7 @@ from datetime import date
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, StateTransitionError, ValidationError
-from ridgeward.parking_common import (
-    clean_plate,
-    refund_cents,
-)
+from ridgeward.parking_common import clean_plate, refund_cents
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (

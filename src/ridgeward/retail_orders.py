@@ -15,9 +15,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.retail_common import (
-    refuse,
-)
+from ridgeward.retail_common import refuse
 from ridgeward.retail_products import get_product
 from ridgeward.retail_shops import get_shop
 from ridgeward.retail_stock import move_stock

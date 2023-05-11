@@ -15,11 +15,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
-from ridgeward.spa_common import (
-    chemistry_status,
-    move_status,
-    water_in_range,
-)
+from ridgeward.spa_common import chemistry_status, move_status, water_in_range
 from ridgeward.spa_rooms import get_room
 from ridgeward.store import Store
 from ridgeward.tour_common import window_rows

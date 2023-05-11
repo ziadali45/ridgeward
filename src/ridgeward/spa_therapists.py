@@ -18,10 +18,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
-from ridgeward.spa_common import (
-    creator,
-    updater,
-)
+from ridgeward.spa_common import creator, updater
 from ridgeward.stem_registers import unique_member
 from ridgeward.vocab_spa import (
     DEFAULT_TURNAROUND_MINUTES,

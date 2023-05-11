@@ -13,14 +13,7 @@ from __future__ import annotations
 import itertools
 from datetime import date, datetime, timedelta
 
-from ridgeward import (
-    members,
-    records,
-    rest_rules,
-    timeutil,
-    validation,
-    wellness,
-)
+from ridgeward import members, records, rest_rules, timeutil, validation, wellness
 from ridgeward import vocab_wellness as vw
 
 Period = tuple[datetime, datetime]

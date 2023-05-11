@@ -23,10 +23,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.tour_bookings import get_booking
-from ridgeward.tour_common import (
-    loss_fee_cents,
-    window_rows,
-)
+from ridgeward.tour_common import loss_fee_cents, window_rows
 from ridgeward.tour_departures import get_departure
 from ridgeward.vocab_tour import (
     EQUIPMENT_KINDS,

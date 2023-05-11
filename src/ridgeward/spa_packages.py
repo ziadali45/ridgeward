@@ -20,10 +20,7 @@ from datetime import date
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.spa_common import (
-    creator,
-    move_status,
-)
+from ridgeward.spa_common import creator, move_status
 from ridgeward.spa_treatments import get_treatment
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
