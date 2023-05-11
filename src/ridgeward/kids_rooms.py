@@ -15,12 +15,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation, zones
 from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError
-from ridgeward.kids_common import (
-    audit_status,
-    enrolled_children,
-    present_children,
-    require_ratio,
-)
+from ridgeward.kids_common import audit_status, enrolled_children, present_children, require_ratio
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import AGE_BANDS, ROOM_STATUSES, ROOM_TRANSITIONS

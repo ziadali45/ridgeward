@@ -21,11 +21,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.tour_common import (
-    EQUIPMENT_OUTSTANDING,
-    guests_subquery,
-    unsigned_subquery,
-)
+from ridgeward.tour_common import EQUIPMENT_OUTSTANDING, guests_subquery, unsigned_subquery
 from ridgeward.vocab_tour import (
     BOOKING_STATUSES,
     DEPARTURE_STATUSES,

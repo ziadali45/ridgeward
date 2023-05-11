@@ -12,9 +12,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
-from ridgeward.kids_common import (
-    window_rows,
-)
+from ridgeward.kids_common import window_rows
 from ridgeward.kids_enrolments import get_enrolment
 from ridgeward.store import Store
 from ridgeward.vocab_kids import INCIDENT_KINDS, INCIDENT_SEVERITIES

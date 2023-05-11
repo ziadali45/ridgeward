@@ -18,13 +18,7 @@ from datetime import date
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
-from ridgeward.loyalty_common import (
-    account_state,
-    account_states,
-    creator,
-    state_or_blank,
-    updater,
-)
+from ridgeward.loyalty_common import account_state, account_states, creator, state_or_blank, updater
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_loyalty import MEMBER_STATUSES, MEMBER_TRANSITIONS

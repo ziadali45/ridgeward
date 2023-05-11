@@ -14,9 +14,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
-from ridgeward.parking_common import (
-    clean_plate,
-)
+from ridgeward.parking_common import clean_plate
 from ridgeward.parking_lots import get_lot
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (

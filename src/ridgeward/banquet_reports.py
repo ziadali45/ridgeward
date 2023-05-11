@@ -23,10 +23,7 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.banquet_common import (
-    deposit_schedule,
-    required_staffing,
-)
+from ridgeward.banquet_common import deposit_schedule, required_staffing
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import BOOKING_STATUSES, REVENUE_GROUPINGS, SPACE_STATUSES
 

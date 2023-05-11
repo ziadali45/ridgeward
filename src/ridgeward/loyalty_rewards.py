@@ -16,10 +16,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.loyalty_common import (
-    creator,
-    updater,
-)
+from ridgeward.loyalty_common import creator, updater
 from ridgeward.loyalty_tiers import require_active_tier
 from ridgeward.register_lists import listing
 from ridgeward.store import Store

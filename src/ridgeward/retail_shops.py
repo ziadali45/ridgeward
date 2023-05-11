@@ -16,9 +16,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.declared_creates import creator, updater
 from ridgeward.register_lists import listing
-from ridgeward.retail_common import (
-    refuse,
-)
+from ridgeward.retail_common import refuse
 from ridgeward.store import Store
 from ridgeward.vocab_retail import SHOP_KINDS, SHOP_STATUSES
 

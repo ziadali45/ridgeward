@@ -15,10 +15,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.kids_common import (
-    bounded_cleaner,
-    bounded_int,
-)
+from ridgeward.kids_common import bounded_cleaner, bounded_int
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import (

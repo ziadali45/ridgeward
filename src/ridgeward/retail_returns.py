@@ -20,10 +20,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.retail_common import (
-    line_money,
-    refuse,
-)
+from ridgeward.retail_common import line_money, refuse
 from ridgeward.retail_products import get_product
 from ridgeward.retail_sales import get_sale, sale_lines
 from ridgeward.retail_stock import move_stock

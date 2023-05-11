@@ -20,9 +20,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.banquet_common import (
-    register,
-)
+from ridgeward.banquet_common import register
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.vocab_banquet import (

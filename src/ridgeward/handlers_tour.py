@@ -14,13 +14,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import (
-    tour_bookings,
-    tour_departures,
-    tour_field,
-    tour_products,
-    tour_reports,
-)
+from ridgeward import tour_bookings, tour_departures, tour_field, tour_products, tour_reports
 from ridgeward.config import Settings
 from ridgeward.store import Store
 

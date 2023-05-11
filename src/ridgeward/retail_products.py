@@ -16,10 +16,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, updater
-from ridgeward.retail_common import (
-    margin_bps,
-    refuse,
-)
+from ridgeward.retail_common import margin_bps, refuse
 from ridgeward.retail_shops import get_shop
 from ridgeward.store import Store
 from ridgeward.vocab_retail import (

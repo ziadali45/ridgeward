@@ -19,10 +19,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
-from ridgeward.spa_common import (
-    creator,
-    updater,
-)
+from ridgeward.spa_common import creator, updater
 from ridgeward.vocab_spa import (
     CONTRAINDICATIONS,
     MAX_DURATION_MINUTES,

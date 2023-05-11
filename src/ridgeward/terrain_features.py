@@ -15,12 +15,7 @@ from datetime import date, timedelta
 from ridgeward import members, records, timeutil, validation, vocab_terrain, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.terrain_common import (
-    apply_updates,
-    as_of_date,
-    event_datetime,
-    past_date,
-)
+from ridgeward.terrain_common import apply_updates, as_of_date, event_datetime, past_date
 
 _FEATURE_SELECT = (
     "SELECT f.*, z.code AS zone_code, "
