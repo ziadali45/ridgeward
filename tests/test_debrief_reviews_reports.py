@@ -3,12 +3,7 @@
 from __future__ import annotations
 
 from conftest import Cli, answer, flags
-from debrief_support import (
-    add_action,
-    add_lesson,
-    seed_held_debrief,
-    seed_resolved_incident,
-)
+from debrief_support import add_action, add_lesson, seed_held_debrief, seed_resolved_incident
 from debrief_support import seed_debrief as schedule_debrief
 
 
