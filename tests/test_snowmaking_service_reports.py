@@ -1,7 +1,5 @@
 """Gun service tasks, the critical hold, and snowmaking reports."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags, seed_member, seed_zone
 from snowmaking_support import (
     plan_run,

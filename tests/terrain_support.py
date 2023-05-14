@@ -1,7 +1,5 @@
 """Seed builders for the terrain boundary, feature, and repair suites."""
 
-from __future__ import annotations
-
 from cli_support import Cli, area_error, flags, seed_member, seed_zone, validation_error
 
 

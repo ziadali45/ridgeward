@@ -1,7 +1,5 @@
 """Dining inventory, waste, and the summary/revenue/waste reports."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from dining_support import (
     DAY,

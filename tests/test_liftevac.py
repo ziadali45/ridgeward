@@ -1,7 +1,5 @@
 """Lift evacuation: plan rules, chair accounting, completion gate."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 

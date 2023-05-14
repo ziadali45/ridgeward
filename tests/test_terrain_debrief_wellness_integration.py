@@ -5,8 +5,6 @@ this file pins how they surface through the shared operational
 plumbing every other area already uses.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 

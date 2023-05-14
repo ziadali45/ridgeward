@@ -1,7 +1,5 @@
 """Parking entries: occupancy, space kinds, exact-cent exits."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from parking_support import (
     DAY,

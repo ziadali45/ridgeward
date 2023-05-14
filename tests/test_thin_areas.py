@@ -4,8 +4,6 @@ Safety campaigns/signs, patient listing/status, import payload parsing,
 and every export kind, asserted on exact values and error codes.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest

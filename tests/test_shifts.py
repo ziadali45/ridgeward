@@ -1,7 +1,5 @@
 """Shift creation, assignment rules, and roster behaviour."""
 
-from __future__ import annotations
-
 import json
 
 from conftest import Cli, flags, seed_member, seed_zone

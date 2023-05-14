@@ -1,7 +1,5 @@
 """Dashboard, gauges, and briefing for lodge, banquet, loyalty."""
 
-from __future__ import annotations
-
 import pytest
 
 import banquet_support

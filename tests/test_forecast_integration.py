@@ -4,8 +4,6 @@ Published bulletins export with their public record, and the morning
 dashboard counts live danger alongside the rest of the open work.
 """
 
-from __future__ import annotations
-
 from datetime import UTC, datetime, timedelta
 
 from conftest import Cli, flags, seed_member

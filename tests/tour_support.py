@@ -8,8 +8,6 @@ and party sizes are chosen so discount and cancellation arithmetic
 lands on exact, checkable cents.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, area_helpers, flag_values, flags, seed_member
 

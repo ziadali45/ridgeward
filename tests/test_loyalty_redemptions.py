@@ -1,7 +1,5 @@
 """Loyalty redemptions: FIFO, gates, balance, cancellation."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from loyalty_support import (
     close_member,

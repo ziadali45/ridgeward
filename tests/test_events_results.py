@@ -1,7 +1,5 @@
 """Results, rankings, podiums, protests, completion, and reports."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer
 from event_support import (
     check_in,

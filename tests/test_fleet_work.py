@@ -1,7 +1,5 @@
 """Work orders: opening, listing, exact line totals."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from fleet_support import TODAY, err, ok, refusals, seed_work
 

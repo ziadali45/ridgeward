@@ -1,7 +1,5 @@
 """Loyalty members: enrolment, pass link, status, derived view."""
 
-from __future__ import annotations
-
 import pytest
 
 from conftest import Cli, as_dict, as_list, seed_zone

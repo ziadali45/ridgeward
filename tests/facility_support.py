@@ -6,8 +6,6 @@ exact. Money figures are chosen so variance and spend arithmetic can
 be asserted to the cent and the basis point.
 """
 
-from __future__ import annotations
-
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 fac_ok, _, fac_ans, fac_err = area_helpers("facility")

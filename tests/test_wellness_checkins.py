@@ -1,7 +1,5 @@
 """Daily check-ins: submit/update, history, trends, missing report."""
 
-from __future__ import annotations
-
 from conftest import Cli, area_helpers, flags, seed_member, seed_zone
 
 _ok, _, _ans, _err = area_helpers("wellness")

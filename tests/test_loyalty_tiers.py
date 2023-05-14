@@ -3,8 +3,6 @@
 Thresholds are exact points; multipliers exact basis points.
 """
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from loyalty_support import (
     loyalty_error,

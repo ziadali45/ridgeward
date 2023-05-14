@@ -5,8 +5,6 @@ file pins how lifts, the ski school, and ticketing appear in the
 shared operational counts and the morning attention list.
 """
 
-from __future__ import annotations
-
 from conftest import Cli, briefing_payload, day_offset, flags, seed_member, seed_zone
 from lift_support import defect, inspect, open_day, seed_lift
 from school_support import seed_booking, seed_instructor, seed_item, seed_rental

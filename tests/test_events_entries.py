@@ -1,7 +1,5 @@
 """Entries: categories, exact fees, bibs, waitlist, withdrawal, check-in."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from event_support import (
     add_event,

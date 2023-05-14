@@ -5,8 +5,6 @@ this file pins how the kids club, spa, and fleet workshop appear
 in the shared operational counts and the morning attention list.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 import pytest

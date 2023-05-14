@@ -1,7 +1,5 @@
 """Lodge housekeeping, check-in/out, and folio settlement."""
 
-from __future__ import annotations
-
 import pytest
 
 from conftest import Cli, as_dict, as_list

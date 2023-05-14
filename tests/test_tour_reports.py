@@ -1,7 +1,5 @@
 """Tour reports: summary, revenue, occupancy, and guide load."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from tour_support import (
     DAY,

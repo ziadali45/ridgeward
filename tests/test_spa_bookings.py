@@ -1,7 +1,5 @@
 """Spa bookings: earned confirmation, buffer, money, settlement."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list, seed_member
 from spa_support import (
     DAY,

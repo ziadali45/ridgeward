@@ -3,8 +3,6 @@
 Problem reports exit 1; figures are exact points and cents.
 """
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from loyalty_support import (
     earn_points,

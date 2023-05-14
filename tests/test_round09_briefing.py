@@ -5,8 +5,6 @@ file pins how events, guest services, and dining appear in the
 shared operational counts and the morning attention list.
 """
 
-from __future__ import annotations
-
 import pytest
 
 from conftest import Cli, briefing_payload, day_offset, flags, seed_member, seed_zone, seeded_cli

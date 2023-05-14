@@ -1,7 +1,5 @@
 """Radio discipline and incident cost recovery in exact cents."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags, seed_member, seed_open_incident
 
 

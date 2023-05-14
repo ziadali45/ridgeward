@@ -1,7 +1,5 @@
 """Weather telemetry alerts and snowpack profile rules."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 
 

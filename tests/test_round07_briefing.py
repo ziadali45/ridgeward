@@ -5,8 +5,6 @@ file pins how snowmaking, facilities, and K9 appear in the shared
 operational counts and the morning attention list.
 """
 
-from __future__ import annotations
-
 from conftest import Cli, briefing_payload, day_offset, flags, seed_member
 from test_round07_integration import _inspection, _seed, _service, _work_order
 

@@ -1,7 +1,5 @@
 """Shuttle routes, stops, schedules, runs, and lot incidents."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member
 from parking_support import (
     DAY,

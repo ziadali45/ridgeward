@@ -6,8 +6,6 @@ earned-status gates refusing fabrication: no live occupancy, shelf
 stock, sales, or bookings travel with a register row.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest

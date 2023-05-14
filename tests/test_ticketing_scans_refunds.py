@@ -1,7 +1,5 @@
 """Gate scan verdicts, pass lifecycle moves, and refund policy."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from ticketing_support import (
     scan_pass,

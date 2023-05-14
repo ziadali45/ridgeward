@@ -5,8 +5,6 @@ file pins how parking, retail, and tours appear in the shared
 operational counts and the morning attention list.
 """
 
-from __future__ import annotations
-
 import pytest
 
 import parking_support

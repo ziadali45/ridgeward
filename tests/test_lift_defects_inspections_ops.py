@@ -1,7 +1,5 @@
 """Defects, inspections, and operating days: safety gates exact."""
 
-from __future__ import annotations
-
 import lift_support as ls
 from conftest import Cli, answer, flags
 

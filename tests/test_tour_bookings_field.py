@@ -1,7 +1,5 @@
 """Tour bookings, waiver flow, equipment kit, and incident log."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list, flags
 from tour_support import (
     DAY,

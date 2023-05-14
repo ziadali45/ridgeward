@@ -1,7 +1,5 @@
 """Banquet catering, vendors, milestones, staffing, invoice."""
 
-from __future__ import annotations
-
 from banquet_support import (
     DAY,
     banquet_error,

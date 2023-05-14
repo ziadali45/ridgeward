@@ -1,7 +1,5 @@
 """Asset procurement: purchase orders and receiving."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from test_asset_register import seed_asset
 

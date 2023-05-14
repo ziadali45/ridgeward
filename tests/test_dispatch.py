@@ -1,7 +1,5 @@
 """Teams, dispatch assignments, and mutual aid behaviour."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 

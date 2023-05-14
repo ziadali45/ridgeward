@@ -1,7 +1,5 @@
 """Loyalty rewards and campaigns: catalogue exactness."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from loyalty_support import (
     campaign_refused,

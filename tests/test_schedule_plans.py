@@ -1,7 +1,5 @@
 """Patrol schedule plans: approval, discard, and plan listing."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from test_schedule_inputs import FRI, THU, _generate, _patroller, _requirement, _scenario
 

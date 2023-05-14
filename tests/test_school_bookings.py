@@ -1,7 +1,5 @@
 """Bookings and students: capacity, overlap, cancellation, guardians."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer
 from school_support import (
     add_student,

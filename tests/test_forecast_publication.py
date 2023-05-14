@@ -1,7 +1,5 @@
 """Avalanche forecast publication: publish gates, supersede, and expiry."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from test_forecast_bulletins import (
     AT,
