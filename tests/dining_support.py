@@ -7,8 +7,6 @@ cents chosen so tab arithmetic lands on whole figures: soup 1200,
 steak 4200, salad 1500, cake 900.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_seed, seed_member, seed_zone
 

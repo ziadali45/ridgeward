@@ -1,7 +1,5 @@
 """Debrief scheduling rules, attendance, and the close gate."""
 
-from __future__ import annotations
-
 import json
 
 from conftest import Cli, answer, flags

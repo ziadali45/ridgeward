@@ -1,7 +1,5 @@
 """Kids enrolments and pickups: exact age, sibling money, authority."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from kids_support import (
     DAY,

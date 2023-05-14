@@ -1,7 +1,5 @@
 """Pass products, blackouts, gates, and the sale behind each pass."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from ticketing_support import (
     ADULT_BIRTH,

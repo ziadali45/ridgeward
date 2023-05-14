@@ -1,7 +1,5 @@
 """Debrief edge cases: actor, validation, metrics, empty reports."""
 
-from __future__ import annotations
-
 import pytest
 
 from conftest import Cli, answer, flags

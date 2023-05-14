@@ -6,8 +6,6 @@ mutating role, secrets travel only through the environment, and
 credential management is admin-only.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 

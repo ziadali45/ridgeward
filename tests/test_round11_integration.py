@@ -8,8 +8,6 @@ Fleet vehicles already travel as ``vehicles``; the workshop
 registers beside them are the service schedules and licences.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest

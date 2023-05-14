@@ -1,7 +1,5 @@
 """Tour products and departures: snapshots, vehicles, earned confirm."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list, flags, seed_member
 from tour_support import (
     DAY,

@@ -1,7 +1,5 @@
 """Production runs: planning, starting, completing, recording, refusals."""
 
-from __future__ import annotations
-
 from conftest import Cli, coded_seed, flags, seed_member
 from snowmaking_support import (
     plan_run,

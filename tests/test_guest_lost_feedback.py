@@ -1,7 +1,5 @@
 """Lost and found plus feedback: retention, proof, SLA, earned close."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from guest_support import (
     close_scored,

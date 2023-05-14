@@ -7,8 +7,6 @@ The base mountain has one building zone, one lead member, and Lot A:
 cents chosen so exit arithmetic lands on whole values.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member, seed_zone
 

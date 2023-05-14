@@ -1,7 +1,5 @@
 """Banquet spaces, packages, coordinators: exact catalog rules."""
 
-from __future__ import annotations
-
 from banquet_support import (
     banquet_error,
     banquet_ok,

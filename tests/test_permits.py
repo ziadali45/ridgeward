@@ -1,7 +1,5 @@
 """Backcountry permits: capacity, party accounting, overdue detection."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_zone
 
 

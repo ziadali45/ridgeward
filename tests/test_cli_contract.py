@@ -1,7 +1,5 @@
 """CLI contract: exit codes, actor requirement, audit, text output."""
 
-from __future__ import annotations
-
 import argparse
 import json
 import os

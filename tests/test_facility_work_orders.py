@@ -1,7 +1,5 @@
 """Work orders: assignment, blocking, completion variance, aging."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from facility_support import (
     add_contractor,

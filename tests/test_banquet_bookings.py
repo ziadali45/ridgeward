@@ -1,7 +1,5 @@
 """Banquet bookings: earned confirmation, deposits, cancellation."""
 
-from __future__ import annotations
-
 from banquet_support import (
     DAY,
     banquet_error,

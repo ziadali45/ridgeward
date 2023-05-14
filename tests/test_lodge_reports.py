@@ -1,7 +1,5 @@
 """Lodge reports: summary, occupancy, revenue, housekeeping."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from lodge_support import (
     DAY,

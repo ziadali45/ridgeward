@@ -1,7 +1,5 @@
 """Banquet reports: summary, revenue, pipeline exact figures."""
 
-from __future__ import annotations
-
 from banquet_support import (
     DAY,
     banquet_answer,

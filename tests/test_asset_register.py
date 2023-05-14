@@ -1,7 +1,5 @@
 """Asset register: registration, depreciation, retirement, and search."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 
 

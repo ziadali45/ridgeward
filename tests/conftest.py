@@ -5,8 +5,6 @@ terrain builders in ``terrain_support``; both are re-exported here
 so suites keep importing their starting point from one place.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest

@@ -11,8 +11,6 @@ Figures are chosen so schedule, tier, and ratio arithmetic
 lands on exact, checkable values.
 """
 
-from __future__ import annotations
-
 from cli_support import flag_error_factory, validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_seed, flags, seed_member
 

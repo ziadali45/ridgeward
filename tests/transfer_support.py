@@ -5,8 +5,6 @@ factories and the import runner live here once instead of being copied
 into each file.
 """
 
-from __future__ import annotations
-
 import json
 from collections.abc import Iterable
 from pathlib import Path

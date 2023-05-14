@@ -1,7 +1,5 @@
 """Helicopter operations: landing zones, minima, legs, load limits."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags, seed_open_incident, seed_zone
 
 

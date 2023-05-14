@@ -5,8 +5,6 @@ and the dashboard counts draft plans, register status, and overdue
 purchase orders.
 """
 
-from __future__ import annotations
-
 from datetime import UTC, datetime, timedelta
 
 from conftest import Cli, flags

@@ -9,8 +9,6 @@ package, cancellation, and no-show arithmetic lands on exact,
 checkable cents.
 """
 
-from __future__ import annotations
-
 from cli_support import flag_error_factory, refused_factory, validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member
 

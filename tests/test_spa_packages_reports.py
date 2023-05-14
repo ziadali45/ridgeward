@@ -1,7 +1,5 @@
 """Spa packages, add-ons, pool bookings, and problem reports."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from spa_support import (
     DAY,

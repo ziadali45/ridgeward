@@ -1,7 +1,5 @@
 """Reporting aggregations with exact expected values."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 

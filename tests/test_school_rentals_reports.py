@@ -1,7 +1,5 @@
 """Rentals, damage, overdue, and the school reports."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags
 from school_support import (
     rental_refused,

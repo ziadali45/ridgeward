@@ -1,7 +1,5 @@
 """K9 dog register, status gates, and certifications."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags
 from k9_support import (
     add_cert,

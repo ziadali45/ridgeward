@@ -1,7 +1,5 @@
 """Wear, licences, operator assignments, and workshop edges."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from fleet_support import (
     TODAY,

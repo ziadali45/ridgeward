@@ -1,7 +1,5 @@
 """Volunteer onboarding gates and signage inspection lifecycle."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags, seed_member
 
 

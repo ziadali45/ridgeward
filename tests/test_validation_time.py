@@ -1,7 +1,5 @@
 """Unit tests for parsing and validation primitives."""
 
-from __future__ import annotations
-
 from datetime import date, datetime
 
 import pytest

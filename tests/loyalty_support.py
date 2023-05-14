@@ -7,8 +7,6 @@ are chosen so multiplier arithmetic lands on exact,
 checkable points: 10,050 cents is 100.50 base points.
 """
 
-from __future__ import annotations
-
 from cli_support import refused_factory, validation_error
 from conftest import Cli, area_helpers, as_dict, coded_seed, flags
 

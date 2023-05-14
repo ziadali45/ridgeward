@@ -1,7 +1,5 @@
 """Lift operations edges: inactive members, retired guards, mid-day stops."""
 
-from __future__ import annotations
-
 import lift_support as ls
 from conftest import Cli, answer, flags
 

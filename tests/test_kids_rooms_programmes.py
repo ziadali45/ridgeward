@@ -1,7 +1,5 @@
 """Kids rooms and programmes: band ceilings, earned opening, windows."""
 
-from __future__ import annotations
-
 from conftest import Cli, as_dict, as_list
 from kids_support import (
     DAY,

@@ -9,8 +9,6 @@ exactly 54 months that day: preschool band, inside the programme
 bounds, with sibling and late arithmetic on round cents.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, flag_values, flags, leaf_helpers, seed_member
 

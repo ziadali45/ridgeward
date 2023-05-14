@@ -1,7 +1,5 @@
 """Daily inspections, the in-service gate, and fleet reports."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from fleet_support import (
     TODAY,

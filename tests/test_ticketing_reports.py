@@ -1,7 +1,5 @@
 """Ticketing reports with exact-cent and exact-count expectations."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from ticketing_support import (
     YOUTH_BIRTH,

@@ -1,7 +1,5 @@
 """Lodge, banquet, and loyalty registers on export/import surfaces."""
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest

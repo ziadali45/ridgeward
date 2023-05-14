@@ -1,7 +1,5 @@
 """Fatigue flags, rest compliance, readiness, stand-downs, summary."""
 
-from __future__ import annotations
-
 from conftest import Cli, area_helpers, flags, seed_member, seed_zone
 
 ON = "2026-12-20"

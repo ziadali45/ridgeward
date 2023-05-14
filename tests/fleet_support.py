@@ -7,8 +7,6 @@ interval, consumption, and wear arithmetic is checkable by hand:
 a 250-hour oil interval from 2,000 hours falls due at 2,250.
 """
 
-from __future__ import annotations
-
 from cli_support import (
     Cli,
     coded_seed,

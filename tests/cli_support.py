@@ -4,8 +4,6 @@
 support modules state their seeds through the factories here.
 """
 
-from __future__ import annotations
-
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta

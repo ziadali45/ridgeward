@@ -1,7 +1,5 @@
 """Exposure logs: exact minutes, overlap refusal, totals by member/zone."""
 
-from __future__ import annotations
-
 from conftest import Cli, area_helpers, flags, seed_member, seed_zone
 
 _ok, _, _, _err = area_helpers("wellness")
