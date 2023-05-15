@@ -93,26 +93,27 @@ def listing(
     return list_rows_for
 
 
+def _set_filter_rows(
+    field: str,
+    param: str,
+    choices: tuple[str, ...],
+    rows: list[dict[str, object]],
+    kw: dict[str, object],
+) -> list[dict[str, object]]:
+    raw = kw.get(param)
+    wanted = validation.optional_choice(raw if isinstance(raw, str) else None, param, choices)
+    if wanted is None:
+        return rows
+    return [
+        row
+        for row in rows
+        if isinstance(row[field], list) and wanted in row[field]  # type: ignore[operator]
+    ]
+
+
 def set_filter(field: str, param: str, choices: tuple[str, ...]) -> ListingPostprocess:
     """Keep rows whose stored set field contains the wanted value."""
-
-    def postprocess(
-        _conn: records.Connection,
-        rows: list[dict[str, object]],
-        kw: dict[str, object],
-    ) -> list[dict[str, object]]:
-        raw = kw.get(param)
-        wanted = validation.optional_choice(raw if isinstance(raw, str) else None, param, choices)
-        if wanted is None:
-            return rows
-        kept: list[dict[str, object]] = []
-        for row in rows:
-            values = row[field]
-            if isinstance(values, list) and wanted in values:
-                kept.append(row)
-        return kept
-
-    return postprocess
+    return lambda _conn, rows, kw: _set_filter_rows(field, param, choices, rows, kw)
 
 
 def window_rows(
