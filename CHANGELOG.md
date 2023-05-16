@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
 ### Added
 
 - Lodge lodging (schema 42): properties, room types, rooms,
