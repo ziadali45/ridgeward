@@ -9,7 +9,6 @@ readiness can never drift into different definitions of ready.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import records, timeutil, vocab_k9
@@ -34,7 +33,7 @@ _DOG_FIELDS_TEXT = (
 DOG_FIELDS: tuple[str, ...] = tuple(_DOG_FIELDS_TEXT.split())
 
 
-def dog_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def dog_dict(row: records.Row, as_of: date) -> dict[str, object]:
     """One dog record with its age derived against ``as_of``."""
     dog = records.row_dict(row, DOG_FIELDS)
     born = timeutil.parse_stored_date(str(dog["born_on"]))
@@ -44,7 +43,7 @@ def dog_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
     return dog
 
 
-def get_dog(conn: sqlite3.Connection, code: str, as_of: date | None = None) -> dict[str, object]:
+def get_dog(conn: records.Connection, code: str, as_of: date | None = None) -> dict[str, object]:
     row = records.fetch_by_code(conn, DOG_SELECT + "WHERE d.code = ?", code, "dog", "dog_not_found")
     return dog_dict(row, as_of or timeutil.today_utc())
 
@@ -68,7 +67,7 @@ def require_not_retired(dog: dict[str, object], action: str) -> None:
         )
 
 
-def cert_valid_on(conn: sqlite3.Connection, dog_pk: int, on_date: date) -> bool:
+def cert_valid_on(conn: records.Connection, dog_pk: int, on_date: date) -> bool:
     """Whether an avalanche-search certification covers ``on_date``."""
     stamp = timeutil.format_date(on_date)
     row = conn.execute(
@@ -80,7 +79,7 @@ def cert_valid_on(conn: sqlite3.Connection, dog_pk: int, on_date: date) -> bool:
 
 
 def require_operational_cert(
-    conn: sqlite3.Connection, dog: dict[str, object], on_date: date
+    conn: records.Connection, dog: dict[str, object], on_date: date
 ) -> None:
     if not cert_valid_on(conn, records.record_id(dog), on_date):
         raise ConflictError(
@@ -91,7 +90,7 @@ def require_operational_cert(
         )
 
 
-def injury_blocked_on(conn: sqlite3.Connection, dog_pk: int, on_date: date) -> bool:
+def injury_blocked_on(conn: records.Connection, dog_pk: int, on_date: date) -> bool:
     """An injury on or before ``on_date`` with no later clearing visit."""
     stamp = timeutil.format_date(on_date)
     row = conn.execute(
@@ -109,7 +108,7 @@ def injury_blocked_on(conn: sqlite3.Connection, dog_pk: int, on_date: date) -> b
     return cleared is None or str(cleared) < str(injury)
 
 
-def vet_due_on(conn: sqlite3.Connection, dog_pk: int, as_of: date) -> date | None:
+def vet_due_on(conn: records.Connection, dog_pk: int, as_of: date) -> date | None:
     """Next vet due date from the latest visit on or before ``as_of``.
 
     ``None`` means the dog has never been seen. A visit without an

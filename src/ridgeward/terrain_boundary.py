@@ -11,7 +11,6 @@ recorded on or after the day the repair opened.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import members, records, terrain_common, timeutil, validation, vocab_terrain, zones
@@ -48,7 +47,7 @@ _CHECK_FIELDS_TEXT = "id segment_code member_code checked_at result condition_no
 _CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 
 
-def _segment_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def _segment_dict(row: records.Row, as_of: date) -> dict[str, object]:
     segment = records.row_dict(row, _SEGMENT_FIELDS)
     late = terrain_common.overdue_days(str(segment["next_due_on"]), as_of)
     segment["check_overdue"] = late > 0 and segment["status"] != "closed"
@@ -57,7 +56,7 @@ def _segment_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
 
 
 def get_segment(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SEGMENT_SELECT + "WHERE s.code = ?", code, "segment", "segment_not_found"
@@ -128,7 +127,7 @@ def create_segment(
 
 
 def list_segments(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,
@@ -185,12 +184,7 @@ def update_segment(
             due = base + timedelta(days=int(str(updates["check_interval_days"])))
             updates["next_due_on"] = timeutil.format_date(due)
         terrain_common.apply_updates(
-            store,
-            actor,
-            table="boundary_segments",
-            entity="boundary_segment",
-            record=segment,
-            updates=updates,
+            store, actor, "boundary_segments", "boundary_segment", segment, updates
         )
     return get_segment(store.conn, code)
 
@@ -221,8 +215,8 @@ def set_segment_status(store: Store, actor: str, code: str, status: str) -> dict
     return get_segment(store.conn, code)
 
 
-def latest_check(conn: sqlite3.Connection, segment_id: int) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def latest_check(conn: records.Connection, segment_id: int) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         "SELECT * FROM boundary_checks WHERE segment_id = ? "
         "ORDER BY checked_at DESC, id DESC LIMIT 1",
         (segment_id,),
@@ -307,7 +301,7 @@ def record_check(
     return check
 
 
-def list_checks(conn: sqlite3.Connection, segment_code: str) -> list[dict[str, object]]:
+def list_checks(conn: records.Connection, segment_code: str) -> list[dict[str, object]]:
     segment = get_segment(conn, segment_code)
     return records.list_rows(
         conn,
@@ -318,7 +312,7 @@ def list_checks(conn: sqlite3.Connection, segment_code: str) -> list[dict[str, o
 
 
 def overdue_checks(
-    conn: sqlite3.Connection, *, as_of: str | None = None
+    conn: records.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
     when = terrain_common.as_of_date(as_of)
     rows = conn.execute(

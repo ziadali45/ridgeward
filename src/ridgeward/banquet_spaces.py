@@ -1,0 +1,202 @@
+"""Banquet spaces: layout capacities, rental, and status.
+
+A space is where an event happens: a ballroom, lodge, terrace,
+barn, garden, or pavilion holding an exact guest capacity in
+each layout -- seated, standing, theatre, cabaret -- at an
+exact-cent rental. Spaces start ``closed``; opening is a
+deliberate move, maintenance returns through ``closed``, and
+retiring is terminal. A layout capacity never shrinks below
+the guests of a live booking already holding that layout, and
+repricing the rental never rewrites a booking already sold:
+bookings snapshot the rental they were quoted.
+"""
+
+from __future__ import annotations
+
+from sqlite3 import Connection, Row
+
+from ridgeward import dining_common as dc
+from ridgeward import records, validation
+from ridgeward.banquet_common import creator, layout_capacity, updater
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.vocab_banquet import (
+    LAYOUT_CAPACITY_COLUMNS,
+    LAYOUTS,
+    MAX_RENTAL_CENTS,
+    MAX_SPACE_CAPACITY,
+    SPACE_KINDS,
+    SPACE_STATUSES,
+    SPACE_TRANSITIONS,
+)
+
+_SPACE_SELECT = (
+    "SELECT s.*, "
+    "(SELECT COUNT(*) FROM banquet_bookings b WHERE b.space_id = s.id) "
+    "AS bookings_count, "
+    "(SELECT COUNT(*) FROM banquet_bookings b WHERE b.space_id = s.id "
+    "AND b.status IN ('enquiry', 'confirmed')) AS live_bookings, "
+    "(SELECT COALESCE(SUM(b.guests), 0) FROM banquet_bookings b "
+    "WHERE b.space_id = s.id AND b.status IN ('enquiry', 'confirmed')) "
+    "AS live_guests, "
+    "(SELECT COALESCE(SUM(b.total_cents), 0) FROM banquet_bookings b "
+    "WHERE b.space_id = s.id AND b.status != 'cancelled') AS booked_cents "
+    "FROM banquet_spaces s "
+)
+_SPACE_FIELDS_TEXT = (
+    "id code name kind seated_capacity standing_capacity theatre_capacity "
+    "cabaret_capacity rental_cents status status_reason bookings_count "
+    "live_bookings live_guests booked_cents notes"
+)
+_SPACE_FIELDS: tuple[str, ...] = tuple(_SPACE_FIELDS_TEXT.split())
+_CAPACITY_FIELDS = tuple(LAYOUT_CAPACITY_COLUMNS[layout] for layout in LAYOUTS)
+
+
+def _space_dict(row: Row) -> dict[str, object]:
+    space = records.row_dict(row, _SPACE_FIELDS)
+    space["capacities"] = {
+        layout: num(space, LAYOUT_CAPACITY_COLUMNS[layout]) for layout in LAYOUTS
+    }
+    return space
+
+
+get_space = dc.mapped_getter(
+    _SPACE_SELECT + "WHERE s.code = ?", "banquet space", "space_not_found", _space_dict
+)
+
+
+def _capacity(value: int, field: str) -> int:
+    return validation.require_int(value, field, minimum=0, maximum=MAX_SPACE_CAPACITY)
+
+
+def _space_midcheck(cleaned: dict[str, object]) -> None:
+    if not any(int(str(cleaned[field])) for field in _CAPACITY_FIELDS):
+        raise ValidationError(
+            "a space must hold guests in at least one layout", code="space_capacity_empty"
+        )
+
+
+create_space = creator(
+    "space",
+    get_space,
+    (
+        ("code", validation.code_field("space code")),
+        ("seated_capacity", lambda v: _capacity(v, "seated_capacity")),
+        ("standing_capacity", lambda v: _capacity(v, "standing_capacity")),
+        ("theatre_capacity", lambda v: _capacity(v, "theatre_capacity")),
+        ("cabaret_capacity", lambda v: _capacity(v, "cabaret_capacity")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", SPACE_KINDS)),
+        ("rental_cents", validation.bounded("rental_cents", MAX_RENTAL_CENTS)),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind seated_capacity standing_capacity theatre_capacity "
+    "cabaret_capacity rental_cents status notes",
+    literals={"status": "closed"},
+    midcheck=("cabaret_capacity", _space_midcheck),
+)
+
+
+def list_spaces(
+    conn: Connection,
+    *,
+    kind: str | None = None,
+    status: str | None = None,
+    layout: str | None = None,
+    min_capacity: int | None = None,
+    search: str | None = None,
+) -> list[dict[str, object]]:
+    rows = records.filtered_rows(
+        conn,
+        _SPACE_SELECT,
+        _SPACE_FIELDS,
+        (
+            ("s.kind", validation.optional_choice(kind, "kind", SPACE_KINDS)),
+            ("s.status", validation.optional_choice(status, "status", SPACE_STATUSES)),
+        ),
+        search_pattern=validation.search_pattern(search),
+        search_columns=("s.code", "s.name"),
+        order_by="s.code",
+        mapper=_space_dict,
+    )
+    wanted = validation.optional_choice(layout, "layout", LAYOUTS)
+    floor = (
+        validation.require_int(min_capacity, "min_capacity", minimum=0, maximum=MAX_SPACE_CAPACITY)
+        if min_capacity is not None
+        else None
+    )
+    if wanted is not None and floor is not None:
+        rows = [row for row in rows if layout_capacity(row, wanted) >= floor]
+    elif wanted is not None:
+        rows = [row for row in rows if layout_capacity(row, wanted) > 0]
+    elif floor is not None:
+        rows = [row for row in rows if max(layout_capacity(row, item) for item in LAYOUTS) >= floor]
+    return rows
+
+
+def _require_capacity_floor(
+    conn: Connection, space: dict[str, object], updates: dict[str, object]
+) -> None:
+    """A layout capacity never shrinks below live bookings in it."""
+    for layout in LAYOUTS:
+        column = LAYOUT_CAPACITY_COLUMNS[layout]
+        if column not in updates:
+            continue
+        row = conn.execute(
+            "SELECT COALESCE(MAX(guests), 0) AS peak FROM banquet_bookings "
+            "WHERE space_id = ? AND layout = ? AND status IN ('enquiry', 'confirmed')",
+            (records.record_id(space), layout),
+        ).fetchone()
+        peak = int(row["peak"])
+        if int(str(updates[column])) < peak:
+            raise ConflictError(
+                f"space {space['code']} {layout} capacity {updates[column]} "
+                f"is below {peak} guests already booked in that layout",
+                code="capacity_below_bookings",
+            )
+
+
+def _space_capacity_guard(
+    store: Store, space: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    if updates:
+        _require_capacity_floor(store.conn, space, updates)
+        merged = {field: updates.get(field, space[field]) for field in _CAPACITY_FIELDS}
+        if not any(int(str(value)) for value in merged.values()):
+            raise ValidationError(
+                "a space must hold guests in at least one layout", code="space_capacity_empty"
+            )
+
+
+update_space = updater(
+    "space",
+    get_space,
+    (
+        ("name", dc.clean_name),
+        ("seated_capacity", validation.bounded("seated_capacity", MAX_SPACE_CAPACITY)),
+        ("standing_capacity", validation.bounded("standing_capacity", MAX_SPACE_CAPACITY)),
+        ("theatre_capacity", validation.bounded("theatre_capacity", MAX_SPACE_CAPACITY)),
+        ("cabaret_capacity", validation.bounded("cabaret_capacity", MAX_SPACE_CAPACITY)),
+        ("rental_cents", validation.bounded("rental_cents", MAX_RENTAL_CENTS)),
+        ("notes", dc.clean_notes),
+    ),
+    SPACE_TRANSITIONS,
+    "banquet space",
+    status_spec=(SPACE_STATUSES, ("closed", "maintenance", "retired"), "move a space to {status}"),
+    guard=_space_capacity_guard,
+)
+
+
+require_open_space = records.status_guard(get_space, "open", "banquet space", "space_not_open")
+
+
+def require_layout_capacity(space: dict[str, object], layout: str, guests: int) -> int:
+    """The guests fit the layout exactly, or the booking refuses."""
+    capacity = layout_capacity(space, layout)
+    if guests > capacity:
+        raise ConflictError(
+            f"space {space['code']} holds {capacity} guest(s) {layout}, booking needs {guests}",
+            code="capacity_exceeded",
+        )
+    return capacity

@@ -12,8 +12,6 @@ in :mod:`ridgeward.debrief_actions`.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, members, records, timeutil, validation, vocab_debrief
 from ridgeward.errors import ConflictError, DuplicateError, ValidationError
 from ridgeward.store import Store
@@ -50,7 +48,7 @@ _ATTENDEE_SELECT = (
 _ATTENDEE_FIELDS = ("id", "debrief_code", "member_code", "member_name", "role", "attended")
 
 
-def get_debrief(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_debrief(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _DEBRIEF_SELECT + "WHERE d.code = ?", code, "debrief", "debrief_not_found"
     )
@@ -119,7 +117,7 @@ def create_debrief(
 
 
 def list_debriefs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     incident_code: str | None = None,
@@ -148,7 +146,7 @@ def list_debriefs(
     return found
 
 
-def _checked_debrief(conn: sqlite3.Connection, code: str, target: str) -> dict[str, object]:
+def _checked_debrief(conn: records.Connection, code: str, target: str) -> dict[str, object]:
     """Fetch a debrief and refuse a lifecycle move it cannot make."""
     debrief = get_debrief(conn, code)
     records.require_transition(vocab_debrief.DEBRIEF_TRANSITIONS, debrief, target, "debrief")
@@ -202,7 +200,7 @@ def cancel_debrief(store: Store, actor: str, code: str, *, reason: str) -> dict[
 
 
 def _close_blockers(
-    conn: sqlite3.Connection, debrief: dict[str, object], summary: str, no_lessons: str
+    conn: records.Connection, debrief: dict[str, object], summary: str, no_lessons: str
 ) -> list[str]:
     blockers: list[str] = []
     if not summary.strip():
@@ -285,7 +283,7 @@ def _require_open_for_attendees(debrief: dict[str, object]) -> None:
         )
 
 
-def _attendee_dict(row: sqlite3.Row) -> dict[str, object]:
+def _attendee_dict(row: records.Row) -> dict[str, object]:
     attendee = records.row_dict(row, _ATTENDEE_FIELDS)
     attendee["attended"] = bool(attendee["attended"])
     return attendee
@@ -334,7 +332,7 @@ def add_attendee(
     return _attendee_dict(row)
 
 
-def list_attendees(conn: sqlite3.Connection, debrief_code: str) -> list[dict[str, object]]:
+def list_attendees(conn: records.Connection, debrief_code: str) -> list[dict[str, object]]:
     debrief = get_debrief(conn, debrief_code)
     rows = conn.execute(
         _ATTENDEE_SELECT + "WHERE a.debrief_id = ? ORDER BY m.code", (debrief["id"],)

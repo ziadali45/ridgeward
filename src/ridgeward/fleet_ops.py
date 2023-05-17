@@ -14,8 +14,6 @@ ever in two places at once.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import fleet, members, records, timeutil, validation, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError, ValidationError
@@ -47,7 +45,7 @@ def _wear_state(remaining: int, limit: int) -> str:
     return "ok"
 
 
-def _wear_view(row: sqlite3.Row) -> dict[str, object]:
+def _wear_view(row: records.Row) -> dict[str, object]:
     entry = records.row_dict(row, _WEAR_FIELDS)
     entry["margin_tenths_mm"] = int(row["remaining_tenths_mm"]) - int(row["limit_tenths_mm"])
     entry["state"] = _wear_state(int(row["remaining_tenths_mm"]), int(row["limit_tenths_mm"]))
@@ -121,7 +119,7 @@ def record_wear(
 
 
 def list_wear(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     vehicle_code: str | None = None,
     component: str | None = None,
@@ -244,7 +242,7 @@ def create_licence(
 
 
 def list_licences(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     member_code: str | None = None,
     vehicle_kind: str | None = None,
@@ -265,7 +263,7 @@ def list_licences(
 
 
 def _licensed_operator(
-    conn: sqlite3.Connection, member_code: str, vehicle_kind: str, on_day: object
+    conn: records.Connection, member_code: str, vehicle_kind: str, on_day: object
 ) -> dict[str, object]:
     """An active member holding a licence for the kind on that day."""
     member = members.active_member(conn, member_code, "operator")
@@ -300,7 +298,7 @@ _ASSIGN_FIELDS = (
 )
 
 
-def _assign_view(row: sqlite3.Row) -> dict[str, object]:
+def _assign_view(row: records.Row) -> dict[str, object]:
     entry = records.row_dict(row, _ASSIGN_FIELDS)
     start = timeutil.parse_stored_datetime(str(row["starts_at"]))
     end = timeutil.parse_stored_datetime(str(row["ends_at"]))
@@ -404,7 +402,7 @@ def assign_operator(
 
 
 def list_assignments(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     vehicle_code: str | None = None,
     member_code: str | None = None,

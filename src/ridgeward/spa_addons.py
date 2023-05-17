@@ -13,13 +13,12 @@ actually paid. Settled bookings take no add-ons.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.spa_bookings import get_booking
-from ridgeward.spa_common import clean_name, clean_notes, num
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
     ADDON_KINDS,
     BOOKING_LIVE_STATUSES,
@@ -32,7 +31,7 @@ _ADDON_FIELDS: tuple[str, ...] = tuple(_ADDON_FIELDS_TEXT.split())
 
 
 def list_addons(
-    conn: sqlite3.Connection, *, booking_code: str | None = None
+    conn: records.Connection, *, booking_code: str | None = None
 ) -> list[dict[str, object]]:
     """Add-on lines, optionally for one booking, oldest first."""
     booking_pk = records.record_id(get_booking(conn, booking_code)) if booking_code else None
@@ -56,7 +55,7 @@ def add_addon(
     unit_price_cents: int,
     notes: str = "",
 ) -> dict[str, object]:
-    clean_name_value = clean_name(name)
+    clean_name_value = dc.clean_name(name)
     clean_kind = validation.require_choice(kind, "kind", ADDON_KINDS)
     clean_quantity = validation.require_int(
         quantity, "quantity", minimum=1, maximum=MAX_ADDON_QUANTITY
@@ -85,7 +84,7 @@ def add_addon(
                 clean_quantity,
                 unit_price,
                 line_total,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -130,5 +129,5 @@ def add_addon(
         "total_cents": line_total,
         "booking_addons_cents": addons_cents,
         "booking_total_cents": total_cents,
-        "notes": clean_notes(notes),
+        "notes": dc.clean_notes(notes),
     }

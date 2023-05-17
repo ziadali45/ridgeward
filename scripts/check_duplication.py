@@ -33,8 +33,8 @@ TRIVIAL = {"}", ")", "]", "else:", "try:", "return", '"""', "(", "[", "{", ","}
 # ratcheted down to match.
 # near-duplicate pairs 0 in both trees.
 CEILINGS: dict[str, dict[str, float]] = {
-    "src": {"filtered_pct": 32.48, "blocks": 59, "near_dup_pairs": 0},
-    "tests": {"filtered_pct": 26.93, "blocks": 5, "near_dup_pairs": 0},
+    "src": {"filtered_pct": 31.19, "blocks": 57, "near_dup_pairs": 0},
+    "tests": {"filtered_pct": 26.80, "blocks": 3, "near_dup_pairs": 0},
 }
 
 

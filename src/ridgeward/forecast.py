@@ -11,7 +11,6 @@ the old one so the public chain stays auditable.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime, timedelta
 
 from ridgeward import forecast_regions, members, records, timeutil, validation, vocab
@@ -50,7 +49,7 @@ def danger_label(level: object) -> str | None:
     return vocab.DANGER_LABELS[int(str(level))]
 
 
-def get_bulletin(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_bulletin(conn: records.Connection, code: str) -> dict[str, object]:
     bulletin = _fetch_bulletin(conn, code)
     bulletin["danger_label"] = danger_label(bulletin["overall_danger"])
     return bulletin
@@ -288,7 +287,7 @@ def update_bulletin(
 
 
 def _refuse_orphaned_evidence(
-    conn: sqlite3.Connection, bulletin: dict[str, object], starts: datetime, ends: datetime
+    conn: records.Connection, bulletin: dict[str, object], starts: datetime, ends: datetime
 ) -> None:
     """Moving the window may not strand evidence outside its reach."""
     earliest = timeutil.format_datetime(starts - timedelta(hours=vocab.EVIDENCE_LOOKBACK_HOURS))
@@ -327,7 +326,7 @@ def advance_bulletin(store: Store, actor: str, code: str, status: str) -> dict[s
 
 
 def list_bulletins(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     region_code: str | None = None,
     status: str | None = None,

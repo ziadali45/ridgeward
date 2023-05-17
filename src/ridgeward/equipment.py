@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -14,7 +14,7 @@ _EQUIPMENT_SELECT = (
 )
 
 
-def _equipment_dict(row: sqlite3.Row) -> dict[str, object]:
+def _equipment_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row,
         (
@@ -31,60 +31,45 @@ def _equipment_dict(row: sqlite3.Row) -> dict[str, object]:
     )
 
 
-def get_equipment(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_equipment(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _EQUIPMENT_SELECT + "WHERE e.code = ?", code, "equipment", "equipment_not_found"
     )
     return _equipment_dict(row)
 
 
-def create_equipment(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    zone_code: str | None = None,
-    serial: str = "",
-    last_checked_on: str | None = None,
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "equipment code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_kind = validation.require_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
-    clean_serial = validation.optional_text(serial, "serial", max_length=64)
-    checked = timeutil.parse_date(last_checked_on, "last_checked_on") if last_checked_on else None
+def _equipment_midcheck(cleaned: dict[str, object]) -> None:
+    raw = cleaned["last_checked_on"]
+    checked = timeutil.parse_date(str(raw), "last_checked_on") if raw else None
     if checked is not None and checked > timeutil.today_utc():
         raise ValidationError("last_checked_on must not be in the future", code="date_in_future")
-    interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[clean_kind]
+    interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[str(cleaned["kind"])]
     next_due = checked + timedelta(days=interval) if checked else timeutil.today_utc()
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn, "equipment", clean_code, "equipment", "duplicate_equipment_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "equipment",
-            "INSERT INTO equipment(code, name, kind, zone_id, status, serial, "
-            "last_checked_on, next_due_on, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, 'in_service', ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                clean_name,
-                clean_kind,
-                zone_pk,
-                clean_serial,
-                timeutil.format_date(checked) if checked else None,
-                timeutil.format_date(next_due),
-                stamp,
-                stamp,
-            ),
-            {"code": clean_code},
-        )
-    return get_equipment(store.conn, clean_code)
+    cleaned["last_checked_on"] = timeutil.format_date(checked) if checked else None
+    cleaned["next_due_on"] = timeutil.format_date(next_due)
+
+
+create_equipment = creator(
+    "equipment",
+    "equipment",
+    "equipment",
+    "duplicate_equipment_code",
+    get_equipment,
+    (
+        ("code", validation.code_field("equipment code")),
+        ("name", validation.text("name", 120)),
+        ("kind", validation.choice("kind", vocab.EQUIPMENT_KINDS)),
+        ("serial", validation.optional("serial", 64), ""),
+        ("last_checked_on", None, None),
+        ("zone_code", None, None),
+    ),
+    "code name kind zone_id status serial last_checked_on next_due_on",
+    literals={"status": "in_service"},
+    midcheck=("last_checked_on", _equipment_midcheck),
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+)
 
 
 def record_check(
@@ -165,7 +150,7 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
 
 
 def list_equipment(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,
@@ -183,7 +168,7 @@ def list_equipment(
     return [_equipment_dict(row) for row in rows]
 
 
-def check_history(conn: sqlite3.Connection, code: str) -> list[dict[str, object]]:
+def check_history(conn: records.Connection, code: str) -> list[dict[str, object]]:
     item = get_equipment(conn, code)
     rows = conn.execute(
         "SELECT c.id, c.checked_on, c.result, m.code AS checker_member_code, c.note "

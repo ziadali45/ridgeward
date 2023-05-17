@@ -8,10 +8,9 @@ hand-set flag.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _VOLUNTEER_FIELDS_TEXT = (
@@ -129,36 +128,37 @@ def update_onboarding(
     return get_volunteer(store.conn, code)
 
 
-def set_volunteer_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.VOLUNTEER_STATUSES)
-    with store.write_transaction():
-        volunteer = get_volunteer(store.conn, code)
-        records.require_status_change(volunteer, clean_status, "volunteer")
-        if clean_status == "active":
-            missing = [
-                field
-                for field in ("orientation_on", "waiver_on", "emergency_contact")
-                if not volunteer[field]
-            ]
-            if missing:
-                raise ConflictError(
-                    f"volunteer {volunteer['code']} cannot go active; missing {', '.join(missing)}",
-                    code="volunteer_onboarding_incomplete",
-                )
-        records.apply_status(store, actor, "volunteers", "volunteer", volunteer, clean_status)
-    return get_volunteer(store.conn, code)
+def _volunteer_guard(_store: Store, volunteer: dict[str, object], status: str) -> None:
+    if status == "active":
+        missing = [
+            field
+            for field in ("orientation_on", "waiver_on", "emergency_contact")
+            if not volunteer[field]
+        ]
+        if missing:
+            raise ConflictError(
+                f"volunteer {volunteer['code']} cannot go active; missing {', '.join(missing)}",
+                code="volunteer_onboarding_incomplete",
+            )
 
 
-def list_volunteers(
-    conn: sqlite3.Connection, *, status: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.VOLUNTEER_STATUSES)
-    return records.list_rows(
-        conn,
-        "SELECT * FROM volunteers WHERE (? IS NULL OR status = ?) ORDER BY code",
-        (clean_status, clean_status),
-        _VOLUNTEER_FIELDS,
-    )
+set_volunteer_status = records.status_setter(
+    get_volunteer,
+    vocab.VOLUNTEER_STATUSES,
+    "volunteers",
+    "volunteer",
+    "volunteer",
+    guard=_volunteer_guard,
+)
+
+
+list_volunteers = listing(
+    "SELECT * FROM volunteers ",
+    _VOLUNTEER_FIELDS,
+    (("status", "status", vocab.VOLUNTEER_STATUSES),),
+    search_columns=(),
+    order_by="code",
+)
 
 
 def log_hours(
@@ -223,7 +223,7 @@ def log_hours(
 
 
 def list_hours(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     volunteer_code: str | None = None,
     activity: str | None = None,
@@ -249,7 +249,7 @@ def recognition_tier(total_minutes: int) -> str | None:
     return None
 
 
-def volunteer_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def volunteer_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM volunteers GROUP BY status"
     ).fetchall()

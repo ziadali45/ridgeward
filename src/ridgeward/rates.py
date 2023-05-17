@@ -7,10 +7,9 @@ so editing the price list never rewrites an issued invoice.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _RATE_FIELDS = ("id", "code", "service", "unit", "rate_cents", "effective_from", "notes")
@@ -64,20 +63,16 @@ def create_rate_card(
     return get_rate_card(store.conn, clean_code)
 
 
-def list_rate_cards(
-    conn: sqlite3.Connection, *, service: str | None = None
-) -> list[dict[str, object]]:
-    clean_service = validation.optional_choice(service, "service", vocab.BILLABLE_SERVICES)
-    return records.list_rows(
-        conn,
-        "SELECT * FROM rate_cards WHERE (? IS NULL OR service = ?) "
-        "ORDER BY service, effective_from DESC, code",
-        (clean_service, clean_service),
-        _RATE_FIELDS,
-    )
+list_rate_cards = listing(
+    "SELECT * FROM rate_cards ",
+    _RATE_FIELDS,
+    (("service", "service", vocab.BILLABLE_SERVICES),),
+    search_columns=(),
+    order_by="service, effective_from DESC, code",
+)
 
 
-def current_rate(conn: sqlite3.Connection, service: str, on_date: str) -> dict[str, object]:
+def current_rate(conn: records.Connection, service: str, on_date: str) -> dict[str, object]:
     """The rate card in force for a service on a date, or a loud refusal."""
     clean_service = validation.require_choice(service, "service", vocab.BILLABLE_SERVICES)
     clean_date = timeutil.format_date(timeutil.parse_date(on_date, "on_date"))

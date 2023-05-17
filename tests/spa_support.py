@@ -9,14 +9,11 @@ package, cancellation, and no-show arithmetic lands on exact,
 checkable cents.
 """
 
-from __future__ import annotations
-
-from cli_support import validation_error
+from cli_support import flag_error_factory, refused_factory, validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member
-from tour_support import as_dict, as_list
 
 DAY = "2026-01-10"
-__all__ = ["DAY", "as_dict", "as_list"]
+__all__ = ["DAY"]
 
 seed_room = coded_seed(
     "spa", "room-add", "RM-01", name="Room {code}", zone="quiet", kind="treatment", capacity="2"
@@ -128,12 +125,7 @@ def add_addon(cli: Cli, name: str, price: str, **extra: str) -> object:
     return spa_ok(cli, "addon-add", *flags(**values))
 
 
-def flag_error(
-    cli: Cli, expected: str, leaf: str, code: str | None = None, exit_code: int = 1, **kw: str
-) -> None:
-    """A refused spa leaf stated as flag keywords, not raw argv."""
-    args = (code,) if code else ()
-    spa_error(cli, expected, leaf, *args, *flags(**kw), exit_code=exit_code)
+flag_error = flag_error_factory(spa_error)
 
 
 def seed_hydro(cli: Cli) -> object:
@@ -149,13 +141,7 @@ def seed_hydro(cli: Cli) -> object:
     )
 
 
-def _refused(leaf: str, defaults: dict[str, str]):  # type: ignore[no-untyped-def]
-    """A refused-leaf helper stating only what differs from a seed."""
-
-    def refused(cli: Cli, expected: str, code: str, exit_code: int = 1, **kw: str) -> None:
-        spa_error(cli, expected, leaf, code, *flags(**{**defaults, **kw}), exit_code=exit_code)
-
-    return refused
+_refused = refused_factory(spa_error)
 
 
 room_refused = _refused(

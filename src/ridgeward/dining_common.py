@@ -10,9 +10,8 @@ second chance to drift by a cent.
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
@@ -20,9 +19,11 @@ from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 num = _ticketing.num
+pct_of_cents = _ticketing.pct_of_cents
 ratio_round = snowmaking_common.ratio_round
 date_range = snowmaking_common.date_range
 window_bounds = snowmaking_common.window_bounds
+pct_x10 = snowmaking_common.pct_x10
 apply_updates = terrain_common.apply_updates
 as_of_date = terrain_common.as_of_date
 
@@ -150,27 +151,40 @@ def create_coded(
     label: str,
     duplicate_code: str,
     code: str,
-    sql: str,
+    columns: str,
     values: tuple[object, ...],
+    literals: dict[str, object] | None = None,
+    detail: dict[str, object] | None = None,
 ) -> None:
-    """Register one coded dining row, refusing a taken code.
+    """Register one coded row, refusing a taken code.
 
-    Every dining register -- venue, menu, item, reservation, tab,
-    ingredient -- is created the same way inside the caller's write
-    transaction: check the human code is free, insert with equal
-    created/updated stamps, audit the creation. The literal SQL and
-    values stay at the call site; only the shared tail lives here.
+    Every coded register is created the same way inside the
+    caller's write transaction: check the human code is free,
+    insert the stated columns (literal starting values such as a
+    status beside the bound ones) with equal created/updated
+    stamps, audit the creation. Call sites state columns and
+    values; the insert shape lives here.
     """
     records.ensure_code_available(store.conn, table, code, label, duplicate_code)
-    store.insert_register(actor, entity, sql, values, code)
+    names = columns.split()
+    fixed = literals or {}
+    bound = iter(values)
+    params = tuple(fixed[name] if name in fixed else next(bound) for name in names)
+    marks = ", ".join("?" for _ in names)
+    sql = f"INSERT INTO {table}({', '.join(names)}, created_at, updated_at) VALUES ({marks}, ?, ?)"
+    if detail is None:
+        store.insert_register(actor, entity, sql, params, code)
+    else:
+        stamp = timeutil.now_stamp()
+        store.insert_audited(actor, "create", entity, sql, (*params, stamp, stamp), detail)
 
 
 def mapped_getter(
     select_sql: str,
     label: str,
     error_code: str,
-    mapper: Callable[[sqlite3.Row], dict[str, object]],
-) -> Callable[[sqlite3.Connection, str], dict[str, object]]:
+    mapper: Callable[[records.Row], dict[str, object]],
+) -> Callable[[records.Connection, str], dict[str, object]]:
     """A get-by-code function whose rows need derived fields.
 
     Menus gain their window length, items their allergen lists,
@@ -180,11 +194,67 @@ def mapped_getter(
     fetched row into the record callers read.
     """
 
-    def get(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+    def get(conn: records.Connection, code: str) -> dict[str, object]:
         row = records.fetch_by_code(conn, select_sql, code, label, error_code)
         return mapper(row)
 
     return get
+
+
+def comparable_set(record: dict[str, object], field: str) -> dict[str, object]:
+    """A record copy whose set field reads in its stored form.
+
+    Views expose allergen-style sets as lists; ``apply_updates``
+    compares against the stored comma-joined string, so handing
+    it this copy makes restating the same set a no-op refusal
+    instead of a phantom change.
+    """
+    comparable = dict(record)
+    stored = record[field]
+    comparable[field] = ",".join(stored) if isinstance(stored, list) else ""
+    return comparable
+
+
+def status_reason(
+    status: str | None,
+    statuses: tuple[str, ...],
+    reason: str | None,
+    *,
+    required_for: tuple[str, ...],
+    action: str,
+) -> tuple[str | None, str]:
+    """An optional status move and the reason it must state.
+
+    Closing, retiring, cancelling, and their kin always say
+    why; other moves record the reason when given. ``action``
+    names the move for the refusal and may carry ``{status}``
+    for the cleaned target. Validation order matches the
+    inline form this replaces: status first, then reason.
+    """
+    clean_status = validation.require_choice(status, "status", statuses) if status else None
+    if clean_status in required_for:
+        return clean_status, require_reason(reason, action.format(status=clean_status))
+    return clean_status, validation.optional_text(reason, "reason", max_length=300)
+
+
+def required_status_reason(
+    status: str,
+    statuses: tuple[str, ...],
+    reason: str | None,
+    *,
+    required_for: tuple[str, ...],
+    action: str,
+) -> tuple[str, str]:
+    """A required status move and the reason it must state."""
+    clean_status, clean_reason = status_reason(
+        validation.require_choice(status, "status", statuses),
+        statuses,
+        reason,
+        required_for=required_for,
+        action=action,
+    )
+    assert clean_status is not None
+    return clean_status, clean_reason
 
 
 def clean_name(name: str, field: str = "name") -> str:
@@ -209,7 +279,7 @@ def clean_notes(notes: str) -> str:
 
 
 def day_summary(
-    conn: sqlite3.Connection, as_of: str | None, sql: str, fields_text: str
+    conn: records.Connection, as_of: str | None, sql: str, fields_text: str
 ) -> tuple[dict[str, object], str]:
     """The integer field block of a day summary report.
 
@@ -228,7 +298,7 @@ def day_summary(
 
 
 def status_counts(
-    conn: sqlite3.Connection, sql: str, day_text: str, statuses: tuple[str, ...]
+    conn: records.Connection, sql: str, day_text: str, statuses: tuple[str, ...]
 ) -> dict[str, int]:
     """Counts by status for one day, every status present at zero.
 
@@ -240,3 +310,170 @@ def status_counts(
     for row in conn.execute(sql, (day_text,)).fetchall():
         counts[str(row["status"])] = int(row["n"])
     return counts
+
+
+def grouped_entries(
+    rows: list[records.Row], fields: tuple[str, ...]
+) -> tuple[list[dict[str, object]], dict[str, int]]:
+    """Grouped revenue rows and their exact totals.
+
+    Each query selects ``grp`` plus integer figure columns; the
+    entry shape and the summing are the same in every area, so
+    only the literal SQL and the derived per-unit figures stay
+    at the call site.
+    """
+    totals = dict.fromkeys(fields, 0)
+    entries: list[dict[str, object]] = []
+    for row in rows:
+        entry: dict[str, object] = {"group": str(row["grp"])}
+        for field in fields:
+            entry[field] = int(row[field])
+            totals[field] += int(row[field])
+        entries.append(entry)
+    return entries, totals
+
+
+def revenue_payload(
+    entries: list[dict[str, object]],
+    grouping: str,
+    start: str | None,
+    end: str | None,
+    totals: dict[str, int],
+    extra_totals: dict[str, int] | None = None,
+) -> dict[str, object]:
+    """The grouped-revenue envelope every area returns."""
+    return {
+        "rows": entries,
+        "by": grouping,
+        "from_on": start,
+        "to_on": end,
+        "totals": {**totals, **(extra_totals or {})},
+        "refunds_total": totals["refund_cents"],
+    }
+
+
+def grouped_revenue(
+    conn: records.Connection,
+    sql: str,
+    fields: tuple[str, ...],
+    grouping: str,
+    start: str | None,
+    end: str | None,
+    *,
+    derive: Callable[[dict[str, object]], None] | None = None,
+    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
+    totals_derive: Callable[[list[dict[str, object]], dict[str, int]], None] | None = None,
+) -> dict[str, object]:
+    """Run one grouped revenue query and build its payload.
+
+    The literal SQL states its joins and money columns with the
+    window bound twice at each end; grouping, per-entry derived
+    figures, and extra totals stay declared at the call site.
+    """
+    rows = conn.execute(sql, (start, start, end, end)).fetchall()
+    entries, totals = grouped_entries(rows, fields)
+    if derive is not None:
+        for entry in entries:
+            derive(entry)
+    if totals_derive is not None:
+        totals_derive(entries, totals)
+    return revenue_payload(entries, grouping, start, end, totals, extra(totals) if extra else None)
+
+
+def booking_revenue(
+    conn: records.Connection,
+    select_sql: str,
+    group_sql: str,
+    money_fields: tuple[str, ...],
+    grouping: str,
+    start: str | None,
+    end: str | None,
+    *,
+    derive: Callable[[dict[str, object]], None] | None = None,
+    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
+) -> dict[str, object]:
+    """Grouped booking revenue over the starts_at window."""
+    sql = (
+        select_sql
+        + "WHERE (? IS NULL OR date(b.starts_at) >= ?) "
+        + "AND (? IS NULL OR date(b.starts_at) <= ?) "
+        + f"GROUP BY {group_sql} ORDER BY grp"
+    )
+    return grouped_revenue(
+        conn,
+        sql,
+        ("bookings", "guests", *money_fields),
+        grouping,
+        start,
+        end,
+        derive=derive,
+        extra=extra,
+    )
+
+
+def per_unit(numerator: int, denominator: int) -> int:
+    """Exact cents per guest/night/enrolment, zero when none."""
+    return ratio_round(numerator, denominator) if denominator else 0
+
+
+def window_span(start: str | None, end: str | None) -> tuple[date, date]:
+    """Both ends of a report window, defaulting to today.
+
+    One stated end pins the other to it, so a single-day report
+    needs only one bound.
+    """
+    first = timeutil.parse_stored_date(start) if start else as_of_date(None)
+    last = timeutil.parse_stored_date(end) if end else first
+    if start and not end:
+        last = first
+    if end and not start:
+        first = last
+    return first, last
+
+
+def audited_update(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    updates: dict[str, object],
+    detail: dict[str, object],
+) -> None:
+    """One audited field update that always lands.
+
+    Unlike ``apply_updates`` there is no no-op refusal: the
+    caller has already earned the change (a repriced booking, a
+    completed milestone), and the audit detail states the
+    figures that matter beside the field list.
+    """
+    assignments = ", ".join(f"{key} = ?" for key in updates)
+    store.execute_audited(
+        actor,
+        "update",
+        entity,
+        records.record_id(record),
+        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
+        (*updates.values(), timeutil.now_stamp(), records.record_id(record)),
+        detail,
+    )
+
+
+def booking_status_prologue(
+    status: str, statuses: tuple[str, ...], reason: str | None, settled_at_text: str | None
+) -> tuple[str, str, datetime]:
+    """A booking status move's cleaned status, reason, and moment.
+
+    Cancellation always states why; other moves record the
+    reason when given. Validation order is status, reason,
+    then the settled-at moment.
+    """
+    clean_status, clean_reason = required_status_reason(
+        status,
+        statuses,
+        reason,
+        required_for=("cancelled",),
+        action="move a booking to {status}",
+    )
+    return clean_status, clean_reason, moment(settled_at_text, "at")

@@ -1,7 +1,5 @@
 """Patrol scheduling inputs: requirements, availability, rest rules, shared builders."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 THU = "2026-12-24"

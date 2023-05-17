@@ -8,8 +8,6 @@ forty in an ISO week paid at time-and-a-half.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
@@ -78,7 +76,7 @@ def add_availability(
 
 
 def list_availability(
-    conn: sqlite3.Connection, *, member_code: str | None = None
+    conn: records.Connection, *, member_code: str | None = None
 ) -> list[dict[str, object]]:
     member_pk = records.record_id(members.get_member(conn, member_code)) if member_code else None
     rows = conn.execute(
@@ -116,10 +114,10 @@ def remove_availability(store: Store, actor: str, block_id: int) -> dict[str, ob
 
 
 def blocking_block(
-    conn: sqlite3.Connection, member_pk: int, starts_at: str, ends_at: str
-) -> sqlite3.Row | None:
+    conn: records.Connection, member_pk: int, starts_at: str, ends_at: str
+) -> records.Row | None:
     """The availability block covering a window, if any (shift assignment)."""
-    row: sqlite3.Row | None = conn.execute(
+    row: records.Row | None = conn.execute(
         "SELECT kind, starts_at, ends_at FROM availability_blocks "
         "WHERE member_id = ? AND kind IN ('time_off', 'unavailable') "
         "AND starts_at < ? AND ends_at > ? ORDER BY starts_at LIMIT 1",
@@ -129,8 +127,8 @@ def blocking_block(
 
 
 def declared_unavailable(
-    conn: sqlite3.Connection, member_pk: int, starts_at: str, ends_at: str
-) -> sqlite3.Row | None:
+    conn: records.Connection, member_pk: int, starts_at: str, ends_at: str
+) -> records.Row | None:
     """A schedule-availability 'unavailable' declaration covering a window.
 
     The planner and direct shift assignment must honour the same
@@ -141,7 +139,7 @@ def declared_unavailable(
     """
     start = timeutil.parse_stored_datetime(starts_at)
     end = timeutil.parse_stored_datetime(ends_at)
-    row: sqlite3.Row | None = conn.execute(
+    row: records.Row | None = conn.execute(
         "SELECT on_date, start_time, end_time FROM schedule_availability "
         "WHERE member_id = ? AND kind = 'unavailable' AND on_date BETWEEN ? AND ? "
         "AND (start_time IS NULL OR (on_date || 'T' || start_time) < ? "
@@ -185,7 +183,7 @@ def set_pay_rate(
 
 
 def list_pay_rates(
-    conn: sqlite3.Connection, *, member_code: str | None = None
+    conn: records.Connection, *, member_code: str | None = None
 ) -> list[dict[str, object]]:
     member_pk = records.record_id(members.get_member(conn, member_code)) if member_code else None
     rows = conn.execute(
@@ -199,7 +197,7 @@ def list_pay_rates(
 
 
 def payroll_summary(
-    conn: sqlite3.Connection, *, from_at: str, to_at: str
+    conn: records.Connection, *, from_at: str, to_at: str
 ) -> list[dict[str, object]]:
     """Gross pay per member for rostered shifts starting in the window.
 

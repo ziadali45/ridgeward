@@ -15,17 +15,8 @@ exit 1 so the desk sees them in the exit code.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import dining_venues, records, timeutil, validation
-from ridgeward.dining_common import (
-    date_range,
-    day_summary,
-    num,
-    ratio_round,
-    status_counts,
-    tab_money,
-)
 from ridgeward.vocab_dining import RESERVATION_STATUSES, REVENUE_GROUPINGS, WASTE_KINDS
 
 _SUMMARY_SQL = (
@@ -91,7 +82,7 @@ _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def _paid_tab_money(
-    conn: sqlite3.Connection, start: str | None, end: str | None
+    conn: records.Connection, start: str | None, end: str | None
 ) -> list[dict[str, object]]:
     """Paid tabs in a window with per-tab exact money recomputed."""
     rows = conn.execute(
@@ -113,7 +104,7 @@ def _paid_tab_money(
     ).fetchall()
     tabs: list[dict[str, object]] = []
     for row in rows:
-        money = tab_money(
+        money = dc.tab_money(
             int(row["subtotal_cents"]),
             int(row["comp_cents"]),
             int(row["tax_bps"]),
@@ -137,22 +128,22 @@ def _paid_tab_money(
     return tabs
 
 
-def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
     day_tabs = _paid_tab_money(conn, day_text, day_text)
     for field in _MONEY_FIELDS:
-        report[f"{field}_on_day"] = sum(num(tab, field) for tab in day_tabs)
-    report["reservations_by_status_on_day"] = status_counts(
+        report[f"{field}_on_day"] = sum(dc.num(tab, field) for tab in day_tabs)
+    report["reservations_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM dining_reservations "
         "WHERE date(starts_at) = ? GROUP BY status",
         day_text,
         RESERVATION_STATUSES,
     )
-    covers = num(report, "covers_on_day")
-    total = num(report, "total_cents_on_day")
-    report["revenue_per_cover_cents_on_day"] = ratio_round(total, covers) if covers else 0
-    report["attention"] = num(report, "low_stock_items") + num(report, "no_shows_on_day")
+    covers = dc.num(report, "covers_on_day")
+    total = dc.num(report, "total_cents_on_day")
+    report["revenue_per_cover_cents_on_day"] = dc.ratio_round(total, covers) if covers else 0
+    report["attention"] = dc.num(report, "low_stock_items") + dc.num(report, "no_shows_on_day")
     return report
 
 
@@ -161,7 +152,7 @@ def _blank_bucket() -> dict[str, int]:
 
 
 def revenue(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     by: str = "venue",
     from_on: str | None = None,
@@ -173,7 +164,7 @@ def revenue(
     venue's takings and its spoilage argue side by side.
     """
     grouping = validation.require_choice(by, "by", REVENUE_GROUPINGS)
-    start_day, end_day = date_range(from_on, to_on)
+    start_day, end_day = dc.date_range(from_on, to_on)
     start = timeutil.format_date(start_day) if start_day else None
     end = timeutil.format_date(end_day) if end_day else None
     buckets: dict[str, dict[str, int]] = {}
@@ -181,9 +172,9 @@ def revenue(
         key = str(tab["venue_code"] if grouping == "venue" else tab["closed_day"])
         bucket = buckets.setdefault(key, _blank_bucket())
         bucket["tabs"] += 1
-        bucket["covers"] += num(tab, "covers")
+        bucket["covers"] += dc.num(tab, "covers")
         for field in _MONEY_FIELDS:
-            bucket[field] += num(tab, field)
+            bucket[field] += dc.num(tab, field)
     waste_key = "v.code" if grouping == "venue" else "date(mv.occurred_at)"
     waste_rows = conn.execute(
         f"SELECT {waste_key} AS grp, SUM(mv.cost_cents) AS waste_cents "
@@ -207,7 +198,9 @@ def revenue(
                 "group": key,
                 **bucket,
                 "revenue_per_cover_cents": (
-                    ratio_round(bucket["total_cents"], bucket["covers"]) if bucket["covers"] else 0
+                    dc.ratio_round(bucket["total_cents"], bucket["covers"])
+                    if bucket["covers"]
+                    else 0
                 ),
             }
         )
@@ -223,14 +216,14 @@ def revenue(
         "totals": {
             **totals,
             "revenue_per_cover_cents": (
-                ratio_round(totals["total_cents"], totals["covers"]) if totals["covers"] else 0
+                dc.ratio_round(totals["total_cents"], totals["covers"]) if totals["covers"] else 0
             ),
         },
     }
 
 
 def waste_report(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     from_on: str | None = None,
@@ -238,7 +231,7 @@ def waste_report(
 ) -> dict[str, object]:
     """Waste, spoilage, breakage, and expiry by venue and kind."""
     venue_pk = records.record_id(dining_venues.get_venue(conn, venue_code)) if venue_code else None
-    start_day, end_day = date_range(from_on, to_on)
+    start_day, end_day = dc.date_range(from_on, to_on)
     start = timeutil.format_date(start_day) if start_day else None
     end = timeutil.format_date(end_day) if end_day else None
     rows = conn.execute(
@@ -266,14 +259,14 @@ def waste_report(
     ]
     by_kind = dict.fromkeys(WASTE_KINDS, 0)
     for report_row in report_rows:
-        by_kind[str(report_row["kind"])] += num(report_row, "cost_cents")
+        by_kind[str(report_row["kind"])] += dc.num(report_row, "cost_cents")
     return {
         "venue_code": venue_code.upper() if venue_code else None,
         "from_on": start,
         "to_on": end,
         "rows": report_rows,
-        "events_total": sum(num(row, "events") for row in report_rows),
-        "units_total": sum(num(row, "units") for row in report_rows),
-        "waste_cents_total": sum(num(row, "cost_cents") for row in report_rows),
+        "events_total": sum(dc.num(row, "events") for row in report_rows),
+        "units_total": sum(dc.num(row, "units") for row in report_rows),
+        "waste_cents_total": sum(dc.num(row, "cost_cents") for row in report_rows),
         "waste_cents_by_kind": by_kind,
     }

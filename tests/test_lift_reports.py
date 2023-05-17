@@ -1,7 +1,5 @@
 """Lift reports: summary attention, downtime, availability, holds."""
 
-from __future__ import annotations
-
 import lift_support as ls
 from conftest import Cli, answer, flags
 

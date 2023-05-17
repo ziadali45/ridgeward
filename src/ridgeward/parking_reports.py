@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import parking_lots, parking_shuttle, timeutil, validation
-from ridgeward.parking_common import as_of_date, date_range, num, pct_x10, ratio_round
 from ridgeward.vocab_parking import (
     LATE_RUN_MINUTES,
     ON_TIME_RUN_MINUTES,
@@ -95,16 +95,16 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    day_text = timeutil.format_date(as_of_date(as_of))
+    day_text = timeutil.format_date(dc.as_of_date(as_of))
     row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
     report: dict[str, object] = {"as_of": day_text}
     report.update({field: int(row[field]) for field in _SUMMARY_FIELDS_TEXT.split()})
     lots = parking_lots.list_lots(conn)
     lots_full = sum(1 for lot in lots if lot["is_full"])
     report["lots_full"] = lots_full
-    report["free_spaces"] = sum(num(lot, "free_spaces") for lot in lots)
-    report["occupancy_pct_x10"] = pct_x10(
-        num(report, "vehicles_inside"), sum(num(lot, "capacity") for lot in lots)
+    report["free_spaces"] = sum(dc.num(lot, "free_spaces") for lot in lots)
+    report["occupancy_pct_x10"] = dc.pct_x10(
+        dc.num(report, "vehicles_inside"), sum(dc.num(lot, "capacity") for lot in lots)
     )
     by_kind = dict.fromkeys(PERMIT_KINDS, 0)
     for kind_row in conn.execute(
@@ -115,16 +115,16 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
         by_kind[str(kind_row["kind"])] = int(kind_row["n"])
     report["permits_active_by_kind_on_day"] = by_kind
     report["net_cents_on_day"] = (
-        num(report, "permit_cents_on_day")
-        - num(report, "refund_cents_on_day")
-        + num(report, "exit_fee_cents_on_day")
-        + num(report, "tow_fee_cents_on_day")
+        dc.num(report, "permit_cents_on_day")
+        - dc.num(report, "refund_cents_on_day")
+        + dc.num(report, "exit_fee_cents_on_day")
+        + dc.num(report, "tow_fee_cents_on_day")
     )
     report["attention"] = (
         lots_full
-        + num(report, "incidents_open")
-        + num(report, "runs_cancelled_on_day")
-        + num(report, "late_runs_on_day")
+        + dc.num(report, "incidents_open")
+        + dc.num(report, "runs_cancelled_on_day")
+        + dc.num(report, "late_runs_on_day")
     )
     return report
 
@@ -150,8 +150,8 @@ def occupancy(conn: sqlite3.Connection, *, lot_code: str | None = None) -> dict[
         }
         for lot in lots
     ]
-    capacity = sum(num(row, "capacity") for row in rows)
-    inside = sum(num(row, "occupancy") for row in rows)
+    capacity = sum(dc.num(row, "capacity") for row in rows)
+    inside = sum(dc.num(row, "occupancy") for row in rows)
     return {
         "rows": rows,
         "lots": len(rows),
@@ -159,7 +159,7 @@ def occupancy(conn: sqlite3.Connection, *, lot_code: str | None = None) -> dict[
         "capacity": capacity,
         "occupancy": inside,
         "free_spaces": capacity - inside,
-        "occupancy_pct_x10": pct_x10(inside, capacity),
+        "occupancy_pct_x10": dc.pct_x10(inside, capacity),
         "attention": sum(1 for row in rows if row["is_full"]),
     }
 
@@ -188,7 +188,9 @@ def revenue(
     may never have visited.
     """
     grouping = validation.require_choice(by, "by", REVENUE_GROUPINGS)
-    start, end = (timeutil.format_date(day) if day else None for day in date_range(from_on, to_on))
+    start, end = (
+        timeutil.format_date(day) if day else None for day in dc.date_range(from_on, to_on)
+    )
     buckets: dict[str, dict[str, int]] = {}
 
     def add(group: str, field: str, cents: int) -> None:
@@ -265,7 +267,7 @@ def _average_x10(total: int, count: int) -> int:
     """Signed average in tenths, half up on magnitude: early stays early."""
     if not count:
         return 0
-    magnitude = ratio_round(abs(total) * 10, count)
+    magnitude = dc.ratio_round(abs(total) * 10, count)
     return -magnitude if total < 0 else magnitude
 
 
@@ -277,7 +279,7 @@ def shuttle_report(
     to_on: str | None = None,
 ) -> dict[str, object]:
     """Runs, passengers, and delay per route against its schedules."""
-    start_day, end_day = date_range(from_on, to_on)
+    start_day, end_day = dc.date_range(from_on, to_on)
     start = timeutil.format_date(start_day) if start_day else None
     end = timeutil.format_date(end_day) if end_day else None
     routes = (
@@ -321,7 +323,7 @@ def shuttle_report(
                 "status": route["status"],
                 "stops": route["stops_count"],
                 "schedules": len(schedules),
-                "departures_per_day": sum(num(s, "departures") for s in schedules),
+                "departures_per_day": sum(dc.num(s, "departures") for s in schedules),
                 "runs": int(stats["runs"]),
                 "runs_completed": completed,
                 "runs_cancelled": int(stats["cancelled"] or 0),
@@ -329,21 +331,21 @@ def shuttle_report(
                 "boarded": boarded,
                 "alighted": int(stats["alighted"]),
                 "seats_offered": seats_offered,
-                "load_pct_x10": pct_x10(boarded, seats_offered),
+                "load_pct_x10": dc.pct_x10(boarded, seats_offered),
                 "delay_minutes_total": delay_total,
                 "average_delay_minutes_x10": _average_x10(delay_total, completed),
                 "late_runs": int(stats["late_runs"] or 0),
                 "on_time_runs": int(stats["on_time_runs"] or 0),
             }
         )
-    attention = sum(num(row, "runs_cancelled") + num(row, "late_runs") for row in rows)
+    attention = sum(dc.num(row, "runs_cancelled") + dc.num(row, "late_runs") for row in rows)
     return {
         "from_on": start,
         "to_on": end,
         "rows": rows,
-        "runs_completed": sum(num(row, "runs_completed") for row in rows),
-        "runs_cancelled": sum(num(row, "runs_cancelled") for row in rows),
-        "boarded": sum(num(row, "boarded") for row in rows),
-        "late_runs": sum(num(row, "late_runs") for row in rows),
+        "runs_completed": sum(dc.num(row, "runs_completed") for row in rows),
+        "runs_cancelled": sum(dc.num(row, "runs_cancelled") for row in rows),
+        "boarded": sum(dc.num(row, "boarded") for row in rows),
+        "late_runs": sum(dc.num(row, "late_runs") for row in rows),
         "attention": attention,
     }

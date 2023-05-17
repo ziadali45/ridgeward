@@ -13,7 +13,6 @@ one, is a whole 1 to 5 recorded at close.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime, timedelta
 from functools import partial
 
@@ -21,6 +20,7 @@ from ridgeward import guest_common as gc
 from ridgeward import records, timeutil, validation
 from ridgeward import vocab_guest as vocab
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _SELECT = "SELECT f.* FROM guest_feedback f "
@@ -34,7 +34,7 @@ _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 _transition = partial(gc.transition, table="guest_feedback", entity="guest_feedback")
 
 
-def _feedback_dict(row: sqlite3.Row) -> dict[str, object]:
+def _feedback_dict(row: records.Row) -> dict[str, object]:
     feedback = records.row_dict(row, _FIELDS)
     received = gc.stored_datetime(feedback["received_at"])
     responded = feedback["responded_at"]
@@ -54,7 +54,7 @@ def _feedback_dict(row: sqlite3.Row) -> dict[str, object]:
     return feedback
 
 
-def get_feedback(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_feedback(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE f.code = ?", code, "guest feedback", "feedback_not_found"
     )
@@ -114,39 +114,31 @@ def record_feedback(
     return get_feedback(store.conn, clean_code)
 
 
-def list_feedback(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    category: str | None = None,
-    severity: str | None = None,
-    channel: str | None = None,
-    overdue_only: bool = False,
-    as_of: str | None = None,
-    search: str | None = None,
+def _overdue_postprocess(
+    _conn: records.Connection, rows: list[dict[str, object]], kw: dict[str, object]
 ) -> list[dict[str, object]]:
-    equals: tuple[tuple[str, object], ...] = (
-        ("f.status", validation.optional_choice(status, "status", vocab.FEEDBACK_STATUSES)),
-        ("f.kind", validation.optional_choice(kind, "kind", vocab.FEEDBACK_KINDS)),
-        ("f.category", validation.optional_choice(category, "category", vocab.FEEDBACK_CATEGORIES)),
-        ("f.severity", validation.optional_choice(severity, "severity", vocab.SEVERITIES)),
-        ("f.channel", validation.optional_choice(channel, "channel", vocab.FEEDBACK_CHANNELS)),
-    )
-    rows = records.filtered_rows(
-        conn,
-        _SELECT,
-        _FIELDS,
-        equals,
-        search_pattern=validation.search_pattern(search),
-        search_columns=("f.code", "f.guest_name", "f.summary"),
-        order_by="f.code",
-        mapper=_feedback_dict,
-    )
-    if not overdue_only:
+    if not kw["overdue_only"]:
         return rows
-    moment = gc.as_of_datetime(as_of)
+    as_of = kw["as_of"]
+    moment = gc.as_of_datetime(as_of if isinstance(as_of, str) else None)
     return [row for row in rows if _is_overdue(row, moment)]
+
+
+list_feedback = listing(
+    _SELECT,
+    _FIELDS,
+    (
+        ("status", "f.status", vocab.FEEDBACK_STATUSES),
+        ("kind", "f.kind", vocab.FEEDBACK_KINDS),
+        ("category", "f.category", vocab.FEEDBACK_CATEGORIES),
+        ("severity", "f.severity", vocab.SEVERITIES),
+        ("channel", "f.channel", vocab.FEEDBACK_CHANNELS),
+    ),
+    search_columns=("f.code", "f.guest_name", "f.summary"),
+    mapper=_feedback_dict,
+    postprocess=_overdue_postprocess,
+    extra_defaults={"overdue_only": False, "as_of": None},
+)
 
 
 def _is_overdue(feedback: dict[str, object], as_of: datetime) -> bool:

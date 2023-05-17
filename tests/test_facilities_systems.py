@@ -1,7 +1,5 @@
 """Facilities, building systems, service schedules, critical holds."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from facility_support import (
     add_contractor,

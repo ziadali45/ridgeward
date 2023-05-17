@@ -6,8 +6,6 @@ mutating role, secrets travel only through the environment, and
 credential management is admin-only.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 
@@ -178,7 +176,7 @@ def test_restore_requires_backup_admin(
     _restore_without_secret_refused(cli, monkeypatch, backup_path)
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 41
+    assert restored["schema_version"] == 44
 
 
 def test_in_process_store_writes_fail_closed(tmp_path: Path) -> None:
@@ -217,4 +215,16 @@ def test_restore_preauth_backup_over_credentialled_db(
     # The live database's admin may restore it.
     monkeypatch.setenv("RIDGEWARD_ACTOR_SECRET", TEST_SECRET)
     restored = cli.ok("restore", str(backup_path), "--force")
-    assert restored["schema_version"] == 41
+    assert restored["schema_version"] == 44
+
+
+def test_reads_are_open_local_trust_model(cli: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the documented boundary: reads need no credential.
+
+    SECURITY.md states the local-trust model explicitly; if reads ever
+    become authenticated, this test and that document change together.
+    """
+    monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET", raising=False)
+    monkeypatch.delenv("RIDGEWARD_ACTOR", raising=False)
+    assert "open_incidents" in cli.ok("dashboard")
+    assert cli.ok("auth", "whoami")["authenticated"] is False

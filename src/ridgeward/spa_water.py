@@ -12,20 +12,13 @@ latest check of the day. Checks belong to pool rooms only.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
-from ridgeward.spa_common import (
-    chemistry_status,
-    clean_notes,
-    moment,
-    move_status,
-    water_in_range,
-    window_rows,
-)
+from ridgeward.spa_common import chemistry_status, move_status, water_in_range
 from ridgeward.spa_rooms import get_room
 from ridgeward.store import Store
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import (
     CHLORINE_MAX_X10,
     CHLORINE_MIN_X10,
@@ -42,7 +35,7 @@ _CHECK_FIELDS_TEXT = "id room_code checked_at chlorine_x10 ph_x10 temperature_x1
 _CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 
 
-def _check_dict(row: sqlite3.Row) -> dict[str, object]:
+def _check_dict(row: records.Row) -> dict[str, object]:
     check = records.row_dict(row, _CHECK_FIELDS)
     check["in_range"] = bool(int(row["in_range"]))
     check["chlorine_status"] = chemistry_status(
@@ -70,7 +63,7 @@ def record_water_check(
     temperature = validation.optional_int(
         temperature_x10, "temperature_x10", minimum=MIN_TEMPERATURE_X10, maximum=MAX_TEMPERATURE_X10
     )
-    checked_at = moment(at, "at")
+    checked_at = dc.moment(at, "at")
     in_range = water_in_range(chlorine, ph)
     with store.write_transaction():
         room = get_room(store.conn, room_code)
@@ -95,7 +88,7 @@ def record_water_check(
                 ph,
                 temperature,
                 1 if in_range else 0,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 recorded_stamp,
                 recorded_stamp,
             ),
@@ -125,12 +118,12 @@ def record_water_check(
         "ph_status": chemistry_status(ph, PH_MIN_X10, PH_MAX_X10),
         "pool_closed": pool_closed,
         "room_status": "closed" if pool_closed else room["status"],
-        "notes": clean_notes(notes),
+        "notes": dc.clean_notes(notes),
     }
 
 
 def list_water_checks(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     room_code: str | None = None,
     out_of_range_only: bool = False,

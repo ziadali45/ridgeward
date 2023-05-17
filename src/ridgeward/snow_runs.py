@@ -13,7 +13,6 @@ droplets never freeze.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
 from ridgeward import (
@@ -54,7 +53,7 @@ def effective_interval(run: dict[str, object]) -> tuple[datetime, datetime]:
     return start, end
 
 
-def _run_dict(row: sqlite3.Row) -> dict[str, object]:
+def _run_dict(row: records.Row) -> dict[str, object]:
     run = records.row_dict(row, _RUN_FIELDS)
     start, end = effective_interval(run)
     minutes = int((end - start).total_seconds()) // 60
@@ -84,7 +83,7 @@ def _run_dict(row: sqlite3.Row) -> dict[str, object]:
     return run
 
 
-def get_run(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_run(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _RUN_SELECT + "WHERE r.code = ?", code, "snow run", "run_not_found"
     )
@@ -92,7 +91,7 @@ def get_run(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def list_runs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     gun_code: str | None = None,
     source_code: str | None = None,
@@ -130,7 +129,7 @@ def list_runs(
 
 
 def require_no_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     gun: dict[str, object],
     start: datetime,
     end: datetime,

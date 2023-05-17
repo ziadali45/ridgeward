@@ -4,8 +4,6 @@
 support modules state their seeds through the factories here.
 """
 
-from __future__ import annotations
-
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -109,6 +107,19 @@ def seed_member(
             "--expires-on",
             expires_on,
         )
+
+
+def as_dict(payload: object) -> dict[str, object]:
+    """Narrow a CLI payload to a dict, failing loudly otherwise."""
+    assert isinstance(payload, dict)
+    return payload
+
+
+def as_list(payload: object) -> list[dict[str, object]]:
+    """Narrow a CLI payload to a list of dicts."""
+    assert isinstance(payload, list)
+    assert all(isinstance(row, dict) for row in payload)
+    return payload
 
 
 def day_offset(offset: int) -> str:
@@ -302,6 +313,37 @@ def area_helpers(
     near-identical forwarding functions.
     """
     return area_ok(area), area_error(area), area_answer(area), area_raw_error(area)
+
+
+def flag_error_factory(error: Callable[..., object]) -> Callable[..., None]:
+    """A refused-leaf helper stated as flag keywords, not raw argv."""
+
+    def flag_error(
+        cli: Cli,
+        expected: str,
+        leaf: str,
+        code: str | None = None,
+        exit_code: int = 1,
+        **kw: str,
+    ) -> None:
+        args = (code,) if code else ()
+        error(cli, expected, leaf, *args, *flags(**kw), exit_code=exit_code)
+
+    return flag_error
+
+
+def refused_factory(
+    error: Callable[..., object],
+) -> Callable[[str, dict[str, str]], Callable[..., None]]:
+    """Refused-leaf helpers stating only what differs from a seed."""
+
+    def refused(leaf: str, defaults: dict[str, str]) -> Callable[..., None]:
+        def refuse(cli: Cli, expected: str, code: str, exit_code: int = 1, **kw: str) -> None:
+            error(cli, expected, leaf, code, *flags(**{**defaults, **kw}), exit_code=exit_code)
+
+        return refuse
+
+    return refused
 
 
 def flag_seed(area: str, leaf: str, **defaults: str | bool | None) -> Callable[..., object]:

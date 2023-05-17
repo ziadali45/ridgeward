@@ -14,11 +14,11 @@ sold at the old price, because lines snapshot what was charged.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.dining_common import apply_updates, clean_name, clean_notes, create_coded
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_dining import MAX_SEATS, VENUE_KINDS, VENUE_STATUSES
 
@@ -51,7 +51,7 @@ get_venue = records.code_getter(
 )
 
 
-def available_item_count(conn: sqlite3.Connection, venue_pk: int) -> int:
+def available_item_count(conn: records.Connection, venue_pk: int) -> int:
     """Available items across every menu of one venue."""
     row = conn.execute(
         "SELECT COUNT(*) AS n FROM dining_items i "
@@ -62,7 +62,7 @@ def available_item_count(conn: sqlite3.Connection, venue_pk: int) -> int:
     return int(row["n"])
 
 
-def require_openable(conn: sqlite3.Connection, venue: dict[str, object]) -> None:
+def require_openable(conn: records.Connection, venue: dict[str, object]) -> None:
     """Opening is earned: something must actually be servable."""
     if available_item_count(conn, records.record_id(venue)) == 0:
         raise ConflictError(
@@ -71,80 +71,53 @@ def require_openable(conn: sqlite3.Connection, venue: dict[str, object]) -> None
         )
 
 
-def create_venue(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    seats: int,
-    kind: str,
-    name: str,
-    zone_code: str,
-    status: str = "closed",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "venue code")
-    display_name = clean_name(name)
-    clean_kind = validation.require_choice(kind, "kind", VENUE_KINDS)
-    clean_seats = validation.require_int(seats, "seats", minimum=1, maximum=MAX_SEATS)
-    clean_status = validation.require_choice(status, "status", VENUE_STATUSES)
-    if clean_status == "open":
+def _venue_midcheck(cleaned: dict[str, object]) -> None:
+    if cleaned["status"] == "open":
         # A brand-new venue has no menu yet, so the earned-open rule
         # refuses here exactly as it would on a later update.
         raise ConflictError(
-            f"venue {clean_code} cannot open with no available menu item",
+            f"venue {cleaned['code']} cannot open with no available menu item",
             code="venue_no_available_items",
         )
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code)
-        create_coded(
-            store,
-            actor,
-            table="dining_venues",
-            entity="dining_venue",
-            label="dining venue",
-            duplicate_code="duplicate_venue_code",
-            code=clean_code,
-            sql=(
-                "INSERT INTO dining_venues(code, name, kind, zone_id, seats, status, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
-            values=(
-                clean_code,
-                display_name,
-                clean_kind,
-                zone_pk,
-                clean_seats,
-                clean_status,
-                clean_notes(notes),
-            ),
-        )
-    return get_venue(store.conn, clean_code)
 
 
-def list_venues(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    search: str | None = None,
-    zone_code: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", VENUE_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", VENUE_KINDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _VENUE_SELECT,
-        _VENUE_FIELDS,
-        (("v.status", clean_status), ("v.kind", clean_kind), ("v.zone_id", zone_pk)),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("v.code", "v.name"),
-        order_by="v.code",
-    )
+def _venue_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["zone_id"] = zones.zone_id(store.conn, str(cleaned["zone_code"]))
 
 
-def _seats_floor(conn: sqlite3.Connection, venue_pk: int) -> int:
+create_venue = creator(
+    "dining_venues",
+    "dining_venue",
+    "dining venue",
+    "duplicate_venue_code",
+    get_venue,
+    (
+        ("code", validation.code_field("venue code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", VENUE_KINDS)),
+        ("seats", validation.bounded("seats", MAX_SEATS, 1)),
+        ("status", validation.choice("status", VENUE_STATUSES), "closed"),
+        ("zone_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind zone_id seats status notes",
+    midcheck=("status", _venue_midcheck),
+    prepare=_venue_prepare,
+)
+
+
+list_venues = listing(
+    _VENUE_SELECT,
+    _VENUE_FIELDS,
+    (
+        ("status", "v.status", VENUE_STATUSES),
+        ("kind", "v.kind", VENUE_KINDS),
+        ("zone_code", "v.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+)
+
+
+def _seats_floor(conn: records.Connection, venue_pk: int) -> int:
     """Seats already promised to live reservations and open tabs."""
     row = conn.execute(
         "SELECT MAX(promised) AS floor_seats FROM ("
@@ -157,48 +130,31 @@ def _seats_floor(conn: sqlite3.Connection, venue_pk: int) -> int:
     return int(row["floor_seats"] or 0)
 
 
-def update_venue(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str | None = None,
-    kind: str | None = None,
-    seats: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a venue, resize it, or move its status.
+def _venue_guard(
+    store: Store, venue: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    if updates.get("status") == "open" and venue["status"] != "open":
+        require_openable(store.conn, venue)
+    new_seats = updates.get("seats")
+    if isinstance(new_seats, int):
+        floor = _seats_floor(store.conn, records.record_id(venue))
+        if new_seats < floor:
+            raise ConflictError(
+                f"venue {venue['code']} seats {new_seats} below {floor} already promised",
+                code="seats_below_bookings",
+            )
 
-    Opening re-checks the earned rule against the live menu, and
-    shrinking seats below a party already promised a table (or a
-    tab already seated) is refused instead of overbooking quietly.
-    """
-    updates = validation.collect_updates(
-        ("name", name, clean_name),
-        ("kind", kind, validation.choice("kind", VENUE_KINDS)),
-        ("seats", seats, validation.bounded("seats", MAX_SEATS, 1)),
-        ("status", status, validation.choice("status", VENUE_STATUSES)),
-        ("notes", notes, clean_notes),
-    )
-    with store.write_transaction():
-        venue = get_venue(store.conn, code)
-        if updates.get("status") == "open" and venue["status"] != "open":
-            require_openable(store.conn, venue)
-        new_seats = updates.get("seats")
-        if isinstance(new_seats, int):
-            floor = _seats_floor(store.conn, records.record_id(venue))
-            if new_seats < floor:
-                raise ConflictError(
-                    f"venue {venue['code']} seats {new_seats} below {floor} already promised",
-                    code="seats_below_bookings",
-                )
-        apply_updates(
-            store,
-            actor,
-            table="dining_venues",
-            entity="dining_venue",
-            record=venue,
-            updates=updates,
-        )
-    return get_venue(store.conn, code)
+
+update_venue = updater(
+    "dining_venues",
+    "dining_venue",
+    get_venue,
+    (
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", VENUE_KINDS)),
+        ("seats", validation.bounded("seats", MAX_SEATS, 1)),
+        ("status", validation.choice("status", VENUE_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_venue_guard,
+)

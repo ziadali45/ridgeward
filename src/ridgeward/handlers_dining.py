@@ -9,8 +9,6 @@ list that found something below par.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import (
     dining_bookings,
     dining_inventory,
@@ -21,8 +19,6 @@ from ridgeward import (
     dining_venues,
 )
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_venue_add = hc.write(
     dining_venues.create_venue, fields=("code name kind", hc.ZONE, "seats status", hc.NOTES)
@@ -161,21 +157,18 @@ cmd_waste_report = hc.read(
 )
 
 
-def cmd_venue_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    venue = dining_venues.get_venue(store.conn, args.code)
-    venue["menus"] = dining_menus.list_menus(store.conn, venue_code=args.code)
-    venue["items"] = dining_menus.list_items(store.conn, venue_code=args.code)
-    venue["roster"] = dining_bookings.list_roster_shifts(store.conn, venue_code=args.code)
-    venue["low_stock"] = dining_inventory.list_ingredients(
-        store.conn, venue_code=args.code, low_only=True
-    )
-    return venue, 0
+cmd_venue_show = hc.detail(
+    dining_venues.get_venue,
+    ("menus", dining_menus.list_menus, "venue_code"),
+    ("items", dining_menus.list_items, "venue_code"),
+    ("roster", dining_bookings.list_roster_shifts, "venue_code"),
+    ("low_stock", dining_inventory.list_ingredients, ("venue_code", {"low_only": True})),
+)
 
 
-def cmd_tab_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    tab = dining_tabs.get_tab(store.conn, args.code)
-    tab_pk = int(str(tab["id"]))
-    tab["lines"] = dining_tabs.tab_children(store.conn, tab_pk, "lines")
-    tab["adjustments"] = dining_tabs.tab_children(store.conn, tab_pk, "adjustments")
-    tab["payments"] = dining_tabs.tab_children(store.conn, tab_pk, "payments")
-    return tab, 0
+cmd_tab_show = hc.detail(
+    dining_tabs.get_tab,
+    ("lines", dining_tabs.tab_children, ("@id", "lines")),
+    ("adjustments", dining_tabs.tab_children, ("@id", "adjustments")),
+    ("payments", dining_tabs.tab_children, ("@id", "payments")),
+)

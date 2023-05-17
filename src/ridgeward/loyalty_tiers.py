@@ -1,0 +1,163 @@
+"""Loyalty tiers: exact thresholds, multipliers, benefits.
+
+A tier is a rung a member earns by rolling twelve-month earn
+activity, never a label anyone assigns. Its threshold is exact
+points, its earn multiplier exact basis points applied to
+future earns while the member holds the tier, and its benefits
+a validated set. Two active tiers never share a threshold, so
+derivation is unambiguous; retiring a tier is terminal and
+members who held it fall to the next rung they still meet.
+Repricing a threshold or multiplier changes future derivation
+and future earns only: earn lots snapshot the multiplier they
+were posted under.
+"""
+
+from __future__ import annotations
+
+from ridgeward import dining_common as dc
+from ridgeward import records, validation
+from ridgeward.errors import ConflictError
+from ridgeward.loyalty_common import account_states, creator, updater
+from ridgeward.register_lists import listing
+from ridgeward.store import Store
+from ridgeward.vocab_loyalty import (
+    BENEFITS,
+    MAX_MULTIPLIER_BPS,
+    MAX_THRESHOLD_POINTS,
+    MIN_MULTIPLIER_BPS,
+    TIER_STATUSES,
+    TIER_TRANSITIONS,
+)
+
+_TIER_SELECT = (
+    "SELECT t.*, "
+    "(SELECT COUNT(*) FROM loyalty_rewards r WHERE r.min_tier_id = t.id "
+    "AND r.status = 'active') AS gated_rewards, "
+    "(SELECT COUNT(*) FROM loyalty_earns e WHERE e.tier_code = t.code "
+    "AND e.status = 'posted') AS earns_posted, "
+    "(SELECT COALESCE(SUM(e.points), 0) FROM loyalty_earns e "
+    "WHERE e.tier_code = t.code AND e.status = 'posted') AS points_posted "
+    "FROM loyalty_tiers t "
+)
+_TIER_FIELDS_TEXT = (
+    "id code name threshold_points earn_multiplier_bps status status_reason "
+    "gated_rewards earns_posted points_posted notes"
+)
+_TIER_FIELDS: tuple[str, ...] = tuple(_TIER_FIELDS_TEXT.split())
+
+
+def _tier_dict(row: records.Row) -> dict[str, object]:
+    tier = records.row_dict(row, _TIER_FIELDS)
+    tier["benefits"] = dc.stored_list(row["benefits"])
+    return tier
+
+
+get_tier = dc.mapped_getter(
+    _TIER_SELECT + "WHERE t.code = ?", "loyalty tier", "loyalty_tier_not_found", _tier_dict
+)
+
+
+def _require_threshold_free(
+    conn: records.Connection, threshold: int, exclude_code: str | None
+) -> None:
+    """No second active tier may claim an exact threshold."""
+    row = conn.execute(
+        "SELECT code FROM loyalty_tiers WHERE status = 'active' "
+        "AND threshold_points = ? AND (? IS NULL OR code != ?)",
+        (threshold, exclude_code, exclude_code),
+    ).fetchone()
+    if row is not None:
+        raise ConflictError(
+            f"active loyalty tier {row['code']} already holds threshold {threshold}",
+            code="tier_threshold_taken",
+        )
+
+
+def _tier_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    _require_threshold_free(store.conn, int(str(cleaned["threshold_points"])), None)
+
+
+create_tier = creator(
+    "tier",
+    get_tier,
+    (
+        ("code", validation.code_field("tier code")),
+        ("threshold_points", validation.bounded("threshold_points", MAX_THRESHOLD_POINTS)),
+        ("name", dc.clean_name),
+        (
+            "earn_multiplier_bps",
+            validation.bounded("earn_multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
+        ),
+        ("benefits", BENEFITS, ()),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name threshold_points earn_multiplier_bps benefits status notes",
+    literals={"status": "active"},
+    prepare=_tier_prepare,
+)
+
+
+def _tier_postprocess(
+    conn: records.Connection, rows: list[dict[str, object]], kw: dict[str, object]
+) -> list[dict[str, object]]:
+    """Tiers by threshold, with derived member counts on a date."""
+    # Code breaks threshold ties so retired rungs stay stable.
+    rows.sort(key=lambda tier: (int(str(tier["threshold_points"])), str(tier["code"])))
+    as_of = kw["as_of"]
+    states = account_states(conn, dc.as_of_date(as_of if isinstance(as_of, str) else None))
+    for tier in rows:
+        tier["members_count"] = sum(
+            1 for state in states.values() if state["tier_code"] == tier["code"]
+        )
+    return rows
+
+
+list_tiers = listing(
+    _TIER_SELECT,
+    _TIER_FIELDS,
+    (("status", "t.status", TIER_STATUSES),),
+    order_by="t.threshold_points",
+    mapper=_tier_dict,
+    postprocess=_tier_postprocess,
+    extra_defaults={"as_of": None},
+)
+
+
+def _tier_guard(
+    store: Store, tier: dict[str, object], updates: dict[str, object], kw: dict[str, object]
+) -> None:
+    resulting_status = kw["status"] or str(tier["status"])
+    resulting_threshold = updates.get("threshold_points", tier["threshold_points"])
+    if resulting_status == "active" and isinstance(resulting_threshold, int):
+        _require_threshold_free(store.conn, resulting_threshold, str(tier["code"]))
+
+
+update_tier = updater(
+    "tier",
+    get_tier,
+    (
+        ("name", dc.clean_name),
+        ("threshold_points", validation.bounded("threshold_points", MAX_THRESHOLD_POINTS)),
+        (
+            "earn_multiplier_bps",
+            validation.bounded("earn_multiplier_bps", MAX_MULTIPLIER_BPS, MIN_MULTIPLIER_BPS),
+        ),
+        ("notes", dc.clean_notes),
+    ),
+    TIER_TRANSITIONS,
+    "loyalty tier",
+    status_spec=(TIER_STATUSES, ("retired",), "retire a loyalty tier"),
+    set_fields=(("benefits", BENEFITS),),
+    guard=_tier_guard,
+)
+
+
+def require_active_tier(conn: records.Connection, code: str) -> dict[str, object]:
+    """A tier that may gate a reward: exists and still active."""
+    tier = get_tier(conn, code)
+    if tier["status"] != "active":
+        raise ConflictError(
+            f"loyalty tier {tier['code']} is retired and gates nothing",
+            code="loyalty_tier_retired",
+        )
+    return tier

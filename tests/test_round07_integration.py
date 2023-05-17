@@ -5,8 +5,6 @@ how they surface through exports, imports, the dashboard, metrics,
 and the morning briefing every other area already uses.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 from conftest import Cli, day_offset, flags, seed_member, seed_zone, write_json

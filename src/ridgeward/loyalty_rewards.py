@@ -1,0 +1,162 @@
+"""Loyalty reward catalogue: exact points cost, cent value.
+
+A reward is what points buy: a kind, an exact points cost, an
+exact cent value for liability and redemption reporting, and
+optionally a minimum tier whose threshold is snapshotted at
+catalogue time, so retuning a tier never silently re-gates a
+reward already on sale. Redemption snapshots cost and value,
+so repricing here changes future redemptions only. Retiring
+is terminal; redemptions already completed keep their terms.
+The implied cents per point travel as an exact scaled figure,
+never a float.
+"""
+
+from __future__ import annotations
+
+from ridgeward import dining_common as dc
+from ridgeward import records, validation
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.loyalty_common import creator, updater
+from ridgeward.loyalty_tiers import require_active_tier
+from ridgeward.register_lists import listing
+from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.vocab_loyalty import (
+    MAX_POINTS_COST,
+    MAX_VALUE_CENTS,
+    REWARD_KINDS,
+    REWARD_STATUSES,
+    TIER_TRANSITIONS,
+)
+
+_REWARD_SELECT = (
+    "SELECT r.*, t.code AS min_tier_code, "
+    "(SELECT COUNT(*) FROM loyalty_redemptions d WHERE d.reward_id = r.id "
+    "AND d.status = 'completed') AS redemptions_count, "
+    "(SELECT COALESCE(SUM(d.points_cost), 0) FROM loyalty_redemptions d "
+    "WHERE d.reward_id = r.id AND d.status = 'completed') AS points_redeemed, "
+    "(SELECT COALESCE(SUM(d.value_cents), 0) FROM loyalty_redemptions d "
+    "WHERE d.reward_id = r.id AND d.status = 'completed') AS value_redeemed_cents "
+    "FROM loyalty_rewards r LEFT JOIN loyalty_tiers t ON t.id = r.min_tier_id "
+)
+_REWARD_FIELDS_TEXT = (
+    "id code name kind points_cost value_cents min_tier_code "
+    "min_threshold_points status status_reason redemptions_count "
+    "points_redeemed value_redeemed_cents notes"
+)
+_REWARD_FIELDS: tuple[str, ...] = tuple(_REWARD_FIELDS_TEXT.split())
+
+
+def _reward_dict(row: records.Row) -> dict[str, object]:
+    reward = records.row_dict(row, _REWARD_FIELDS)
+    cost = num(reward, "points_cost")
+    # Hundredths of a cent per point, half up: 8,000 cents for
+    # 300 points is 26.67 cents a point, stated as 2667.
+    reward["cents_per_point_x100"] = (
+        dc.ratio_round(num(reward, "value_cents") * 100, cost) if cost else None
+    )
+    return reward
+
+
+get_reward = dc.mapped_getter(
+    _REWARD_SELECT + "WHERE r.code = ?",
+    "loyalty reward",
+    "loyalty_reward_not_found",
+    _reward_dict,
+)
+
+
+def _reward_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    min_tier = cleaned["min_tier_code"]
+    tier = require_active_tier(store.conn, str(min_tier)) if min_tier else None
+    cleaned["min_tier_id"] = tier["id"] if tier else None
+    cleaned["min_threshold_points"] = tier["threshold_points"] if tier else 0
+
+
+create_reward = creator(
+    "reward",
+    get_reward,
+    (
+        ("code", validation.code_field("reward code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", REWARD_KINDS)),
+        ("points_cost", validation.bounded("points_cost", MAX_POINTS_COST, 1)),
+        ("value_cents", validation.bounded("value_cents", MAX_VALUE_CENTS)),
+        ("min_tier_code", None, None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind points_cost value_cents min_tier_id min_threshold_points status notes",
+    literals={"status": "active"},
+    prepare=_reward_prepare,
+)
+
+
+list_rewards = listing(
+    _REWARD_SELECT,
+    _REWARD_FIELDS,
+    (("kind", "r.kind", REWARD_KINDS), ("status", "r.status", REWARD_STATUSES)),
+    mapper=_reward_dict,
+)
+
+
+def _reward_precheck(kw: dict[str, object]) -> None:
+    if kw.get("clear_min_tier") and kw.get("min_tier_code"):
+        raise ValidationError(
+            "state only one of --min-tier or --clear-min-tier", code="invalid_min_tier"
+        )
+
+
+def _reward_guard(
+    store: Store,
+    _reward: dict[str, object],
+    updates: dict[str, object],
+    kw: dict[str, object],
+) -> None:
+    if kw.get("clear_min_tier"):
+        updates["min_tier_id"] = None
+        updates["min_threshold_points"] = 0
+    elif kw.get("min_tier_code"):
+        tier = require_active_tier(store.conn, str(kw["min_tier_code"]))
+        updates["min_tier_id"] = tier["id"]
+        updates["min_threshold_points"] = tier["threshold_points"]
+
+
+def _reward_transform(store: Store, reward: dict[str, object]) -> dict[str, object]:
+    comparable = dict(reward)
+    # The view names the gate by code; compare the stored id
+    # and threshold so restating the same gate is a no-op.
+    row = store.conn.execute(
+        "SELECT min_tier_id FROM loyalty_rewards WHERE id = ?", (reward["id"],)
+    ).fetchone()
+    comparable["min_tier_id"] = row["min_tier_id"]
+    return comparable
+
+
+update_reward = updater(
+    "reward",
+    get_reward,
+    (
+        ("name", dc.clean_name),
+        ("points_cost", validation.bounded("points_cost", MAX_POINTS_COST, 1)),
+        ("value_cents", validation.bounded("value_cents", MAX_VALUE_CENTS)),
+        ("notes", dc.clean_notes),
+    ),
+    TIER_TRANSITIONS,
+    "loyalty reward",
+    status_spec=(REWARD_STATUSES, ("retired",), "retire a loyalty reward"),
+    precheck=_reward_precheck,
+    guard=_reward_guard,
+    transform=_reward_transform,
+    extra_defaults={"min_tier_code": None, "clear_min_tier": False},
+)
+
+
+def require_active_reward(conn: records.Connection, code: str) -> dict[str, object]:
+    """A reward that may be redeemed: exists and still active."""
+    reward = get_reward(conn, code)
+    if reward["status"] != "active":
+        raise ConflictError(
+            f"loyalty reward {reward['code']} is retired and redeems nothing",
+            code="loyalty_reward_retired",
+        )
+    return reward

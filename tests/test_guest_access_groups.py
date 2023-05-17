@@ -1,7 +1,5 @@
 """Accessibility requests and group visits: holds, ratios, exact cents."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member
 from guest_support import (
     guest_answer,

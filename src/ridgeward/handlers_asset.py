@@ -116,11 +116,12 @@ cmd_warranty_advance = hc.write(
 )
 
 
-def cmd_asset_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    asset = assets.get_asset(store.conn, args.code, as_of=args.as_of)
-    asset["open_recalls"] = assets.open_recall_codes(store.conn, int(str(asset["id"])))
-    asset["warranty_claims"] = warranty.claims_for_asset(store.conn, args.code)
-    return asset, 0
+cmd_asset_show = hc.detail(
+    assets.get_asset,
+    ("open_recalls", assets.open_recall_codes, "@id"),
+    ("warranty_claims", warranty.claims_for_asset, None),
+    getter_fields=("as_of",),
+)
 
 
 def cmd_recall_affected(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:

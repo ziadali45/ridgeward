@@ -1,7 +1,5 @@
 """Lift register and daily pre-operation checks: exact values."""
 
-from __future__ import annotations
-
 import pytest
 
 import lift_support as ls

@@ -9,7 +9,6 @@ time passing. Weight is logged in exact tenths of a kilogram.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import k9_common, records, timeutil, validation, vocab_k9
@@ -28,7 +27,7 @@ _WEIGHT_SELECT = (
 _WEIGHT_FIELDS = ("id", "dog_code", "on_date", "kg_x10", "notes")
 
 
-def _vet_dict(row: sqlite3.Row) -> dict[str, object]:
+def _vet_dict(row: records.Row) -> dict[str, object]:
     visit = records.row_dict(row, _VET_FIELDS)
     visit["cleared"] = bool(visit["cleared"])
     if visit["next_due_on"] is None:
@@ -106,7 +105,7 @@ def add_vet_visit(
 
 
 def list_vet_visits(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     dog_code: str | None = None,
     kind: str | None = None,
@@ -121,7 +120,7 @@ def list_vet_visits(
     return [_vet_dict(row) for row in rows]
 
 
-def overdue_vet(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
+def overdue_vet(conn: records.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
     """Non-retired dogs past their vet due date, or never seen."""
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     stamp = timeutil.format_date(when)
@@ -222,7 +221,7 @@ def add_weight(
     return record
 
 
-def list_weights(conn: sqlite3.Connection, dog_code: str) -> list[dict[str, object]]:
+def list_weights(conn: records.Connection, dog_code: str) -> list[dict[str, object]]:
     """Weight history for one dog, oldest first, with exact changes."""
     dog_pk = records.record_id(k9_common.get_dog(conn, dog_code))
     rows = conn.execute(

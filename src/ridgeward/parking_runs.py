@@ -11,11 +11,9 @@ times and no passengers, kept as history rather than deleted.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import members, records, snowmaking_common, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.parking_common import clean_notes, create_coded, list_params, num
 from ridgeward.parking_shuttle import get_route
 from ridgeward.store import Store
 from ridgeward.vocab_parking import MAX_BOARDED, MAX_RUN_HOURS, MAX_RUN_SEATS, RUN_STATUSES
@@ -34,7 +32,7 @@ _RUN_FIELDS_TEXT = (
 _RUN_FIELDS: tuple[str, ...] = tuple(_RUN_FIELDS_TEXT.split())
 
 
-def _run_dict(row: sqlite3.Row) -> dict[str, object]:
+def _run_dict(row: records.Row) -> dict[str, object]:
     run = records.row_dict(row, _RUN_FIELDS)
     start = timeutil.parse_stored_datetime(str(run["scheduled_start"]))
     end = timeutil.parse_stored_datetime(str(run["scheduled_end"]))
@@ -45,11 +43,11 @@ def _run_dict(row: sqlite3.Row) -> dict[str, object]:
         run["actual_minutes"] = int((actual_end - actual_start).total_seconds()) // 60
     else:
         run["actual_minutes"] = None
-    run["passengers_aboard_end"] = num(run, "boarded") - num(run, "alighted")
+    run["passengers_aboard_end"] = dc.num(run, "boarded") - dc.num(run, "alighted")
     return run
 
 
-def get_run(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_run(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _RUN_SELECT + "WHERE ru.code = ?", code, "shuttle run", "run_not_found"
     )
@@ -57,7 +55,7 @@ def get_run(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def _check_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     driver_pk: int,
     vehicle_code: str,
@@ -118,7 +116,7 @@ def create_run(
             start_text=start_text,
             end_text=end_text,
         )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="shuttle_runs",
@@ -126,12 +124,11 @@ def create_run(
             label="shuttle run",
             duplicate_code="duplicate_run_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO shuttle_runs(code, route_id, driver_member_id, "
-                "vehicle_code, scheduled_start, scheduled_end, status, seats, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?)"
+            columns=(
+                "code route_id driver_member_id vehicle_code scheduled_start "
+                "scheduled_end status seats notes "
             ),
+            literals={"status": "scheduled"},
             values=(
                 clean_code,
                 records.record_id(route),
@@ -140,14 +137,14 @@ def create_run(
                 start_text,
                 end_text,
                 clean_seats,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_run(store.conn, clean_code)
 
 
 def list_runs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     route_code: str | None = None,
     driver_code: str | None = None,
@@ -165,7 +162,7 @@ def list_runs(
         "AND (? IS NULL OR date(ru.scheduled_start) >= ?) "
         "AND (? IS NULL OR date(ru.scheduled_start) <= ?) "
         "ORDER BY ru.scheduled_start, ru.code",
-        list_params((route_pk, driver_pk, clean_status), from_on, to_on),
+        dc.list_params((route_pk, driver_pk, clean_status), from_on, to_on),
     ).fetchall()
     return [_run_dict(row) for row in rows]
 

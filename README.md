@@ -19,7 +19,10 @@ hoist/short-haul legs, backcountry permits with party accounting
 and overdue detection, parking and shuttle transport, retail
 shops, guided tours, a kids club with ratio-gated rooms, a spa and
 wellness centre with water-checked pools, a vehicle fleet workshop
-with meter-based service schedules, operational reports,
+with meter-based service schedules, lodge lodging with earned room
+readiness, weddings and banquets with earned confirmation, a
+loyalty programme with derived tiers and expiring points,
+operational reports,
 import/export, and
 backup/restore. It stores everything in a single SQLite database file
 and needs no server and no third-party runtime dependencies.
@@ -143,8 +146,8 @@ as success.
   `report briefing` composes the morning attention list across
   terrain, debrief, wellness, snowmaking, facilities, K9, lifts,
   the ski school, ticketing, events, guest services, dining,
-  parking, retail, tours, the kids club, the spa, and the fleet
-  workshop; the local error journal
+  parking, retail, tours, the kids club, the spa, the fleet
+  workshop, the lodge, banquets, and loyalty; the local error journal
   (`errors list|summary|prune`) records every typed refusal.
 - **Snowmaking.** Guns earn `running` only through a production run;
   runs respect a -2.0 C wet-bulb floor, per-gun overlap refusal, and
@@ -250,6 +253,24 @@ as success.
   unresolved critical defect; service schedules fall due on
   engine hours or kilometres, whichever reaches its interval
   first, and critical work orders hold their vehicle.
+- **Lodge lodging.** Properties, room types, rooms, and rate
+  seasons price stays to the cent; a room earns `ready` only by
+  inspected cleaning and `occupied` only by check-in, deposits
+  earn confirmation, and folio charges and payments settle the
+  exact balance. Overdue housekeeping and rooms out of service
+  stand in the briefing.
+- **Weddings and banquets.** Spaces hold an exact capacity per
+  layout, packages price per head, and bookings confirm only
+  with the first deposit tranche paid, an active coordinator,
+  staffing at ratio, and no space or coordinator overlap.
+  Overdue milestones and enquiries without a coordinator stand
+  in the briefing.
+- **Loyalty programme.** Tier and balance are always derived
+  from rolling twelve-month earn activity and unexpired lots;
+  earns carry tier and campaign multipliers under one half-up
+  rounding, redemptions allocate FIFO and restore on
+  cancellation, and points expiring inside 30 days or held by
+  suspended and closed members stand in the briefing.
 
 ## Output and exit codes
 

@@ -11,12 +11,14 @@ import csv
 import io
 import json
 import os
-import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 
 from ridgeward import (
     assets,
+    banquet_coordinators,
+    banquet_packages,
+    banquet_spaces,
     billing,
     debrief_actions,
     debrief_lessons,
@@ -40,12 +42,19 @@ from ridgeward import (
     kids_programmes,
     kids_rooms,
     lift_register,
+    lodge_catalog,
+    lodge_rooms,
+    loyalty_campaigns,
+    loyalty_members,
+    loyalty_rewards,
+    loyalty_tiers,
     materials,
     members,
     parking_lots,
     parking_shuttle,
     patients,
     permits,
+    records,
     retail_products,
     retail_shops,
     safety,
@@ -79,6 +88,9 @@ from ridgeward.errors import ValidationError
 from ridgeward.export_fields import (
     ACTION_FIELDS,
     ASSET_FIELDS,
+    BANQUET_COORDINATOR_FIELDS,
+    BANQUET_PACKAGE_FIELDS,
+    BANQUET_SPACE_FIELDS,
     BULLETIN_FIELDS,
     CHECKIN_FIELDS,
     CONTRACTOR_FIELDS,
@@ -101,8 +113,16 @@ from ridgeward.export_fields import (
     LESSON_FIELDS,
     LESSON_PRODUCT_FIELDS,
     LIFT_FIELDS,
+    LODGE_PROPERTY_FIELDS,
+    LODGE_ROOM_FIELDS,
+    LODGE_ROOM_TYPE_FIELDS,
+    LODGE_SEASON_FIELDS,
     LOST_ITEM_FIELDS,
     LOT_FIELDS,
+    LOYALTY_CAMPAIGN_FIELDS,
+    LOYALTY_MEMBER_FIELDS,
+    LOYALTY_REWARD_FIELDS,
+    LOYALTY_TIER_FIELDS,
     MEMBER_FIELDS,
     MENU_ITEM_FIELDS,
     RENTAL_ITEM_FIELDS,
@@ -190,11 +210,22 @@ EXPORT_KINDS = (
     "spatherapists",
     "fleetservices",
     "fleetlicences",
+    "lodgeproperties",
+    "lodgeroomtypes",
+    "lodgerooms",
+    "lodgeseasons",
+    "banquetspaces",
+    "banquetpackages",
+    "banquetcoordinators",
+    "loyaltytiers",
+    "loyaltymembers",
+    "loyaltyrewards",
+    "loyaltycampaigns",
 )
 
 # Kinds that export as one list call projected onto a field tuple.
 # Kinds with reshaping logic keep explicit branches below.
-_ListRows = Callable[[sqlite3.Connection], list[dict[str, object]]]
+_ListRows = Callable[[records.Connection], list[dict[str, object]]]
 _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "teams": (teams.list_teams, TEAM_FIELDS),
     "courses": (training.list_courses, COURSE_FIELDS),
@@ -243,6 +274,17 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "spatherapists": (spa_therapists.list_therapists, SPA_THERAPIST_FIELDS),
     "fleetservices": (fleet_service.list_schedules, FLEET_SERVICE_FIELDS),
     "fleetlicences": (fleet_ops.list_licences, FLEET_LICENCE_FIELDS),
+    "lodgeproperties": (lodge_catalog.list_properties, LODGE_PROPERTY_FIELDS),
+    "lodgeroomtypes": (lodge_catalog.list_room_types, LODGE_ROOM_TYPE_FIELDS),
+    "lodgerooms": (lodge_rooms.list_rooms, LODGE_ROOM_FIELDS),
+    "lodgeseasons": (lodge_catalog.list_seasons, LODGE_SEASON_FIELDS),
+    "banquetspaces": (banquet_spaces.list_spaces, BANQUET_SPACE_FIELDS),
+    "banquetpackages": (banquet_packages.list_packages, BANQUET_PACKAGE_FIELDS),
+    "banquetcoordinators": (banquet_coordinators.list_coordinators, BANQUET_COORDINATOR_FIELDS),
+    "loyaltytiers": (loyalty_tiers.list_tiers, LOYALTY_TIER_FIELDS),
+    "loyaltymembers": (loyalty_members.list_members, LOYALTY_MEMBER_FIELDS),
+    "loyaltyrewards": (loyalty_rewards.list_rewards, LOYALTY_REWARD_FIELDS),
+    "loyaltycampaigns": (loyalty_campaigns.list_campaigns, LOYALTY_CAMPAIGN_FIELDS),
 }
 
 
@@ -261,7 +303,7 @@ def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, objec
     return record
 
 
-def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object]]:
+def export_records(conn: records.Connection, kind: str) -> list[dict[str, object]]:
     projected = _PROJECTED.get(kind)
     if projected is not None:
         list_rows, fields = projected
@@ -312,12 +354,12 @@ def export_records(conn: sqlite3.Connection, kind: str) -> list[dict[str, object
     )
 
 
-def export_json(conn: sqlite3.Connection, kind: str) -> str:
+def export_json(conn: records.Connection, kind: str) -> str:
     payload = {"kind": kind, "records": export_records(conn, kind)}
     return json.dumps(payload, indent=2, sort_keys=True) + "\n"
 
 
-def export_csv(conn: sqlite3.Connection, kind: str) -> str:
+def export_csv(conn: records.Connection, kind: str) -> str:
     records = export_records(conn, kind)
     if not records:
         raise ValidationError(

@@ -10,10 +10,10 @@ work is always on the record.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, records, timeutil, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _LZ_SELECT = (
@@ -41,53 +41,27 @@ get_landing_zone = records.code_getter(
 )
 
 
-def create_landing_zone(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str | None = None,
-    elevation_m: int | None = None,
-    surface: str = "snow",
-    max_weight_kg: int = 6000,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "landing zone code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
-    clean_surface = validation.require_choice(surface, "surface", vocab.LANDING_ZONE_SURFACES)
-    clean_weight = validation.require_int(
-        max_weight_kg, "max_weight_kg", minimum=500, maximum=50000
-    )
-    clean_notes = validation.optional_text(notes, "notes")
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn,
-            "landing_zones",
-            clean_code,
-            label="landing zone",
-            error_code="duplicate_landing_zone_code",
-        )
-        store.insert_register(
-            actor,
-            "landing_zone",
-            "INSERT INTO landing_zones(code, zone_id, name, elevation_m, surface, "
-            "status, max_weight_kg, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
-            (
-                clean_code,
-                zone_pk,
-                clean_name,
-                clean_elevation,
-                clean_surface,
-                clean_weight,
-                clean_notes,
-            ),
-            clean_code,
-        )
-    return get_landing_zone(store.conn, clean_code)
+create_landing_zone = creator(
+    "landing_zones",
+    "landing_zone",
+    "landing zone",
+    "duplicate_landing_zone_code",
+    get_landing_zone,
+    (
+        ("code", validation.code_field("landing zone code")),
+        ("name", validation.text("name", 160)),
+        ("elevation_m", validation.optional_int_field("elevation_m", 9000), None),
+        ("surface", validation.choice("surface", vocab.LANDING_ZONE_SURFACES), "snow"),
+        ("max_weight_kg", validation.bounded("max_weight_kg", 50000, 500), 6000),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code zone_id name elevation_m surface status max_weight_kg notes",
+    literals={"status": "active"},
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+)
 
 
 def set_landing_zone_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
@@ -120,16 +94,12 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
     return get_landing_zone(store.conn, code)
 
 
-def list_landing_zones(
-    conn: sqlite3.Connection, *, status: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.LANDING_ZONE_STATUSES)
-    return records.list_rows(
-        conn,
-        _LZ_SELECT + "WHERE (? IS NULL OR lz.status = ?) ORDER BY lz.code",
-        (clean_status, clean_status),
-        _LZ_FIELDS,
-    )
+list_landing_zones = listing(
+    _LZ_SELECT,
+    _LZ_FIELDS,
+    (("status", "lz.status", vocab.LANDING_ZONE_STATUSES),),
+    search_columns=(),
+)
 
 
 get_flight = records.code_getter(
@@ -223,7 +193,7 @@ def create_flight(
     return get_flight(store.conn, clean_code)
 
 
-def _usable_lz(conn: sqlite3.Connection, code: str | None) -> int | None:
+def _usable_lz(conn: records.Connection, code: str | None) -> int | None:
     if not code:
         return None
     landing_zone = get_landing_zone(conn, code)
@@ -259,7 +229,7 @@ def _check_minima(flight: dict[str, object]) -> None:
         )
 
 
-def _check_weight(conn: sqlite3.Connection, flight: dict[str, object]) -> None:
+def _check_weight(conn: records.Connection, flight: dict[str, object]) -> None:
     weight = flight["aircraft_weight_kg"]
     if not isinstance(weight, int):
         return
@@ -317,21 +287,16 @@ def advance_flight(
     return get_flight(store.conn, code)
 
 
-def list_flights(
-    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.FLIGHT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.FLIGHT_KINDS)
-    return records.list_rows(
-        conn,
-        _FLIGHT_SELECT + "WHERE (? IS NULL OR f.status = ?) "
-        "AND (? IS NULL OR f.kind = ?) ORDER BY f.requested_at, f.code",
-        (clean_status, clean_status, clean_kind, clean_kind),
-        _FLIGHT_FIELDS,
-    )
+list_flights = listing(
+    _FLIGHT_SELECT,
+    _FLIGHT_FIELDS,
+    (("status", "f.status", vocab.FLIGHT_STATUSES), ("kind", "f.kind", vocab.FLIGHT_KINDS)),
+    search_columns=(),
+    order_by="f.requested_at, f.code",
+)
 
 
-def heli_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def heli_summary(conn: records.Connection) -> dict[str, object]:
     flights = conn.execute(
         "SELECT status, COUNT(*) AS n FROM flight_requests GROUP BY status"
     ).fetchall()

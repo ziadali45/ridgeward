@@ -9,7 +9,6 @@ and the area it searched.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
 from ridgeward import incidents, k9_common, members, records, timeutil, validation, vocab_k9
@@ -31,7 +30,7 @@ _DEPLOY_FIELDS_TEXT = (
 _DEPLOY_FIELDS: tuple[str, ...] = tuple(_DEPLOY_FIELDS_TEXT.split())
 
 
-def _deploy_dict(row: sqlite3.Row) -> dict[str, object]:
+def _deploy_dict(row: records.Row) -> dict[str, object]:
     deployment = records.row_dict(row, _DEPLOY_FIELDS)
     deployment["substitute"] = row["handler_id"] != row["dog_handler_id"]
     returned = deployment["returned_at"]
@@ -46,7 +45,7 @@ def _deploy_dict(row: sqlite3.Row) -> dict[str, object]:
     return deployment
 
 
-def get_deployment(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_deployment(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _DEPLOY_SELECT + "WHERE p.code = ?", code, "deployment", "deployment_not_found"
     )
@@ -232,7 +231,7 @@ def close_deployment(
 
 
 def list_deployments(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     dog_code: str | None = None,
     incident_code: str | None = None,
@@ -264,7 +263,7 @@ def list_deployments(
 
 
 def deployment_stats(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     from_on: str | None = None,
     to_on: str | None = None,

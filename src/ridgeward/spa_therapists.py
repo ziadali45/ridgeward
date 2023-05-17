@@ -14,13 +14,12 @@ or a repeat is refused rather than silently cleaned up.
 
 from __future__ import annotations
 
-import sqlite3
-
-from ridgeward import members, records, validation
-from ridgeward.dining_common import mapped_getter
+from ridgeward import dining_common as dc
+from ridgeward import records, validation
 from ridgeward.errors import ConflictError
-from ridgeward.spa_common import apply_updates, clean_notes, clean_set, register, stored_list
-from ridgeward.store import Store
+from ridgeward.register_lists import listing, set_filter
+from ridgeward.spa_common import creator, updater
+from ridgeward.stem_registers import unique_member
 from ridgeward.vocab_spa import (
     DEFAULT_TURNAROUND_MINUTES,
     MAX_TURNAROUND_MINUTES,
@@ -50,144 +49,70 @@ _THERAPIST_FIELDS_TEXT = (
 _THERAPIST_FIELDS: tuple[str, ...] = tuple(_THERAPIST_FIELDS_TEXT.split())
 
 
-def _therapist_dict(row: sqlite3.Row) -> dict[str, object]:
+def _therapist_dict(row: records.Row) -> dict[str, object]:
     therapist = records.row_dict(row, _THERAPIST_FIELDS)
-    therapist["qualifications"] = stored_list(row["qualifications"])
+    therapist["qualifications"] = dc.stored_list(row["qualifications"])
     return therapist
 
 
-get_therapist = mapped_getter(
+get_therapist = dc.mapped_getter(
     _THERAPIST_SELECT + "WHERE th.code = ?", "spa therapist", "therapist_not_found", _therapist_dict
 )
 
 
-def create_therapist(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    member_code: str,
-    qualifications: tuple[str, ...] = (),
-    turnaround_minutes: int = DEFAULT_TURNAROUND_MINUTES,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "therapist code")
-    clean_qualifications = clean_set(qualifications, "qualifications", QUALIFICATIONS)
-    buffer = validation.require_int(
-        turnaround_minutes, "turnaround_minutes", minimum=0, maximum=MAX_TURNAROUND_MINUTES
-    )
-    with store.write_transaction():
-        member = members.active_member(
-            store.conn, member_code, "spa therapist", error_code="therapist_not_active"
-        )
-        existing = store.conn.execute(
-            "SELECT code FROM spa_therapists WHERE member_id = ?", (records.record_id(member),)
-        ).fetchone()
-        if existing is not None:
-            raise ConflictError(
-                f"member {member['code']} is already therapist {existing['code']}",
-                code="duplicate_therapist_member",
-            )
-        register(
-            store,
-            actor,
-            "therapist",
-            clean_code,
-            sql=(
-                "INSERT INTO spa_therapists(code, member_id, qualifications, "
-                "turnaround_minutes, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
-            values=(
-                clean_code,
-                records.record_id(member),
-                clean_qualifications,
-                buffer,
-                clean_notes(notes),
-            ),
-        )
-    return get_therapist(store.conn, clean_code)
-
-
-def list_therapists(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    qualification: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    rows = records.filtered_rows(
-        conn,
-        _THERAPIST_SELECT,
-        _THERAPIST_FIELDS,
-        (("th.status", validation.optional_choice(status, "status", THERAPIST_STATUSES)),),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("th.code", "m.code", "m.name"),
-        order_by="th.code",
-        mapper=_therapist_dict,
-    )
-    wanted = validation.optional_choice(qualification, "qualification", QUALIFICATIONS)
-    if wanted is None:
-        return rows
-    return [
-        row
-        for row in rows
-        if isinstance(row["qualifications"], list) and wanted in row["qualifications"]
-    ]
-
-
-def update_therapist(
-    store: Store,
-    actor: str,
-    therapist_code: str,
-    *,
-    qualifications: tuple[str, ...] | None = None,
-    turnaround_minutes: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Requalify a therapist, retune the buffer, or move status.
-
-    The member link is identity: a therapist record does not
-    change hands by update. Removing a qualification never
-    rewrites existing bookings, but confirmation of a booking
-    whose treatment needs it will then be refused -- that is
-    what earned confirmation means. Retiring is terminal.
-    """
-    updates = validation.collect_updates(
+create_therapist = creator(
+    "therapist",
+    get_therapist,
+    (
+        ("code", validation.code_field("therapist code")),
+        ("qualifications", QUALIFICATIONS, ()),
         (
             "turnaround_minutes",
-            turnaround_minutes,
             validation.bounded("turnaround_minutes", MAX_TURNAROUND_MINUTES),
+            DEFAULT_TURNAROUND_MINUTES,
         ),
-        ("status", status, validation.choice("status", THERAPIST_STATUSES)),
-        ("notes", notes, clean_notes),
-    )
-    if qualifications is not None:
-        updates["qualifications"] = clean_set(qualifications, "qualifications", QUALIFICATIONS)
-    with store.write_transaction():
-        therapist = get_therapist(store.conn, therapist_code)
-        comparable = dict(therapist)
-        stored = therapist["qualifications"]
-        comparable["qualifications"] = ",".join(stored) if isinstance(stored, list) else ""
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != therapist["status"]:
-            records.require_transition(
-                THERAPIST_TRANSITIONS, therapist, new_status, "spa therapist"
-            )
-        apply_updates(
-            store,
-            actor,
-            table="spa_therapists",
-            entity="spa_therapist",
-            record=comparable,
-            updates=updates,
-        )
-    return get_therapist(store.conn, therapist_code)
+        ("member_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code member_id qualifications turnaround_minutes status notes",
+    literals={"status": "active"},
+    prepare=unique_member(
+        "spa_therapists",
+        "spa therapist",
+        "therapist_not_active",
+        "duplicate_therapist_member",
+        "therapist",
+    ),
+)
+
+
+list_therapists = listing(
+    _THERAPIST_SELECT,
+    _THERAPIST_FIELDS,
+    (("status", "th.status", THERAPIST_STATUSES),),
+    search_columns=("th.code", "m.code", "m.name"),
+    mapper=_therapist_dict,
+    postprocess=set_filter("qualifications", "qualification", QUALIFICATIONS),
+    extra_defaults={"qualification": None},
+)
+
+
+update_therapist = updater(
+    "therapist",
+    get_therapist,
+    (
+        ("turnaround_minutes", validation.bounded("turnaround_minutes", MAX_TURNAROUND_MINUTES)),
+        ("status", validation.choice("status", THERAPIST_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    THERAPIST_TRANSITIONS,
+    "spa therapist",
+    set_fields=(("qualifications", QUALIFICATIONS),),
+)
 
 
 def require_bookable_therapist(
-    conn: sqlite3.Connection, code: str, qualification: str
+    conn: records.Connection, code: str, qualification: str
 ) -> dict[str, object]:
     """A therapist who may take a treatment: active and qualified.
 

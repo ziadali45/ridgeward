@@ -2,82 +2,51 @@
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, validation, vocab
-from ridgeward.store import Store
+from ridgeward.declared_creates import creator
 
 ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
 
 
-def _zone_dict(row: sqlite3.Row) -> dict[str, object]:
+def _zone_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(row, ("id", *ZONE_FIELDS, "created_at", "updated_at"))
 
 
-def get_zone(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_zone(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, "SELECT * FROM zones WHERE code = ?", code, label="zone", error_code="zone_not_found"
     )
     return _zone_dict(row)
 
 
-def zone_id(conn: sqlite3.Connection, code: str) -> int:
+def zone_id(conn: records.Connection, code: str) -> int:
     return int(str(get_zone(conn, code)["id"]))
 
 
-def create_zone(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    difficulty: str = "unrated",
-    status: str = "open",
-    elevation_m: int | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "zone code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_kind = validation.require_choice(kind, "kind", vocab.ZONE_KINDS)
-    clean_difficulty = validation.require_choice(difficulty, "difficulty", vocab.ZONE_DIFFICULTIES)
-    clean_status = validation.require_choice(status, "status", vocab.ZONE_STATUSES)
-    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
-    clean_notes = validation.optional_text(notes, "notes")
-    with store.write_transaction():
-        records.ensure_code_available(
-            store.conn, "zones", clean_code, label="zone", error_code="duplicate_zone_code"
-        )
-        store.insert_register(
-            actor,
-            "zone",
-            "INSERT INTO zones(code, name, kind, difficulty, status, elevation_m, notes, "
-            "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                clean_name,
-                clean_kind,
-                clean_difficulty,
-                clean_status,
-                clean_elevation,
-                clean_notes,
-            ),
-            clean_code,
-        )
-    return get_zone(store.conn, clean_code)
+create_zone = creator(
+    "zones",
+    "zone",
+    "zone",
+    "duplicate_zone_code",
+    get_zone,
+    (
+        ("code", validation.code_field("zone code")),
+        ("name", validation.text("name", 120)),
+        ("kind", validation.choice("kind", vocab.ZONE_KINDS)),
+        ("difficulty", validation.choice("difficulty", vocab.ZONE_DIFFICULTIES), "unrated"),
+        ("status", validation.choice("status", vocab.ZONE_STATUSES), "open"),
+        ("elevation_m", validation.optional_int_field("elevation_m", 9000), None),
+        ("notes", validation.optional("notes"), ""),
+    ),
+    "code name kind difficulty status elevation_m notes",
+)
 
 
-def set_zone_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.ZONE_STATUSES)
-    with store.write_transaction():
-        zone = get_zone(store.conn, code)
-        records.require_status_change(zone, clean_status, "zone")
-        records.apply_status(store, actor, "zones", "zone", zone, clean_status)
-    return get_zone(store.conn, code)
+set_zone_status = records.status_setter(get_zone, vocab.ZONE_STATUSES, "zones", "zone", "zone")
 
 
 def list_zones(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

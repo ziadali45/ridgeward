@@ -9,8 +9,6 @@ race RAC-01 (ski, 180 minutes, 10 students, 8000 cents); skis
 SKI-01 at 2500 cents a day and helmet HEL-01 at 700.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_seed, flag_values, flags, seed_member
 

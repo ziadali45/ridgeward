@@ -9,10 +9,10 @@ traffic so emergency capacity stays clear.
 from __future__ import annotations
 
 import re
-import sqlite3
 
 from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _CHANNEL_FIELDS = ("id", "code", "name", "frequency", "purpose", "status", "notes")
@@ -92,27 +92,18 @@ def create_channel(
     return get_channel(store.conn, clean_code)
 
 
-def set_channel_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.CHANNEL_STATUSES)
-    with store.write_transaction():
-        channel = get_channel(store.conn, code)
-        records.require_status_change(channel, clean_status, "channel")
-        records.apply_status(store, actor, "radio_channels", "radio_channel", channel, clean_status)
-    return get_channel(store.conn, code)
+set_channel_status = records.status_setter(
+    get_channel, vocab.CHANNEL_STATUSES, "radio_channels", "radio_channel", "channel"
+)
 
 
-def list_channels(
-    conn: sqlite3.Connection, *, status: str | None = None, purpose: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.CHANNEL_STATUSES)
-    clean_purpose = validation.optional_choice(purpose, "purpose", vocab.CHANNEL_PURPOSES)
-    return records.list_rows(
-        conn,
-        "SELECT * FROM radio_channels WHERE (? IS NULL OR status = ?) "
-        "AND (? IS NULL OR purpose = ?) ORDER BY code",
-        (clean_status, clean_status, clean_purpose, clean_purpose),
-        _CHANNEL_FIELDS,
-    )
+list_channels = listing(
+    "SELECT * FROM radio_channels ",
+    _CHANNEL_FIELDS,
+    (("status", "status", vocab.CHANNEL_STATUSES), ("purpose", "purpose", vocab.CHANNEL_PURPOSES)),
+    search_columns=(),
+    order_by="code",
+)
 
 
 def _usable_channel(store: Store, code: str, *, routine: bool) -> dict[str, object]:
@@ -181,7 +172,7 @@ def log_message(
 
 
 def list_log(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     channel_code: str | None = None,
     incident_code: str | None = None,
@@ -257,24 +248,25 @@ def record_check(
     return records.row_dict(row, _CHECK_FIELDS)
 
 
-def list_checks(
-    conn: sqlite3.Connection, *, member_code: str | None = None, result: str | None = None
-) -> list[dict[str, object]]:
-    member_pk = members.member_id(conn, member_code) if member_code else None
-    clean_result = validation.optional_choice(result, "result", vocab.RADIO_CHECK_RESULTS)
-    return records.list_rows(
-        conn,
-        "SELECT c.*, ch.code AS channel_code, m.code AS member_code FROM radio_checks c "
-        "JOIN radio_channels ch ON ch.id = c.channel_id "
-        "JOIN members m ON m.id = c.member_id "
-        "WHERE (? IS NULL OR c.member_id = ?) AND (? IS NULL OR c.result = ?) "
-        "ORDER BY c.checked_at DESC, c.id DESC",
-        (member_pk, member_pk, clean_result, clean_result),
-        _CHECK_FIELDS,
-    )
+list_checks = listing(
+    "SELECT c.*, ch.code AS channel_code, m.code AS member_code FROM radio_checks c "
+    "JOIN radio_channels ch ON ch.id = c.channel_id "
+    "JOIN members m ON m.id = c.member_id ",
+    _CHECK_FIELDS,
+    (
+        (
+            "member_code",
+            "c.member_id",
+            lambda conn, v: members.member_id(conn, str(v)) if v else None,
+        ),
+        ("result", "c.result", vocab.RADIO_CHECK_RESULTS),
+    ),
+    search_columns=(),
+    order_by="c.checked_at DESC, c.id DESC",
+)
 
 
-def radio_summary(conn: sqlite3.Connection, *, stale_hours: int = 12) -> dict[str, object]:
+def radio_summary(conn: records.Connection, *, stale_hours: int = 12) -> dict[str, object]:
     """Traffic by kind and active members with no recent clear check."""
     clean_hours = validation.require_int(stale_hours, "stale_hours", minimum=1, maximum=168)
     traffic = conn.execute("SELECT kind, COUNT(*) AS n FROM radio_log GROUP BY kind").fetchall()

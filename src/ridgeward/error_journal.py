@@ -9,7 +9,6 @@ audited like any other mutation.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation
@@ -21,7 +20,7 @@ MAX_RETENTION_DAYS = 3650
 
 
 def record(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     code: str,
     exit_code: int,
@@ -45,7 +44,7 @@ def record(
 
 
 def list_events(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     code: str | None = None,
     command: str | None = None,
@@ -76,7 +75,7 @@ def list_events(
     )
 
 
-def summary(conn: sqlite3.Connection, *, days: int = 30) -> dict[str, object]:
+def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
     """Counts by code and command over a trailing window, plus totals."""
     clean_days = validation.require_int(days, "days", minimum=1, maximum=MAX_RETENTION_DAYS)
     since = timeutil.format_datetime(timeutil.now_utc() - timedelta(days=clean_days))

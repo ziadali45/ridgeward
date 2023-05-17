@@ -13,7 +13,6 @@ from 25 guests, 10 from 50) rounded half up to the cent.
 
 from __future__ import annotations
 
-import sqlite3
 from functools import partial
 
 from ridgeward import guest_common as gc
@@ -33,7 +32,7 @@ _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 _transition = partial(gc.transition, table="guest_groups", entity="guest_group")
 
 
-def _group_dict(row: sqlite3.Row) -> dict[str, object]:
+def _group_dict(row: records.Row) -> dict[str, object]:
     group = records.row_dict(row, _FIELDS)
     group["chaperone_ratio"] = vocab.CHAPERONE_RATIOS[str(group["kind"])]
     group["chaperone_shortfall"] = max(
@@ -45,7 +44,7 @@ def _group_dict(row: sqlite3.Row) -> dict[str, object]:
     return group
 
 
-def get_group(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_group(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE g.code = ?", code, "guest group", "group_not_found"
     )
@@ -148,7 +147,7 @@ def create_group(
 
 
 def list_groups(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

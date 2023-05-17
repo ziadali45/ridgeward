@@ -12,11 +12,15 @@ be a second chance to drift by a cent or an audit row.
 
 from __future__ import annotations
 
-import sqlite3
-from datetime import date, datetime
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
 
-from ridgeward import dining_common, members, records, timeutil, validation
-from ridgeward import ticketing_common as _ticketing
+from ridgeward import dining_common as dc
+from ridgeward import members, records, timeutil
+from ridgeward.register_lists import window_rows
+from ridgeward.stem_registers import StemRegisters, audit_status
+
+__all__ = ["StemRegisters", "audit_status", "window_rows"]
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.vocab_tour import (
@@ -25,21 +29,6 @@ from ridgeward.vocab_tour import (
     GUIDE_CERTIFICATIONS,
     LOSS_FEE_CENTS,
 )
-
-num = _ticketing.num
-pct_of_cents = _ticketing.pct_of_cents
-ratio_round = dining_common.ratio_round
-date_range = dining_common.date_range
-list_params = dining_common.list_params
-apply_updates = dining_common.apply_updates
-as_of_date = dining_common.as_of_date
-day_summary = dining_common.day_summary
-status_counts = dining_common.status_counts
-clean_name = dining_common.clean_name
-clean_notes = dining_common.clean_notes
-require_reason = dining_common.require_reason
-create_coded = dining_common.create_coded
-moment = dining_common.moment
 
 
 def discount_pct(party_size: int) -> int:
@@ -61,7 +50,7 @@ def booking_money(unit_price_cents: int, party_size: int) -> dict[str, int]:
     """
     gross = unit_price_cents * party_size
     pct = discount_pct(party_size)
-    discount = pct_of_cents(gross, pct)
+    discount = dc.pct_of_cents(gross, pct)
     return {
         "gross_cents": gross,
         "discount_pct": pct,
@@ -80,16 +69,153 @@ def cancellation_terms(
     rounds half up on the booking total, and the refund is the
     rest, so fee plus refund always equals the total paid.
     """
-    seconds = int((starts_at - cancelled_at).total_seconds())
-    hours_before = seconds // 3_600
-    fee_pct = next(pct for threshold, pct in CANCELLATION_TIERS if hours_before >= threshold)
-    fee = pct_of_cents(total_cents, fee_pct)
-    return {
-        "hours_before": hours_before,
+    hours_before = int((starts_at - cancelled_at).total_seconds()) // 3_600
+    return notice_cancellation(
+        total_cents, notice=hours_before, notice_key="hours_before", tiers=CANCELLATION_TIERS
+    )
+
+
+def fee_terms(
+    base_cents: int,
+    fee_pct: int,
+    *,
+    paid_cents: int | None = None,
+    due_key: str | None = None,
+) -> dict[str, int]:
+    """Fee, refund, and amount due for one settlement percent.
+
+    The fee rounds half up on the base; the refund is what was
+    paid beyond the fee and the amount due is the fee beyond
+    what was paid, so the two are never both non-zero. Without
+    a paid figure the whole base counts as paid.
+    """
+    fee = dc.pct_of_cents(base_cents, fee_pct)
+    paid = base_cents if paid_cents is None else paid_cents
+    terms = {
         "fee_pct": fee_pct,
         "cancellation_fee_cents": fee,
-        "refund_cents": total_cents - fee,
+        "refund_cents": max(0, paid - fee),
     }
+    if due_key is not None:
+        terms[due_key] = max(0, fee - paid)
+    return terms
+
+
+def notice_cancellation(
+    total_cents: int,
+    *,
+    notice: int,
+    notice_key: str,
+    tiers: tuple[tuple[int, int], ...],
+    paid_cents: int | None = None,
+    due_key: str | None = None,
+) -> dict[str, int]:
+    """Cancellation terms picked by whole hours or days of notice."""
+    fee_pct = next(pct for threshold, pct in tiers if notice >= threshold)
+    return {
+        notice_key: notice,
+        **fee_terms(total_cents, fee_pct, paid_cents=paid_cents, due_key=due_key),
+    }
+
+
+def settle_status(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    status: str,
+    reason: str,
+    terms: dict[str, int],
+    at_text: str,
+    extra_columns: dict[str, object] | None = None,
+    extra_detail: dict[str, object] | None = None,
+) -> None:
+    """Settle a cancelled or no-show booking, audited with money.
+
+    Table and entity come only from literal call sites; every
+    value stays bound. Extra columns land between the refund
+    and the settled stamp, extra detail after the money.
+    """
+    columns: dict[str, object] = {
+        "status": status,
+        "status_reason": reason,
+        "cancellation_fee_cents": terms["cancellation_fee_cents"],
+        "refund_cents": terms["refund_cents"],
+        **(extra_columns or {}),
+        "settled_at": at_text,
+        "updated_at": timeutil.now_stamp(),
+    }
+    assignments = ", ".join(f"{column} = ?" for column in columns)
+    store.execute_audited(
+        actor,
+        "status",
+        entity,
+        records.record_id(record),
+        f"UPDATE {table} SET {assignments} WHERE id = ?",
+        (*columns.values(), records.record_id(record)),
+        {
+            "code": record["code"],
+            "from": record["status"],
+            "to": status,
+            "reason": reason,
+            "cancellation_fee_cents": terms["cancellation_fee_cents"],
+            "refund_cents": terms["refund_cents"],
+            **(extra_detail or {}),
+        },
+    )
+
+
+def require_no_overlap(
+    conn: records.Connection,
+    *,
+    table: str,
+    column: str,
+    owner_pk: int,
+    owner_label: str,
+    starts_at: datetime,
+    ends_at: datetime,
+    occupying: tuple[str, ...],
+    error_code: str,
+    buffered: bool = False,
+    turnaround_minutes: int = 0,
+    exclude_booking_pk: int | None = None,
+) -> None:
+    """Refuse double-booking one owner for one slot.
+
+    Each occupying booking holds its owner from its start until
+    its end plus, in a buffered area, its own snapshotted
+    turnaround; the new booking likewise holds until its end
+    plus its buffer, so a start exactly at the previous
+    held-until is fine and one minute earlier is refused, in
+    either direction. Table and column come only from literal
+    call sites; values stay bound.
+    """
+    new_free = ends_at + timedelta(minutes=turnaround_minutes)
+    statuses = ", ".join(f"'{status}'" for status in occupying)
+    buffer_column = ", turnaround_minutes" if buffered else ""
+    rows = conn.execute(
+        f"SELECT id, code, starts_at, ends_at{buffer_column} FROM {table} "
+        f"WHERE {column} = ? AND status IN ({statuses}) "
+        "AND starts_at < ? ORDER BY starts_at",
+        (owner_pk, timeutil.format_datetime(new_free)),
+    ).fetchall()
+    for row in rows:
+        if exclude_booking_pk is not None and int(row["id"]) == exclude_booking_pk:
+            continue
+        held_from = timeutil.parse_stored_datetime(str(row["starts_at"]))
+        held_until = timeutil.parse_stored_datetime(str(row["ends_at"]))
+        suffix = ""
+        if buffered:
+            held_until += timedelta(minutes=int(row["turnaround_minutes"]))
+            suffix = f" plus {row['turnaround_minutes']} turnaround minutes"
+        if starts_at < held_until and held_from < new_free:
+            raise ConflictError(
+                f"{owner_label} already held by booking {row['code']} "
+                f"{row['starts_at']} to {row['ends_at']}{suffix}",
+                code=error_code,
+            )
 
 
 def loss_fee_cents(lost: dict[str, int]) -> int:
@@ -98,7 +224,7 @@ def loss_fee_cents(lost: dict[str, int]) -> int:
 
 
 def missing_guide_certs(
-    conn: sqlite3.Connection, guide_pk: int, product_kind: str, on_date: date
+    conn: records.Connection, guide_pk: int, product_kind: str, on_date: date
 ) -> list[str]:
     """Required certifications the guide lacks or holds expired."""
     held = members.valid_certification_kinds(conn, guide_pk, on_date)
@@ -106,7 +232,7 @@ def missing_guide_certs(
 
 
 def require_qualified_guide(
-    conn: sqlite3.Connection, guide: dict[str, object], product_kind: str, starts_at: datetime
+    conn: records.Connection, guide: dict[str, object], product_kind: str, starts_at: datetime
 ) -> None:
     """Confirmation is earned: the guide must be qualified that day.
 
@@ -125,7 +251,7 @@ def require_qualified_guide(
         )
 
 
-def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
+def manifest(conn: records.Connection, departure_pk: int) -> dict[str, int]:
     """Live manifest aggregates for one departure, in one query.
 
     Live means booked or checked in: cancelled and no-show parties
@@ -148,41 +274,6 @@ def manifest(conn: sqlite3.Connection, departure_pk: int) -> dict[str, int]:
     keys_text = "live_bookings live_guests checked_in_guests booked_guests unsigned_bookings"
     keys = f"{keys_text} live_total_cents".split()
     return {key: int(row[key]) for key in keys}
-
-
-clean_guest = dining_common.clean_guest
-
-
-def audit_status(
-    store: Store,
-    actor: str,
-    *,
-    record: dict[str, object],
-    table: str,
-    entity: str,
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one coded row's status and reason, audited with actor.
-
-    The table name comes only from literal call sites in the tour
-    modules; every value travels as a bound parameter. Runs inside
-    the caller's write transaction, so a departure cancellation
-    and the booking refunds it cascades into commit together.
-    """
-    store.conn.execute(
-        f"UPDATE {table} SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
-        (status, reason, timeutil.now_stamp(), record["id"]),
-    )
-    detail: dict[str, object] = {
-        "code": record["code"],
-        "from": record["status"],
-        "to": status,
-        "reason": reason,
-    }
-    detail.update(extra or {})
-    store.audit(actor, "status", entity, int(str(record["id"])), detail)
 
 
 # Kit units still out on one equipment issue row, alias ``e``: every
@@ -216,39 +307,68 @@ def unsigned_subquery(alias: str) -> str:
     )
 
 
-def window_rows(
-    conn: sqlite3.Connection,
-    select_sql: str,
+def booking_status_setter(
+    getter: Callable[[records.Connection, str], dict[str, object]],
+    statuses: tuple[str, ...],
+    transitions: dict[str, tuple[str, ...]],
+    label: str,
+    table: str,
+    move_status: Callable[[Store, str, str, dict[str, object], str, str], None],
     *,
-    equals: tuple[tuple[str, object], ...],
-    date_column: str,
-    from_on: str | None,
-    to_on: str | None,
-    order_by: str,
-    search: str | None = None,
-    search_columns: tuple[str, ...] = (),
-) -> list[sqlite3.Row]:
-    """Rows of a tour list query: equality filters, a date window
-    on one column, and an optional name search.
+    confirm: Callable[[Store, dict[str, object]], None],
+    cancel: Callable[[Store, str, dict[str, object], str, datetime, datetime], dict[str, object]],
+    other: Callable[[Store, str, dict[str, object], str, str, datetime], dict[str, object]]
+    | None = None,
+    complete_guard: Callable[[dict[str, object], datetime, datetime], None] | None = None,
+) -> Callable[..., dict[str, object]]:
+    """Build one booking status command from its area rules.
 
-    Columns and ordering are literal identifiers from call sites
-    in the tour modules; every value travels as a bound parameter
-    through ``list_params``, whose tuple order matches the clause
-    order built here.
+    Confirming is earned through the area confirm check,
+    completing stamps the settled moment, cancelling before
+    the start settles through the area terms, and any other
+    terminal status settles through its own callback.
     """
-    clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
-    clauses.append(f"(? IS NULL OR date({date_column}) >= ?)")
-    clauses.append(f"(? IS NULL OR date({date_column}) <= ?)")
-    pattern = validation.search_pattern(search)
-    if search_columns:
-        likes = " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in search_columns)
-        clauses.append(f"(? IS NULL OR {likes})")
-    sql = select_sql + "WHERE " + " AND ".join(clauses) + f" ORDER BY {order_by}"
-    params = list_params(
-        tuple(value for _, value in equals),
-        from_on,
-        to_on,
-        pattern,
-        pattern_slots=len(search_columns),
-    )
-    return conn.execute(sql, params).fetchall()
+
+    def set_booking_status(
+        store: Store,
+        actor: str,
+        code: str,
+        status: str,
+        *,
+        settled_at_text: str | None = None,
+        reason: str | None = None,
+    ) -> dict[str, object]:
+        clean_status, clean_reason, settled_at = dc.booking_status_prologue(
+            status, statuses, reason, settled_at_text
+        )
+        extra: dict[str, object] = {}
+        with store.write_transaction():
+            booking = getter(store.conn, code)
+            records.require_transition(transitions, booking, clean_status, label)
+            starts = timeutil.parse_stored_datetime(str(booking["starts_at"]))
+            if clean_status in ("confirmed", "completed"):
+                if clean_status == "confirmed":
+                    confirm(store, booking)
+                if clean_status == "completed" and complete_guard is not None:
+                    complete_guard(booking, settled_at, starts)
+                move_status(store, actor, "booking", booking, clean_status, clean_reason)
+                if clean_status == "completed":
+                    store.conn.execute(
+                        f"UPDATE {table} SET settled_at = ? WHERE id = ?",
+                        (timeutil.format_datetime(settled_at), booking["id"]),
+                    )
+            elif clean_status == "cancelled":
+                if settled_at >= starts:
+                    raise ConflictError(
+                        f"booking {booking['code']} cannot cancel at or after "
+                        f"the {booking['starts_at']} start",
+                        code="cancellation_after_start",
+                    )
+                extra = cancel(store, actor, booking, clean_reason, settled_at, starts)
+            elif other is not None:
+                extra = other(store, actor, booking, clean_status, clean_reason, settled_at)
+        settled = getter(store.conn, code)
+        settled.update(extra)
+        return settled
+
+    return set_booking_status

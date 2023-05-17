@@ -11,10 +11,9 @@ are not patrol members.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _POST_SELECT = (
@@ -35,7 +34,7 @@ get_post = records.code_getter(
 )
 
 
-def require_active_post(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_post(conn: records.Connection, code: str) -> dict[str, object]:
     """A command post still taking work, or the demobilized refusal.
 
     Roles, periods, and resource orders all hang off an active
@@ -151,20 +150,19 @@ def set_post_status(store: Store, actor: str, code: str, status: str) -> dict[st
     return get_post(store.conn, code)
 
 
-def list_posts(
-    conn: sqlite3.Connection, *, status: str | None = None, incident_code: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.COMMAND_POST_STATUSES)
-    incident_pk = None
-    if incident_code:
-        incident_pk = records.record_id(incidents.get_incident(conn, incident_code))
-    return records.list_rows(
-        conn,
-        _POST_SELECT + "WHERE (? IS NULL OR p.status = ?) "
-        "AND (? IS NULL OR p.incident_id = ?) ORDER BY p.code",
-        (clean_status, clean_status, incident_pk, incident_pk),
-        _POST_FIELDS,
-    )
+list_posts = listing(
+    _POST_SELECT,
+    _POST_FIELDS,
+    (
+        ("status", "p.status", vocab.COMMAND_POST_STATUSES),
+        (
+            "incident_code",
+            "p.incident_id",
+            lambda conn, v: records.record_id(incidents.get_incident(conn, str(v))) if v else None,
+        ),
+    ),
+    search_columns=(),
+)
 
 
 def assign_role(
@@ -266,7 +264,7 @@ def relieve_role(store: Store, actor: str, *, post_code: str, role: str) -> dict
 
 
 def list_roles(
-    conn: sqlite3.Connection, post_code: str, *, include_relieved: bool = False
+    conn: records.Connection, post_code: str, *, include_relieved: bool = False
 ) -> list[dict[str, object]]:
     post = get_post(conn, post_code)
     return records.list_rows(

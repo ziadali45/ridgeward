@@ -13,22 +13,8 @@ from __future__ import annotations
 
 from typing import NoReturn
 
-from ridgeward import dining_common as _dining
+from ridgeward import dining_common as dc
 from ridgeward.errors import ConflictError
-
-num = _dining.num
-ratio_round = _dining.ratio_round
-date_range = _dining.date_range
-apply_updates = _dining.apply_updates
-as_of_date = _dining.as_of_date
-tax_cents = _dining.tax_cents
-moment = _dining.moment
-require_reason = _dining.require_reason
-create_coded = _dining.create_coded
-mapped_getter = _dining.mapped_getter
-clean_name = _dining.clean_name
-clean_notes = _dining.clean_notes
-list_params = _dining.list_params
 
 # The exact-cent money keys every sale line, sale, and report
 # carries, in receipt order.
@@ -52,7 +38,7 @@ def signed_ratio(numerator: int, denominator: int) -> int:
     """
     if denominator <= 0:
         return 0
-    rounded = ratio_round(abs(numerator), denominator)
+    rounded = dc.ratio_round(abs(numerator), denominator)
     return -rounded if numerator < 0 else rounded
 
 
@@ -72,9 +58,9 @@ def line_money(
     discounted revenue less cost, never the shelf price less cost.
     """
     gross = quantity * unit_price_cents
-    discount = ratio_round(gross * discount_pct, 100) if discount_pct else 0
+    discount = dc.ratio_round(gross * discount_pct, 100) if discount_pct else 0
     taxable = gross - discount
-    tax = tax_cents(taxable, tax_bps)
+    tax = dc.tax_cents(taxable, tax_bps)
     cost = quantity * unit_cost_cents
     return {
         "gross_cents": gross,

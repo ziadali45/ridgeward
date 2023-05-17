@@ -1,7 +1,5 @@
 """Error journal: refusals recorded, summarised, and pruned."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_zone_and_member
 
 

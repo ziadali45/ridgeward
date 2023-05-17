@@ -15,23 +15,16 @@ redeemed stay redeemed.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.spa_common import (
-    clean_guest,
-    clean_notes,
-    move_status,
-    num,
-    register,
-    require_reason,
-    window_rows,
-)
+from ridgeward.spa_common import creator, move_status
 from ridgeward.spa_treatments import get_treatment
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import MAX_PACKAGE_SESSIONS, MAX_PRICE_CENTS, PACKAGE_STATUSES
 
 _PACKAGE_SELECT = (
@@ -50,7 +43,7 @@ _PACKAGE_FIELDS_TEXT = (
 _PACKAGE_FIELDS: tuple[str, ...] = tuple(_PACKAGE_FIELDS_TEXT.split())
 
 
-def _package_dict(row: sqlite3.Row) -> dict[str, object]:
+def _package_dict(row: records.Row) -> dict[str, object]:
     package = records.row_dict(row, _PACKAGE_FIELDS)
     total = num(package, "sessions_total")
     used = num(package, "sessions_used")
@@ -60,69 +53,56 @@ def _package_dict(row: sqlite3.Row) -> dict[str, object]:
     return package
 
 
-get_package = mapped_getter(
+get_package = dc.mapped_getter(
     _PACKAGE_SELECT + "WHERE p.code = ?", "spa package", "package_not_found", _package_dict
 )
 
 
-def create_package(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    guest_name: str,
-    sessions_total: int,
-    price_cents: int,
-    expires_on: str,
-    treatment_code: str | None = None,
-    purchased_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "package code")
-    guest = clean_guest(guest_name)
-    sessions = validation.require_int(
-        sessions_total, "sessions_total", minimum=1, maximum=MAX_PACKAGE_SESSIONS
-    )
-    price = validation.require_int(price_cents, "price_cents", minimum=0, maximum=MAX_PRICE_CENTS)
-    purchased = (
-        timeutil.parse_date(purchased_on, "purchased_on") if purchased_on else timeutil.today_utc()
-    )
-    expires = timeutil.parse_date(expires_on, "expires_on")
-    if expires < purchased:
+def _package_midcheck(cleaned: dict[str, object]) -> None:
+    if str(cleaned["expires_on"]) < str(cleaned["purchased_on"]):
         raise ValidationError(
-            f"expires_on {expires} is before purchased_on {purchased}", code="invalid_interval"
+            f"expires_on {cleaned['expires_on']} is before purchased_on {cleaned['purchased_on']}",
+            code="invalid_interval",
         )
-    with store.write_transaction():
-        treatment_pk = (
-            records.record_id(get_treatment(store.conn, treatment_code)) if treatment_code else None
-        )
-        register(
-            store,
-            actor,
-            "package",
-            clean_code,
-            sql=(
-                "INSERT INTO spa_packages(code, guest_name, treatment_id, "
-                "sessions_total, price_cents, purchased_on, expires_on, status, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
+
+
+def _package_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    treatment_code = cleaned["treatment_code"]
+    cleaned["treatment_id"] = (
+        records.record_id(get_treatment(store.conn, str(treatment_code)))
+        if treatment_code
+        else None
+    )
+
+
+create_package = creator(
+    "package",
+    get_package,
+    (
+        ("code", validation.code_field("package code")),
+        ("guest_name", dc.clean_guest),
+        ("sessions_total", validation.bounded("sessions_total", MAX_PACKAGE_SESSIONS, 1)),
+        ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
+        (
+            "purchased_on",
+            lambda v: timeutil.format_date(
+                timeutil.parse_date(v, "purchased_on") if v else timeutil.today_utc()
             ),
-            values=(
-                clean_code,
-                guest,
-                treatment_pk,
-                sessions,
-                price,
-                timeutil.format_date(purchased),
-                timeutil.format_date(expires),
-                clean_notes(notes),
-            ),
-        )
-    return get_package(store.conn, clean_code)
+            None,
+        ),
+        ("expires_on", lambda v: timeutil.format_date(timeutil.parse_date(v, "expires_on"))),
+        ("treatment_code", None, None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code guest_name treatment_id sessions_total price_cents purchased_on expires_on status notes",
+    literals={"status": "active"},
+    midcheck=("expires_on", _package_midcheck),
+    prepare=_package_prepare,
+)
 
 
 def list_packages(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     guest_name: str | None = None,
@@ -135,7 +115,7 @@ def list_packages(
         _PACKAGE_SELECT,
         equals=(
             ("p.status", validation.optional_choice(status, "status", PACKAGE_STATUSES)),
-            ("p.guest_name", clean_guest(guest_name) if guest_name else None),
+            ("p.guest_name", dc.clean_guest(guest_name) if guest_name else None),
         ),
         date_column="p.expires_on",
         from_on=from_on,
@@ -155,7 +135,7 @@ def cancel_package(
     Live bookings already redeemed against it keep their
     session and their price; only future redemptions stop.
     """
-    clean_reason = require_reason(reason, "cancel a package")
+    clean_reason = dc.require_reason(reason, "cancel a package")
     with store.write_transaction():
         package = get_package(store.conn, code)
         if package["status"] != "active":
@@ -176,7 +156,7 @@ def cancel_package(
 
 
 def require_redeemable(
-    conn: sqlite3.Connection, code: str, *, guest_name: str, treatment_code: str, on_date: date
+    conn: records.Connection, code: str, *, guest_name: str, treatment_code: str, on_date: date
 ) -> dict[str, object]:
     """A package that may pay for this booking, or a refusal.
 

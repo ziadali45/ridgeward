@@ -9,8 +9,6 @@ hold permits starting the same day.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, trailheads, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -197,7 +195,7 @@ def record_partial_return(
 
 
 def list_permits(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     trailhead_code: str | None = None,
@@ -216,7 +214,7 @@ def list_permits(
     )
 
 
-def overdue_permits(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def overdue_permits(conn: records.Connection) -> list[dict[str, object]]:
     """Parties past expected return and not yet fully accounted for."""
     return records.list_rows(
         conn,
@@ -249,7 +247,7 @@ def mark_overdue(store: Store, actor: str) -> dict[str, object]:
     return {"marked_overdue": [row["code"] for row in rows], "count": len(rows)}
 
 
-def permit_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def permit_summary(conn: records.Connection) -> dict[str, object]:
     permits = conn.execute(
         "SELECT status, COUNT(*) AS n, COALESCE(SUM(party_size), 0) AS people "
         "FROM backcountry_permits GROUP BY status"

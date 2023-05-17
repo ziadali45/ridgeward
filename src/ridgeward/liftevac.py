@@ -8,8 +8,6 @@ them, so progress can never drift from the chair log.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import evacplans, incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, DuplicateError, ValidationError
 from ridgeward.store import Store
@@ -23,7 +21,7 @@ _EVENT_SELECT = (
 )
 
 
-def _event_dict(row: sqlite3.Row) -> dict[str, object]:
+def _event_dict(row: records.Row) -> dict[str, object]:
     fields = (
         "id",
         "code",
@@ -49,7 +47,7 @@ def _event_dict(row: sqlite3.Row) -> dict[str, object]:
     return result
 
 
-def get_event(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_event(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _EVENT_SELECT + "WHERE e.code = ?", code, "evacuation event", "evac_event_not_found"
     )
@@ -256,7 +254,7 @@ def advance_event(
     return get_event(store.conn, code)
 
 
-def list_events(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
+def list_events(conn: records.Connection, *, status: str | None = None) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.EVAC_EVENT_STATUSES)
     rows = conn.execute(
         _EVENT_SELECT + "WHERE (? IS NULL OR e.status = ?) ORDER BY e.started_at, e.code",
@@ -265,7 +263,7 @@ def list_events(conn: sqlite3.Connection, *, status: str | None = None) -> list[
     return [_event_dict(row) for row in rows]
 
 
-def evac_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def evac_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM evacuation_events GROUP BY status ORDER BY status"
     ).fetchall()

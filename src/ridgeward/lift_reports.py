@@ -110,17 +110,7 @@ def downtime(
         "(SELECT COUNT(*) FROM lift_operations o WHERE o.lift_id = l.id "
         "AND o.status = 'open') AS open_operations "
         "FROM lifts l WHERE (? IS NULL OR l.id = ?) ORDER BY l.code",
-        (start,) * 2
-        + (end,) * 2
-        + (start,) * 2
-        + (end,) * 2
-        + (start,) * 2
-        + (end,) * 2
-        + (start,) * 2
-        + (end,) * 2
-        + (start,) * 2
-        + (end,) * 2
-        + (lift_pk,) * 2,
+        (start, start, end, end) * 5 + (lift_pk, lift_pk),
     ).fetchall()
     report = []
     for row in rows:

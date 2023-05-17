@@ -8,8 +8,6 @@ unfilled need is never lost in the paperwork.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import command, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -117,7 +115,7 @@ def advance_order(store: Store, actor: str, *, code: str, status: str) -> dict[s
 
 
 def list_orders(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     post_code: str | None = None,
     status: str | None = None,
@@ -136,7 +134,7 @@ def list_orders(
     )
 
 
-def command_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def command_summary(conn: records.Connection) -> dict[str, object]:
     """Active posts, unfilled orders by priority, and open objectives."""
     posts = conn.execute(
         "SELECT status, COUNT(*) AS n FROM command_posts GROUP BY status"

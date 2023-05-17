@@ -13,7 +13,6 @@ and report modules; only the shared mechanics live here.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, datetime, timedelta
 
 from ridgeward import fleet, records, timeutil, validation, vocab_fleet
@@ -53,7 +52,7 @@ def clean_moment(value: str | None, field: str) -> datetime:
     return timeutil.parse_datetime(value, field)
 
 
-def workshop_vehicle(conn: sqlite3.Connection, code: str, action: str) -> dict[str, object]:
+def workshop_vehicle(conn: records.Connection, code: str, action: str) -> dict[str, object]:
     """A vehicle that may take new workshop records: exists, not retired."""
     vehicle = fleet.get_vehicle(conn, code)
     if vehicle["status"] == "retired":
@@ -97,9 +96,9 @@ def advance_readings(store: Store, vehicle_id: int, odometer_km: int, engine_hou
     )
 
 
-def latest_completed_inspection(conn: sqlite3.Connection, vehicle_id: int) -> sqlite3.Row | None:
+def latest_completed_inspection(conn: records.Connection, vehicle_id: int) -> records.Row | None:
     """The newest completed daily check for one vehicle, if any."""
-    row: sqlite3.Row | None = conn.execute(
+    row: records.Row | None = conn.execute(
         "SELECT * FROM fleet_inspections WHERE vehicle_id = ? AND status = 'completed' "
         "ORDER BY inspected_on DESC, id DESC LIMIT 1",
         (vehicle_id,),
@@ -108,7 +107,7 @@ def latest_completed_inspection(conn: sqlite3.Connection, vehicle_id: int) -> sq
 
 
 def inspection_gate(
-    conn: sqlite3.Connection, vehicle: dict[str, object], *, on: date | None = None
+    conn: records.Connection, vehicle: dict[str, object], *, on: date | None = None
 ) -> dict[str, object]:
     """Why a vehicle may or may not (re)enter service, derived live.
 
@@ -146,7 +145,7 @@ def inspection_gate(
     }
 
 
-def require_in_service_gate(conn: sqlite3.Connection, vehicle: dict[str, object]) -> None:
+def require_in_service_gate(conn: records.Connection, vehicle: dict[str, object]) -> None:
     """Refuse an unearned return to service with the gate's own code."""
     gate = inspection_gate(conn, vehicle)
     if not gate["eligible"]:

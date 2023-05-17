@@ -113,10 +113,10 @@ cmd_results_report = hc.read(
 cmd_revenue = hc.read(event_reports.revenue, fields=("by from_on to_on",))
 
 
-def cmd_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    event = event_register.get_event(store.conn, args.code)
-    event["officials"] = event_officials.list_officials(store.conn, event_code=args.code)
-    return event, 0
+cmd_show = hc.detail(
+    event_register.get_event,
+    ("officials", event_officials.list_officials, "event_code"),
+)
 
 
 def cmd_entry_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:

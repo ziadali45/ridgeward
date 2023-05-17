@@ -10,16 +10,13 @@ walk away mid-session.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
     carer_counts,
     clean_day,
-    clean_notes,
     missing_carer_certs,
-    moment,
     present_children,
     required_carers,
     window_rows,
@@ -42,13 +39,13 @@ _CARER_FIELDS_TEXT = (
 _CARER_FIELDS: tuple[str, ...] = tuple(_CARER_FIELDS_TEXT.split())
 
 
-def _carer_dict(row: sqlite3.Row) -> dict[str, object]:
+def _carer_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _CARER_FIELDS)
     record["required_certifications"] = list(CARER_CERTIFICATIONS[str(record["role"])])
     return record
 
 
-def _get_carer(conn: sqlite3.Connection, carer_pk: int) -> dict[str, object]:
+def _get_carer(conn: records.Connection, carer_pk: int) -> dict[str, object]:
     row = conn.execute(_CARER_SELECT + "WHERE c.id = ?", (carer_pk,)).fetchone()
     return _carer_dict(row)
 
@@ -72,7 +69,7 @@ def assign_carer(
     so the day's comings and goings stay on the record.
     """
     clean_role = validation.require_choice(role, "role", CARER_ROLES)
-    signed_in = moment(at, "at")
+    signed_in = dc.moment(at, "at")
     duty = clean_day(duty_date, "duty_date") if duty_date else signed_in.date()
     if signed_in.date() != duty:
         raise ValidationError("sign-in time must fall on the duty date", code="duty_date_mismatch")
@@ -119,7 +116,7 @@ def assign_carer(
                 timeutil.format_date(duty),
                 clean_role,
                 timeutil.format_datetime(signed_in),
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -129,7 +126,7 @@ def assign_carer(
 
 
 def list_carers(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     room_code: str | None = None,
     member_code: str | None = None,
@@ -172,7 +169,7 @@ def sign_out_carer(
     ratio-cover them with a lead among them; the last lead
     cannot leave a room of children to assistants alone.
     """
-    signed_out = moment(at, "at")
+    signed_out = dc.moment(at, "at")
     duty = clean_day(duty_date, "duty_date") if duty_date else signed_out.date()
     with store.write_transaction():
         room = get_room(store.conn, room_code)

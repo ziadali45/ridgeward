@@ -11,18 +11,12 @@ Retiring stops new enrolments while leaving sold ones to run.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.kids_common import (
-    apply_updates,
-    bounded_cleaner,
-    bounded_int,
-    clean_name,
-    clean_notes,
-    create_coded,
-)
+from ridgeward.kids_common import bounded_cleaner, bounded_int
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import (
     KIND_DURATION_MINUTES,
@@ -52,13 +46,13 @@ _PROGRAMME_FIELDS_TEXT = (
 _PROGRAMME_FIELDS: tuple[str, ...] = tuple(_PROGRAMME_FIELDS_TEXT.split())
 
 
-def _programme_dict(row: sqlite3.Row) -> dict[str, object]:
+def _programme_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _PROGRAMME_FIELDS)
     record["duration_minutes"] = int(str(record["end_minute"])) - int(str(record["start_minute"]))
     return record
 
 
-def get_programme(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_programme(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn,
         _PROGRAMME_SELECT + "WHERE p.code = ?",
@@ -104,142 +98,91 @@ def _check_shape(kind: str, min_age: int, max_age: int, start: int, end: int) ->
         )
 
 
-def create_programme(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    kind: str,
-    name: str,
-    price_cents: int,
-    min_age_months: int,
-    max_age_months: int,
-    start_minute: int,
-    end_minute: int,
-    late_fee_cents: int = 0,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "programme code")
-    clean_kind = validation.require_choice(kind, "kind", PROGRAMME_KINDS)
-    values = (
-        clean_code,
-        clean_name(name),
-        clean_kind,
-        _clean_int(price_cents, "price_cents"),
-        _clean_int(min_age_months, "min_age_months"),
-        _clean_int(max_age_months, "max_age_months"),
-        _clean_int(start_minute, "start_minute"),
-        _clean_int(end_minute, "end_minute"),
-        _clean_int(late_fee_cents, "late_fee_cents"),
-        clean_notes(notes),
+def _programme_midcheck(cleaned: dict[str, object]) -> None:
+    _check_shape(
+        str(cleaned["kind"]),
+        int(str(cleaned["min_age_months"])),
+        int(str(cleaned["max_age_months"])),
+        int(str(cleaned["start_minute"])),
+        int(str(cleaned["end_minute"])),
     )
-    _check_shape(clean_kind, values[4], values[5], values[6], values[7])
-    with store.write_transaction():
-        create_coded(
-            store,
-            actor,
-            table="kids_programmes",
-            entity="kids_programme",
-            label="kids programme",
-            duplicate_code="duplicate_programme_code",
-            code=clean_code,
-            sql=(
-                "INSERT INTO kids_programmes(code, name, kind, price_cents, "
-                "min_age_months, max_age_months, start_minute, end_minute, "
-                "late_fee_cents, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
-            values=values,
-        )
-    return get_programme(store.conn, clean_code)
 
 
-def list_programmes(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    search: str | None = None,
-    kind: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _PROGRAMME_SELECT,
-        _PROGRAMME_FIELDS,
-        (
-            ("p.kind", validation.optional_choice(kind, "kind", PROGRAMME_KINDS)),
-            ("p.status", validation.optional_choice(status, "status", PROGRAMME_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("p.code", "p.name"),
-        order_by="p.code",
-        mapper=_programme_dict,
-    )
+create_programme = creator(
+    "kids_programmes",
+    "kids_programme",
+    "kids programme",
+    "duplicate_programme_code",
+    get_programme,
+    (
+        ("code", validation.code_field("programme code")),
+        ("kind", validation.choice("kind", PROGRAMME_KINDS)),
+        ("name", dc.clean_name),
+        ("price_cents", lambda v: _clean_int(v, "price_cents")),
+        ("min_age_months", lambda v: _clean_int(v, "min_age_months")),
+        ("max_age_months", lambda v: _clean_int(v, "max_age_months")),
+        ("start_minute", lambda v: _clean_int(v, "start_minute")),
+        ("end_minute", lambda v: _clean_int(v, "end_minute")),
+        ("late_fee_cents", lambda v: _clean_int(v, "late_fee_cents"), 0),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind price_cents min_age_months max_age_months start_minute "
+    "end_minute late_fee_cents status notes",
+    literals={"status": "active"},
+    midcheck=("notes", _programme_midcheck),
+)
+
+
+list_programmes = listing(
+    _PROGRAMME_SELECT,
+    _PROGRAMME_FIELDS,
+    (("kind", "p.kind", PROGRAMME_KINDS), ("status", "p.status", PROGRAMME_STATUSES)),
+    mapper=_programme_dict,
+)
 
 
 # Retiring is terminal: an active programme may retire, never return.
 _PROGRAMME_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
 
 
-def update_programme(
-    store: Store,
-    actor: str,
-    programme_code: str,
-    *,
-    name: str | None = None,
-    price_cents: int | None = None,
-    min_age_months: int | None = None,
-    max_age_months: int | None = None,
-    start_minute: int | None = None,
-    end_minute: int | None = None,
-    late_fee_cents: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a programme, reprice it, or retire it.
-
-    Kind is identity, not a correction: a half day does not
-    become a full day by update, because sold enrolments earned
-    their window from the kind. The merged shape is rechecked,
-    so moving one window edge cannot break the kind's length.
-    """
-    updates = validation.collect_updates(
-        ("name", name, clean_name),
-        ("price_cents", price_cents, _int_cleaner("price_cents")),
-        ("min_age_months", min_age_months, _int_cleaner("min_age_months")),
-        ("max_age_months", max_age_months, _int_cleaner("max_age_months")),
-        ("start_minute", start_minute, _int_cleaner("start_minute")),
-        ("end_minute", end_minute, _int_cleaner("end_minute")),
-        ("late_fee_cents", late_fee_cents, _int_cleaner("late_fee_cents")),
-        ("status", status, validation.choice("status", PROGRAMME_STATUSES)),
-        ("notes", notes, clean_notes),
+def _programme_guard(
+    _store: Store,
+    programme: dict[str, object],
+    updates: dict[str, object],
+    _kw: dict[str, object],
+) -> None:
+    merged = {**programme, **updates}
+    _check_shape(
+        str(merged["kind"]),
+        int(str(merged["min_age_months"])),
+        int(str(merged["max_age_months"])),
+        int(str(merged["start_minute"])),
+        int(str(merged["end_minute"])),
     )
-    with store.write_transaction():
-        programme = get_programme(store.conn, programme_code)
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != programme["status"]:
-            records.require_transition(
-                _PROGRAMME_TRANSITIONS, programme, new_status, "kids programme"
-            )
-        merged = {**programme, **updates}
-        _check_shape(
-            str(merged["kind"]),
-            int(str(merged["min_age_months"])),
-            int(str(merged["max_age_months"])),
-            int(str(merged["start_minute"])),
-            int(str(merged["end_minute"])),
-        )
-        apply_updates(
-            store,
-            actor,
-            table="kids_programmes",
-            entity="kids_programme",
-            record=programme,
-            updates=updates,
-        )
-    return get_programme(store.conn, programme_code)
 
 
-def require_active_programme(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+update_programme = updater(
+    "kids_programmes",
+    "kids_programme",
+    get_programme,
+    (
+        ("name", dc.clean_name),
+        ("price_cents", _int_cleaner("price_cents")),
+        ("min_age_months", _int_cleaner("min_age_months")),
+        ("max_age_months", _int_cleaner("max_age_months")),
+        ("start_minute", _int_cleaner("start_minute")),
+        ("end_minute", _int_cleaner("end_minute")),
+        ("late_fee_cents", _int_cleaner("late_fee_cents")),
+        ("status", validation.choice("status", PROGRAMME_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    transitions=_PROGRAMME_TRANSITIONS,
+    label="kids programme",
+    guard=_programme_guard,
+)
+
+
+def require_active_programme(conn: records.Connection, code: str) -> dict[str, object]:
     """A programme that may take an enrolment: exists and active."""
     programme = get_programme(conn, code)
     if programme["status"] != "active":

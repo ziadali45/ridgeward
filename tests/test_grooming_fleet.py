@@ -1,7 +1,5 @@
 """Grooming runs and fleet maintenance rules."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags, seed_zone
 
 

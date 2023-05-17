@@ -16,17 +16,13 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
 from ridgeward.kids_common import (
-    as_of_date,
     carer_counts,
-    day_summary,
     enrolled_children,
-    num,
     present_children,
-    ratio_round,
     required_carers,
-    status_counts,
     window,
 )
 from ridgeward.vocab_kids import AGE_BANDS, ENROLMENT_STATUSES, REVENUE_GROUPINGS
@@ -99,20 +95,20 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["enrolments_by_status_on_day"] = status_counts(
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["enrolments_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM kids_enrolments WHERE session_date = ? GROUP BY status",
         day_text,
         ENROLMENT_STATUSES,
     )
-    enrolled = num(report, "enrolled_on_day")
-    arrived = num(report, "present_on_day") + num(report, "checked_out_on_day")
-    report["arrival_pct_x10_on_day"] = ratio_round(arrived * 1_000, enrolled) if enrolled else 0
+    enrolled = dc.num(report, "enrolled_on_day")
+    arrived = dc.num(report, "present_on_day") + dc.num(report, "checked_out_on_day")
+    report["arrival_pct_x10_on_day"] = dc.ratio_round(arrived * 1_000, enrolled) if enrolled else 0
     report["attention"] = (
-        num(report, "unnotified_incidents_on_day")
-        + num(report, "serious_incidents_on_day")
-        + num(report, "open_rooms_without_lead")
+        dc.num(report, "unnotified_incidents_on_day")
+        + dc.num(report, "serious_incidents_on_day")
+        + dc.num(report, "open_rooms_without_lead")
     )
     return report
 
@@ -158,7 +154,7 @@ def attendance(
             totals[field] += int(row[field])
         checked = int(row["checked_out"])
         entry["mean_minutes_present"] = (
-            ratio_round(int(row["minutes_present"]), checked) if checked else 0
+            dc.ratio_round(int(row["minutes_present"]), checked) if checked else 0
         )
         report_rows.append(entry)
     return {
@@ -179,7 +175,7 @@ def ratio(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, ob
     carers cannot cover the day's enrolled children -- the same
     cover opening and check-in demand, stated for every room.
     """
-    day_text = timeutil.format_date(as_of_date(as_of))
+    day_text = timeutil.format_date(dc.as_of_date(as_of))
     rooms = conn.execute(
         "SELECT id, code, age_band, capacity, status FROM kids_rooms ORDER BY code"
     ).fetchall()
@@ -250,7 +246,14 @@ def revenue(
         "room": "r.code",
         "day": "e.session_date",
     }[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        entry["net_per_enrolment_cents"] = dc.per_unit(
+            dc.num(entry, "net_cents"), dc.num(entry, "enrolments")
+        )
+
+    return dc.grouped_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS enrolments, "
         "COALESCE(SUM(e.price_cents), 0) AS gross_cents, "
         "COALESCE(SUM(e.discount_cents), 0) AS discount_cents, "
@@ -267,30 +270,12 @@ def revenue(
         "WHERE (? IS NULL OR e.session_date >= ?) "
         "AND (? IS NULL OR e.session_date <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    report_rows: list[dict[str, object]] = []
-    totals: dict[str, int] = {"enrolments": 0, **dict.fromkeys(_MONEY_FIELDS, 0)}
-    for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
-        for field in ("enrolments", *_MONEY_FIELDS):
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        count = int(row["enrolments"])
-        entry["net_per_enrolment_cents"] = ratio_round(int(row["net_cents"]), count)
-        report_rows.append(entry)
-    return {
-        "rows": report_rows,
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "totals": {
-            **totals,
-            "net_per_enrolment_cents": (
-                ratio_round(totals["net_cents"], totals["enrolments"])
-                if totals["enrolments"]
-                else 0
-            ),
+        ("enrolments", *_MONEY_FIELDS),
+        grouping,
+        start,
+        end,
+        derive=derive,
+        extra=lambda totals: {
+            "net_per_enrolment_cents": dc.per_unit(totals["net_cents"], totals["enrolments"])
         },
-        "refunds_total": totals["refund_cents"],
-    }
+    )

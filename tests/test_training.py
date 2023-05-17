@@ -1,7 +1,5 @@
 """Training, competency eligibility, availability, and payroll."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member
 
 

@@ -1,7 +1,5 @@
 """Retail shops and products: earned opening, margins, low stock."""
 
-from __future__ import annotations
-
 from conftest import Cli, seed_zone
 from retail_support import (
     leaf_answer,

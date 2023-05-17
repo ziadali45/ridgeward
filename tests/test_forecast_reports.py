@@ -1,7 +1,5 @@
 """Avalanche forecast reports: current, matrix, coverage, and handover."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from test_forecast_bulletins import (
     AT,

@@ -13,10 +13,9 @@ a line is refused rather than quietly inflating stock.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.retail_common import clean_name, clean_notes, create_coded, moment, num, refuse
+from ridgeward.retail_common import refuse
 from ridgeward.retail_products import get_product
 from ridgeward.retail_shops import get_shop
 from ridgeward.retail_stock import move_stock
@@ -74,10 +73,10 @@ _PO_LINE_FIELDS_TEXT = (
 _PO_LINE_FIELDS: tuple[str, ...] = tuple(_PO_LINE_FIELDS_TEXT.split())
 
 
-def _order_dict(row: sqlite3.Row) -> dict[str, object]:
+def _order_dict(row: records.Row) -> dict[str, object]:
     order = records.row_dict(row, _ORDER_FIELDS)
-    order["units_outstanding"] = num(order, "units_ordered") - num(order, "units_received")
-    order["cost_variance_cents"] = num(order, "received_cost_cents") - num(
+    order["units_outstanding"] = dc.num(order, "units_ordered") - dc.num(order, "units_received")
+    order["cost_variance_cents"] = dc.num(order, "received_cost_cents") - dc.num(
         order, "expected_received_cents"
     )
     expected_on = order["expected_on"]
@@ -89,14 +88,14 @@ def _order_dict(row: sqlite3.Row) -> dict[str, object]:
     return order
 
 
-def get_order(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_order(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _ORDER_SELECT + "WHERE o.code = ?", code, "purchase order", "order_not_found"
     )
     return _order_dict(row)
 
 
-def order_lines(conn: sqlite3.Connection, order_pk: int) -> list[dict[str, object]]:
+def order_lines(conn: records.Connection, order_pk: int) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT l.*, o.code AS order_code, p.code AS product_code "
         "FROM retail_po_lines l JOIN retail_purchase_orders o ON o.id = l.order_id "
@@ -106,11 +105,15 @@ def order_lines(conn: sqlite3.Connection, order_pk: int) -> list[dict[str, objec
     lines = []
     for row in rows:
         line = records.row_dict(row, _PO_LINE_FIELDS)
-        line["units_outstanding"] = num(line, "quantity_ordered") - num(line, "quantity_received")
-        line["expected_cost_cents"] = num(line, "quantity_ordered") * num(line, "unit_cost_cents")
-        line["cost_variance_cents"] = num(line, "received_cost_cents") - num(
+        line["units_outstanding"] = dc.num(line, "quantity_ordered") - dc.num(
             line, "quantity_received"
-        ) * num(line, "unit_cost_cents")
+        )
+        line["expected_cost_cents"] = dc.num(line, "quantity_ordered") * dc.num(
+            line, "unit_cost_cents"
+        )
+        line["cost_variance_cents"] = dc.num(line, "received_cost_cents") - dc.num(
+            line, "quantity_received"
+        ) * dc.num(line, "unit_cost_cents")
         lines.append(line)
     return lines
 
@@ -128,7 +131,7 @@ def create_supplier(
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "supplier code")
     with store.write_transaction():
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             "retail_suppliers",
@@ -136,17 +139,14 @@ def create_supplier(
             "retail supplier",
             "duplicate_supplier_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_suppliers(code, name, contact, lead_days, status, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code name contact lead_days status notes",
             values=(
                 clean_code,
-                clean_name(name),
+                dc.clean_name(name),
                 validation.optional_text(contact, "contact", max_length=200),
                 validation.require_int(lead_days, "lead_days", minimum=0, maximum=MAX_LEAD_DAYS),
                 validation.require_choice(status, "status", SUPPLIER_STATUSES),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_supplier(store.conn, clean_code)
@@ -175,7 +175,7 @@ def create_order(
                 f"supplier {supplier['code']} is inactive and takes no orders", "supplier_inactive"
             )
         shop = get_shop(store.conn, shop_code)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             "retail_purchase_orders",
@@ -183,24 +183,21 @@ def create_order(
             "purchase order",
             "duplicate_order_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_purchase_orders(code, supplier_id, shop_id, status, "
-                "expected_on, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, 'open', ?, ?, ?, ?)"
-            ),
+            columns="code supplier_id shop_id status expected_on notes",
+            literals={"status": "open"},
             values=(
                 clean_code,
                 records.record_id(supplier),
                 records.record_id(shop),
                 expected,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_order(store.conn, clean_code)
 
 
 def list_orders(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     shop_code: str | None = None,
     supplier_code: str | None = None,
@@ -346,7 +343,7 @@ def receive_order(
         if actual_unit_cost_cents is not None
         else None
     )
-    occurred = moment(at, "at")
+    occurred = dc.moment(at, "at")
     with store.write_transaction():
         order = get_order(store.conn, code)
         if order["status"] == "received":
@@ -385,7 +382,7 @@ def receive_order(
             (clean_quantity, clean_quantity * unit_cost, timeutil.now_stamp(), line_row["id"]),
         )
         fresh = get_order(store.conn, code)
-        earned = "received" if num(fresh, "units_outstanding") == 0 else "partial"
+        earned = "received" if dc.num(fresh, "units_outstanding") == 0 else "partial"
         store.execute_audited(
             actor,
             "receive",

@@ -8,8 +8,6 @@ and weekly targets are exact. Error helpers carry the default flag
 sets so each test states only what makes its case different.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 

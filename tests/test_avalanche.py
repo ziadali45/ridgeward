@@ -1,7 +1,5 @@
 """Avalanche control missions and the materials stock ledger."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 

@@ -1,7 +1,5 @@
 """Terrain-park features, inspections, and maintenance closures."""
 
-from __future__ import annotations
-
 from conftest import (
     Cli,
     add_closure,

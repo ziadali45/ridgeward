@@ -15,23 +15,14 @@ their own terms and confirmation re-checks the room.
 
 from __future__ import annotations
 
-import sqlite3
+from collections.abc import Callable
 
 from ridgeward import dining_common, records, timeutil, validation
-from ridgeward.errors import ValidationError
-from ridgeward.spa_common import (
-    apply_updates,
-    clean_name,
-    clean_notes,
-    latest_water_check,
-    moment,
-    move_status,
-    num,
-    register,
-    require_pool_ready,
-    require_reason,
-)
+from ridgeward import dining_common as dc
+from ridgeward.register_lists import listing
+from ridgeward.spa_common import creator, latest_water_check, require_pool_ready, updater
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
     MAX_ROOM_CAPACITY,
     POOL_ROOM_KIND,
@@ -61,7 +52,7 @@ _ROOM_FIELDS_TEXT = (
 _ROOM_FIELDS: tuple[str, ...] = tuple(_ROOM_FIELDS_TEXT.split())
 
 
-def _room_dict(row: sqlite3.Row) -> dict[str, object]:
+def _room_dict(row: records.Row) -> dict[str, object]:
     room = records.row_dict(row, _ROOM_FIELDS)
     room["is_pool"] = room["kind"] == POOL_ROOM_KIND
     return room
@@ -72,7 +63,7 @@ _get_raw = dining_common.mapped_getter(
 )
 
 
-def _attach_latest_check(conn: sqlite3.Connection, room: dict[str, object]) -> None:
+def _attach_latest_check(conn: records.Connection, room: dict[str, object]) -> None:
     """Attach the newest water check, or explicit nulls, to a room."""
     check = latest_water_check(conn, records.record_id(room))
     if check is None:
@@ -87,136 +78,78 @@ def _attach_latest_check(conn: sqlite3.Connection, room: dict[str, object]) -> N
     room["latest_in_range"] = bool(int(check["in_range"]))
 
 
-def get_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_room(conn: records.Connection, code: str) -> dict[str, object]:
     room = _get_raw(conn, code)
     _attach_latest_check(conn, room)
     return room
 
 
-def create_room(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone: str,
-    kind: str,
-    capacity: int,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "room code")
-    notes_clean = clean_notes(notes)
-    values = (
-        clean_code,
-        clean_name(name),
-        validation.require_choice(zone, "zone", ROOM_ZONES),
-        validation.require_choice(kind, "kind", ROOM_KINDS),
-        validation.require_int(capacity, "capacity", minimum=1, maximum=MAX_ROOM_CAPACITY),
-        notes_clean,
-    )
-    with store.write_transaction():
-        register(
-            store,
-            actor,
-            "room",
-            clean_code,
-            sql=(
-                "INSERT INTO spa_rooms(code, name, zone, kind, capacity, status, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'closed', ?, ?, ?)"
-            ),
-            values=values,
-        )
-    return get_room(store.conn, clean_code)
+create_room = creator(
+    "room",
+    get_room,
+    (
+        ("code", validation.code_field("room code")),
+        ("notes", dc.clean_notes, ""),
+        ("name", dc.clean_name),
+        ("zone", validation.choice("zone", ROOM_ZONES)),
+        ("kind", validation.choice("kind", ROOM_KINDS)),
+        ("capacity", validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
+    ),
+    "code name zone kind capacity status notes",
+    literals={"status": "closed"},
+)
 
 
-def list_rooms(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    zone: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
+def _room_postprocess(
+    conn: records.Connection, rows: list[dict[str, object]], _kw: dict[str, object]
 ) -> list[dict[str, object]]:
-    rows = records.filtered_rows(
-        conn,
-        _ROOM_SELECT,
-        _ROOM_FIELDS,
-        (
-            ("r.kind", validation.optional_choice(kind, "kind", ROOM_KINDS)),
-            ("r.zone", validation.optional_choice(zone, "zone", ROOM_ZONES)),
-            ("r.status", validation.optional_choice(status, "status", ROOM_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("r.code", "r.name"),
-        order_by="r.code",
-        mapper=_room_dict,
-    )
     for room in rows:
         _attach_latest_check(conn, room)
     return rows
 
 
-def update_room(
-    store: Store,
-    actor: str,
-    room_code: str,
-    *,
-    name: str | None = None,
-    capacity: int | None = None,
-    status: str | None = None,
-    reason: str | None = None,
-    at: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Rename, resize, open, close, maintain, or retire a room.
-
-    Kind and zone are identity, not corrections: a pool does
-    not become a sauna by update, because its water checks and
-    bookings earned their rules from the kind. Opening a pool
-    is earned by an in-range latest water check on the day of
-    ``at`` (today by default); closing, maintenance, and
-    retiring always state why.
-    """
-    clean_status = validation.require_choice(status, "status", ROOM_STATUSES) if status else None
-    clean_reason = (
-        require_reason(reason, f"move a room to {clean_status}")
-        if clean_status in ("closed", "maintenance", "retired")
-        else validation.optional_text(reason, "reason", max_length=300)
-    )
-    updates = validation.collect_updates(
-        ("name", name, clean_name),
-        ("capacity", capacity, validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
-        ("notes", notes, clean_notes),
-    )
-    if clean_status is None and not updates:
-        raise ValidationError("nothing to update", code="no_changes")
-    with store.write_transaction():
-        room = get_room(store.conn, room_code)
-        if updates:
-            apply_updates(
-                store, actor, table="spa_rooms", entity="spa_room", record=room, updates=updates
-            )
-            room = get_room(store.conn, room_code)
-        if clean_status is not None and clean_status != room["status"]:
-            records.require_transition(ROOM_TRANSITIONS, room, clean_status, "spa room")
-            if clean_status == "open" and room["kind"] == POOL_ROOM_KIND:
-                day = timeutil.format_date(moment(at, "at").date())
-                require_pool_ready(store.conn, room, day)
-            move_status(
-                store,
-                actor,
-                "room",
-                room,
-                clean_status,
-                clean_reason,
-            )
-        elif clean_status is not None and not updates:
-            raise ValidationError("nothing to update", code="no_changes")
-    return get_room(store.conn, room_code)
+list_rooms = listing(
+    _ROOM_SELECT,
+    _ROOM_FIELDS,
+    (
+        ("kind", "r.kind", ROOM_KINDS),
+        ("zone", "r.zone", ROOM_ZONES),
+        ("status", "r.status", ROOM_STATUSES),
+    ),
+    mapper=_room_dict,
+    postprocess=_room_postprocess,
+)
 
 
-def require_open_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def _pool_before_move(
+    store: Store, room: dict[str, object], kw: dict[str, object]
+) -> Callable[[], None]:
+    def pool_ready() -> None:
+        if kw.get("status") == "open" and room["kind"] == POOL_ROOM_KIND:
+            at = kw.get("at")
+            day = timeutil.format_date(dc.moment(at if isinstance(at, str) else None, "at").date())
+            require_pool_ready(store.conn, room, day)
+
+    return pool_ready
+
+
+update_room = updater(
+    "room",
+    get_room,
+    (
+        ("name", dc.clean_name),
+        ("capacity", validation.bounded("capacity", MAX_ROOM_CAPACITY, 1)),
+        ("notes", dc.clean_notes),
+    ),
+    ROOM_TRANSITIONS,
+    "spa room",
+    status_spec=(ROOM_STATUSES, ("closed", "maintenance", "retired"), "move a room to {status}"),
+    before_move=_pool_before_move,
+    extra_defaults={"at": None},
+)
+
+
+def require_open_room(conn: records.Connection, code: str) -> dict[str, object]:
     """A room that may take a booking: exists and open.
 
     Pool readiness on the booking day is checked by the booking

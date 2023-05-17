@@ -7,8 +7,6 @@ structural guards (import hygiene, single version source, documented
 flags matching the parser).
 """
 
-from __future__ import annotations
-
 import argparse
 import ast
 import json

@@ -22,16 +22,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import timeutil, validation
-from ridgeward.spa_common import (
-    as_of_date,
-    day_summary,
-    num,
-    ratio_round,
-    status_counts,
-    window_bounds,
-)
+from ridgeward import dining_common as dc
+from ridgeward import validation
 from ridgeward.spa_shifts import shift_minutes_in_window
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
     BOOKING_STATUSES,
     OPERATING_MINUTES_PER_DAY,
@@ -109,14 +103,14 @@ _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["rooms_by_status"] = status_counts(
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["rooms_by_status"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM spa_rooms WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         ROOM_STATUSES,
     )
-    report["bookings_by_status_on_day"] = status_counts(
+    report["bookings_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM spa_bookings WHERE date(starts_at) = ? GROUP BY status",
         day_text,
@@ -147,14 +141,35 @@ def revenue(
     in the totals beside the booking money they will settle.
     """
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     group_sql = {
         "treatment": "t.code",
         "therapist": "th.code",
         "room": "r.code",
         "day": "date(b.starts_at)",
     }[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
+
+    def extra(totals: dict[str, int]) -> dict[str, int]:
+        package_row = conn.execute(
+            "SELECT COUNT(*) AS packages_sold, "
+            "COALESCE(SUM(price_cents), 0) AS package_sales_cents, "
+            "COALESCE(SUM(sessions_total), 0) AS sessions_sold "
+            "FROM spa_packages WHERE (? IS NULL OR purchased_on >= ?) "
+            "AND (? IS NULL OR purchased_on <= ?)",
+            (start, start, end, end),
+        ).fetchone()
+        return {
+            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
+            "packages_sold": int(package_row["packages_sold"]),
+            "package_sales_cents": int(package_row["package_sales_cents"]),
+            "sessions_sold": int(package_row["sessions_sold"]),
+        }
+
+    return dc.booking_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.party_size), 0) AS guests, "
         "COALESCE(SUM(b.gross_cents), 0) AS gross_cents, "
@@ -167,58 +182,20 @@ def revenue(
         "FROM spa_bookings b "
         "JOIN spa_treatments t ON t.id = b.treatment_id "
         "JOIN spa_therapists th ON th.id = b.therapist_id "
-        "JOIN spa_rooms r ON r.id = b.room_id "
-        "WHERE (? IS NULL OR date(b.starts_at) >= ?) "
-        "AND (? IS NULL OR date(b.starts_at) <= ?) "
-        f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    totals: dict[str, int] = dict.fromkeys(("bookings", "guests", *_MONEY_FIELDS), 0)
-    report_rows: list[dict[str, object]] = []
-    for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
-        for field in totals:
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        guests = totals_guest_count = int(row["guests"])
-        entry["net_per_guest_cents"] = (
-            ratio_round(int(row["net_cents"]), guests) if totals_guest_count else 0
-        )
-        report_rows.append(entry)
-    package_row = conn.execute(
-        "SELECT COUNT(*) AS packages_sold, "
-        "COALESCE(SUM(price_cents), 0) AS package_sales_cents, "
-        "COALESCE(SUM(sessions_total), 0) AS sessions_sold "
-        "FROM spa_packages WHERE (? IS NULL OR purchased_on >= ?) "
-        "AND (? IS NULL OR purchased_on <= ?)",
-        (start, start, end, end),
-    ).fetchone()
-    return {
-        "rows": report_rows,
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "totals": {
-            **totals,
-            "net_per_guest_cents": (
-                ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
-            ),
-            "packages_sold": int(package_row["packages_sold"]),
-            "package_sales_cents": int(package_row["package_sales_cents"]),
-            "sessions_sold": int(package_row["sessions_sold"]),
-        },
-        "refunds_total": totals["refund_cents"],
-    }
+        "JOIN spa_rooms r ON r.id = b.room_id ",
+        group_sql,
+        _MONEY_FIELDS,
+        grouping,
+        start,
+        end,
+        derive=derive,
+        extra=extra,
+    )
 
 
 def _window_days(start: str | None, end: str | None) -> int:
     """Inclusive days in a report window, defaulting to today."""
-    first = timeutil.parse_stored_date(start) if start else as_of_date(None)
-    last = timeutil.parse_stored_date(end) if end else first
-    if start and not end:
-        last = first
-    if end and not start:
-        first = last
+    first, last = dc.window_span(start, end)
     return (last - first).days + 1
 
 
@@ -232,7 +209,7 @@ def utilisation(
     starting in the window. Cancelled bookings hold nothing;
     no-shows held their slot and count.
     """
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     days = _window_days(start, end)
     room_capacity = OPERATING_MINUTES_PER_DAY * days
     room_rows: list[dict[str, object]] = []
@@ -260,7 +237,7 @@ def utilisation(
                 "bookings": int(row["bookings"]),
                 "booked_minutes": booked,
                 "capacity_minutes": room_capacity,
-                "utilisation_pct_x10": ratio_round(booked * 1_000, room_capacity),
+                "utilisation_pct_x10": dc.ratio_round(booked * 1_000, room_capacity),
             }
         )
     therapist_rows: list[dict[str, object]] = []
@@ -285,7 +262,7 @@ def utilisation(
                 "booked_minutes": booked,
                 "shift_minutes": shift_minutes,
                 "utilisation_pct_x10": (
-                    ratio_round(booked * 1_000, shift_minutes) if shift_minutes else 0
+                    dc.ratio_round(booked * 1_000, shift_minutes) if shift_minutes else 0
                 ),
             }
         )
@@ -311,7 +288,7 @@ def quality(
     silence is not clean water -- and counts as attention
     alongside every out-of-range check.
     """
-    start, end = window_bounds(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     rows: list[dict[str, object]] = []
     unchecked = 0
     out_total = 0
@@ -344,9 +321,9 @@ def quality(
                 "in_range_checks": int(row["in_range_checks"]),
                 "out_of_range_checks": out,
                 "avg_chlorine_x10": (
-                    ratio_round(int(row["chlorine_sum"]), checks) if checks else None
+                    dc.ratio_round(int(row["chlorine_sum"]), checks) if checks else None
                 ),
-                "avg_ph_x10": ratio_round(int(row["ph_sum"]), checks) if checks else None,
+                "avg_ph_x10": dc.ratio_round(int(row["ph_sum"]), checks) if checks else None,
                 "chlorine_min_x10": row["chlorine_min_x10"],
                 "chlorine_max_x10": row["chlorine_max_x10"],
                 "ph_min_x10": row["ph_min_x10"],

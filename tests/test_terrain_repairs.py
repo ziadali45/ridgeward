@@ -1,7 +1,5 @@
 """Boundary repairs, terrain summary, and zone readiness."""
 
-from __future__ import annotations
-
 from conftest import (
     Cli,
     answer,

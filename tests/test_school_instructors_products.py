@@ -1,7 +1,5 @@
 """Instructors and lesson products: registration rules and status."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member
 from school_support import (
     booking_refused,

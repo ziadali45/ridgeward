@@ -1,7 +1,5 @@
 """Snow guns, water sources, and weather windows: registers and rules."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags, seed_member, seed_zone
 from snowmaking_support import seed_gun, seed_source, seed_window, snow_error, snow_validation_error
 

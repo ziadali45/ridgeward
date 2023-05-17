@@ -1,12 +1,8 @@
 """Spa rooms, treatments, therapists, shifts, and pool water."""
 
-from __future__ import annotations
-
-from conftest import Cli, seed_member
+from conftest import Cli, as_dict, as_list, seed_member
 from spa_support import (
     DAY,
-    as_dict,
-    as_list,
     flag_error,
     open_room,
     room_refused,

@@ -8,10 +8,9 @@ certification record itself is still issued through the cert commands.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 ELIGIBILITY_WINDOW_DAYS = 365
@@ -72,18 +71,13 @@ def create_course(
     return get_course(store.conn, clean_code)
 
 
-def list_courses(
-    conn: sqlite3.Connection, *, certification_kind: str | None = None
-) -> list[dict[str, object]]:
-    clean_kind = validation.optional_choice(
-        certification_kind, "certification_kind", vocab.CERTIFICATION_KINDS
-    )
-    return records.list_rows(
-        conn,
-        "SELECT * FROM courses WHERE (? IS NULL OR certification_kind = ?) ORDER BY code",
-        (clean_kind, clean_kind),
-        _COURSE_FIELDS,
-    )
+list_courses = listing(
+    "SELECT * FROM courses ",
+    _COURSE_FIELDS,
+    (("certification_kind", "certification_kind", vocab.CERTIFICATION_KINDS),),
+    search_columns=(),
+    order_by="code",
+)
 
 
 get_session = records.code_getter(
@@ -145,7 +139,7 @@ def create_session(
 
 
 def list_sessions(
-    conn: sqlite3.Connection, *, course_code: str | None = None
+    conn: records.Connection, *, course_code: str | None = None
 ) -> list[dict[str, object]]:
     course_pk = records.record_id(get_course(conn, course_code)) if course_code else None
     return records.list_rows(
@@ -227,7 +221,7 @@ def record_attendance(
 
 
 def list_attendance(
-    conn: sqlite3.Connection, *, session_code: str | None = None, member_code: str | None = None
+    conn: records.Connection, *, session_code: str | None = None, member_code: str | None = None
 ) -> list[dict[str, object]]:
     session_pk = records.record_id(get_session(conn, session_code)) if session_code else None
     member_pk = records.record_id(members.get_member(conn, member_code)) if member_code else None

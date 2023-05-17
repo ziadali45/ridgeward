@@ -8,7 +8,6 @@ transaction so two dispatchers cannot double-book the same patroller.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import members, records, roster, standdowns, timeutil, validation, vocab, zones
@@ -25,7 +24,7 @@ MAX_SHIFT_HOURS = 16
 ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
 
 
-def _shift_dict(row: sqlite3.Row) -> dict[str, object]:
+def _shift_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row,
         (
@@ -50,7 +49,7 @@ _SHIFT_SELECT = (
 )
 
 
-def get_shift(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_shift(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SHIFT_SELECT + "WHERE s.code = ?", code, label="shift", error_code="shift_not_found"
     )
@@ -102,21 +101,20 @@ def create_shift(
     return get_shift(store.conn, clean_code)
 
 
-def set_shift_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.SHIFT_STATUSES)
-    with store.write_transaction():
-        shift = get_shift(store.conn, code)
-        if shift["status"] == "cancelled" and clean_status != "cancelled":
-            raise ConflictError(
-                f"shift {shift['code']} is cancelled and cannot be reopened", code="shift_cancelled"
-            )
-        records.require_status_change(shift, clean_status, "shift")
-        records.apply_status(store, actor, "shifts", "shift", shift, clean_status)
-    return get_shift(store.conn, code)
+def _shift_guard(_store: Store, shift: dict[str, object], status: str) -> None:
+    if shift["status"] == "cancelled" and status != "cancelled":
+        raise ConflictError(
+            f"shift {shift['code']} is cancelled and cannot be reopened", code="shift_cancelled"
+        )
+
+
+set_shift_status = records.status_setter(
+    get_shift, vocab.SHIFT_STATUSES, "shifts", "shift", "shift", guard=_shift_guard
+)
 
 
 def list_shifts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     zone_code: str | None = None,
     status: str | None = None,
@@ -268,7 +266,7 @@ def set_assignment_status(
     }
 
 
-def shift_roster(conn: sqlite3.Connection, shift_code: str) -> list[dict[str, object]]:
+def shift_roster(conn: records.Connection, shift_code: str) -> list[dict[str, object]]:
     shift = get_shift(conn, shift_code)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, a.assignment_role, a.status "

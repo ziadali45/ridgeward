@@ -7,7 +7,6 @@ the book value frozen at retirement.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import depreciation, equipment, records, timeutil, validation, vocab, zones
@@ -38,7 +37,7 @@ def _enrich(asset: dict[str, object], as_of: date) -> dict[str, object]:
 
 
 def get_asset(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _ASSET_SELECT + "WHERE a.code = ?", code, "asset", "asset_not_found"
@@ -162,7 +161,7 @@ def create_asset(
 
 
 def list_assets(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,
@@ -204,7 +203,7 @@ def list_assets(
     return found
 
 
-def asset_schedule(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def asset_schedule(conn: records.Connection, code: str) -> dict[str, object]:
     asset = get_asset(conn, code)
     rows = depreciation.depreciation_schedule(asset)
     return {
@@ -219,7 +218,7 @@ def asset_schedule(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     }
 
 
-def portfolio(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def portfolio(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     held = list_assets(conn, as_of=timeutil.format_date(when))
 
@@ -268,7 +267,7 @@ def portfolio(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str
     }
 
 
-def open_recall_codes(conn: sqlite3.Connection, asset_id: int) -> list[str]:
+def open_recall_codes(conn: records.Connection, asset_id: int) -> list[str]:
     rows = conn.execute(
         "SELECT r.code FROM recall_assets ra JOIN recall_notices r ON r.id = ra.recall_id "
         "WHERE ra.asset_id = ? AND ra.cleared_on IS NULL AND r.status = 'open' ORDER BY r.code",

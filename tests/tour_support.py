@@ -8,8 +8,6 @@ and party sizes are chosen so discount and cancellation arithmetic
 lands on exact, checkable cents.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, area_helpers, flag_values, flags, seed_member
 
@@ -97,17 +95,6 @@ def seed_snowcat(cli: Cli) -> object:
 
 tour_ok, tour_error, tour_answer, _ = area_helpers("tour")
 tour_validation_error = validation_error(tour_error)
-
-
-def as_dict(payload: object) -> dict[str, object]:
-    assert isinstance(payload, dict)
-    return payload
-
-
-def as_list(payload: object) -> list[dict[str, object]]:
-    assert isinstance(payload, list)
-    assert all(isinstance(row, dict) for row in payload)
-    return payload
 
 
 def confirm_departure(cli: Cli, code: str = "DEP-01") -> object:

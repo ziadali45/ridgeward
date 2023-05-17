@@ -14,13 +14,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import (
-    tour_bookings,
-    tour_departures,
-    tour_field,
-    tour_products,
-    tour_reports,
-)
+from ridgeward import tour_bookings, tour_departures, tour_field, tour_products, tour_reports
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -133,18 +127,17 @@ cmd_guide_load = hc.read(
 )
 
 
-def cmd_product_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    product = tour_products.get_product(store.conn, args.code)
-    product["departures"] = tour_departures.list_departures(store.conn, product_code=args.code)
-    return product, 0
+cmd_product_show = hc.detail(
+    tour_products.get_product, ("departures", tour_departures.list_departures, "product_code")
+)
 
 
-def cmd_departure_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    departure = tour_departures.get_departure(store.conn, args.code)
-    departure["bookings"] = tour_bookings.list_bookings(store.conn, departure_code=args.code)
-    departure["equipment"] = tour_field.list_equipment(store.conn, departure_code=args.code)
-    departure["incidents"] = tour_field.list_incidents(store.conn, departure_code=args.code)
-    return departure, 0
+cmd_departure_show = hc.detail(
+    tour_departures.get_departure,
+    ("bookings", tour_bookings.list_bookings, "departure_code"),
+    ("equipment", tour_field.list_equipment, "departure_code"),
+    ("incidents", tour_field.list_incidents, "departure_code"),
+)
 
 
 def cmd_booking_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:

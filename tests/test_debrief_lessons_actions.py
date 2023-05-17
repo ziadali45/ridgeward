@@ -1,7 +1,5 @@
 """Lessons while held, follow-up actions, overdue aging, workload."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags
 from debrief_support import (
     add_action,

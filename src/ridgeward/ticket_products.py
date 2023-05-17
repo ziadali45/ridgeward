@@ -12,12 +12,13 @@ sales; passes already sold keep their terms.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
-from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation, zones
+from ridgeward import records, snowmaking_common, timeutil, validation, zones
 from ridgeward import vocab_ticketing as vocab
+from ridgeward.declared_creates import updater
 from ridgeward.errors import ConflictError, DuplicateError, NotFoundError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _PRODUCT_SELECT = (
@@ -46,13 +47,13 @@ _BLACKOUT_FIELDS_TEXT = "id product_code blackout_on reason notes"
 _BLACKOUT_FIELDS: tuple[str, ...] = tuple(_BLACKOUT_FIELDS_TEXT.split())
 
 
-def _product_dict(row: sqlite3.Row) -> dict[str, object]:
+def _product_dict(row: records.Row) -> dict[str, object]:
     product = records.row_dict(row, _PRODUCT_FIELDS)
     product["zone_scope"] = product["zone_code"] or "all"
     return product
 
 
-def get_product(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_product(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _PRODUCT_SELECT + "WHERE p.code = ?", code, "ticket product", "product_not_found"
     )
@@ -174,62 +175,30 @@ def create_product(
     return get_product(store.conn, clean_code)
 
 
-def list_products(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    age_band: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.PRODUCT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.PRODUCT_KINDS)
-    clean_band = validation.optional_choice(age_band, "age_band", vocab.AGE_BANDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _PRODUCT_SELECT,
-        _PRODUCT_FIELDS,
-        (
-            ("p.status", clean_status),
-            ("p.kind", clean_kind),
-            ("p.age_band", clean_band),
-            ("p.zone_id", zone_pk),
-        ),
-        search_pattern=validation.search_pattern(search),
-        mapper=_product_dict,
-    )
+list_products = listing(
+    _PRODUCT_SELECT,
+    _PRODUCT_FIELDS,
+    (
+        ("status", "p.status", vocab.PRODUCT_STATUSES),
+        ("kind", "p.kind", vocab.PRODUCT_KINDS),
+        ("age_band", "p.age_band", vocab.AGE_BANDS),
+        ("zone_code", "p.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    mapper=_product_dict,
+)
 
 
-def update_product(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str | None = None,
-    price_cents: int | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a product or retire/reactivate it; sold passes keep terms."""
-    updates = validation.collect_updates(
-        ("name", name, validation.text("name")),
-        ("price_cents", price_cents, validation.bounded("price_cents", vocab.MAX_PRICE_CENTS)),
-        ("status", status, validation.choice("status", vocab.PRODUCT_STATUSES)),
-        ("notes", notes, validation.optional("notes")),
-    )
-    with store.write_transaction():
-        product = get_product(store.conn, code)
-        terrain_common.apply_updates(
-            store,
-            actor,
-            table="ticket_products",
-            entity="ticket_product",
-            record=product,
-            updates=updates,
-        )
-    return get_product(store.conn, code)
+update_product = updater(
+    "ticket_products",
+    "ticket_product",
+    get_product,
+    (
+        ("name", validation.text("name")),
+        ("price_cents", validation.bounded("price_cents", vocab.MAX_PRICE_CENTS)),
+        ("status", validation.choice("status", vocab.PRODUCT_STATUSES)),
+        ("notes", validation.optional("notes")),
+    ),
+)
 
 
 def require_sellable(product: dict[str, object]) -> None:
@@ -241,15 +210,15 @@ def require_sellable(product: dict[str, object]) -> None:
         )
 
 
-def _blackout_row(conn: sqlite3.Connection, product_pk: int, on: date) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def _blackout_row(conn: records.Connection, product_pk: int, on: date) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         _BLACKOUT_SELECT + "WHERE b.product_id = ? AND b.blackout_on = ?",
         (product_pk, timeutil.format_date(on)),
     ).fetchone()
     return row
 
 
-def is_blackout(conn: sqlite3.Connection, product_pk: int, on: date) -> bool:
+def is_blackout(conn: records.Connection, product_pk: int, on: date) -> bool:
     """Whether a product refuses scans on one date."""
     return _blackout_row(conn, product_pk, on) is not None
 
@@ -296,7 +265,7 @@ def add_blackout(
 
 
 def list_blackouts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     product_code: str | None = None,
     from_on: str | None = None,

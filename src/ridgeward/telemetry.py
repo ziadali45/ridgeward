@@ -7,10 +7,10 @@ readings that caused it; alert lifecycle lives in weather_alerts.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _STATION_SELECT = (
@@ -34,79 +34,46 @@ get_station = records.code_getter(
 )
 
 
-def create_station(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str | None = None,
-    elevation_m: int | None = None,
-    status: str = "active",
-    installed_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "station code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_status = validation.require_choice(status, "status", vocab.STATION_STATUSES)
-    clean_elevation = validation.optional_int(elevation_m, "elevation_m", minimum=0, maximum=9000)
-    clean_installed = (
-        timeutil.format_date(timeutil.parse_date(installed_on, "installed_on"))
-        if installed_on
-        else None
-    )
-    clean_notes = validation.optional_text(notes, "notes")
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn,
-            "weather_stations",
-            clean_code,
-            label="weather station",
-            error_code="duplicate_station_code",
-        )
-        store.insert_register(
-            actor,
-            "weather_station",
-            "INSERT INTO weather_stations(code, zone_id, name, elevation_m, status, "
-            "installed_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                zone_pk,
-                clean_name,
-                clean_elevation,
-                clean_status,
-                clean_installed,
-                clean_notes,
-            ),
-            clean_code,
-        )
-    return get_station(store.conn, clean_code)
+create_station = creator(
+    "weather_stations",
+    "weather_station",
+    "weather station",
+    "duplicate_station_code",
+    get_station,
+    (
+        ("code", validation.code_field("station code")),
+        ("name", validation.text("name", 120)),
+        ("status", validation.choice("status", vocab.STATION_STATUSES), "active"),
+        ("elevation_m", validation.optional_int_field("elevation_m", 9000), None),
+        (
+            "installed_on",
+            lambda v: timeutil.format_date(timeutil.parse_date(v, "installed_on")) if v else None,
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code zone_id name elevation_m status installed_on notes",
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+)
 
 
-def set_station_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.STATION_STATUSES)
-    with store.write_transaction():
-        station = get_station(store.conn, code)
-        records.require_status_change(station, clean_status, "station")
-        records.apply_status(
-            store, actor, "weather_stations", "weather_station", station, clean_status
-        )
-    return get_station(store.conn, code)
+set_station_status = records.status_setter(
+    get_station, vocab.STATION_STATUSES, "weather_stations", "weather_station", "station"
+)
 
 
-def list_stations(
-    conn: sqlite3.Connection, *, status: str | None = None, zone_code: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.STATION_STATUSES)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.list_rows(
-        conn,
-        _STATION_SELECT
-        + "WHERE (? IS NULL OR s.status = ?) AND (? IS NULL OR s.zone_id = ?) ORDER BY s.code",
-        (clean_status, clean_status, zone_pk, zone_pk),
-        _STATION_FIELDS,
-    )
+list_stations = listing(
+    _STATION_SELECT,
+    _STATION_FIELDS,
+    (
+        ("status", "s.status", vocab.STATION_STATUSES),
+        ("zone_code", "s.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    search_columns=(),
+)
 
 
 def _alerts_for(reading: dict[str, int | None]) -> list[tuple[str, str, str]]:
@@ -234,7 +201,7 @@ def add_reading(
 
 
 def list_readings(
-    conn: sqlite3.Connection, *, station_code: str | None = None, limit: int = 200
+    conn: records.Connection, *, station_code: str | None = None, limit: int = 200
 ) -> list[dict[str, object]]:
     station_pk = records.record_id(get_station(conn, station_code)) if station_code else None
     clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=5000)
@@ -247,7 +214,7 @@ def list_readings(
     )
 
 
-def latest_readings(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def latest_readings(conn: records.Connection) -> list[dict[str, object]]:
     """The newest reading per station, for the morning board."""
     return records.list_rows(
         conn,

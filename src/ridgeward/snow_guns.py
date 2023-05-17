@@ -9,10 +9,10 @@ from maintenance to ready while a critical service task is open.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _GUN_SELECT = (
@@ -43,7 +43,7 @@ _GUN_FIELDS_TEXT = (
 _GUN_FIELDS: tuple[str, ...] = tuple(_GUN_FIELDS_TEXT.split())
 
 
-def _gun_dict(row: sqlite3.Row) -> dict[str, object]:
+def _gun_dict(row: records.Row) -> dict[str, object]:
     gun = records.row_dict(row, _GUN_FIELDS)
     gun["season_kwh_per_m3_x100"] = snowmaking_common.kwh_per_m3_x100(
         int(str(gun["total_energy_kwh_x10"])), int(str(gun["total_water_litres"]))
@@ -51,87 +51,61 @@ def _gun_dict(row: sqlite3.Row) -> dict[str, object]:
     return gun
 
 
-def get_gun(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_gun(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _GUN_SELECT + "WHERE g.code = ?", code, "snow gun", "gun_not_found"
     )
     return _gun_dict(row)
 
 
-def create_gun(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str,
-    kind: str,
-    rated_flow_lpm: int,
-    installed_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "gun code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_kind = validation.require_choice(kind, "kind", vocab_snowmaking.GUN_KINDS)
-    rated = validation.require_int(
-        rated_flow_lpm,
-        "rated_flow_lpm",
-        minimum=vocab_snowmaking.MIN_RATED_FLOW_LPM,
-        maximum=vocab_snowmaking.MAX_RATED_FLOW_LPM,
-    )
-    installed = snowmaking_common.past_date(installed_on, "installed_on")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code)
-        records.ensure_code_available(
-            store.conn, "snow_guns", clean_code, "snow gun", "duplicate_gun_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "snow_gun",
-            "INSERT INTO snow_guns(code, zone_id, name, kind, status, rated_flow_lpm, "
-            "installed_on, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, 'ready', ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                zone_pk,
-                clean_name,
-                clean_kind,
-                rated,
-                timeutil.format_date(installed),
-                validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
+create_gun = creator(
+    "snow_guns",
+    "snow_gun",
+    "snow gun",
+    "duplicate_gun_code",
+    get_gun,
+    (
+        ("code", validation.code_field("gun code")),
+        ("name", validation.text("name", 160)),
+        ("kind", validation.choice("kind", vocab_snowmaking.GUN_KINDS)),
+        (
+            "rated_flow_lpm",
+            validation.bounded(
+                "rated_flow_lpm",
+                vocab_snowmaking.MAX_RATED_FLOW_LPM,
+                vocab_snowmaking.MIN_RATED_FLOW_LPM,
             ),
-            {"code": clean_code, "zone": zone_code, "kind": clean_kind},
-        )
-    return get_gun(store.conn, clean_code)
+        ),
+        (
+            "installed_on",
+            lambda v: timeutil.format_date(snowmaking_common.past_date(v, "installed_on")),
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None),
+    ),
+    "code zone_id name kind status rated_flow_lpm installed_on notes",
+    literals={"status": "ready"},
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
+    ),
+    detail=lambda c: {"code": c["code"], "zone": c["zone_code"], "kind": c["kind"]},
+)
 
 
-def list_guns(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab_snowmaking.GUN_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab_snowmaking.GUN_KINDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    pattern = validation.search_pattern(search)
-    rows = conn.execute(
-        _GUN_SELECT + "WHERE (? IS NULL OR g.status = ?) AND (? IS NULL OR g.kind = ?) "
-        "AND (? IS NULL OR g.zone_id = ?) "
-        "AND (? IS NULL OR g.code LIKE ? ESCAPE '\\' OR g.name LIKE ? ESCAPE '\\') "
-        "ORDER BY g.code",
-        (clean_status,) * 2 + (clean_kind,) * 2 + (zone_pk,) * 2 + (pattern,) * 3,
-    ).fetchall()
-    return [_gun_dict(row) for row in rows]
+list_guns = listing(
+    _GUN_SELECT,
+    (),
+    (
+        ("status", "g.status", vocab_snowmaking.GUN_STATUSES),
+        ("kind", "g.kind", vocab_snowmaking.GUN_KINDS),
+        ("zone_code", "g.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    mapper=_gun_dict,
+)
 
 
-def open_critical_count(conn: sqlite3.Connection, gun_id: int) -> int:
+def open_critical_count(conn: records.Connection, gun_id: int) -> int:
     row = conn.execute(
         "SELECT COUNT(*) FROM snow_service_tasks WHERE gun_id = ? "
         "AND status IN ('open', 'in_progress') AND priority = 'critical'",
@@ -140,30 +114,34 @@ def open_critical_count(conn: sqlite3.Connection, gun_id: int) -> int:
     return int(row[0])
 
 
-def set_gun_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_snowmaking.GUN_STATUSES)
-    with store.write_transaction():
-        gun = get_gun(store.conn, code)
-        records.require_transition(vocab_snowmaking.GUN_TRANSITIONS, gun, clean_status, "snow gun")
-        if clean_status == "ready" and int(str(gun["open_critical_service"])) > 0:
+def _gun_guard(store: Store, gun: dict[str, object], status: str) -> None:
+    if status == "ready" and int(str(gun["open_critical_service"])) > 0:
+        raise ConflictError(
+            f"snow gun {gun['code']} has open critical service and stays in maintenance",
+            code="gun_held_by_critical_service",
+        )
+    if status == "retired":
+        planned = store.conn.execute(
+            "SELECT COUNT(*) FROM snow_runs WHERE gun_id = ? AND status IN ('planned', 'started')",
+            (gun["id"],),
+        ).fetchone()
+        if int(planned[0]) > 0:
             raise ConflictError(
-                f"snow gun {gun['code']} has open critical service and stays in maintenance",
-                code="gun_held_by_critical_service",
+                f"snow gun {gun['code']} still has planned or started runs; "
+                "cancel them before retiring",
+                code="gun_has_open_runs",
             )
-        if clean_status == "retired":
-            planned = store.conn.execute(
-                "SELECT COUNT(*) FROM snow_runs WHERE gun_id = ? "
-                "AND status IN ('planned', 'started')",
-                (gun["id"],),
-            ).fetchone()
-            if int(planned[0]) > 0:
-                raise ConflictError(
-                    f"snow gun {gun['code']} still has planned or started runs; "
-                    "cancel them before retiring",
-                    code="gun_has_open_runs",
-                )
-        records.apply_status(store, actor, "snow_guns", "snow_gun", gun, clean_status)
-    return get_gun(store.conn, code)
+
+
+set_gun_status = records.status_setter(
+    get_gun,
+    vocab_snowmaking.GUN_STATUSES,
+    "snow_guns",
+    "snow_gun",
+    "snow gun",
+    transitions=vocab_snowmaking.GUN_TRANSITIONS,
+    guard=_gun_guard,
+)
 
 
 def update_gun(

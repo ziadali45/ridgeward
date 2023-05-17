@@ -20,9 +20,9 @@ snapshotted capacity, never stored.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import fleet, members, records, timeutil, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
@@ -30,14 +30,9 @@ from ridgeward.store import Store
 from ridgeward.tour_common import (
     EQUIPMENT_OUTSTANDING,
     audit_status,
-    clean_notes,
-    create_coded,
     guests_subquery,
     manifest,
-    num,
-    ratio_round,
     require_qualified_guide,
-    require_reason,
     unsigned_subquery,
     window_rows,
 )
@@ -90,13 +85,13 @@ _DEPARTURE_FIELDS_TEXT = (
 _DEPARTURE_FIELDS: tuple[str, ...] = tuple(_DEPARTURE_FIELDS_TEXT.split())
 
 
-def _departure_dict(row: sqlite3.Row) -> dict[str, object]:
+def _departure_dict(row: records.Row) -> dict[str, object]:
     departure = records.row_dict(row, _DEPARTURE_FIELDS)
-    capacity = num(departure, "capacity")
-    live = num(departure, "live_guests")
+    capacity = dc.num(departure, "capacity")
+    live = dc.num(departure, "live_guests")
     departure["seats_left"] = capacity - live
     departure["is_full"] = live >= capacity
-    departure["occupancy_pct_x10"] = ratio_round(live * 1_000, capacity)
+    departure["occupancy_pct_x10"] = dc.ratio_round(live * 1_000, capacity)
     departure["guide_id"] = int(row["guide_member_id"])
     return departure
 
@@ -109,7 +104,7 @@ _get_raw = mapped_getter(
 )
 
 
-def _enrich_guides(conn: sqlite3.Connection, rows: list[dict[str, object]]) -> None:
+def _enrich_guides(conn: records.Connection, rows: list[dict[str, object]]) -> None:
     """Attach guide qualification to departure views in one query.
 
     Qualification depends on the product kind and the departure
@@ -118,7 +113,7 @@ def _enrich_guides(conn: sqlite3.Connection, rows: list[dict[str, object]]) -> N
     """
     if not rows:
         return
-    guide_ids = sorted({num(row, "guide_id") for row in rows})
+    guide_ids = sorted({dc.num(row, "guide_id") for row in rows})
     marks = ", ".join("?" for _ in guide_ids)
     certs: dict[int, list[tuple[str, str, str]]] = {guide_id: [] for guide_id in guide_ids}
     for cert in conn.execute(
@@ -133,7 +128,7 @@ def _enrich_guides(conn: sqlite3.Connection, rows: list[dict[str, object]]) -> N
         day = str(row["starts_at"])[:10]
         held = {
             kind
-            for kind, issued, expires in certs[num(row, "guide_id")]
+            for kind, issued, expires in certs[dc.num(row, "guide_id")]
             if issued <= day <= expires
         }
         required = GUIDE_CERTIFICATIONS[str(row["product_kind"])]
@@ -142,14 +137,14 @@ def _enrich_guides(conn: sqlite3.Connection, rows: list[dict[str, object]]) -> N
         row["guide_missing_certs"] = missing
 
 
-def get_departure(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_departure(conn: records.Connection, code: str) -> dict[str, object]:
     departure = _get_raw(conn, code)
     _enrich_guides(conn, [departure])
     return departure
 
 
 def _require_vehicle(
-    conn: sqlite3.Connection, product_kind: str, vehicle_code: str | None
+    conn: records.Connection, product_kind: str, vehicle_code: str | None
 ) -> int | None:
     """Snowcat departures take an in-service snowcat; others none."""
     if product_kind != VEHICLE_PRODUCT_KIND:
@@ -176,7 +171,7 @@ def _require_vehicle(
 
 
 def _require_no_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     column: str,
     owner_pk: int,
@@ -219,7 +214,7 @@ def create_departure(
             store.conn, guide_code, "tour guide", error_code="guide_not_active"
         )
         vehicle_pk = _require_vehicle(store.conn, str(product["kind"]), vehicle_code)
-        duration = num(product, "duration_minutes")
+        duration = dc.num(product, "duration_minutes")
         end = start + timedelta(minutes=duration)
         start_text = timeutil.format_datetime(start)
         end_text = timeutil.format_datetime(end)
@@ -240,7 +235,7 @@ def create_departure(
                 starts_at=start_text,
                 ends_at=end_text,
             )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="tour_departures",
@@ -248,12 +243,11 @@ def create_departure(
             label="tour departure",
             duplicate_code="duplicate_departure_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO tour_departures(code, product_id, guide_member_id, "
-                "vehicle_id, starts_at, ends_at, duration_minutes, capacity, status, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?)"
+            columns=(
+                "code product_id guide_member_id vehicle_id starts_at ends_at "
+                "duration_minutes capacity status notes "
             ),
+            literals={"status": "scheduled"},
             values=(
                 clean_code,
                 records.record_id(product),
@@ -262,15 +256,15 @@ def create_departure(
                 start_text,
                 end_text,
                 duration,
-                num(product, "capacity"),
-                clean_notes(notes),
+                dc.num(product, "capacity"),
+                dc.clean_notes(notes),
             ),
         )
     return get_departure(store.conn, clean_code)
 
 
 def list_departures(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     product_code: str | None = None,
     guide_code: str | None = None,
@@ -384,7 +378,7 @@ def set_departure_status(
     """
     clean_status = validation.require_choice(status, "status", DEPARTURE_STATUSES)
     clean_reason = (
-        require_reason(reason, f"move a departure to {clean_status}")
+        dc.require_reason(reason, f"move a departure to {clean_status}")
         if clean_status in ("weather_hold", "cancelled")
         else validation.optional_text(reason, "reason", max_length=300)
     )

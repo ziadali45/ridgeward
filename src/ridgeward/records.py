@@ -26,6 +26,11 @@ from ridgeward.errors import (
 if TYPE_CHECKING:
     from ridgeward.store import Store
 
+# Connection/Row aliases so domain modules need no sqlite3 import
+# for annotations alone.
+Connection = sqlite3.Connection
+Row = sqlite3.Row
+
 # Column identifiers interpolated into filtered_rows SQL must be plain
 # (optionally table-qualified) names from literal call sites.
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
@@ -60,6 +65,29 @@ SPA_CODE_TABLES = (
     "spa_shifts",
     "spa_packages",
     "spa_bookings",
+)
+LODGE_CODE_TABLES = (
+    "lodge_properties",
+    "lodge_room_types",
+    "lodge_rooms",
+    "lodge_rate_seasons",
+    "lodge_reservations",
+    "lodge_housekeeping_tasks",
+)
+BANQUET_CODE_TABLES = (
+    "banquet_spaces",
+    "banquet_packages",
+    "banquet_coordinators",
+    "banquet_bookings",
+    "banquet_milestones",
+)
+LOYALTY_CODE_TABLES = (
+    "loyalty_tiers",
+    "loyalty_members",
+    "loyalty_rewards",
+    "loyalty_campaigns",
+    "loyalty_earns",
+    "loyalty_redemptions",
 )
 FLEET_CODE_TABLES = (
     "fleet_service_schedules",
@@ -176,6 +204,9 @@ CODE_TABLES = frozenset(
         *KIDS_CODE_TABLES,
         *SPA_CODE_TABLES,
         *FLEET_CODE_TABLES,
+        *LODGE_CODE_TABLES,
+        *BANQUET_CODE_TABLES,
+        *LOYALTY_CODE_TABLES,
     }
 )
 
@@ -298,9 +329,23 @@ def filtered_rows(
     shape; columns are literal identifiers from the call site, values
     stay bound parameters.
     """
-    for column in [name for name, _ in equals] + list(search_columns) + [order_by]:
+    for column in [name for name, _ in equals] + list(search_columns):
         if not _IDENTIFIER.fullmatch(column):
             raise ValidationError(f"invalid column identifier {column!r}", code="invalid_field")
+    for term in order_by.split(","):
+        parts = term.strip().split()
+        if (
+            not parts
+            or not _IDENTIFIER.fullmatch(parts[0])
+            or parts[1:]
+            not in (
+                [],
+                ["ASC"],
+                ["DESC"],
+                ["IS", "NULL"],
+            )
+        ):
+            raise ValidationError(f"invalid order term {term!r}", code="invalid_field")
     clauses = [f"(? IS NULL OR {column} = ?)" for column, _ in equals]
     values: list[object] = []
     for _, value in equals:
@@ -389,3 +434,51 @@ def apply_status(
         (status, timeutil.now_stamp(), record["id"]),
         {"code": record["code"], "from": record["status"], "to": status},
     )
+
+
+def status_guard(
+    getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+    status: str,
+    label: str,
+    code: str,
+) -> Callable[[sqlite3.Connection, str], dict[str, object]]:
+    """A fetch-by-code guard refusing records not in ``status``."""
+
+    def guard(conn: sqlite3.Connection, record_code: str) -> dict[str, object]:
+        record = getter(conn, record_code)
+        require_status(record, status, label, code)
+        return record
+
+    return guard
+
+
+def status_setter(
+    getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+    statuses: tuple[str, ...],
+    table: str,
+    entity: str,
+    label: str,
+    *,
+    transitions: Mapping[str, tuple[str, ...]] | None = None,
+    guard: Callable[[Store, dict[str, object], str], None] | None = None,
+) -> Callable[[Store, str, str, str], dict[str, object]]:
+    """A status command: clean, fetch, check the move, apply, refetch.
+
+    Without a transition table the move must merely change the
+    status; guards run after that check, inside the transaction.
+    """
+
+    def set_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
+        clean_status = validation.require_choice(status, "status", statuses)
+        with store.write_transaction():
+            record = getter(store.conn, code)
+            if transitions is not None:
+                require_transition(transitions, record, clean_status, label)
+            else:
+                require_status_change(record, clean_status, label)
+            if guard is not None:
+                guard(store, record, clean_status)
+            apply_status(store, actor, table, entity, record, clean_status)
+        return getter(store.conn, code)
+
+    return set_status
