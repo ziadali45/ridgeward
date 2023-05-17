@@ -1,12 +1,8 @@
 """Kids incidents and reports: notification, summary, ratio, revenue."""
 
-from __future__ import annotations
-
-from conftest import Cli
+from conftest import Cli, as_dict, as_list
 from kids_support import (
     DAY,
-    as_dict,
-    as_list,
     check_in,
     kids_answer,
     kids_error,

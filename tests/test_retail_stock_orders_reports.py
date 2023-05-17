@@ -1,7 +1,5 @@
 """Retail stock, purchase orders, and reports: variance and shrinkage."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from retail_support import (
     DAY,

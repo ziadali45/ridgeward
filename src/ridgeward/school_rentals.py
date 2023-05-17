@@ -12,7 +12,6 @@ moves with each report, in the same transaction.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import records, school_bookings, school_common, timeutil, validation, vocab_school
@@ -100,7 +99,7 @@ def create_item(
 
 
 def list_items(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,
@@ -121,13 +120,14 @@ def list_items(
     return [records.row_dict(row, _ITEM_FIELDS) for row in rows]
 
 
-def set_item_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_school.ITEM_STATUSES)
-    with store.write_transaction():
-        item = get_item(store.conn, code)
-        records.require_transition(vocab_school.ITEM_TRANSITIONS, item, clean_status, "rental item")
-        records.apply_status(store, actor, "rental_items", "rental_item", item, clean_status)
-    return get_item(store.conn, code)
+set_item_status = records.status_setter(
+    get_item,
+    vocab_school.ITEM_STATUSES,
+    "rental_items",
+    "rental_item",
+    "rental item",
+    transitions=vocab_school.ITEM_TRANSITIONS,
+)
 
 
 def rent_out(
@@ -260,7 +260,7 @@ def rent_in(store: Store, actor: str, code: str, *, in_at: str | None = None) ->
 
 
 def list_rentals(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     item_code: str | None = None,
@@ -294,7 +294,7 @@ def list_rentals(
     return [records.row_dict(row, _RENTAL_FIELDS) for row in rows]
 
 
-def list_damage(conn: sqlite3.Connection, rental_id: object) -> list[dict[str, object]]:
+def list_damage(conn: records.Connection, rental_id: object) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT id, description, charge_cents, reported_at FROM rental_damage "
         "WHERE rental_id = ? ORDER BY id",

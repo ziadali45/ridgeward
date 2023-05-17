@@ -18,20 +18,9 @@ once any payment has landed.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.retail_common import (
-    MONEY_KEYS,
-    create_coded,
-    line_money,
-    list_params,
-    margin_bps,
-    moment,
-    num,
-    refuse,
-    require_reason,
-)
+from ridgeward.retail_common import MONEY_KEYS, line_money, margin_bps, refuse
 from ridgeward.retail_products import get_product
 from ridgeward.retail_shops import get_shop
 from ridgeward.retail_stock import move_stock
@@ -72,42 +61,42 @@ _PAYMENT_FIELDS_TEXT = "id sale_code method amount_cents reference paid_at"
 _PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
 
 
-def _line_dict(row: sqlite3.Row, discount_pct: int) -> dict[str, object]:
+def _line_dict(row: records.Row, discount_pct: int) -> dict[str, object]:
     line = records.row_dict(row, _LINE_FIELDS)
     line.update(
         line_money(
-            num(line, "quantity"),
-            num(line, "unit_price_cents"),
-            num(line, "unit_cost_cents"),
+            dc.num(line, "quantity"),
+            dc.num(line, "unit_price_cents"),
+            dc.num(line, "unit_cost_cents"),
             discount_pct,
-            num(line, "tax_bps"),
+            dc.num(line, "tax_bps"),
         )
     )
     return line
 
 
-def sale_lines(conn: sqlite3.Connection, sale: dict[str, object]) -> list[dict[str, object]]:
+def sale_lines(conn: records.Connection, sale: dict[str, object]) -> list[dict[str, object]]:
     """One sale's lines with exact per-line money, oldest first."""
     rows = conn.execute(
         "SELECT l.*, v.code AS sale_code FROM retail_sale_lines l "
         "JOIN retail_sales v ON v.id = l.sale_id WHERE l.sale_id = ? ORDER BY l.id",
         (sale["id"],),
     ).fetchall()
-    return [_line_dict(row, num(sale, "discount_pct")) for row in rows]
+    return [_line_dict(row, dc.num(sale, "discount_pct")) for row in rows]
 
 
 def _finish_sale(sale: dict[str, object], lines: list[dict[str, object]]) -> dict[str, object]:
     for key in MONEY_KEYS:
-        sale[key] = sum(num(line, key) for line in lines)
-    paid, total = num(sale, "paid_cents"), num(sale, "total_cents")
+        sale[key] = sum(dc.num(line, key) for line in lines)
+    paid, total = dc.num(sale, "paid_cents"), dc.num(sale, "total_cents")
     sale["balance_cents"] = max(0, total - paid)
     sale["change_cents"] = max(0, paid - total) if sale["status"] == "completed" else 0
-    sale["margin_bps"] = margin_bps(num(sale, "margin_cents"), num(sale, "taxable_cents"))
-    sale["net_total_cents"] = total - num(sale, "refunded_cents")
+    sale["margin_bps"] = margin_bps(dc.num(sale, "margin_cents"), dc.num(sale, "taxable_cents"))
+    sale["net_total_cents"] = total - dc.num(sale, "refunded_cents")
     return sale
 
 
-def get_sale(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_sale(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SALE_SELECT + "WHERE v.code = ?", code, "sale", "sale_not_found"
     )
@@ -137,16 +126,16 @@ def open_sale(
         discount_pct, "discount_pct", minimum=0, maximum=MAX_DISCOUNT_PCT
     )
     reason = (
-        require_reason(discount_reason, f"discount {discount} percent")
+        dc.require_reason(discount_reason, f"discount {discount} percent")
         if discount > STAFF_DISCOUNT_PCT
         else validation.optional_text(discount_reason, "discount_reason", max_length=300)
     )
-    opened = moment(opened_at, "opened_at")
+    opened = dc.moment(opened_at, "opened_at")
     with store.write_transaction():
         shop = get_shop(store.conn, shop_code)
         if shop["status"] != "open":
             refuse(f"shop {shop['code']} is {shop['status']} and opens no sales", "shop_not_open")
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             "retail_sales",
@@ -154,11 +143,10 @@ def open_sale(
             "retail sale",
             "duplicate_sale_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_sales(code, shop_id, customer_name, status, "
-                "discount_pct, discount_reason, opened_at, notes, created_at, "
-                "updated_at) VALUES (?, ?, ?, 'open', ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code shop_id customer_name status discount_pct discount_reason opened_at notes "
             ),
+            literals={"status": "open"},
             values=(
                 clean_code,
                 records.record_id(shop),
@@ -173,7 +161,7 @@ def open_sale(
 
 
 def list_sales(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     shop_code: str | None = None,
     status: str | None = None,
@@ -190,7 +178,7 @@ def list_sales(
         "AND (? IS NULL OR date(v.opened_at) <= ?) "
         "AND (? IS NULL OR v.code LIKE ? ESCAPE '\\' OR v.customer_name LIKE ? ESCAPE '\\') "
         "ORDER BY v.opened_at, v.code",
-        list_params((shop_pk, clean_status), from_on, to_on, pattern, pattern_slots=2),
+        dc.list_params((shop_pk, clean_status), from_on, to_on, pattern, pattern_slots=2),
     ).fetchall()
     sales = [records.row_dict(row, _SALE_FIELDS) for row in rows]
     if not sales:
@@ -202,16 +190,16 @@ def list_sales(
         "ORDER BY l.id",
         tuple(sale["id"] for sale in sales),
     ).fetchall()
-    by_sale: dict[int, list[dict[str, object]]] = {num(sale, "id"): [] for sale in sales}
-    discount_by_sale = {num(sale, "id"): num(sale, "discount_pct") for sale in sales}
+    by_sale: dict[int, list[dict[str, object]]] = {dc.num(sale, "id"): [] for sale in sales}
+    discount_by_sale = {dc.num(sale, "id"): dc.num(sale, "discount_pct") for sale in sales}
     for line_row in line_rows:
         by_sale[int(line_row["sale_id"])].append(
             _line_dict(line_row, discount_by_sale[int(line_row["sale_id"])])
         )
-    return [_finish_sale(sale, by_sale[num(sale, "id")]) for sale in sales]
+    return [_finish_sale(sale, by_sale[dc.num(sale, "id")]) for sale in sales]
 
 
-def sale_payments(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, object]]:
+def sale_payments(conn: records.Connection, sale_pk: int) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT p.*, v.code AS sale_code FROM retail_sale_payments p "
         "JOIN retail_sales v ON v.id = p.sale_id WHERE p.sale_id = ? ORDER BY p.id",
@@ -239,7 +227,7 @@ def add_sale_line(
     clean_quantity = validation.require_int(
         quantity, "quantity", minimum=1, maximum=MAX_LINE_QUANTITY
     )
-    occurred = moment(at, "at")
+    occurred = dc.moment(at, "at")
     with store.write_transaction():
         sale = get_sale(store.conn, sale_code)
         require_open_sale(sale, "take new lines")
@@ -346,13 +334,13 @@ def pay_sale(
         amount_cents, "amount_cents", minimum=0, maximum=MAX_PAYMENT_CENTS
     )
     clean_method = validation.require_choice(method, "method", PAYMENT_METHODS)
-    paid_moment = moment(paid_at, "paid_at")
+    paid_moment = dc.moment(paid_at, "paid_at")
     with store.write_transaction():
         sale = get_sale(store.conn, code)
         require_open_sale(sale, "take payment")
-        if num(sale, "line_count") == 0:
+        if dc.num(sale, "line_count") == 0:
             refuse(f"sale {sale['code']} has no lines to pay for", "sale_empty")
-        balance = num(sale, "balance_cents")
+        balance = dc.num(sale, "balance_cents")
         if amount == 0 and balance > 0:
             refuse(f"sale {sale['code']} still owes {balance} cents", "payment_too_small")
         if clean_method != "cash" and amount > balance:
@@ -379,7 +367,7 @@ def pay_sale(
             {"sale": sale["code"], "method": clean_method, "amount_cents": amount},
         )
         fresh = get_sale(store.conn, code)
-        if num(fresh, "paid_cents") >= num(fresh, "total_cents"):
+        if dc.num(fresh, "paid_cents") >= dc.num(fresh, "total_cents"):
             store.execute_audited(
                 actor,
                 "completed",
@@ -392,7 +380,7 @@ def pay_sale(
                     "code": sale["code"],
                     "total_cents": fresh["total_cents"],
                     "paid_cents": fresh["paid_cents"],
-                    "change_cents": num(fresh, "paid_cents") - num(fresh, "total_cents"),
+                    "change_cents": dc.num(fresh, "paid_cents") - dc.num(fresh, "total_cents"),
                 },
             )
             fresh = get_sale(store.conn, code)
@@ -410,12 +398,12 @@ def void_sale(
     the sale must complete and any correction goes through a
     return, so the payment trail is never quietly unwound.
     """
-    clean_reason = require_reason(reason, "void a sale")
-    occurred = moment(at, "at")
+    clean_reason = dc.require_reason(reason, "void a sale")
+    occurred = dc.moment(at, "at")
     with store.write_transaction():
         sale = get_sale(store.conn, code)
         require_open_sale(sale, "be voided")
-        if num(sale, "paid_cents") > 0:
+        if dc.num(sale, "paid_cents") > 0:
             refuse(
                 f"sale {sale['code']} has {sale['paid_cents']} cents paid and cannot void",
                 "sale_has_payments",
@@ -427,7 +415,7 @@ def void_sale(
                 actor,
                 product,
                 "void_restore",
-                num(line, "quantity"),
+                dc.num(line, "quantity"),
                 reason=clean_reason,
                 ref_code=str(sale["code"]),
                 occurred_text=timeutil.format_datetime(occurred),

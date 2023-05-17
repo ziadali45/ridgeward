@@ -1,7 +1,5 @@
 """Parking reports: summary, occupancy, revenue, shuttle, exact cents."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from parking_support import (
     DAY,

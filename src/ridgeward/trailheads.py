@@ -6,10 +6,10 @@ close while parties are still out under its permits.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _TRAILHEAD_SELECT = (
@@ -25,42 +25,25 @@ get_trailhead = records.code_getter(
 )
 
 
-def create_trailhead(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str | None = None,
-    capacity_parties: int = 20,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "trailhead code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_capacity = validation.require_int(
-        capacity_parties, "capacity_parties", minimum=1, maximum=500
-    )
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn,
-            "trailheads",
-            clean_code,
-            label="trailhead",
-            error_code="duplicate_trailhead_code",
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "trailhead",
-            "INSERT INTO trailheads(code, zone_id, name, status, capacity_parties, "
-            "notes, created_at, updated_at) VALUES (?, ?, ?, 'open', ?, ?, ?, ?)",
-            (clean_code, zone_pk, clean_name, clean_capacity, clean_notes, stamp, stamp),
-            {"code": clean_code},
-        )
-    return get_trailhead(store.conn, clean_code)
+create_trailhead = creator(
+    "trailheads",
+    "trailhead",
+    "trailhead",
+    "duplicate_trailhead_code",
+    get_trailhead,
+    (
+        ("code", validation.code_field("trailhead code")),
+        ("name", validation.text("name", 160)),
+        ("capacity_parties", validation.bounded("capacity_parties", 500, 1), 20),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code zone_id name status capacity_parties notes",
+    literals={"status": "open"},
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+)
 
 
 def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
@@ -92,13 +75,9 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
     return get_trailhead(store.conn, code)
 
 
-def list_trailheads(
-    conn: sqlite3.Connection, *, status: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.TRAILHEAD_STATUSES)
-    return records.list_rows(
-        conn,
-        _TRAILHEAD_SELECT + "WHERE (? IS NULL OR t.status = ?) ORDER BY t.code",
-        (clean_status, clean_status),
-        _TRAILHEAD_FIELDS,
-    )
+list_trailheads = listing(
+    _TRAILHEAD_SELECT,
+    _TRAILHEAD_FIELDS,
+    (("status", "t.status", vocab.TRAILHEAD_STATUSES),),
+    search_columns=(),
+)

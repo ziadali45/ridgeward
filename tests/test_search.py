@@ -1,7 +1,5 @@
 """Search operations: areas, probability, coverage, clues."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 

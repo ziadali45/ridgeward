@@ -20,8 +20,6 @@ from ridgeward import (
     lift_register,
     lift_reports,
 )
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_lift_add = hc.write(
     lift_register.create_lift,
@@ -41,13 +39,13 @@ cmd_lift_update = hc.write(
 )
 
 
-def cmd_lift_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    lift = lift_register.get_lift(store.conn, args.code)
-    lift["defects"] = lift_defects.list_defects(store.conn, lift_code=args.code)
-    lift["checks"] = lift_checks.list_checks(store.conn, lift_code=args.code)
-    lift["inspections"] = lift_inspections.list_inspections(store.conn, lift_code=args.code)
-    lift["operations"] = lift_operations.list_operations(store.conn, lift_code=args.code)
-    return lift, 0
+cmd_lift_show = hc.detail(
+    lift_register.get_lift,
+    ("defects", lift_defects.list_defects, "lift_code"),
+    ("checks", lift_checks.list_checks, "lift_code"),
+    ("inspections", lift_inspections.list_inspections, "lift_code"),
+    ("operations", lift_operations.list_operations, "lift_code"),
+)
 
 
 cmd_check_record = hc.write(

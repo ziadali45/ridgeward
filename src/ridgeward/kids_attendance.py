@@ -10,15 +10,12 @@ and late fee per started 15 minutes settle on the row.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
-    clean_notes,
     clean_person,
     late_terms,
-    moment,
     present_children,
     require_ratio,
     window_rows,
@@ -45,13 +42,13 @@ _ATTENDANCE_FIELDS_TEXT = (
 _ATTENDANCE_FIELDS: tuple[str, ...] = tuple(_ATTENDANCE_FIELDS_TEXT.split())
 
 
-def _get_attendance(conn: sqlite3.Connection, attendance_pk: int) -> dict[str, object]:
+def _get_attendance(conn: records.Connection, attendance_pk: int) -> dict[str, object]:
     row = conn.execute(_ATTENDANCE_SELECT + "WHERE a.id = ?", (attendance_pk,)).fetchone()
     return records.row_dict(row, _ATTENDANCE_FIELDS)
 
 
-def _attendance_for(conn: sqlite3.Connection, enrolment_pk: int) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def _attendance_for(conn: records.Connection, enrolment_pk: int) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         "SELECT * FROM kids_attendance WHERE enrolment_id = ?", (enrolment_pk,)
     ).fetchone()
     return row
@@ -72,7 +69,7 @@ def check_in(
     ratio, lead included; a room opened for fewer enrolled
     children refuses the child who would break the ratio.
     """
-    checked_in = moment(at, "at")
+    checked_in = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         if enrolment["status"] != "enrolled":
@@ -112,7 +109,7 @@ def check_in(
                 enrolment["id"],
                 room["id"],
                 timeutil.format_datetime(checked_in),
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -138,7 +135,7 @@ def check_out(
     end settles at the snapshotted late rate.
     """
     collector = clean_person(pickup_name, "pickup_name")
-    checked_out = moment(at, "at")
+    checked_out = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         row = _attendance_for(store.conn, int(str(enrolment["id"])))
@@ -207,7 +204,7 @@ def check_out(
 
 
 def list_attendance(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     room_code: str | None = None,

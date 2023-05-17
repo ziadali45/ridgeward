@@ -1,7 +1,5 @@
 """K9 veterinary care, injury blocking, readiness, and summary."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer
 from k9_support import (
     add_dog,

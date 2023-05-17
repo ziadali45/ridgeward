@@ -8,16 +8,11 @@ the joining date, mirroring shift assignment rules.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
-from ridgeward.errors import (
-    CertificationError,
-    ConflictError,
-    DuplicateError,
-    NotFoundError,
-)
+from ridgeward.declared_creates import creator
+from ridgeward.errors import CertificationError, ConflictError, DuplicateError, NotFoundError
 from ridgeward.store import Store
 
 _TEAM_SELECT = (
@@ -28,76 +23,62 @@ _TEAM_SELECT = (
 )
 
 
-def _team_dict(row: sqlite3.Row) -> dict[str, object]:
+def _team_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row, ("id", "code", "name", "kind", "status", "zone_code", "member_count", "notes")
     )
 
 
-def get_team(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_team(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _TEAM_SELECT + "WHERE t.code = ?", code, label="team", error_code="team_not_found"
     )
     return _team_dict(row)
 
 
-def create_team(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    status: str = "standby",
-    zone_code: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "team code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_kind = validation.require_choice(kind, "kind", vocab.TEAM_KINDS)
-    clean_status = validation.require_choice(status, "status", vocab.TEAM_STATUSES)
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn, "teams", clean_code, label="team", error_code="duplicate_team_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "team",
-            "INSERT INTO teams(code, name, kind, status, zone_id, notes, created_at, "
-            "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (clean_code, clean_name, clean_kind, clean_status, zone_pk, clean_notes, stamp, stamp),
-            {"code": clean_code},
-        )
-    return get_team(store.conn, clean_code)
+create_team = creator(
+    "teams",
+    "team",
+    "team",
+    "duplicate_team_code",
+    get_team,
+    (
+        ("code", validation.code_field("team code")),
+        ("name", validation.text("name", 120)),
+        ("kind", validation.choice("kind", vocab.TEAM_KINDS)),
+        ("status", validation.choice("status", vocab.TEAM_STATUSES), "standby"),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code name kind status zone_id notes",
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+)
 
 
-def set_team_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.TEAM_STATUSES)
-    with store.write_transaction():
-        team = get_team(store.conn, code)
-        records.require_status_change(team, clean_status, "team")
-        if clean_status in ("off_duty", "disbanded"):
-            open_dispatch = store.conn.execute(
-                "SELECT code FROM dispatch_assignments WHERE team_id = ? "
-                "AND status IN ('assigned', 'en_route', 'on_scene', 'returning')",
-                (team["id"],),
-            ).fetchone()
-            if open_dispatch is not None:
-                raise ConflictError(
-                    f"team {team['code']} holds open dispatch {open_dispatch['code']} "
-                    f"and cannot go {clean_status}",
-                    code="team_dispatched",
-                )
-        records.apply_status(store, actor, "teams", "team", team, clean_status)
-    return get_team(store.conn, code)
+def _team_guard(store: Store, team: dict[str, object], status: str) -> None:
+    if status in ("off_duty", "disbanded"):
+        open_dispatch = store.conn.execute(
+            "SELECT code FROM dispatch_assignments WHERE team_id = ? "
+            "AND status IN ('assigned', 'en_route', 'on_scene', 'returning')",
+            (team["id"],),
+        ).fetchone()
+        if open_dispatch is not None:
+            raise ConflictError(
+                f"team {team['code']} holds open dispatch {open_dispatch['code']} "
+                f"and cannot go {status}",
+                code="team_dispatched",
+            )
+
+
+set_team_status = records.status_setter(
+    get_team, vocab.TEAM_STATUSES, "teams", "team", "team", guard=_team_guard
+)
 
 
 def list_teams(
-    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
+    conn: records.Connection, *, status: str | None = None, kind: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.TEAM_STATUSES)
     clean_kind = validation.optional_choice(kind, "kind", vocab.TEAM_KINDS)
@@ -109,7 +90,7 @@ def list_teams(
     return [_team_dict(row) for row in rows]
 
 
-def team_roster(conn: sqlite3.Connection, team_code: str) -> list[dict[str, object]]:
+def team_roster(conn: records.Connection, team_code: str) -> list[dict[str, object]]:
     team = get_team(conn, team_code)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, tm.team_role, tm.status, "

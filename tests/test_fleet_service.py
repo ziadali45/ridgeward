@@ -1,7 +1,5 @@
 """Service schedules, meter readings, and fuel consumption."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from fleet_support import TODAY, answer, err, ok, reading, refusals, seed_schedule, seed_vehicle
 

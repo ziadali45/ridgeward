@@ -19,17 +19,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
-from ridgeward.tour_common import (
-    EQUIPMENT_OUTSTANDING,
-    date_range,
-    day_summary,
-    guests_subquery,
-    num,
-    ratio_round,
-    status_counts,
-    unsigned_subquery,
-)
+from ridgeward.tour_common import EQUIPMENT_OUTSTANDING, guests_subquery, unsigned_subquery
 from ridgeward.vocab_tour import (
     BOOKING_STATUSES,
     DEPARTURE_STATUSES,
@@ -113,7 +105,7 @@ _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
-    start_day, end_day = date_range(from_on, to_on)
+    start_day, end_day = dc.date_range(from_on, to_on)
     return (
         timeutil.format_date(start_day) if start_day else None,
         timeutil.format_date(end_day) if end_day else None,
@@ -121,15 +113,15 @@ def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | N
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["departures_by_status_on_day"] = status_counts(
+    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["departures_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM tour_departures "
         "WHERE date(starts_at) = ? GROUP BY status",
         day_text,
         DEPARTURE_STATUSES,
     )
-    report["bookings_by_status_on_day"] = status_counts(
+    report["bookings_by_status_on_day"] = dc.status_counts(
         conn,
         "SELECT b.status AS status, COUNT(*) AS n FROM tour_bookings b "
         "JOIN tour_departures t ON t.id = b.departure_id "
@@ -137,15 +129,15 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
         day_text,
         BOOKING_STATUSES,
     )
-    capacity = num(report, "capacity_on_day")
-    live = num(report, "live_guests_on_day")
-    report["occupancy_pct_x10_on_day"] = ratio_round(live * 1_000, capacity) if capacity else 0
+    capacity = dc.num(report, "capacity_on_day")
+    live = dc.num(report, "live_guests_on_day")
+    report["occupancy_pct_x10_on_day"] = dc.ratio_round(live * 1_000, capacity) if capacity else 0
     report["attention"] = (
-        num(report, "weather_holds_on_day")
-        + num(report, "unsigned_bookings_on_day")
-        + num(report, "equipment_outstanding")
-        + num(report, "serious_incidents_on_day")
-        + num(report, "no_show_guests_on_day")
+        dc.num(report, "weather_holds_on_day")
+        + dc.num(report, "unsigned_bookings_on_day")
+        + dc.num(report, "equipment_outstanding")
+        + dc.num(report, "serious_incidents_on_day")
+        + dc.num(report, "no_show_guests_on_day")
     )
     return report
 
@@ -193,7 +185,9 @@ def revenue(
             entry[field] = int(row[field])
             totals[field] += int(row[field])
         guests = int(row["guests"])
-        entry["net_per_guest_cents"] = ratio_round(int(row["net_cents"]), guests) if guests else 0
+        entry["net_per_guest_cents"] = (
+            dc.ratio_round(int(row["net_cents"]), guests) if guests else 0
+        )
         report_rows.append(entry)
     return {
         "by": grouping,
@@ -203,7 +197,7 @@ def revenue(
         "totals": {
             **totals,
             "net_per_guest_cents": (
-                ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
+                dc.ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
             ),
         },
         "refunds_total": totals["refund_cents"],
@@ -259,7 +253,7 @@ def occupancy(
                 "unsigned_bookings": int(row["unsigned_bookings"]),
                 "seats_left": capacity - live,
                 "is_full": live >= capacity,
-                "occupancy_pct_x10": ratio_round(live * 1_000, capacity),
+                "occupancy_pct_x10": dc.ratio_round(live * 1_000, capacity),
             }
         )
     return {
@@ -271,7 +265,7 @@ def occupancy(
         "capacity_total": capacity_total,
         "live_guests_total": live_total,
         "occupancy_pct_x10": (
-            ratio_round(live_total * 1_000, capacity_total) if capacity_total else 0
+            dc.ratio_round(live_total * 1_000, capacity_total) if capacity_total else 0
         ),
         "attention": attention,
     }
@@ -321,7 +315,7 @@ def guide_load(
         "max_minutes_per_day": MAX_GUIDE_MINUTES_PER_DAY,
         "rows": report_rows,
         "guide_days": len(report_rows),
-        "tour_minutes_total": sum(num(entry, "tour_minutes") for entry in report_rows),
-        "guests_total": sum(num(entry, "guests") for entry in report_rows),
+        "tour_minutes_total": sum(dc.num(entry, "tour_minutes") for entry in report_rows),
+        "guests_total": sum(dc.num(entry, "guests") for entry in report_rows),
         "overloaded": overloaded,
     }

@@ -5,8 +5,6 @@ shape and suspended status, and an imported requirement drives planning
 and the dashboard exactly like a hand-entered one.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 

@@ -8,8 +8,6 @@ Sales default to 5 January 2026 for a 35-year-old holder, valid
 from 10 January, so every derived date is exact.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, answer, area_helpers, coded_seed, flag_values, flags, seed_zone
 

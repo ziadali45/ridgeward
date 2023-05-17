@@ -7,8 +7,6 @@ closures on one zone are refused so the reason on record stays unambiguous.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
@@ -81,7 +79,7 @@ def add_observation(
     return _observation_dict(row)
 
 
-def _observation_dict(row: sqlite3.Row) -> dict[str, object]:
+def _observation_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row,
         (
@@ -100,7 +98,7 @@ def _observation_dict(row: sqlite3.Row) -> dict[str, object]:
 
 
 def list_observations(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     kind: str | None = None,
     zone_code: str | None = None,
@@ -119,7 +117,7 @@ def list_observations(
     return [_observation_dict(row) for row in rows]
 
 
-def _closure_dict(row: sqlite3.Row) -> dict[str, object]:
+def _closure_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(
         row, ("id", "zone_code", "starts_at", "ends_at", "reason", "status", "note")
     )
@@ -219,7 +217,7 @@ def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]
 
 
 def list_closures(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     zone_code: str | None = None,
     status: str | None = None,

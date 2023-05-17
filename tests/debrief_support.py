@@ -8,8 +8,6 @@ All dates sit in January 2026, safely in the past, and reports are
 pinned with explicit ``--as-of`` values.
 """
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 

@@ -1,7 +1,5 @@
 """CLI contract: exit codes, actor requirement, audit, text output."""
 
-from __future__ import annotations
-
 import argparse
 import json
 import os
@@ -95,7 +93,7 @@ def test_leaf_command_count() -> None:
                 walk(sub_parser, f"{prefix} {name}".strip())
 
     walk(parser, "")
-    assert len(leaves) == 749
+    assert len(leaves) == 825
     assert "shift assign" in leaves
     assert "report coverage" in leaves
     assert "terrain readiness" in leaves
@@ -116,6 +114,9 @@ def test_leaf_command_count() -> None:
     assert "tour summary" in leaves
     assert "kids summary" in leaves
     assert "spa summary" in leaves
+    assert "lodge summary" in leaves
+    assert "banquet summary" in leaves
+    assert "loyalty summary" in leaves
 
 
 def test_module_entry_point_subprocess(tmp_path: Path) -> None:

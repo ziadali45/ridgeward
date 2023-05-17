@@ -1,7 +1,5 @@
 """Equipment checks, observations, and closures."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 
 

@@ -6,8 +6,6 @@ refuse to import instead of being fabricated, and bulletins are not an
 importable kind at all.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 

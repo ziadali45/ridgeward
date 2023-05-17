@@ -12,7 +12,6 @@ fewest existing rostered minutes in the plan window, then member code.
 from __future__ import annotations
 
 import json
-import sqlite3
 
 from ridgeward import (
     records,
@@ -53,13 +52,13 @@ _ASSIGNMENT_SELECT = (
 )
 
 
-def _plan_dict(row: sqlite3.Row) -> dict[str, object]:
+def _plan_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, PLAN_FIELDS)
     record["force_approved"] = bool(record["force_approved"])
     return record
 
 
-def get_plan(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_plan(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn,
         _PLAN_SELECT + "WHERE p.code = ? GROUP BY p.id",
@@ -70,7 +69,7 @@ def get_plan(conn: sqlite3.Connection, code: str) -> dict[str, object]:
     return _plan_dict(row)
 
 
-def list_plans(conn: sqlite3.Connection, *, status: str | None = None) -> list[dict[str, object]]:
+def list_plans(conn: records.Connection, *, status: str | None = None) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.PLAN_STATUSES)
     rows = conn.execute(
         _PLAN_SELECT
@@ -80,7 +79,7 @@ def list_plans(conn: sqlite3.Connection, *, status: str | None = None) -> list[d
     return [_plan_dict(row) for row in rows]
 
 
-def plan_assignments(conn: sqlite3.Connection, plan_id: int) -> list[dict[str, object]]:
+def plan_assignments(conn: records.Connection, plan_id: int) -> list[dict[str, object]]:
     return records.list_rows(
         conn,
         _ASSIGNMENT_SELECT
@@ -90,7 +89,7 @@ def plan_assignments(conn: sqlite3.Connection, plan_id: int) -> list[dict[str, o
     )
 
 
-def show_plan(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def show_plan(conn: records.Connection, code: str) -> dict[str, object]:
     plan = get_plan(conn, code)
     plan["assignments"] = plan_assignments(conn, records.record_id(plan))
     return plan

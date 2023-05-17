@@ -12,17 +12,11 @@ sales still open at the till cannot close over them.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.retail_common import (
-    apply_updates,
-    clean_name,
-    clean_notes,
-    create_coded,
-    num,
-    refuse,
-)
+from ridgeward.declared_creates import creator, updater
+from ridgeward.register_lists import listing
+from ridgeward.retail_common import refuse
 from ridgeward.store import Store
 from ridgeward.vocab_retail import SHOP_KINDS, SHOP_STATUSES
 
@@ -59,114 +53,81 @@ get_shop = records.code_getter(
 
 def require_openable(shop: dict[str, object]) -> None:
     """Opening is earned: something stocked must actually be sellable."""
-    if num(shop, "stocked_products") == 0:
+    if dc.num(shop, "stocked_products") == 0:
         refuse(
             f"shop {shop['code']} cannot open with no stocked active product",
             "shop_no_stocked_products",
         )
 
 
-def create_shop(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    kind: str,
-    name: str,
-    zone_code: str,
-    status: str = "closed",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "shop code")
-    clean_status = validation.require_choice(status, "status", SHOP_STATUSES)
-    if clean_status == "open":
+def _shop_midcheck(cleaned: dict[str, object]) -> None:
+    if cleaned["status"] == "open":
         # A brand-new shop has no shelf yet, so the earned-open
         # rule refuses here exactly as it would on a later update.
         refuse(
-            f"shop {clean_code} cannot open with no stocked active product",
+            f"shop {cleaned['code']} cannot open with no stocked active product",
             "shop_no_stocked_products",
         )
-    with store.write_transaction():
-        create_coded(
-            store,
-            actor,
-            "retail_shops",
-            "retail_shop",
-            "retail shop",
-            "duplicate_shop_code",
-            clean_code,
-            sql=(
-                "INSERT INTO retail_shops(code, name, kind, zone_id, status, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            ),
-            values=(
-                clean_code,
-                clean_name(name),
-                validation.require_choice(kind, "kind", SHOP_KINDS),
-                zones.zone_id(store.conn, zone_code),
-                clean_status,
-                clean_notes(notes),
-            ),
+
+
+def _shop_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["zone_id"] = zones.zone_id(store.conn, str(cleaned["zone_code"]))
+
+
+create_shop = creator(
+    "retail_shops",
+    "retail_shop",
+    "retail shop",
+    "duplicate_shop_code",
+    get_shop,
+    (
+        ("code", validation.code_field("shop code")),
+        ("status", validation.choice("status", SHOP_STATUSES), "closed"),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", SHOP_KINDS)),
+        ("zone_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind zone_id status notes",
+    midcheck=("status", _shop_midcheck),
+    prepare=_shop_prepare,
+)
+
+
+list_shops = listing(
+    _SHOP_SELECT,
+    _SHOP_FIELDS,
+    (
+        ("status", "s.status", SHOP_STATUSES),
+        ("kind", "s.kind", SHOP_KINDS),
+        ("zone_code", "s.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+)
+
+
+def _shop_guard(
+    _store: Store, shop: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    target = updates.get("status")
+    if target == "open" and shop["status"] != "open":
+        require_openable(shop)
+    leaving_open = shop["status"] == "open" and target not in (None, "open")
+    if leaving_open and dc.num(shop, "open_sales"):
+        refuse(
+            f"shop {shop['code']} has {shop['open_sales']} open sale(s) at the till",
+            "shop_has_open_sales",
         )
-    return get_shop(store.conn, clean_code)
 
 
-def list_shops(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-    zone_code: str | None = None,
-) -> list[dict[str, object]]:
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _SHOP_SELECT,
-        _SHOP_FIELDS,
-        (
-            ("s.status", validation.optional_choice(status, "status", SHOP_STATUSES)),
-            ("s.kind", validation.optional_choice(kind, "kind", SHOP_KINDS)),
-            ("s.zone_id", zone_pk),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("s.code", "s.name"),
-        order_by="s.code",
-    )
-
-
-def update_shop(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    kind: str | None = None,
-    name: str | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a shop or move its status, honouring the earned rules.
-
-    Opening re-checks the stocked shelf, and leaving ``open``
-    while sales sit unfinished at the till is refused: those
-    customers are mid-transaction, not a rounding error.
-    """
-    updates = validation.collect_updates(
-        ("name", name, clean_name),
-        ("kind", kind, validation.choice("kind", SHOP_KINDS)),
-        ("status", status, validation.choice("status", SHOP_STATUSES)),
-        ("notes", notes, clean_notes),
-    )
-    with store.write_transaction():
-        shop = get_shop(store.conn, code)
-        target = updates.get("status")
-        if target == "open" and shop["status"] != "open":
-            require_openable(shop)
-        leaving_open = shop["status"] == "open" and target not in (None, "open")
-        if leaving_open and num(shop, "open_sales"):
-            refuse(
-                f"shop {shop['code']} has {shop['open_sales']} open sale(s) at the till",
-                "shop_has_open_sales",
-            )
-        apply_updates(store, actor, "retail_shops", "retail_shop", shop, updates)
-    return get_shop(store.conn, code)
+update_shop = updater(
+    "retail_shops",
+    "retail_shop",
+    get_shop,
+    (
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", SHOP_KINDS)),
+        ("status", validation.choice("status", SHOP_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_shop_guard,
+)

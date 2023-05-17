@@ -1,7 +1,5 @@
 """Incident lifecycle and state-machine rules."""
 
-from __future__ import annotations
-
 import json
 
 from conftest import Cli, flags

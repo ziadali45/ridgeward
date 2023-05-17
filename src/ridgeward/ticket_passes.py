@@ -10,8 +10,6 @@ is what refund pro-rating counts.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, terrain_common, ticketing_common, timeutil, validation
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.errors import ConflictError
@@ -46,7 +44,7 @@ _PASS_FIELDS_TEXT = (
 _PASS_FIELDS: tuple[str, ...] = tuple(_PASS_FIELDS_TEXT.split())
 
 
-def _pass_dict(row: sqlite3.Row) -> dict[str, object]:
+def _pass_dict(row: records.Row) -> dict[str, object]:
     holder_pass = records.row_dict(row, _PASS_FIELDS)
     holder_pass["zone_scope"] = holder_pass["zone_code"] or "all"
     holder_pass["validity_days"] = ticketing_common.day_span(
@@ -60,7 +58,7 @@ def _pass_dict(row: sqlite3.Row) -> dict[str, object]:
     return holder_pass
 
 
-def get_pass(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_pass(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _PASS_SELECT + "WHERE pa.code = ?", code, "ticket pass", "pass_not_found"
     )
@@ -68,7 +66,7 @@ def get_pass(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def list_passes(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     product_code: str | None = None,

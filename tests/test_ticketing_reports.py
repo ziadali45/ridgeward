@@ -1,7 +1,5 @@
 """Ticketing reports with exact-cent and exact-count expectations."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from ticketing_support import (
     YOUTH_BIRTH,
@@ -249,5 +247,5 @@ def test_ticketing_audit_metrics_and_health(ticket_cli: Cli) -> None:
     assert counts["ticket_sales"] == 2
     assert counts["ticket_scans"] == 1
     health = ticket_cli.ok("health")
-    assert health["schema_version"] == 41
+    assert health["schema_version"] == 44
     assert health["status"] == "ok"

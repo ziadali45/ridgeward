@@ -35,12 +35,18 @@ Mutations require an authenticated actor, fail closed:
   credentials. The last enabled admin cannot be disabled.
   Enforcement sits at the write-transaction boundary, and the audit
   actor must match the authenticated actor.
-- Reads stay open to anyone who can open the database file. File
-  permissions remain the boundary for reads: protect the database
-  file with operating-system accounts and permissions, and do not
-  expose it on a shared drive to people who should not see patrol
-  records. Anyone who can write the file directly can bypass the
-  CLI entirely — authentication governs the tool, not the disk.
+- **Read trust model (explicit decision).** Reads are unauthenticated
+  by design: Ridgeward is a single-operator local tool, and the
+  database file is the trust boundary. Anyone who can open the file
+  can read every record in it, including patient and pay records;
+  anyone who can write the file can bypass the CLI entirely.
+  Authentication governs mutations through the tool, not the disk.
+  Protect the file with operating-system accounts and permissions
+  (the tool creates it `0600`), keep it off shared drives, and treat
+  backups the same way. This boundary is pinned by
+  `tests/test_auth.py::test_reads_are_open_local_trust_model` so it
+  cannot drift silently; if multi-user read access is ever needed,
+  it requires a server in front of the file, not a CLI flag.
 
 ## Input handling
 

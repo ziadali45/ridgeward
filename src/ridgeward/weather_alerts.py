@@ -7,8 +7,6 @@ the morning-board summary. A resolved alert is terminal.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, telemetry, timeutil, validation, vocab
 from ridgeward.errors import NotFoundError, ValidationError
 from ridgeward.store import Store
@@ -26,7 +24,7 @@ _ALERT_SELECT = (
 
 
 def list_alerts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     severity: str | None = None,
@@ -91,7 +89,7 @@ def advance_alert(
     return records.row_dict(row, _ALERT_FIELDS)
 
 
-def telemetry_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def telemetry_summary(conn: records.Connection) -> dict[str, object]:
     """Station counts, open alerts by severity, and silent stations."""
     stations = conn.execute(
         "SELECT status, COUNT(*) AS n FROM weather_stations GROUP BY status"

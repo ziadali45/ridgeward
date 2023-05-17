@@ -12,7 +12,6 @@ readiness reporting in :mod:`ridgeward.fatigue`.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, datetime, time, timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab_wellness
@@ -29,7 +28,7 @@ _CHECKIN_FIELDS_TEXT = (
 _CHECKIN_FIELDS: tuple[str, ...] = tuple(_CHECKIN_FIELDS_TEXT.split())
 
 
-def _checkin_dict(row: sqlite3.Row) -> dict[str, object]:
+def _checkin_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _CHECKIN_FIELDS)
     record["illness"] = bool(record["illness"])
     return record
@@ -124,7 +123,7 @@ def submit_checkin(
 
 
 def get_checkin(
-    conn: sqlite3.Connection, member_code: str, *, on_date: str | None = None
+    conn: records.Connection, member_code: str, *, on_date: str | None = None
 ) -> dict[str, object]:
     member = members.get_member(conn, member_code)
     day = _parse_day(on_date, "on_date")
@@ -141,7 +140,7 @@ def get_checkin(
 
 
 def latest_checkin(
-    conn: sqlite3.Connection, member_pk: int, *, on_or_before: date
+    conn: records.Connection, member_pk: int, *, on_or_before: date
 ) -> dict[str, object] | None:
     row = conn.execute(
         _CHECKIN_SELECT + "WHERE c.member_id = ? AND c.on_date <= ? "
@@ -152,7 +151,7 @@ def latest_checkin(
 
 
 def latest_checkins(
-    conn: sqlite3.Connection, member_pks: list[int], *, on_or_before: date
+    conn: records.Connection, member_pks: list[int], *, on_or_before: date
 ) -> dict[int, dict[str, object]]:
     """Latest check-in per member in one query, keyed by member id."""
     if not member_pks:
@@ -173,7 +172,7 @@ def latest_checkins(
 
 
 def list_checkins(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     member_code: str | None = None,
     on_date: str | None = None,
@@ -214,7 +213,7 @@ def list_checkins(
 
 
 def checkin_history(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     member_code: str,
     *,
     from_on: str | None = None,
@@ -231,7 +230,7 @@ def checkin_history(
 
 
 def checkin_trends(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     member_code: str,
     *,
     from_on: str | None = None,
@@ -290,7 +289,7 @@ def checkin_trends(
 
 
 def missing_checkins(
-    conn: sqlite3.Connection, *, on_date: str | None = None
+    conn: records.Connection, *, on_date: str | None = None
 ) -> list[dict[str, object]]:
     """Members rostered on a date (shift starting that day) with no check-in."""
     day = _parse_day(on_date, "on_date")

@@ -138,7 +138,7 @@ Avalanche observations require `--danger-level`. Closure reasons:
 | `report equipment [--within-days N] [--as-of D]` | Equipment checks due | any overdue |
 | `report workload --from T --to T` | Member shift hours | never |
 | `report zones` | Zone counts by status | never |
-| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, dining, parking, retail, tours, kids club, spa, and fleet workshop (exit 1 when not quiet) |
+| `report briefing [--on-date D]` | Morning attention list across terrain, debrief, wellness, snowmaking, facilities, K9, lifts, ski school, ticketing, events, guest services, dining, parking, retail, tours, kids club, spa, fleet workshop, lodge, banquets, and loyalty (exit 1 when not quiet) |
 
 ## Facilities and work orders
 
@@ -182,8 +182,8 @@ expiry date and lapses the day after.
 
 | Command | Purpose |
 |---|---|
-| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, or `fleetlicences` |
-| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, or `fleetlicences`; partial imports exit 1 and list failed rows |
+| `export KIND [--format json\|csv] [--output FILE]` | Export `members`, `zones`, `equipment`, `certifications`, `teams`, `patients`, `courses`, `materials`, `stations`, `vehicles`, `volunteers`, `signs`, `invoices`, `alerts`, `permits`, `bulletins`, `requirements`, `assets`, `segments`, `features`, `debriefs`, `actions`, `standdowns`, `checkins`, `repairs`, `lessons`, `exposure`, `errors`, `snowguns`, `snowsources`, `snowruns`, `facilities`, `workorders`, `contractors`, `dogs`, `deployments`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, `fleetlicences`, `lodgeproperties`, `lodgeroomtypes`, `lodgerooms`, `lodgeseasons`, `banquetspaces`, `banquetpackages`, `banquetcoordinators`, `loyaltytiers`, `loyaltymembers`, `loyaltyrewards`, or `loyaltycampaigns` |
+| `import KIND FILE [--format json\|csv]` | Import `members`, `zones`, `equipment`, `teams`, `courses`, `stations`, `vehicles`, `volunteers`, `requirements`, `assets`, `segments`, `features`, `checkins`, `standdowns`, `actions`, `snowguns`, `snowsources`, `facilities`, `contractors`, `dogs`, `lifts`, `instructors`, `lessonproducts`, `rentalitems`, `ticketproducts`, `gates`, `events`, `venues`, `menuitems`, `lostitems`, `groups`, `lots`, `routes`, `shops`, `retailproducts`, `tourproducts`, `kidsrooms`, `kidsprogrammes`, `sparooms`, `spatreatments`, `spatherapists`, `fleetservices`, `fleetlicences`, `lodgeproperties`, `lodgeroomtypes`, `lodgerooms`, `lodgeseasons`, `banquetspaces`, `banquetpackages`, `banquetcoordinators`, `loyaltytiers`, `loyaltymembers`, `loyaltyrewards`, or `loyaltycampaigns`; partial imports exit 1 and list failed rows |
 | `backup DESTINATION [--force]` | Consistent database backup, 0600 |
 | `restore SOURCE [--force]` | Validate and restore a backup |
 
@@ -229,6 +229,14 @@ and qualification sets travel as comma lists. Fleet vehicles
 keep their established `vehicles` kind; `fleetservices` and
 `fleetlicences` are the workshop registers beside them, and no
 enrolments, bookings, or work orders travel with any of them.
+The round-12 registers follow the same rule: only an `open`
+lodge property, an `active` room type, a `dirty` room (ready is
+earned by inspected cleaning and occupied by check-in), a
+`closed` banquet space, and `active` banquet packages and
+coordinators and loyalty tiers, members, rewards, and campaigns
+import back; rate seasons carry no status. Feature, inclusion,
+specialty, and benefit sets travel as comma lists, and no
+reservations, bookings, or loyalty points travel with them.
 
 ## Health, metrics, logging
 
@@ -1568,3 +1576,217 @@ open pool in the same transaction; an in-range check never
 opens one by itself. Utilisation divides booked minutes by
 720 operating minutes per room-day and by exact shift minutes
 per therapist, in tenths of a percent.
+
+## Lodging
+
+| Command | Purpose |
+|---|---|
+| `lodge property-add CODE --name N --kind K [--notes T]` | Register a property; starts open |
+| `lodge property-list [--kind K] [--status S] [--search T]` | Properties with room and reservation counts |
+| `lodge property-update CODE [--name N] [--status S] [--reason T] [--notes T]` | Close, maintain, reopen, or retire a property |
+| `lodge room-type-add CODE --property P --name N --capacity N --base-rate-cents N --bed-kind K [--notes T]` | Register a room type; base rate is exact cents per night |
+| `lodge room-type-list [--property P] [--bed-kind K] [--status S] [--search T]` | Room types with room, season, and booking counts |
+| `lodge room-type-update CODE [--name N] [--capacity N] [--base-rate-cents N] [--status S] [--reason T] [--notes T]` | Resize, reprice, or retire; sold stays keep their rates |
+| `lodge room-add CODE --property P --room-type T --floor N [--features a,b] [--notes T]` | Register a room; starts dirty |
+| `lodge room-list [--property P] [--room-type T] [--status S] [--floor N] [--search T]` | Rooms with task and stay counts |
+| `lodge room-update CODE [--floor N] [--features a,b] [--status S] [--reason T] [--notes T]` | Dirty, maintain, shelve, or retire; ready is earned |
+| `lodge season-add CODE --room-type T --name N --starts-on D --ends-on D --multiplier-bps N [--notes T]` | Rate season at exact basis points; overlaps refused |
+| `lodge season-list [--room-type T] [--from-on D] [--to-on D]` | Rate seasons overlapping a window |
+| `lodge reservation-add CODE --room-type T --guest N --check-in-on D --check-out-on D [--party-size N] [--deposit-cents N] [--deposit-method M] [--contact T] [--notes T]` | Hold a stay; nightly rates and deposit snapshotted |
+| `lodge reservation-list [--property P] [--room-type T] [--status S] [--from-on D] [--to-on D] [--search T]` | Reservations with folio totals |
+| `lodge reservation-show CODE` | One reservation with folio charges and payments |
+| `lodge reservation-status CODE STATUS [--reason T] [--at T]` | Confirm (earned), cancel on tier, or no-show |
+| `lodge reservation-checkin CODE --room R [--at T]` | Assign an inspected-ready room; early fee exact |
+| `lodge reservation-checkout CODE [--at T]` | Late fee, dirty room, turnover task raised |
+| `lodge housekeeping-add CODE --room R --kind K [--due-on D] [--priority P] [--assigned N] [--estimated-minutes N] [--reservation R] [--notes T]` | Raise a cleaning task for a room |
+| `lodge housekeeping-list [--room R] [--kind K] [--status S] [--priority P] [--assigned N] [--from-on D] [--to-on D] [--overdue-only] [--as-of D]` | Tasks; `--overdue-only` exits 1 when any |
+| `lodge housekeeping-status CODE STATUS [--reason T] [--at T] [--actual-minutes N] [--assigned N]` | Start, clean, inspect (earned), fail, or cancel |
+| `lodge charge-add --reservation R [--kind K] --description T [--quantity N] --unit-cents N [--notes T]` | Ring a folio charge onto a live stay, exact cents |
+| `lodge payment-add --reservation R --method M --amount-cents N [--reference T] [--notes T]` | Record deposit or folio money, exact cents |
+| `lodge summary [--as-of D]` | Day counts, rooms, tasks, deposits; exits 1 on problems |
+| `lodge occupancy [--from-on D] [--to-on D]` | Room-nights sold vs available per type; exits 1 when sold out |
+| `lodge revenue [--by property\|room_type\|day] [--from-on D] [--to-on D]` | Revenue with fees and refunds shown; exits 1 on any refund |
+| `lodge housekeeping-report [--from-on D] [--to-on D] [--as-of D]` | Task load, minutes, overdue; exits 1 on problems |
+
+Property kinds: `hotel`, `lodge`, `chalet`, `hostel`,
+`apartment`. A room type carries an exact guest capacity, a
+base rate in exact cents per night, and a bed kind; a physical
+room belongs to one property and one of its room types, with a
+floor and a feature set (`ensuite`, `balcony`, `fireplace`,
+`kitchenette`, `accessible`, `ski_storage`, `lake_view`,
+`mountain_view`, `bathtub`, `workspace`). Rooms start `dirty`;
+`ready` is earned only by a cleaned housekeeping task passing
+inspection (`room_ready_earned` refuses the manual move) and
+`occupied` only by check-in (`room_occupied_earned`).
+
+A rate season multiplies the base rate by exact basis points
+over an inclusive date range -- 15,000 bps is one and a half
+times -- and seasons for one room type never overlap
+(`season_overlap`), so each night prices unambiguously: 9,999
+cents at 15,000 bps is 14,999 that night. A reservation
+snapshots its nightly rates, room total, and deposit due (25
+percent of the total, half up), and starts `held`;
+`confirmed` is earned only with the deposit rule met
+(`deposit_not_met`), the property open, the room type active,
+and a physical room free on every night
+(`room_type_sold_out`). Cancellation tiers by whole days
+before check-in: free at seven or more, 25 percent from
+three, 50 percent at two, 75 percent the day before, refused
+on or after the check-in date (`cancellation_after_checkin`);
+the fee settles against the deposit held, leaving an exact
+refund or balance due. A no-show keeps the whole first night.
+
+Check-in assigns one inspected-ready room of the reserved type
+(`room_not_ready`, `room_overlap`, `room_assignment_mismatch`);
+arriving before 15:00 on the check-in date rings an early fee
+of 50, 25, or 10 percent of the first night by arrival hour.
+Check-out after 11:00 rings a late fee of 10, 25, 50, or 100
+percent of the last night by minutes late, plus a whole
+last-night rate per further day, dirties the room, and raises
+its turnover task in the same transaction. Folio charges and
+payments are exact cents; pre-arrival payments are deposit
+money, and the folio is `settled` only as an earned state --
+stay over and balance exactly zero.
+## Weddings and banquets
+
+| Command | Purpose |
+|---|---|
+| `banquet space-add CODE --name N --kind K --seated-capacity N --standing-capacity N --theatre-capacity N --cabaret-capacity N --rental-cents N [--notes T]` | Register a space; starts closed |
+| `banquet space-list [--kind K] [--status S] [--layout L] [--min-capacity N] [--search T]` | Spaces with booking and guest counts |
+| `banquet space-update CODE [--name N] [--seated-capacity N] [--standing-capacity N] [--theatre-capacity N] [--cabaret-capacity N] [--rental-cents N] [--status S] [--reason T] [--notes T]` | Resize, reprice, open, close, maintain, retire |
+| `banquet package-add CODE --name N --kind K --per-head-cents N --minimum-guests N [--inclusions a,b] [--notes T]` | Register a package; price is exact cents per head |
+| `banquet package-list [--kind K] [--status S] [--inclusion I] [--search T]` | Packages with booking, guest, booked-cent counts |
+| `banquet package-update CODE [--name N] [--per-head-cents N] [--minimum-guests N] [--inclusions a,b] [--status S] [--notes T]` | Reprice, reminimum, or retire; kind is identity |
+| `banquet coordinator-add CODE --member M [--specialties a,b] [--notes T]` | Link a member as coordinator |
+| `banquet coordinator-list [--status S] [--specialty S] [--search T]` | Coordinators with booking and milestone counts |
+| `banquet coordinator-update CODE [--specialties a,b] [--status S] [--notes T]` | Respecialise, leave, return, or retire |
+| `banquet booking-add CODE --space S --package P --client N --starts-at T --ends-at T [--kind K] [--layout L] [--guests N] [--coordinator C] [--contact T] [--notes T]` | Enquire; snapshots rental and per-head price |
+| `banquet booking-list [--space S] [--package P] [--coordinator C] [--status S] [--kind K] [--from-on D] [--to-on D] [--search T]` | Bookings with exact money, paid, balance |
+| `banquet booking-show CODE` | One booking: schedule, payments, menu, tastings, vendors, timeline, staffing, invoice |
+| `banquet booking-update CODE [--guests N] [--layout L] [--coordinator C] [--starts-at T] [--ends-at T] [--contact T] [--notes T]` | Resize, relayout, reassign, reschedule; money re-derives |
+| `banquet booking-status CODE STATUS [--reason T] [--at T]` | Confirm (earned), complete, or cancel on tier |
+| `banquet deposit-add --booking B --amount-cents N [--kind K] [--method M] [--paid-on D] [--notes T]` | Record a payment; never past the balance |
+| `banquet menu-add --booking B --course C --name N --per-head-cents N [--notes T]` | Per-head menu upgrade on a live booking |
+| `banquet tasting-add --booking B --scheduled-on D --attendees N [--fee-cents N] [--outcome O] [--notes T]` | Menu tasting before the event day |
+| `banquet vendor-add --booking B --kind K --name N --fee-cents N [--status S] [--contact T] [--notes T]` | Coordinate a vendor at an exact fee |
+| `banquet milestone-add CODE --booking B --kind K --title T --due-on D [--notes T]` | Dated timeline step, due by the event day |
+| `banquet milestone-complete CODE [--at T] [--notes T]` | Record a timeline step done |
+| `banquet staffing-set --booking B --servers N --bartenders N --chefs N [--notes T]` | Roster staff against exact ratios |
+| `banquet invoice-settle CODE [--at T]` | Settle a completed invoice paid in full |
+| `banquet summary [--as-of D]` | Day counts, pipeline, overdue steps; exits 1 on problems |
+| `banquet revenue [--by space\|package\|kind\|month] [--from-on D] [--to-on D]` | Booking revenue with refunds and fees; exits 1 on any refund |
+| `banquet pipeline [--from-on D] [--to-on D] [--as-of D]` | Live bookings, balances, blocking gaps; exits 1 on problems |
+
+Space kinds: `ballroom`, `lodge`, `terrace`, `barn`, `garden`,
+`pavilion`, each with an exact guest capacity per layout
+(`seated`, `standing`, `theatre`, `cabaret`) and an exact-cent
+rental. Spaces start `closed`; maintenance returns through
+`closed`, retiring is terminal, and a layout capacity never
+shrinks below live bookings in that layout
+(`capacity_below_bookings`). Packages carry an exact-cent
+per-head price, a minimum guest count (`below_minimum_guests`),
+and inclusions (`ceremony`, `catering`, `bar`, `cake`,
+`flowers`, `music`, `rentals`, `lighting`, `coordinator`,
+`tasting`); retiring is terminal (`package_retired`).
+
+A coordinator is one active member with specialties
+(`weddings`, `corporate`, `ceremony`, `catering`, `vendors`,
+`timeline`). A booking snapshots rental, per-head price, and
+minimum; its total is rental plus per-head times guests plus
+per-head menu upgrades times guests, and the deposit schedule
+splits it 25/50/25 exact cents due at booking, 90 days
+before, and 14 days before the event. An enquiry holds its
+space and coordinator: overlaps refuse (`banquet_overlap`), a
+start exactly at the previous end is fine. Confirmation is
+earned -- first deposit tranche paid (`deposit_shortfall`),
+coordinator assigned and active (`coordinator_missing`,
+`coordinator_not_active`), staffing at ratio, one server per
+15 guests, one bartender per 50, one chef per 75
+(`staffing_shortfall`), space open and holding the layout
+(`space_not_open`, `capacity_exceeded`), package active.
+Cancellation tiers by whole days of notice: 10 percent kept
+from 180 days, 25 from 90, 50 from 30, 75 inside the last
+month, refused at or after the start
+(`cancellation_after_start`); the refund is what was paid
+beyond the fee. Payments never exceed the balance
+(`payment_exceeds_balance`). The final invoice settles only
+when the event completed and payments equal the total to the
+cent (`invoice_not_completed`, `invoice_balance_outstanding`).
+## Loyalty and membership programme
+
+| Command | Purpose |
+|---|---|
+| `loyalty tier-add CODE --name N --threshold-points N --earn-multiplier-bps N [--benefits a,b] [--notes T]` | Register a tier rung: exact threshold, multiplier, benefits |
+| `loyalty tier-list [--status S] [--search T] [--as-of D]` | Tiers by threshold with derived member counts |
+| `loyalty tier-update CODE [--name N] [--threshold-points N] [--earn-multiplier-bps N] [--benefits a,b] [--status S] [--reason T] [--notes T]` | Correct a tier or retire it terminally |
+| `loyalty member-add CODE --name N [--email T] [--pass P] [--enrolled-on D] [--notes T]` | Enrol a member account, optionally linking a pass |
+| `loyalty member-list [--status S] [--tier T] [--search T] [--as-of D]` | Accounts with derived tier and balance |
+| `loyalty member-show CODE [--as-of D]` | One account: derived tier, balance, downgrade projection |
+| `loyalty member-update CODE [--name N] [--email T] [--status S] [--reason T] [--as-of D] [--notes T]` | Correct, suspend, reactivate, or close an account |
+| `loyalty member-link-pass CODE [--pass P] [--clear]` | Link one active ticket pass, or clear the link |
+| `loyalty reward-add CODE --name N --kind K --points-cost N --value-cents N [--min-tier T] [--notes T]` | Catalogue a reward: points cost, cent value, tier gate |
+| `loyalty reward-list [--kind K] [--status S] [--search T]` | Rewards with redemption totals and cents per point |
+| `loyalty reward-update CODE [--name N] [--points-cost N] [--value-cents N] [--min-tier T] [--clear-min-tier] [--status S] [--reason T] [--notes T]` | Reprice, re-gate, or retire a reward |
+| `loyalty campaign-add CODE --name N --multiplier-bps N --starts-on D --ends-on D [--source K] [--notes T]` | Bonus window: multiplier bps over exact dates |
+| `loyalty campaign-list [--status S] [--source K] [--from-on D] [--to-on D]` | Campaigns with earn and member totals |
+| `loyalty campaign-update CODE [--name N] [--multiplier-bps N] [--starts-on D] [--ends-on D] [--source K] [--clear-source] [--status S] [--reason T] [--notes T]` | Retune a window or cancel a campaign |
+| `loyalty earn-add CODE --member M --source K [--spend-cents N] [--base-points N] [--earned-on D] [--expiry-months N] [--reference T] [--notes T]` | Post an earn lot: spend or base points, exact expiry |
+| `loyalty earn-list [--member M] [--source K] [--status S] [--from-on D] [--to-on D] [--as-of D]` | Earn lots with remaining points and expiry |
+| `loyalty earn-void CODE [--reason T]` | Void an unredeemed earn lot, reason required |
+| `loyalty redeem-add CODE --member M --reward R [--redeemed-on D] [--notes T]` | Redeem a reward FIFO from unexpired lots |
+| `loyalty redeem-list [--member M] [--reward R] [--status S] [--from-on D] [--to-on D]` | Redemptions with their FIFO allocations |
+| `loyalty redeem-cancel CODE [--reason T]` | Cancel a redemption, restoring its lots |
+| `loyalty statement CODE [--from-on D] [--to-on D]` | One member statement: opening to closing, exact |
+| `loyalty summary [--as-of D]` | Programme counts, points, liability; exits 1 on problems |
+| `loyalty tier-report [--as-of D]` | Members per derived tier, downgrade risk; exits 1 |
+| `loyalty liability [--as-of D] [--point-value-cents N]` | Points outstanding times cent value; exits 1 on problems |
+| `loyalty expiry-report [--as-of D] [--within-days N]` | Lots expiring inside a window; exits 1 when any |
+
+Points are exact integers, money exact integer cents, and
+multipliers exact basis points (10,000 bps is 1.0x). A tier
+is a rung with an exact threshold and benefit set
+(`priority_booking`, `guest_pass`, `free_rental`,
+`lounge_access`, `lesson_discount`, `retail_discount`,
+`early_lifts`, `birthday_bonus`); two active tiers never
+share a threshold (`tier_threshold_taken`) and retiring is
+terminal. A member's tier is derived, never set: it is the
+highest active tier whose threshold the member's rolling
+twelve-month earn activity meets on the as-of date, voided
+earns excluded, redeemed and expired lots still counting as
+activity. When the window rolls past old earns the tier
+downgrades at once, with no grace period; `member-show` and
+`tier-report` project the downgrade ninety days ahead.
+Enrolment may link one ticket pass, which must exist, be
+active, and belong to no other account (`pass_not_found`,
+`pass_not_active`, `pass_already_linked`). Suspended accounts
+neither earn nor redeem; closing is refused while unexpired
+points remain (`member_has_balance`).
+
+Spend sources (`lift_ticket`, `rental`, `lesson`, `dining`,
+`retail`, `spa`, `lodging`, `other_spend`) earn one base
+point per 100 cents; bonus sources (`referral`, `birthday`,
+`survey`, `check_in`, `goodwill`) earn stated base points.
+The derived tier multiplier at the earn date and the best
+campaign covering the date and source apply together with a
+single half-up rounding, snapshotted on the lot; campaigns
+never stack and a cancelled campaign applies to nothing,
+even backdated earns. Lots expire a stated number of
+calendar months after earning (default 24), valid through
+the day before the same date that many months on. Voiding a
+lot is terminal and refused once a completed redemption took
+its points (`earn_already_redeemed`).
+
+Redemption is earned only with sufficient unexpired balance:
+lots are consumed earliest-expiry first, every allocation is
+recorded, partial redemption never happens
+(`insufficient_points`), and the balance never goes negative.
+A reward may gate on a minimum tier, whose threshold is
+snapshotted at catalogue time (`reward_tier_required`).
+Cancelling a redemption restores its lots, though a lot that
+expired meanwhile stays expired. Statements reconcile
+opening to closing through earn, redemption, and expiry
+entries. Liability is points outstanding times the stated
+cent value per point (default one), split by derived tier.
+Summary, tier, liability, and expiry reports exit 1 on
+points expiring inside thirty days, suspended or closed
+balances, projected downgrades, or lots found expiring.

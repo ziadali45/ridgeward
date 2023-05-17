@@ -8,8 +8,6 @@ Fleet vehicles already travel as ``vehicles``; the workshop
 registers beside them are the service schedules and licences.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest
@@ -207,11 +205,7 @@ def test_import_unknown_fields_and_missing_parents(registers: Cli, tmp_path: Pat
         ("fleetservices", {"vehicle_code": "NOPE"}, "vehicle_not_found"),
         ("fleetlicences", {"member_code": "NOPE"}, "member_not_found"),
     )
-    for index, (kind, patch, error) in enumerate(cases):
-        record = {**_EXPECTED[kind], "code": f"ORPHAN-{index}", **patch}
-        transfer_support.assert_import_refused(
-            registers, tmp_path, kind, record, f"orphan{index}.json", error
-        )
+    transfer_support.assert_missing_parents(registers, tmp_path, _EXPECTED, cases)
     bad = {**_EXPECTED["sparooms"], "code": "RM-X", "altitude_m": 2400}
     transfer_support.assert_import_refused(
         registers, tmp_path, "sparooms", bad, "bad-room.json", "unknown_field"
@@ -254,10 +248,10 @@ def test_round11_registries_are_exact() -> None:
     """Kind registries grow by the seven round-11 kinds, in order."""
     from ridgeward import exports, transfer
 
-    assert exports.EXPORT_KINDS[-7:] == tuple(_FIELDS)
-    assert transfer.IMPORT_KINDS[-7:] == tuple(_FIELDS)
-    assert len(exports.EXPORT_KINDS) == 59
-    assert len(transfer.IMPORT_KINDS) == 43
+    assert exports.EXPORT_KINDS[-18:-11] == tuple(_FIELDS)
+    assert transfer.IMPORT_KINDS[-18:-11] == tuple(_FIELDS)
+    assert len(exports.EXPORT_KINDS) == 70
+    assert len(transfer.IMPORT_KINDS) == 54
     # Fleet vehicles keep their established kind; no alias appears.
     assert "vehicles" in exports.EXPORT_KINDS
     assert "fleetvehicles" not in exports.EXPORT_KINDS

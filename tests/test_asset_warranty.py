@@ -1,7 +1,5 @@
 """Asset warranty claims and lifecycle portfolio aggregates."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from test_asset_procurement import receive_args, seed_order
 from test_asset_recalls import recall_args

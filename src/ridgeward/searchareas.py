@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, searchops, teams, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -177,7 +175,7 @@ def advance_area(
 
 
 def list_areas(
-    conn: sqlite3.Connection, *, operation_code: str | None = None, status: str | None = None
+    conn: records.Connection, *, operation_code: str | None = None, status: str | None = None
 ) -> list[dict[str, object]]:
     operation_pk = (
         records.record_id(searchops.get_operation(conn, operation_code)) if operation_code else None

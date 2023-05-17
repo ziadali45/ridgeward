@@ -4,8 +4,6 @@ Also home to the shared forecast seed helpers imported by the
 publication and reports test modules.
 """
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member
 
 WINDOW = {"valid_from": "2027-01-10T06:00:00", "valid_until": "2027-01-11T06:00:00"}

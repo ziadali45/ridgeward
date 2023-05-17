@@ -18,18 +18,9 @@ back to the customer, a negative net is money collected.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.retail_common import (
-    create_coded,
-    line_money,
-    moment,
-    num,
-    ratio_round,
-    refuse,
-    require_reason,
-)
+from ridgeward.retail_common import line_money, refuse
 from ridgeward.retail_products import get_product
 from ridgeward.retail_sales import get_sale, sale_lines
 from ridgeward.retail_stock import move_stock
@@ -61,7 +52,7 @@ get_return = records.code_getter(
 )
 
 
-def list_returns(conn: sqlite3.Connection, sale_pk: int) -> list[dict[str, object]]:
+def list_returns(conn: records.Connection, sale_pk: int) -> list[dict[str, object]]:
     """One sale's returns and exchanges, oldest first."""
     rows = conn.execute(_RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk,)).fetchall()
     return [records.row_dict(row, _RETURN_FIELDS) for row in rows]
@@ -80,8 +71,8 @@ def _cumulative_refund(lines: list[dict[str, object]], returned_units: int) -> i
     for line in lines:
         if remaining <= 0:
             break
-        allocated = min(remaining, num(line, "quantity"))
-        refund += ratio_round(num(line, "total_cents") * allocated, num(line, "quantity"))
+        allocated = min(remaining, dc.num(line, "quantity"))
+        refund += dc.ratio_round(dc.num(line, "total_cents") * allocated, dc.num(line, "quantity"))
         remaining -= allocated
     return refund
 
@@ -108,13 +99,13 @@ def create_return(
     )
     clean_condition = validation.require_choice(condition, "condition", RETURN_CONDITIONS)
     clean_method = validation.require_choice(method, "method", PAYMENT_METHODS)
-    clean_reason = require_reason(reason, "take a return")
+    clean_reason = dc.require_reason(reason, "take a return")
     clean_exchange_qty = validation.require_int(
         exchange_quantity, "exchange_quantity", minimum=0, maximum=MAX_LINE_QUANTITY
     )
     if bool(exchange_product_code) != bool(clean_exchange_qty):
         refuse("an exchange names both a product and a quantity", "exchange_incomplete")
-    returned = moment(returned_at, "returned_at")
+    returned = dc.moment(returned_at, "returned_at")
     with store.write_transaction():
         sale = get_sale(store.conn, sale_code)
         if sale["status"] != "completed":
@@ -140,7 +131,7 @@ def create_return(
         lines = [
             line for line in sale_lines(store.conn, sale) if line["product_code"] == product["code"]
         ]
-        sold = sum(num(line, "quantity") for line in lines)
+        sold = sum(dc.num(line, "quantity") for line in lines)
         prior = store.conn.execute(
             "SELECT COALESCE(SUM(quantity), 0) AS units, "
             "COALESCE(SUM(refund_cents), 0) AS refunded FROM retail_returns "
@@ -172,10 +163,10 @@ def create_return(
                 )
             exchange_cents = line_money(
                 clean_exchange_qty,
-                num(exchange, "price_cents"),
-                num(exchange, "cost_cents"),
+                dc.num(exchange, "price_cents"),
+                dc.num(exchange, "cost_cents"),
                 0,
-                num(exchange, "tax_bps"),
+                dc.num(exchange, "tax_bps"),
             )["total_cents"]
             exchange_pk = records.record_id(exchange)
             move_stock(
@@ -188,7 +179,7 @@ def create_return(
                 ref_code=clean_code,
                 occurred_text=format_datetime(returned),
             )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             "retail_returns",
@@ -196,11 +187,10 @@ def create_return(
             "retail return",
             "duplicate_return_code",
             clean_code,
-            sql=(
-                "INSERT INTO retail_returns(code, sale_id, product_id, quantity, "
-                "condition, refund_cents, exchange_product_id, exchange_quantity, "
-                "exchange_cents, net_cents, method, reason, returned_at, notes, "
-                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code sale_id product_id quantity condition refund_cents "
+                "exchange_product_id exchange_quantity exchange_cents net_cents method "
+                "reason returned_at notes "
             ),
             values=(
                 clean_code,

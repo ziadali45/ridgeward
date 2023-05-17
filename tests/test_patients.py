@@ -1,7 +1,5 @@
 """Patient care: triage, vitals validation, treatments, handovers."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 
 

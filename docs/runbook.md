@@ -133,14 +133,21 @@ waiver; kids rooms breaching their carer ratio and incidents
 whose parents are not yet notified; open spa pools without an
 in-range water check today and bookings still unconfirmed; and
 fleet service past its meter interval with critical work orders
-standing open. A quiet briefing (exit 0) means none of those
+standing open; overdue lodge housekeeping, rooms out of
+service, and no-shows; overdue banquet milestones, enquiries
+without a coordinator, and spaces in maintenance; and loyalty
+points expiring inside 30 days or held by suspended and closed
+members. A quiet briefing (exit 0) means none of those
 queues has work. Follow up in the owning area command
 (`terrain`, `debrief`, `wellness`, `parking`, `retail`, `tour`,
-`kids`, `spa`, `fleet`) rather than editing data by hand. The
+`kids`, `spa`, `fleet`, `lodge`, `banquet`, `loyalty`) rather
+than editing data by hand. The
 dashboard carries the matching counts (`lots_full`,
 `vehicles_inside`, `shops_open`, `low_stock_products`,
 `tour_departures_today`, `kids_enrolled_today`,
-`spa_bookings_today`, `fleet_service_overdue`, and their
+`spa_bookings_today`, `fleet_service_overdue`,
+`lodge_housekeeping_overdue`, `banquet_milestones_overdue`,
+`loyalty_points_outstanding`, and their
 neighbours), and `metrics` gauges open parking incidents,
 low-stock products, today's weather holds, unnotified kids
 incidents, unchecked open pools, open fleet work orders, and

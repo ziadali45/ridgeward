@@ -8,10 +8,9 @@ tests record fracture behaviour against the same pit.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _PIT_SELECT = (
@@ -86,18 +85,16 @@ def create_pit(
     return get_pit(store.conn, clean_code)
 
 
-def list_pits(
-    conn: sqlite3.Connection, *, zone_code: str | None = None, aspect: str | None = None
-) -> list[dict[str, object]]:
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    clean_aspect = validation.optional_choice(aspect, "aspect", vocab.ASPECTS)
-    return records.list_rows(
-        conn,
-        _PIT_SELECT + "WHERE (? IS NULL OR p.zone_id = ?) AND (? IS NULL OR p.aspect = ?) "
-        "ORDER BY p.dug_at DESC, p.code",
-        (zone_pk, zone_pk, clean_aspect, clean_aspect),
-        _PIT_FIELDS,
-    )
+list_pits = listing(
+    _PIT_SELECT,
+    _PIT_FIELDS,
+    (
+        ("zone_code", "p.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+        ("aspect", "p.aspect", vocab.ASPECTS),
+    ),
+    search_columns=(),
+    order_by="p.dug_at DESC, p.code",
+)
 
 
 def add_layer(
@@ -163,7 +160,7 @@ def add_layer(
     return records.row_dict(row, _LAYER_FIELDS)
 
 
-def list_layers(conn: sqlite3.Connection, pit_code: str) -> list[dict[str, object]]:
+def list_layers(conn: records.Connection, pit_code: str) -> list[dict[str, object]]:
     pit = get_pit(conn, pit_code)
     return records.list_rows(
         conn,
@@ -234,7 +231,7 @@ def add_stability_test(
     return records.row_dict(row, _TEST_FIELDS)
 
 
-def list_stability_tests(conn: sqlite3.Connection, pit_code: str) -> list[dict[str, object]]:
+def list_stability_tests(conn: records.Connection, pit_code: str) -> list[dict[str, object]]:
     pit = get_pit(conn, pit_code)
     return records.list_rows(
         conn,
@@ -245,7 +242,7 @@ def list_stability_tests(conn: sqlite3.Connection, pit_code: str) -> list[dict[s
     )
 
 
-def pit_summary(conn: sqlite3.Connection, pit_code: str) -> dict[str, object]:
+def pit_summary(conn: records.Connection, pit_code: str) -> dict[str, object]:
     """Profile completeness, weak layers, and worst test result."""
     pit = get_pit(conn, pit_code)
     layers = list_layers(conn, pit_code)

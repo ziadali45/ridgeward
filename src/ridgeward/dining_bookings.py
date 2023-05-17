@@ -17,11 +17,10 @@ wherever they are.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
+from ridgeward import dining_common as dc
 from ridgeward import members, records, snowmaking_common, timeutil, validation
-from ridgeward.dining_common import clean_notes, create_coded, list_params, num, require_reason
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -74,7 +73,7 @@ get_reservation = records.code_getter(
 
 
 def _overlapping_party(
-    conn: sqlite3.Connection, venue_pk: int, starts_at: str, ends_at: str
+    conn: records.Connection, venue_pk: int, starts_at: str, ends_at: str
 ) -> int:
     """Party size already promised seats across one window."""
     row = conn.execute(
@@ -119,7 +118,7 @@ def create_reservation(
                 f"venue {venue['code']} is closed and takes no reservations",
                 code="venue_closed",
             )
-        seats = num(venue, "seats")
+        seats = dc.num(venue, "seats")
         if party > seats:
             raise ConflictError(
                 f"party of {party} exceeds venue {venue['code']} seats {seats}",
@@ -132,7 +131,7 @@ def create_reservation(
                 f"{start_text} to {end_text}, party needs {party}",
                 code="reservation_capacity_exceeded",
             )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="dining_reservations",
@@ -140,12 +139,11 @@ def create_reservation(
             label="dining reservation",
             duplicate_code="duplicate_reservation_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO dining_reservations(code, venue_id, guest_name, party_size, "
-                "starts_at, ends_at, duration_minutes, status, contact, status_reason, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'booked', ?, '', ?, ?, ?)"
+            columns=(
+                "code venue_id guest_name party_size starts_at ends_at duration_minutes "
+                "status contact status_reason notes "
             ),
+            literals={"status": "booked", "status_reason": ""},
             values=(
                 clean_code,
                 records.record_id(venue),
@@ -155,14 +153,14 @@ def create_reservation(
                 end_text,
                 duration,
                 validation.optional_text(contact, "contact", max_length=120),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_reservation(store.conn, clean_code)
 
 
 def list_reservations(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     status: str | None = None,
@@ -180,7 +178,7 @@ def list_reservations(
         "AND (? IS NULL OR r.code LIKE ? ESCAPE '\\' "
         "OR r.guest_name LIKE ? ESCAPE '\\') "
         "ORDER BY r.starts_at, r.code",
-        list_params((venue_pk, clean_status), from_on, to_on, pattern, pattern_slots=2),
+        dc.list_params((venue_pk, clean_status), from_on, to_on, pattern, pattern_slots=2),
     ).fetchall()
     return [records.row_dict(row, _RESERVATION_FIELDS) for row in rows]
 
@@ -201,7 +199,7 @@ def set_reservation_status(
     """
     clean_status = validation.require_choice(status, "status", RESERVATION_STATUSES)
     clean_reason = (
-        require_reason(reason, "cancel a reservation")
+        dc.require_reason(reason, "cancel a reservation")
         if clean_status == "cancelled"
         else validation.optional_text(reason, "reason", max_length=300)
     )
@@ -228,7 +226,7 @@ def set_reservation_status(
     return get_reservation(store.conn, code)
 
 
-def _roster_dict(row: sqlite3.Row) -> dict[str, object]:
+def _roster_dict(row: records.Row) -> dict[str, object]:
     shift = records.row_dict(row, _ROSTER_FIELDS)
     start = timeutil.parse_stored_datetime(str(shift["starts_at"]))
     end = timeutil.parse_stored_datetime(str(shift["ends_at"]))
@@ -279,7 +277,7 @@ def create_roster_shift(
                 clean_role,
                 start_text,
                 end_text,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 timeutil.now_stamp(),
                 timeutil.now_stamp(),
             ),
@@ -290,7 +288,7 @@ def create_roster_shift(
 
 
 def list_roster_shifts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     venue_code: str | None = None,
     member_code: str | None = None,
@@ -307,6 +305,6 @@ def list_roster_shifts(
         "AND (? IS NULL OR date(s.starts_at) >= ?) "
         "AND (? IS NULL OR date(s.starts_at) <= ?) "
         "ORDER BY s.starts_at, v.code, m.code",
-        list_params((venue_pk, member_pk, clean_role), from_on, to_on),
+        dc.list_params((venue_pk, member_pk, clean_role), from_on, to_on),
     ).fetchall()
     return [_roster_dict(row) for row in rows]

@@ -8,10 +8,9 @@ An operation completes only when every area is cleared or excluded.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _OP_SELECT = (
@@ -34,7 +33,7 @@ get_operation = records.code_getter(
 )
 
 
-def open_operation(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:
+def open_operation(conn: records.Connection, operation_code: str) -> dict[str, object]:
     """Fetch a search operation that still accepts areas and clues."""
     operation = get_operation(conn, operation_code)
     if operation["status"] in ("completed", "cancelled"):
@@ -161,19 +160,15 @@ def advance_operation(
     return get_operation(store.conn, code)
 
 
-def list_operations(
-    conn: sqlite3.Connection, *, status: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.SEARCH_STATUSES)
-    return records.list_rows(
-        conn,
-        _OP_SELECT + "WHERE (? IS NULL OR o.status = ?) ORDER BY o.code",
-        (clean_status, clean_status),
-        _OP_FIELDS,
-    )
+list_operations = listing(
+    _OP_SELECT,
+    _OP_FIELDS,
+    (("status", "o.status", vocab.SEARCH_STATUSES),),
+    search_columns=(),
+)
 
 
-def operation_summary(conn: sqlite3.Connection, operation_code: str) -> dict[str, object]:
+def operation_summary(conn: records.Connection, operation_code: str) -> dict[str, object]:
     operation = get_operation(conn, operation_code)
     weighted = conn.execute(
         "SELECT COALESCE(SUM(probability_percent), 0) AS probability, "

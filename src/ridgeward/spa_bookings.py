@@ -22,29 +22,20 @@ more; a no-show keeps 75 percent and forfeits the session.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime, timedelta
 
-from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
+from ridgeward import dining_common as dc
+from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import window_listing
 from ridgeward.spa_common import (
     booking_money,
     buffered_end,
     cancellation_terms,
-    clean_guest,
-    clean_notes,
-    clean_set,
-    moment,
     move_status,
     no_show_terms,
-    num,
     register,
-    require_no_overlap,
     require_pool_ready,
-    require_reason,
-    stored_list,
-    window_rows,
 )
 from ridgeward.spa_packages import require_redeemable, return_session, take_session
 from ridgeward.spa_rooms import get_room, require_open_room, room_capacity
@@ -52,7 +43,9 @@ from ridgeward.spa_shifts import require_shift_cover
 from ridgeward.spa_therapists import require_bookable_therapist
 from ridgeward.spa_treatments import require_active_treatment
 from ridgeward.store import Store
+from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
+    BOOKING_OCCUPYING_STATUSES,
     BOOKING_STATUSES,
     BOOKING_TRANSITIONS,
     CONTRAINDICATIONS,
@@ -89,9 +82,9 @@ _BOOKING_FIELDS_TEXT = (
 _BOOKING_FIELDS: tuple[str, ...] = tuple(_BOOKING_FIELDS_TEXT.split())
 
 
-def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
+def _booking_dict(row: records.Row) -> dict[str, object]:
     booking = records.row_dict(row, _BOOKING_FIELDS)
-    booking["guest_conditions"] = stored_list(row["guest_conditions"])
+    booking["guest_conditions"] = dc.stored_list(row["guest_conditions"])
     booking["package_session_returned"] = bool(booking["package_session_returned"])
     booking["net_cents"] = num(booking, "total_cents") - num(booking, "refund_cents")
     ends = timeutil.parse_stored_datetime(str(booking["ends_at"]))
@@ -101,13 +94,13 @@ def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
     return booking
 
 
-get_booking = mapped_getter(
+get_booking = dc.mapped_getter(
     _BOOKING_SELECT + "WHERE b.code = ?", "spa booking", "booking_not_found", _booking_dict
 )
 
 
 def _check_slot(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     treatment: dict[str, object],
     room: dict[str, object],
     therapist: dict[str, object],
@@ -126,23 +119,31 @@ def _check_slot(
         )
     if room["kind"] == POOL_ROOM_KIND:
         require_pool_ready(conn, room, timeutil.format_date(starts.date()))
-    require_no_overlap(
+    tour_common.require_no_overlap(
         conn,
+        table="spa_bookings",
         column="therapist_id",
         owner_pk=records.record_id(therapist),
         owner_label=f"therapist {therapist['code']}",
         starts_at=starts,
         ends_at=ends,
+        occupying=BOOKING_OCCUPYING_STATUSES,
+        error_code="spa_overlap",
+        buffered=True,
         turnaround_minutes=buffer,
         exclude_booking_pk=exclude_booking_pk,
     )
-    require_no_overlap(
+    tour_common.require_no_overlap(
         conn,
+        table="spa_bookings",
         column="room_id",
         owner_pk=records.record_id(room),
         owner_label=f"room {room['code']}",
         starts_at=starts,
         ends_at=ends,
+        occupying=BOOKING_OCCUPYING_STATUSES,
+        error_code="spa_overlap",
+        buffered=True,
         turnaround_minutes=buffer,
         exclude_booking_pk=exclude_booking_pk,
     )
@@ -167,9 +168,9 @@ def create_booking(
     contact: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "booking code")
-    guest = clean_guest(guest_name)
+    guest = dc.clean_guest(guest_name)
     party = validation.require_int(party_size, "party_size", minimum=1, maximum=MAX_PARTY_SIZE)
-    conditions = clean_set(guest_conditions, "guest_conditions", CONTRAINDICATIONS)
+    conditions = dc.clean_set(guest_conditions, "guest_conditions", CONTRAINDICATIONS)
     starts = timeutil.parse_datetime(starts_at, "starts_at")
     if member_discount and package_code:
         raise ValidationError(
@@ -181,7 +182,7 @@ def create_booking(
         )
     with store.write_transaction():
         treatment = require_active_treatment(store.conn, treatment_code)
-        attested = set(stored_list(conditions))
+        attested = set(dc.stored_list(conditions))
         barred = treatment["contraindications"]
         clash = [item for item in barred if item in attested] if isinstance(barred, list) else []
         if clash:
@@ -231,15 +232,13 @@ def create_booking(
             actor,
             "booking",
             clean_code,
-            sql=(
-                "INSERT INTO spa_bookings(code, treatment_id, room_id, "
-                "therapist_id, package_id, guest_name, party_size, "
-                "guest_conditions, starts_at, ends_at, duration_minutes, "
-                "turnaround_minutes, status, unit_price_cents, gross_cents, "
-                "discount_kind, discount_cents, addons_cents, total_cents, "
-                "contact, notes, created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'booked', ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)"
+            columns=(
+                "code treatment_id room_id therapist_id package_id guest_name party_size "
+                "guest_conditions starts_at ends_at duration_minutes turnaround_minutes "
+                "status unit_price_cents gross_cents discount_kind discount_cents "
+                "addons_cents total_cents contact notes "
             ),
+            literals={"status": "booked", "addons_cents": 0},
             values=(
                 clean_code,
                 records.record_id(treatment),
@@ -259,7 +258,7 @@ def create_booking(
                 money["discount_cents"],
                 money["total_cents"],
                 contact_clean,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
         remaining = take_session(store, actor, package) if package else None
@@ -270,43 +269,35 @@ def create_booking(
     return booking
 
 
-def list_bookings(
-    conn: sqlite3.Connection,
-    *,
-    therapist_code: str | None = None,
-    room_code: str | None = None,
-    treatment_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
+def _therapist_filter(conn: records.Connection, value: object) -> object:
     from ridgeward.spa_therapists import get_therapist
+
+    return records.record_id(get_therapist(conn, str(value))) if value else None
+
+
+def _treatment_filter(conn: records.Connection, value: object) -> object:
     from ridgeward.spa_treatments import get_treatment
 
-    rows = window_rows(
-        conn,
-        _BOOKING_SELECT,
-        equals=(
-            (
-                "b.therapist_id",
-                records.record_id(get_therapist(conn, therapist_code)) if therapist_code else None,
-            ),
-            ("b.room_id", records.record_id(get_room(conn, room_code)) if room_code else None),
-            (
-                "b.treatment_id",
-                records.record_id(get_treatment(conn, treatment_code)) if treatment_code else None,
-            ),
-            ("b.status", validation.optional_choice(status, "status", BOOKING_STATUSES)),
+    return records.record_id(get_treatment(conn, str(value))) if value else None
+
+
+list_bookings = window_listing(
+    _BOOKING_SELECT,
+    (
+        ("therapist_code", "b.therapist_id", _therapist_filter),
+        (
+            "room_code",
+            "b.room_id",
+            lambda conn, v: records.record_id(get_room(conn, str(v))) if v else None,
         ),
-        date_column="b.starts_at",
-        from_on=from_on,
-        to_on=to_on,
-        order_by="b.starts_at, b.code",
-        search=search,
-        search_columns=("b.code", "b.guest_name"),
-    )
-    return [_booking_dict(row) for row in rows]
+        ("treatment_code", "b.treatment_id", _treatment_filter),
+        ("status", "b.status", BOOKING_STATUSES),
+    ),
+    date_column="b.starts_at",
+    order_by="b.starts_at, b.code",
+    search_columns=("b.code", "b.guest_name"),
+    mapper=_booking_dict,
+)
 
 
 def _confirm(store: Store, booking: dict[str, object]) -> None:
@@ -351,34 +342,18 @@ def _settle(
         if row["package_id"] is not None:
             remaining = return_session(store, actor, int(row["package_id"]))
             returned = 1
-    store.execute_audited(
+    tour_common.settle_status(
+        store,
         actor,
-        "status",
-        "spa_booking",
-        records.record_id(booking),
-        "UPDATE spa_bookings SET status = ?, status_reason = ?, "
-        "cancellation_fee_cents = ?, refund_cents = ?, "
-        "package_session_returned = ?, settled_at = ?, updated_at = ? "
-        "WHERE id = ?",
-        (
-            status,
-            reason,
-            terms["cancellation_fee_cents"],
-            terms["refund_cents"],
-            returned,
-            at_text,
-            timeutil.now_stamp(),
-            records.record_id(booking),
-        ),
-        {
-            "code": booking["code"],
-            "from": booking["status"],
-            "to": status,
-            "reason": reason,
-            "cancellation_fee_cents": terms["cancellation_fee_cents"],
-            "refund_cents": terms["refund_cents"],
-            "package_session_returned": bool(returned),
-        },
+        table="spa_bookings",
+        entity="spa_booking",
+        record=booking,
+        status=status,
+        reason=reason,
+        terms=terms,
+        at_text=at_text,
+        extra_columns={"package_session_returned": returned},
+        extra_detail={"package_session_returned": bool(returned)},
     )
     extra: dict[str, object] = dict(terms)
     if remaining is not None:
@@ -386,72 +361,55 @@ def _settle(
     return extra
 
 
-def set_booking_status(
+def _cancel_booking(
     store: Store,
     actor: str,
-    code: str,
-    status: str,
-    *,
-    settled_at_text: str | None = None,
-    reason: str | None = None,
+    booking: dict[str, object],
+    reason: str,
+    settled_at: datetime,
+    starts: datetime,
 ) -> dict[str, object]:
-    """Confirm earned, complete, cancel on tier, or no-show.
-
-    Cancellation always states why and settles on the exact
-    notice tier; completing and no-show settle only from
-    ``confirmed``, so a merely booked guest is never charged
-    the no-show fee.
-    """
-    clean_status = validation.require_choice(status, "status", BOOKING_STATUSES)
-    clean_reason = (
-        require_reason(reason, f"move a booking to {clean_status}")
-        if clean_status == "cancelled"
-        else validation.optional_text(reason, "reason", max_length=300)
+    terms = cancellation_terms(num(booking, "total_cents"), starts, settled_at)
+    return _settle(
+        store,
+        booking,
+        actor,
+        status="cancelled",
+        terms=terms,
+        reason=reason,
+        at_text=timeutil.format_datetime(settled_at),
+        return_package_session=terms["hours_before"] >= PACKAGE_RETURN_HOURS,
     )
-    settled_at = moment(settled_at_text, "at")
-    extra: dict[str, object] = {}
-    with store.write_transaction():
-        booking = get_booking(store.conn, code)
-        records.require_transition(BOOKING_TRANSITIONS, booking, clean_status, "spa booking")
-        if clean_status in ("confirmed", "completed"):
-            if clean_status == "confirmed":
-                _confirm(store, booking)
-            move_status(store, actor, "booking", booking, clean_status, clean_reason)
-            if clean_status == "completed":
-                store.conn.execute(
-                    "UPDATE spa_bookings SET settled_at = ? WHERE id = ?",
-                    (timeutil.format_datetime(settled_at), booking["id"]),
-                )
-        elif clean_status == "cancelled":
-            starts = timeutil.parse_stored_datetime(str(booking["starts_at"]))
-            if settled_at >= starts:
-                raise ConflictError(
-                    f"booking {booking['code']} cannot cancel at or after "
-                    f"the {booking['starts_at']} start",
-                    code="cancellation_after_start",
-                )
-            terms = cancellation_terms(num(booking, "total_cents"), starts, settled_at)
-            extra = _settle(
-                store,
-                booking,
-                actor,
-                status=clean_status,
-                terms=terms,
-                reason=clean_reason,
-                at_text=timeutil.format_datetime(settled_at),
-                return_package_session=terms["hours_before"] >= PACKAGE_RETURN_HOURS,
-            )
-        else:  # no_show
-            extra = _settle(
-                store,
-                booking,
-                actor,
-                status=clean_status,
-                terms=no_show_terms(num(booking, "total_cents")),
-                reason=clean_reason,
-                at_text=timeutil.format_datetime(settled_at),
-                return_package_session=False,
-            )
-    settled = get_booking(store.conn, code)
-    settled.update(extra)
-    return settled
+
+
+def _no_show_booking(
+    store: Store,
+    actor: str,
+    booking: dict[str, object],
+    status: str,
+    reason: str,
+    settled_at: datetime,
+) -> dict[str, object]:
+    return _settle(
+        store,
+        booking,
+        actor,
+        status=status,
+        terms=no_show_terms(num(booking, "total_cents")),
+        reason=reason,
+        at_text=timeutil.format_datetime(settled_at),
+        return_package_session=False,
+    )
+
+
+set_booking_status = tour_common.booking_status_setter(
+    get_booking,
+    BOOKING_STATUSES,
+    BOOKING_TRANSITIONS,
+    "spa booking",
+    "spa_bookings",
+    move_status,
+    confirm=_confirm,
+    cancel=_cancel_booking,
+    other=_no_show_booking,
+)

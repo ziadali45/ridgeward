@@ -1,7 +1,5 @@
 """Parking lots and permits: space mix, validity, pro-rata refunds."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from parking_support import (
     DAY,

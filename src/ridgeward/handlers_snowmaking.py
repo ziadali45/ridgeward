@@ -7,8 +7,6 @@ answer negative (exit 1) when they find something to act on.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     snow_guns,
@@ -19,8 +17,6 @@ from ridgeward import (
     snow_sources,
     snow_windows,
 )
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_gun_add = hc.write(
     snow_guns.create_gun,
@@ -65,17 +61,16 @@ cmd_window_report = hc.read(
 )
 
 
-def cmd_gun_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    gun = snow_guns.get_gun(store.conn, args.code)
-    gun["runs"] = snow_runs.list_runs(store.conn, gun_code=args.code)
-    gun["service_tasks"] = snow_service.list_service(store.conn, gun_code=args.code)
-    return gun, 0
+cmd_gun_show = hc.detail(
+    snow_guns.get_gun,
+    ("runs", snow_runs.list_runs, "gun_code"),
+    ("service_tasks", snow_service.list_service, "gun_code"),
+)
 
 
-def cmd_source_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    source = snow_sources.get_source(store.conn, args.code)
-    source["adjustments"] = snow_sources.list_adjustments(store.conn, args.code)
-    return source, 0
+cmd_source_show = hc.detail(
+    snow_sources.get_source, ("adjustments", snow_sources.list_adjustments, None)
+)
 
 
 cmd_run_plan = hc.write(

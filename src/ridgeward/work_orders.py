@@ -9,7 +9,6 @@ basis points rounded to nearest with ties away from zero.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import facilities, facility_contractors, members, records, timeutil, validation
@@ -64,7 +63,7 @@ def _enrich(order: dict[str, object], as_of: date) -> dict[str, object]:
 
 
 def get_work_order(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE w.code = ?", code, "work order", "work_order_not_found"
@@ -152,7 +151,7 @@ def create_work_order(
 
 
 def list_work_orders(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     facility_code: str | None = None,
     status: str | None = None,
@@ -265,7 +264,7 @@ def advance_work_order(
 
 
 def overdue_work_orders(
-    conn: sqlite3.Connection, *, as_of: str | None = None, facility_code: str | None = None
+    conn: records.Connection, *, as_of: str | None = None, facility_code: str | None = None
 ) -> list[dict[str, object]]:
     when = facilities.parse_day(as_of, "as_of")
     orders = list_work_orders(conn, facility_code=facility_code, as_of=timeutil.format_date(when))
@@ -277,7 +276,7 @@ def overdue_work_orders(
     return overdue
 
 
-def aging_report(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def aging_report(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     """Open work bucketed by age, with estimated cents per bucket."""
     when = facilities.parse_day(as_of, "as_of")
     orders = [

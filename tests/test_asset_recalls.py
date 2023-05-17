@@ -1,7 +1,5 @@
 """Asset recalls: quarantine, clearing, and mutation audit."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from test_asset_register import _add_values, seed_asset, seed_recall_fleet
 

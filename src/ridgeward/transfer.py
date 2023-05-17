@@ -27,7 +27,10 @@ _IMPORT_KINDS_TEXT = (
     "facilities contractors dogs gates instructors lessonproducts lifts rentalitems "
     "ticketproducts events groups lostitems menuitems venues lots routes "
     "shops retailproducts tourproducts kidsrooms kidsprogrammes "
-    "sparooms spatreatments spatherapists fleetservices fleetlicences"
+    "sparooms spatreatments spatherapists fleetservices fleetlicences "
+    "lodgeproperties lodgeroomtypes lodgerooms lodgeseasons banquetspaces "
+    "banquetpackages banquetcoordinators loyaltytiers loyaltymembers "
+    "loyaltyrewards loyaltycampaigns"
 )
 IMPORT_KINDS: tuple[str, ...] = tuple(_IMPORT_KINDS_TEXT.split())
 

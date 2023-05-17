@@ -1,7 +1,5 @@
 """Guest reports: summary attention, SLA breaches, retention, scores."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags
 from guest_support import (
     close_scored,

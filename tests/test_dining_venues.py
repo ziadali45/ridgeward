@@ -1,7 +1,5 @@
 """Dining venues, menus, items, reservations, and roster shifts."""
 
-from __future__ import annotations
-
 from conftest import Cli, flags, seed_member, seed_zone
 from dining_support import (
     DAY,

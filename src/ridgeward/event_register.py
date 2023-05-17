@@ -12,13 +12,13 @@ less what it was already refunded, in one transaction.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import records, terrain_common, timeutil, validation, zones
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _EVENT_SELECT = (
@@ -53,7 +53,7 @@ _EVENT_FIELDS_TEXT = (
 _EVENT_FIELDS: tuple[str, ...] = tuple(_EVENT_FIELDS_TEXT.split())
 
 
-def _event_dict(row: sqlite3.Row) -> dict[str, object]:
+def _event_dict(row: records.Row) -> dict[str, object]:
     event = records.row_dict(row, _EVENT_FIELDS)
     confirmed = tc.num(event, "confirmed_entries")
     event["spots_remaining"] = max(0, tc.num(event, "capacity") - confirmed)
@@ -77,7 +77,7 @@ def require_status(
         raise ConflictError(f"event {event['code']} is {event['status']}; {detail}", code=code)
 
 
-def get_event(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_event(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _EVENT_SELECT + "WHERE e.code = ?", code, "event", "event_not_found"
     )
@@ -182,27 +182,17 @@ def create_event(
     return get_event(store.conn, clean_code)
 
 
-def list_events(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.EVENT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.EVENT_KINDS)
-    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _EVENT_SELECT,
-        _EVENT_FIELDS,
-        (("e.status", clean_status), ("e.kind", clean_kind), ("e.zone_id", zone_pk)),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("e.code", "e.name"),
-        order_by="e.starts_at",
-        mapper=_event_dict,
-    )
+list_events = listing(
+    _EVENT_SELECT,
+    _EVENT_FIELDS,
+    (
+        ("status", "e.status", vocab.EVENT_STATUSES),
+        ("kind", "e.kind", vocab.EVENT_KINDS),
+        ("zone_code", "e.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+    order_by="e.starts_at",
+    mapper=_event_dict,
+)
 
 
 def _audit_status(
@@ -369,7 +359,7 @@ def _require_openable(event: dict[str, object]) -> None:
         )
 
 
-def _require_completable(conn: sqlite3.Connection, event: dict[str, object]) -> None:
+def _require_completable(conn: records.Connection, event: dict[str, object]) -> None:
     unresulted = conn.execute(
         "SELECT COUNT(*) AS n FROM event_entries en WHERE en.event_id = ? "
         "AND en.status IN ('entered', 'checked_in') AND NOT EXISTS "

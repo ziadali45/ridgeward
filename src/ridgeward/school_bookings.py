@@ -13,7 +13,6 @@ to the exact cent.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import (
@@ -63,7 +62,7 @@ get_booking = records.code_getter(
 
 
 def _session_seats_taken(
-    conn: sqlite3.Connection, product_id: object, instructor_id: object, starts_at: str
+    conn: records.Connection, product_id: object, instructor_id: object, starts_at: str
 ) -> int:
     row = conn.execute(
         "SELECT COALESCE(SUM(students_count), 0) FROM lesson_bookings "
@@ -75,7 +74,7 @@ def _session_seats_taken(
 
 
 def _require_no_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     instructor: dict[str, object],
     product: dict[str, object],
     starts_at: str,
@@ -166,7 +165,7 @@ def create_booking(
 
 
 def list_bookings(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     product_code: str | None = None,
@@ -269,7 +268,7 @@ def cancel_booking(
     return result
 
 
-def list_students(conn: sqlite3.Connection, booking_id: object) -> list[dict[str, object]]:
+def list_students(conn: records.Connection, booking_id: object) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT id, name, age, ability_level, guardian_name, guardian_phone "
         "FROM lesson_students WHERE booking_id = ? ORDER BY id",

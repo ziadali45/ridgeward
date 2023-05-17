@@ -7,7 +7,6 @@ always trails a verified line rather than preceding one.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 from ridgeward import (
@@ -36,7 +35,7 @@ _REPAIR_FIELDS_TEXT = (
 _REPAIR_FIELDS: tuple[str, ...] = tuple(_REPAIR_FIELDS_TEXT.split())
 
 
-def _repair_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def _repair_dict(row: records.Row, as_of: date) -> dict[str, object]:
     repair = records.row_dict(row, _REPAIR_FIELDS)
     due = repair["due_on"]
     late = terrain_common.overdue_days(str(due), as_of) if due else 0
@@ -45,7 +44,7 @@ def _repair_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
     return repair
 
 
-def get_repair(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_repair(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _REPAIR_SELECT + "WHERE r.code = ?", code, "repair", "repair_not_found"
     )
@@ -120,7 +119,7 @@ def create_repair(
 
 
 def list_repairs(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     priority: str | None = None,

@@ -11,12 +11,13 @@ rule itself imposed, never a manual one.
 from __future__ import annotations
 
 import re
-import sqlite3
 from datetime import date
 
 from ridgeward import records, timeutil, validation, zones
 from ridgeward import vocab_facilities as vocab
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _FACILITY_SELECT = (
@@ -83,14 +84,14 @@ def code_and_name(code: str, label: str, name: str) -> tuple[str, str]:
     )
 
 
-def get_facility(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_facility(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _FACILITY_SELECT + "WHERE f.code = ?", code, "facility", "facility_not_found"
     )
     return records.row_dict(row, _FACILITY_FIELDS)
 
 
-def facility_id(conn: sqlite3.Connection, code: str) -> int:
+def facility_id(conn: records.Connection, code: str) -> int:
     return records.record_id(get_facility(conn, code))
 
 
@@ -108,7 +109,7 @@ def apply_facility_status(
     )
 
 
-def critical_failure_open(conn: sqlite3.Connection, facility_pk: int) -> bool:
+def critical_failure_open(conn: records.Connection, facility_pk: int) -> bool:
     kinds = ",".join("?" for _ in vocab.CRITICAL_SYSTEM_KINDS)
     row = conn.execute(
         f"SELECT COUNT(*) AS n FROM building_systems WHERE facility_id = ? "
@@ -118,7 +119,7 @@ def critical_failure_open(conn: sqlite3.Connection, facility_pk: int) -> bool:
     return int(row["n"]) > 0
 
 
-def fire_hold_open(conn: sqlite3.Connection, facility_pk: int) -> bool:
+def fire_hold_open(conn: records.Connection, facility_pk: int) -> bool:
     """True when the latest fire inspection failed with no pass since."""
     row = conn.execute(
         "SELECT result FROM facility_inspections WHERE facility_id = ? AND kind = 'fire' "
@@ -152,7 +153,7 @@ def refresh_facility_hold(store: Store, actor: str, facility_pk: int) -> None:
 
 
 def facility_detail(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     """One facility with its system, work, and inspection counts."""
     facility = get_facility(conn, code)
@@ -181,77 +182,45 @@ def facility_detail(
     return facility
 
 
-def create_facility(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    name: str,
-    kind: str,
-    zone_code: str | None = None,
-    status: str = "open",
-    capacity: int = 0,
-    opened_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code, clean_name = code_and_name(code, "facility", name)
-    clean_kind = validation.require_choice(kind, "kind", vocab.FACILITY_KINDS)
-    clean_status = validation.require_choice(status, "status", vocab.FACILITY_STATUSES)
-    clean_capacity = validation.require_int(
-        capacity, "capacity", minimum=0, maximum=vocab.MAX_CAPACITY
-    )
-    opened = require_not_future(parse_day(opened_on, "opened_on"), "opened_on")
-    clean_notes, stamp = notes_and_stamp(notes)
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
-        records.ensure_code_available(
-            store.conn, "facilities", clean_code, "facility", "duplicate_facility_code"
-        )
-        store.insert_audited(
-            actor,
-            "create",
-            "facility",
-            "INSERT INTO facilities(code, name, kind, zone_id, status, capacity, "
-            "opened_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                clean_name,
-                clean_kind,
-                zone_pk,
-                clean_status,
-                clean_capacity,
-                timeutil.format_date(opened),
-                clean_notes,
-                stamp,
-                stamp,
-            ),
-            {"code": clean_code, "kind": clean_kind, "status": clean_status},
-        )
-    return get_facility(store.conn, clean_code)
-
-
-def list_facilities(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    zone_code: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clause, values = where_clause(
+create_facility = creator(
+    "facilities",
+    "facility",
+    "facility",
+    "duplicate_facility_code",
+    get_facility,
+    (
+        ("code", validation.code_field("facility code")),
+        ("name", validation.text("name", 160)),
+        ("kind", validation.choice("kind", vocab.FACILITY_KINDS)),
+        ("status", validation.choice("status", vocab.FACILITY_STATUSES), "open"),
+        ("capacity", validation.bounded("capacity", vocab.MAX_CAPACITY), 0),
         (
-            ("f.status = ?", validation.optional_choice(status, "status", vocab.FACILITY_STATUSES)),
-            ("f.kind = ?", validation.optional_choice(kind, "kind", vocab.FACILITY_KINDS)),
-            ("f.zone_id = ?", zones.zone_id(conn, zone_code) if zone_code else None),
-            (
-                "(f.code LIKE ? ESCAPE '\\' OR f.name LIKE ? ESCAPE '\\')",
-                validation.search_pattern(search),
+            "opened_on",
+            lambda v: timeutil.format_date(
+                require_not_future(parse_day(v, "opened_on"), "opened_on")
             ),
-        )
-    )
-    return records.list_rows(
-        conn, _FACILITY_SELECT + clause + "ORDER BY f.code", values, _FACILITY_FIELDS
-    )
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None, None),
+    ),
+    "code name kind zone_id status capacity opened_on notes",
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
+    ),
+    detail=lambda c: {"code": c["code"], "kind": c["kind"], "status": c["status"]},
+)
+
+
+list_facilities = listing(
+    _FACILITY_SELECT,
+    _FACILITY_FIELDS,
+    (
+        ("status", "f.status", vocab.FACILITY_STATUSES),
+        ("kind", "f.kind", vocab.FACILITY_KINDS),
+        ("zone_code", "f.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+    ),
+)
 
 
 def set_facility_status(

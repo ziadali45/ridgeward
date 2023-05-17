@@ -1,7 +1,5 @@
 """Event register: drafting, course, officials, opening, cancelling."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer
 from event_support import (
     add_event,

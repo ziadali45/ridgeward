@@ -5,6 +5,59 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.12.0] - 2023-12-25
+
+### Added
+
+- Lodge lodging (schema 42): properties, room types, rooms,
+  and rate seasons pricing stays to the cent, rooms earning
+  `ready` only by inspected cleaning and `occupied` only by
+  check-in, deposits earning confirmation, exact folio
+  charges and payments, tiered cancellation and no-show
+  settlement against the deposit held, and summary, occupancy,
+  revenue, and housekeeping reports under `lodge`.
+- Weddings and banquets (schema 43): event spaces with an
+  exact guest capacity per layout (seated, standing, theatre,
+  cabaret) and an exact-cent rental, starting closed with
+  maintenance returning through closed; packages with an
+  exact-cent per-head price, a minimum guest count, and
+  inclusions; member-linked coordinators with specialties;
+  bookings snapshotting rental, per-head price, and minimum,
+  confirmed only as an earned state (first deposit tranche
+  paid, coordinator assigned and active, staffing at the
+  exact server/bartender/chef ratios, space open and holding
+  the layout, no space or coordinator overlap), with a
+  25/50/25 deposit schedule in exact cents and cancellation
+  tiers at 180/90/30 days settled against what was paid;
+  per-head menu upgrades moving totals to the cent, menu
+  tastings before the event day, vendor coordination at
+  exact fees, dated timeline milestones, staffing plans
+  against ratio, a final invoice settled only when the event
+  completed and payments equal the total, and summary,
+  revenue, and pipeline reports under `banquet` (25 leaves).
+- Loyalty and membership programme (schema 44): tiers with
+  exact threshold points, earn multiplier in basis points, and
+  benefit sets, two active tiers never sharing a threshold;
+  member accounts optionally linked to one active ticket pass,
+  tier and balance always derived from rolling twelve-month
+  earn activity and unexpired lots, downgrading at once when
+  the window rolls; a reward catalogue with exact points cost,
+  cent value, and snapshotted minimum-tier gates; bonus
+  campaigns over exact date windows that never stack; point
+  earn lots from exact spend or base points with tier and
+  campaign multipliers under one half-up rounding and
+  calendar-month expiry; FIFO redemptions earned only against
+  sufficient unexpired balance, allocations recorded and
+  restored on cancellation; and statement, summary, tier,
+  liability, and expiry reports under `loyalty` (25 leaves).
+  Problem reports exit 1.
+- Lodge, banquet, and loyalty registers join the shared
+  surfaces: export and import kinds behind earned-status gates
+  (no live reservations, bookings, or points travel), dashboard
+  counts, metrics gauges for overdue housekeeping and
+  milestones and expiring or suspended-held points, and
+  morning-briefing attention.
+
 ## [0.11.0] - 2023-12-24
 
 ### Added

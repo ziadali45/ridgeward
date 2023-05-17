@@ -11,7 +11,6 @@ blockers are judged in Python from that single result.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import k9_common, k9_dogs, k9_health, records, timeutil, validation, vocab_k9
@@ -46,7 +45,7 @@ _READINESS_SQL = (
 
 
 def readiness(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     at: str | None = None,
     rest_hours: int = vocab_k9.DEFAULT_REST_HOURS,
@@ -134,7 +133,7 @@ def readiness(
     return report
 
 
-def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     """Team counts and the problems a coordinator must clear."""
     day = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     stamp = timeutil.format_date(day)
@@ -182,7 +181,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 
 def handler_workload(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     as_of: str | None = None,
     days: int = 90,

@@ -66,11 +66,11 @@ cmd_pit_add = hc.write(
 cmd_pit_list = hc.read(snowpack.list_pits, fields=(("zone_code", "zone"), "aspect"))
 
 
-def cmd_pit_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    pit = snowpack.get_pit(store.conn, args.code)
-    pit["layers"] = snowpack.list_layers(store.conn, args.code)
-    pit["stability_tests"] = snowpack.list_stability_tests(store.conn, args.code)
-    return pit, 0
+cmd_pit_show = hc.detail(
+    snowpack.get_pit,
+    ("layers", snowpack.list_layers, None),
+    ("stability_tests", snowpack.list_stability_tests, None),
+)
 
 
 cmd_layer_add = hc.write(

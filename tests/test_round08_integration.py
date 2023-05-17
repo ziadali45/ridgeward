@@ -5,8 +5,6 @@ how their registers surface through exports and imports, with the
 earned-status gates refusing fabrication exactly as round 07 did.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 from conftest import Cli, flags, seed_member, seed_zone

@@ -14,7 +14,6 @@ confirmed, never reached directly from requested.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 from functools import partial
 
@@ -44,7 +43,7 @@ get_request = records.code_getter(
 
 
 def _require_no_overlap(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     column: str,
     owner_id: int,
@@ -80,7 +79,7 @@ def _require_no_overlap(
         )
 
 
-def _equipment_id(conn: sqlite3.Connection, kind: str, equipment_code: str | None) -> int | None:
+def _equipment_id(conn: records.Connection, kind: str, equipment_code: str | None) -> int | None:
     """The rental inventory a request holds, resolved by its code."""
     if equipment_code is None:
         if kind in vocab.EQUIPMENT_REQUIRED_KINDS:
@@ -171,7 +170,7 @@ def create_request(
 
 
 def list_requests(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

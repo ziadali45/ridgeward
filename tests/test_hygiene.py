@@ -5,8 +5,6 @@ the tracked tree. Runs against ``git ls-files`` when available and falls
 back to scanning the working tree in exported source archives.
 """
 
-from __future__ import annotations
-
 import subprocess
 from pathlib import Path
 

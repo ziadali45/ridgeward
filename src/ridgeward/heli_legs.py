@@ -7,8 +7,6 @@ and only one leg per flight is open at a time.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import heli, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -118,7 +116,7 @@ def close_leg(
     return records.row_dict(closed, _LEG_FIELDS)
 
 
-def list_legs(conn: sqlite3.Connection, flight_code: str) -> list[dict[str, object]]:
+def list_legs(conn: records.Connection, flight_code: str) -> list[dict[str, object]]:
     flight = heli.get_flight(conn, flight_code)
     return records.list_rows(
         conn,

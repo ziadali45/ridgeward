@@ -11,22 +11,12 @@ or go to maintenance under them.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation, zones
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError
-from ridgeward.kids_common import (
-    apply_updates,
-    audit_status,
-    clean_name,
-    clean_notes,
-    create_coded,
-    enrolled_children,
-    mapped_getter,
-    present_children,
-    require_ratio,
-    require_reason,
-)
+from ridgeward.kids_common import audit_status, enrolled_children, present_children, require_ratio
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import AGE_BANDS, ROOM_STATUSES, ROOM_TRANSITIONS
 
@@ -45,7 +35,7 @@ _ROOM_FIELDS_TEXT = (
 _ROOM_FIELDS: tuple[str, ...] = tuple(_ROOM_FIELDS_TEXT.split())
 
 
-def _room_dict(row: sqlite3.Row) -> dict[str, object]:
+def _room_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _ROOM_FIELDS)
     _youngest, _oldest, ratio, ceiling = AGE_BANDS[str(record["age_band"])]
     record["ratio_children_per_carer"] = ratio
@@ -53,7 +43,7 @@ def _room_dict(row: sqlite3.Row) -> dict[str, object]:
     return record
 
 
-get_room = mapped_getter(
+get_room = dc.mapped_getter(
     _ROOM_SELECT + "WHERE r.code = ?", "kids room", "room_not_found", _room_dict
 )
 
@@ -63,73 +53,48 @@ def _clean_capacity(capacity: int, age_band: str) -> int:
     return validation.require_int(capacity, "capacity", minimum=1, maximum=ceiling)
 
 
-def create_room(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    zone_code: str,
-    name: str,
-    age_band: str,
-    capacity: int,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "room code")
-    band = validation.require_choice(age_band, "age_band", tuple(AGE_BANDS))
-    clean_capacity = _clean_capacity(capacity, band)
-    with store.write_transaction():
-        zone = zones.get_zone(store.conn, zone_code)
-        create_coded(
-            store,
-            actor,
-            table="kids_rooms",
-            entity="kids_room",
-            label="kids room",
-            duplicate_code="duplicate_room_code",
-            code=clean_code,
-            sql=(
-                "INSERT INTO kids_rooms(code, name, zone_id, age_band, capacity, "
-                "status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'closed', ?, ?, ?)"
-            ),
-            values=(
-                clean_code,
-                clean_name(name),
-                zone["id"],
-                band,
-                clean_capacity,
-                clean_notes(notes),
-            ),
-        )
-    return get_room(store.conn, clean_code)
+def _room_midcheck(cleaned: dict[str, object]) -> None:
+    cleaned["capacity"] = _clean_capacity(int(str(cleaned["capacity"])), str(cleaned["age_band"]))
 
 
-def list_rooms(
-    conn: sqlite3.Connection,
-    *,
-    zone_code: str | None = None,
-    age_band: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    zone_filter = zones.zone_id(conn, zone_code) if zone_code else None
-    return records.filtered_rows(
-        conn,
-        _ROOM_SELECT,
-        _ROOM_FIELDS,
-        (
-            ("r.zone_id", zone_filter),
-            ("r.age_band", validation.optional_choice(age_band, "age_band", tuple(AGE_BANDS))),
-            ("r.status", validation.optional_choice(status, "status", ROOM_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("r.code", "r.name"),
-        order_by="r.code",
-        mapper=_room_dict,
-    )
+def _room_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    cleaned["zone_id"] = zones.get_zone(store.conn, str(cleaned["zone_code"]))["id"]
 
 
-def _peak_enrolled(conn: sqlite3.Connection, room_pk: int) -> int:
+create_room = creator(
+    "kids_rooms",
+    "kids_room",
+    "kids room",
+    "duplicate_room_code",
+    get_room,
+    (
+        ("code", validation.code_field("room code")),
+        ("age_band", lambda v: validation.require_choice(v, "age_band", tuple(AGE_BANDS))),
+        ("capacity", None),
+        ("name", dc.clean_name),
+        ("zone_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name zone_id age_band capacity status notes",
+    literals={"status": "closed"},
+    midcheck=("capacity", _room_midcheck),
+    prepare=_room_prepare,
+)
+
+
+list_rooms = listing(
+    _ROOM_SELECT,
+    _ROOM_FIELDS,
+    (
+        ("zone_code", "r.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+        ("age_band", "r.age_band", tuple(AGE_BANDS)),
+        ("status", "r.status", ROOM_STATUSES),
+    ),
+    mapper=_room_dict,
+)
+
+
+def _peak_enrolled(conn: records.Connection, room_pk: int) -> int:
     """Most live enrolments booked into the room on any one day."""
     row = conn.execute(
         "SELECT COALESCE(MAX(n), 0) AS peak FROM ("
@@ -140,46 +105,31 @@ def _peak_enrolled(conn: sqlite3.Connection, room_pk: int) -> int:
     return int(row["peak"])
 
 
-def update_room(
-    store: Store,
-    actor: str,
-    room_code: str,
-    *,
-    name: str | None = None,
-    capacity: int | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Rename or resize a room; band and zone are identity.
+def _room_guard(
+    store: Store, room: dict[str, object], updates: dict[str, object], _kw: dict[str, object]
+) -> None:
+    if "capacity" in updates:
+        _clean_capacity(int(str(updates["capacity"])), str(room["age_band"]))
+        peak = _peak_enrolled(store.conn, int(str(room["id"])))
+        if int(str(updates["capacity"])) < peak:
+            raise ConflictError(
+                f"room {room['code']} already has {peak} children enrolled on its "
+                f"fullest day; capacity cannot shrink below that",
+                code="capacity_below_enrolled",
+            )
 
-    Capacity stays inside the band ceiling and never shrinks
-    below the fullest day already enrolled, so a resize cannot
-    strand a booked child outside the room.
-    """
-    updates = validation.collect_updates(
-        ("name", name, clean_name),
-        ("capacity", capacity, validation.bounded("capacity", 10_000, 1)),
-        ("notes", notes, clean_notes),
-    )
-    with store.write_transaction():
-        room = get_room(store.conn, room_code)
-        if "capacity" in updates:
-            _clean_capacity(int(str(updates["capacity"])), str(room["age_band"]))
-            peak = _peak_enrolled(store.conn, int(str(room["id"])))
-            if int(str(updates["capacity"])) < peak:
-                raise ConflictError(
-                    f"room {room['code']} already has {peak} children enrolled on its "
-                    f"fullest day; capacity cannot shrink below that",
-                    code="capacity_below_enrolled",
-                )
-        apply_updates(
-            store,
-            actor,
-            table="kids_rooms",
-            entity="kids_room",
-            record=room,
-            updates=updates,
-        )
-    return get_room(store.conn, room_code)
+
+update_room = updater(
+    "kids_rooms",
+    "kids_room",
+    get_room,
+    (
+        ("name", dc.clean_name),
+        ("capacity", validation.bounded("capacity", 10_000, 1)),
+        ("notes", dc.clean_notes),
+    ),
+    guard=_room_guard,
+)
 
 
 def set_room_status(
@@ -202,7 +152,7 @@ def set_room_status(
     clean_status = validation.require_choice(status, "status", ROOM_STATUSES)
     day = timeutil.parse_date(on, "on") if on else timeutil.today_utc()
     clean_reason = (
-        require_reason(reason, "put a room into maintenance")
+        dc.require_reason(reason, "put a room into maintenance")
         if clean_status == "maintenance"
         else validation.optional_text(reason, "reason", max_length=300)
     )
@@ -234,14 +184,10 @@ def set_room_status(
     return get_room(store.conn, room_code)
 
 
-def require_open_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
-    """A room that may take a check-in: exists and open."""
-    room = get_room(conn, code)
-    records.require_status(room, "open", "room", "room_not_open")
-    return room
+require_open_room = records.status_guard(get_room, "open", "room", "room_not_open")
 
 
-def require_bookable_room(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_bookable_room(conn: records.Connection, code: str) -> dict[str, object]:
     """A room that may take an enrolment: not in maintenance."""
     room = get_room(conn, code)
     if room["status"] == "maintenance":

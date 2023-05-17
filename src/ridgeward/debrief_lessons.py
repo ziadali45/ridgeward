@@ -9,8 +9,6 @@ record is settled. Follow-up actions may link back to one lesson.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import debriefs, members, records, timeutil, validation, vocab, vocab_debrief
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -30,7 +28,7 @@ _LESSON_FIELDS_TEXT = (
 _LESSON_FIELDS: tuple[str, ...] = tuple(_LESSON_FIELDS_TEXT.split())
 
 
-def _debrief_pk(conn: sqlite3.Connection, debrief_code: str | None) -> int | None:
+def _debrief_pk(conn: records.Connection, debrief_code: str | None) -> int | None:
     if not debrief_code:
         return None
     return records.record_id(debriefs.get_debrief(conn, debrief_code))
@@ -84,7 +82,7 @@ def add_lesson(
 
 
 def list_lessons(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     debrief_code: str | None = None,
     category: str | None = None,
@@ -126,7 +124,7 @@ def list_lessons(
 
 
 def lesson_summary(
-    conn: sqlite3.Connection, *, debrief_code: str | None = None
+    conn: records.Connection, *, debrief_code: str | None = None
 ) -> dict[str, object]:
     debrief_pk = (
         records.record_id(debriefs.get_debrief(conn, debrief_code)) if debrief_code else None

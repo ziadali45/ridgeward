@@ -5,8 +5,6 @@ terrain builders in ``terrain_support``; both are re-exported here
 so suites keep importing their starting point from one place.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest
@@ -20,6 +18,8 @@ from cli_support import (
     area_helpers,
     area_ok,
     area_raw_error,
+    as_dict,
+    as_list,
     briefing_payload,
     coded_seed,
     day_offset,
@@ -59,6 +59,8 @@ __all__ = [
     "area_helpers",
     "area_ok",
     "area_raw_error",
+    "as_dict",
+    "as_list",
     "briefing_payload",
     "check_segment",
     "coded_seed",
@@ -191,6 +193,7 @@ _SEEDED_FIXTURES = (
     ),
     ("kids_cli", "kids_support", "seed_kids_base", "The kids club base."),
     ("fleet", "fleet_support", "seed_fleet_base", "The fleet workshop base yard."),
+    ("banquet_cli", "banquet_support", "seed_banquet_base", "The banquet base venue."),
 )
 
 

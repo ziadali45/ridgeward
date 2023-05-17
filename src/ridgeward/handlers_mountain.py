@@ -2,13 +2,8 @@
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import avalanche, evacplans, liftevac, materials, searchareas, searchclues, searchops
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.handlers_common import Result
-from ridgeward.store import Store
 
 cmd_path_add = hc.write(
     avalanche.create_path,
@@ -108,11 +103,11 @@ cmd_search_op_add = hc.write(
 cmd_search_op_list = hc.read(searchops.list_operations, fields=("status",))
 
 
-def cmd_search_op_show(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    operation = searchops.get_operation(store.conn, args.code)
-    operation["areas"] = searchareas.list_areas(store.conn, operation_code=args.code)
-    operation["summary"] = searchops.operation_summary(store.conn, args.code)
-    return operation, 0
+cmd_search_op_show = hc.detail(
+    searchops.get_operation,
+    ("areas", searchareas.list_areas, "operation_code"),
+    ("summary", searchops.operation_summary, None),
+)
 
 
 cmd_search_op_advance = hc.write(

@@ -9,8 +9,6 @@ refused before anything is written.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -39,7 +37,7 @@ _ADJUSTMENT_FIELDS_TEXT = "id source_code run_code kind litres reason at level_a
 _ADJUSTMENT_FIELDS: tuple[str, ...] = tuple(_ADJUSTMENT_FIELDS_TEXT.split())
 
 
-def _source_dict(row: sqlite3.Row) -> dict[str, object]:
+def _source_dict(row: records.Row) -> dict[str, object]:
     source = records.row_dict(row, _SOURCE_FIELDS)
     level = int(str(source["level_litres"]))
     capacity = int(str(source["capacity_litres"]))
@@ -53,7 +51,7 @@ def _source_dict(row: sqlite3.Row) -> dict[str, object]:
     return source
 
 
-def get_source(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_source(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SOURCE_SELECT + "WHERE s.code = ?", code, "water source", "source_not_found"
     )
@@ -118,7 +116,7 @@ def create_source(
 
 
 def list_sources(
-    conn: sqlite3.Connection, *, low_only: bool = False, search: str | None = None
+    conn: records.Connection, *, low_only: bool = False, search: str | None = None
 ) -> list[dict[str, object]]:
     pattern = validation.search_pattern(search)
     rows = conn.execute(
@@ -131,7 +129,7 @@ def list_sources(
     return [source for source in found if source["low"]] if low_only else found
 
 
-def list_adjustments(conn: sqlite3.Connection, source_code: str) -> list[dict[str, object]]:
+def list_adjustments(conn: records.Connection, source_code: str) -> list[dict[str, object]]:
     source = get_source(conn, source_code)
     return records.list_rows(
         conn,

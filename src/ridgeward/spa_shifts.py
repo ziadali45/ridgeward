@@ -11,15 +11,15 @@ leaves the room cleaned before the therapist goes home.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import datetime
 
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.spa_common import buffered_end, clean_notes, register, window_rows
+from ridgeward.spa_common import buffered_end, register
 from ridgeward.spa_therapists import get_therapist
 from ridgeward.store import Store
+from ridgeward.tour_common import window_rows
 from ridgeward.vocab_spa import MAX_SHIFT_MINUTES
 
 _SHIFT_SELECT = (
@@ -36,7 +36,7 @@ _SHIFT_FIELDS_TEXT = "id code therapist_code member_code starts_at ends_at booki
 _SHIFT_FIELDS: tuple[str, ...] = tuple(_SHIFT_FIELDS_TEXT.split())
 
 
-def _shift_dict(row: sqlite3.Row) -> dict[str, object]:
+def _shift_dict(row: records.Row) -> dict[str, object]:
     shift = records.row_dict(row, _SHIFT_FIELDS)
     start = timeutil.parse_stored_datetime(str(shift["starts_at"]))
     end = timeutil.parse_stored_datetime(str(shift["ends_at"]))
@@ -44,7 +44,7 @@ def _shift_dict(row: sqlite3.Row) -> dict[str, object]:
     return shift
 
 
-get_shift = mapped_getter(
+get_shift = dc.mapped_getter(
     _SHIFT_SELECT + "WHERE s.code = ?", "spa shift", "shift_not_found", _shift_dict
 )
 
@@ -89,23 +89,20 @@ def create_shift(
             actor,
             "shift",
             clean_code,
-            sql=(
-                "INSERT INTO spa_shifts(code, therapist_id, starts_at, ends_at, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-            ),
+            columns="code therapist_id starts_at ends_at notes",
             values=(
                 clean_code,
                 records.record_id(therapist),
                 start_text,
                 end_text,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_shift(store.conn, clean_code)
 
 
 def list_shifts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     therapist_code: str | None = None,
     from_on: str | None = None,
@@ -129,7 +126,7 @@ def list_shifts(
 
 
 def require_shift_cover(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     therapist: dict[str, object],
     starts_at: datetime,
     ends_at: datetime,
@@ -163,7 +160,7 @@ def require_shift_cover(
 
 
 def shift_minutes_in_window(
-    conn: sqlite3.Connection, therapist_pk: int, from_on: str | None, to_on: str | None
+    conn: records.Connection, therapist_pk: int, from_on: str | None, to_on: str | None
 ) -> int:
     """Exact shift minutes for one therapist starting in a window."""
     total = 0

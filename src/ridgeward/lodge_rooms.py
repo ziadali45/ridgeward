@@ -1,0 +1,156 @@
+"""Physical lodge rooms: floor, features, earned readiness.
+
+A room belongs to one property and one room type -- the type
+must belong to that same property, so a room can never sell
+another building's capacity. Rooms start ``dirty``; ``ready``
+is earned only by a cleaned housekeeping task passing
+inspection, and ``occupied`` only by check-in, so the manual
+update path can dirty, maintain, take out of service, or
+retire a room but can never assert it clean or occupied.
+"""
+
+from __future__ import annotations
+
+from ridgeward import dining_common as dc
+from ridgeward import records, validation
+from ridgeward.errors import ConflictError
+from ridgeward.lodge_catalog import get_property, get_room_type
+from ridgeward.lodge_common import creator, updater
+from ridgeward.register_lists import listing
+from ridgeward.store import Store
+from ridgeward.vocab_lodge import (
+    MAX_FLOOR,
+    MIN_FLOOR,
+    ROOM_FEATURES,
+    ROOM_MANUAL_TRANSITIONS,
+    ROOM_STATUSES,
+)
+
+_ROOM_SELECT = (
+    "SELECT r.*, p.code AS property_code, t.code AS room_type_code, "
+    "t.capacity AS capacity, t.base_rate_cents AS base_rate_cents, "
+    "(SELECT COUNT(*) FROM lodge_housekeeping_tasks h WHERE h.room_id = r.id "
+    "AND h.status IN ('pending', 'in_progress', 'cleaned')) AS open_tasks, "
+    "(SELECT COUNT(*) FROM lodge_reservations v WHERE v.room_id = r.id) "
+    "AS stays, "
+    "(SELECT v.code FROM lodge_reservations v WHERE v.room_id = r.id "
+    "AND v.status = 'checked_in' ORDER BY v.id DESC LIMIT 1) AS current_reservation "
+    "FROM lodge_rooms r "
+    "JOIN lodge_properties p ON p.id = r.property_id "
+    "JOIN lodge_room_types t ON t.id = r.room_type_id "
+)
+_ROOM_FIELDS_TEXT = (
+    "id code property_code room_type_code capacity base_rate_cents floor "
+    "status status_reason open_tasks stays current_reservation notes"
+)
+_ROOM_FIELDS = tuple(_ROOM_FIELDS_TEXT.split())
+
+
+def _room_dict(row: records.Row) -> dict[str, object]:
+    room = records.row_dict(row, _ROOM_FIELDS)
+    room["features"] = dc.stored_list(row["features"])
+    room["is_ready"] = room["status"] == "ready"
+    return room
+
+
+get_room = dc.mapped_getter(
+    _ROOM_SELECT + "WHERE r.code = ?", "lodge room", "room_not_found", _room_dict
+)
+
+
+def _room_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    prop = get_property(store.conn, str(cleaned["property_code"]))
+    room_type = get_room_type(store.conn, str(cleaned["room_type_code"]))
+    if room_type["property_code"] != prop["code"]:
+        raise ConflictError(
+            f"room type {cleaned['room_type_code']} belongs to property "
+            f"{room_type['property_code']}, not {cleaned['property_code']}",
+            code="room_type_property_mismatch",
+        )
+    cleaned["property_id"] = records.record_id(prop)
+    cleaned["room_type_id"] = records.record_id(room_type)
+
+
+create_room = creator(
+    "room",
+    get_room,
+    (
+        ("code", validation.code_field("room code")),
+        ("floor", validation.bounded("floor", MAX_FLOOR, MIN_FLOOR)),
+        ("features", ROOM_FEATURES, ()),
+        ("property_code", None),
+        ("room_type_code", None),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code property_id room_type_id floor features status notes",
+    literals={"status": "dirty"},
+    prepare=_room_prepare,
+)
+
+
+list_rooms = listing(
+    _ROOM_SELECT,
+    _ROOM_FIELDS,
+    (
+        (
+            "property_code",
+            "r.property_id",
+            lambda conn, v: records.record_id(get_property(conn, str(v))) if v else None,
+        ),
+        (
+            "room_type_code",
+            "r.room_type_id",
+            lambda conn, v: records.record_id(get_room_type(conn, str(v))) if v else None,
+        ),
+        (
+            "floor",
+            "r.floor",
+            lambda _conn, v: validation.optional_int(
+                v if isinstance(v, int) else None,
+                "floor",
+                minimum=MIN_FLOOR,
+                maximum=MAX_FLOOR,
+            ),
+        ),
+        ("status", "r.status", ROOM_STATUSES),
+    ),
+    search_columns=("r.code",),
+    order_by="r.floor",
+    mapper=_room_dict,
+)
+
+
+def _room_precheck(kw: dict[str, object]) -> None:
+    # Earned states refuse before the reason rule, with own codes.
+    status = kw.get("status")
+    clean = validation.require_choice(str(status), "status", ROOM_STATUSES) if status else None
+    if clean == "ready":
+        raise ConflictError(
+            "a room becomes ready only after inspected cleaning", code="room_ready_earned"
+        )
+    if clean == "occupied":
+        raise ConflictError(
+            "a room becomes occupied only through check-in", code="room_occupied_earned"
+        )
+
+
+update_room = updater(
+    "room",
+    get_room,
+    (
+        ("floor", validation.bounded("floor", MAX_FLOOR, MIN_FLOOR)),
+        ("notes", dc.clean_notes),
+    ),
+    ROOM_MANUAL_TRANSITIONS,
+    "lodge room",
+    status_spec=(
+        ROOM_STATUSES,
+        ("dirty", "maintenance", "out_of_service", "retired"),
+        "move a room to {status}",
+    ),
+    set_fields=(("features", ROOM_FEATURES),),
+    precheck=_room_precheck,
+)
+
+
+require_ready_room = records.status_guard(get_room, "ready", "lodge room", "room_not_ready")

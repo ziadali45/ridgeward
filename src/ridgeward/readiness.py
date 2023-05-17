@@ -9,7 +9,6 @@ starting a shift.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import exposure, fatigue, members, records, standdowns, timeutil, wellness
@@ -18,7 +17,7 @@ from ridgeward.errors import ValidationError
 
 
 def member_readiness(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     member: dict[str, object],
     on: date,
     *,
@@ -94,7 +93,7 @@ def member_readiness(
     }
 
 
-def readiness_report(conn: sqlite3.Connection, *, on_date: str | None = None) -> dict[str, object]:
+def readiness_report(conn: records.Connection, *, on_date: str | None = None) -> dict[str, object]:
     on = fatigue.report_day(on_date)
     roster = fatigue.active_members(conn)
     compliance = {
@@ -132,7 +131,7 @@ def readiness_report(conn: sqlite3.Connection, *, on_date: str | None = None) ->
 
 
 def readiness_show(
-    conn: sqlite3.Connection, member_code: str, *, on_date: str | None = None
+    conn: records.Connection, member_code: str, *, on_date: str | None = None
 ) -> dict[str, object]:
     member = members.get_member(conn, member_code)
     detail = member_readiness(conn, member, fatigue.report_day(on_date))
@@ -144,7 +143,7 @@ def readiness_show(
 
 
 def wellness_summary(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     on_date: str | None = None,
     from_on: str | None = None,

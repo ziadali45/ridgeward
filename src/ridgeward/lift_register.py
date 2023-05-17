@@ -9,10 +9,9 @@ while a critical defect is open or the latest inspection failed.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import lifts_common, records, validation, zones
 from ridgeward import vocab_lifts as vocab
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -39,72 +38,49 @@ def _int_cleaner(field: str) -> validation.Cleaner:
     return validation.bounded(field, high, low)
 
 
-def create_lift(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    zone_code: str,
-    kind: str,
-    capacity_per_hour: int,
-    length_m: int,
-    vertical_m: int,
-    carriers: int,
-    wind_limit_kmh: int = vocab.DEFAULT_WIND_LIMIT_KMH,
-    installed_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "lift code")
-    clean_name = validation.require_text(name, "name", max_length=160)
-    clean_kind = validation.require_choice(kind, "kind", vocab.LIFT_KINDS)
-    numbers = {
-        field: _bounded(field, value)
-        for field, value in (
-            ("capacity_per_hour", capacity_per_hour),
-            ("length_m", length_m),
-            ("vertical_m", vertical_m),
-            ("carriers", carriers),
-            ("wind_limit_kmh", wind_limit_kmh),
-        )
-    }
-    if numbers["vertical_m"] > numbers["length_m"]:
+def _lift_midcheck(cleaned: dict[str, object]) -> None:
+    if int(str(cleaned["vertical_m"])) > int(str(cleaned["length_m"])):
         raise ValidationError(
-            f"vertical_m {numbers['vertical_m']} cannot exceed length_m {numbers['length_m']}",
+            f"vertical_m {cleaned['vertical_m']} cannot exceed length_m {cleaned['length_m']}",
             code="vertical_exceeds_length",
         )
-    installed = lifts_common.past_date(installed_on, "installed_on")
-    with store.write_transaction():
-        zone_pk = zones.zone_id(store.conn, zone_code)
-        records.ensure_code_available(
-            store.conn, "lifts", clean_code, "lift", "duplicate_lift_code"
-        )
-        store.insert_register(
-            actor,
-            "lift",
-            "INSERT INTO lifts(code, zone_id, name, kind, status, capacity_per_hour, "
-            "length_m, vertical_m, carriers, wind_limit_kmh, installed_on, notes, "
-            "created_at, updated_at) VALUES (?, ?, ?, ?, 'standby', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                zone_pk,
-                clean_name,
-                clean_kind,
-                numbers["capacity_per_hour"],
-                numbers["length_m"],
-                numbers["vertical_m"],
-                numbers["carriers"],
-                numbers["wind_limit_kmh"],
-                installed.isoformat(),
-                validation.optional_text(notes, "notes"),
-            ),
-            clean_code,
-        )
-    return get_lift(store.conn, clean_code)
+
+
+create_lift = creator(
+    "lifts",
+    "lift",
+    "lift",
+    "duplicate_lift_code",
+    get_lift,
+    (
+        ("code", validation.code_field("lift code")),
+        ("name", validation.text("name", 160)),
+        ("kind", validation.choice("kind", vocab.LIFT_KINDS)),
+        ("capacity_per_hour", lambda v: _bounded("capacity_per_hour", v)),
+        ("length_m", lambda v: _bounded("length_m", v)),
+        ("vertical_m", lambda v: _bounded("vertical_m", v)),
+        ("carriers", lambda v: _bounded("carriers", v)),
+        ("wind_limit_kmh", lambda v: _bounded("wind_limit_kmh", v), vocab.DEFAULT_WIND_LIMIT_KMH),
+        (
+            "installed_on",
+            lambda v: lifts_common.past_date(v, "installed_on").isoformat(),
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+        ("zone_code", None),
+    ),
+    "code zone_id name kind status capacity_per_hour length_m vertical_m carriers "
+    "wind_limit_kmh installed_on notes",
+    literals={"status": "standby"},
+    midcheck=("wind_limit_kmh", _lift_midcheck),
+    prepare=lambda store, c: c.__setitem__(
+        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
+    ),
+)
 
 
 def list_lifts(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

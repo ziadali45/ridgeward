@@ -9,8 +9,6 @@ non-critical items are recorded on the check but do not block.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import lifts_common, members, records, timeutil, validation
 from ridgeward.errors import NotFoundError
 from ridgeward.store import Store
@@ -27,7 +25,7 @@ _CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 _ITEM_FIELDS = ("item", "critical", "result")
 
 
-def _items(conn: sqlite3.Connection, check_id: int) -> list[dict[str, object]]:
+def _items(conn: records.Connection, check_id: int) -> list[dict[str, object]]:
     rows = conn.execute(
         "SELECT item, critical, result FROM lift_check_items WHERE check_id = ? ORDER BY id",
         (check_id,),
@@ -40,7 +38,7 @@ def _items(conn: sqlite3.Connection, check_id: int) -> list[dict[str, object]]:
     return items
 
 
-def get_check(conn: sqlite3.Connection, check_id: int) -> dict[str, object]:
+def get_check(conn: records.Connection, check_id: int) -> dict[str, object]:
     clean_id = validation.require_int(check_id, "check id", minimum=1)
     row = conn.execute(_CHECK_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
     if row is None:
@@ -102,7 +100,7 @@ def record_check(
 
 
 def list_checks(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     lift_code: str | None = None,
     result: str | None = None,
@@ -124,7 +122,7 @@ def list_checks(
 
 
 def checks_missing(
-    conn: sqlite3.Connection, *, as_of: str | None = None
+    conn: records.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
     """Standby/operating lifts with no check at all on the as-of day.
 

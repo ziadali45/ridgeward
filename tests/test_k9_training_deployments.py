@@ -1,7 +1,5 @@
 """K9 training targets and incident deployments."""
 
-from __future__ import annotations
-
 from conftest import Cli, answer, flags
 from k9_support import (
     add_dog,

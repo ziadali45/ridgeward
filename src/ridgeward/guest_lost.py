@@ -14,7 +14,6 @@ whether by return or by disposal.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 from functools import partial
 
@@ -38,7 +37,7 @@ _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 _transition = partial(gc.transition, table="guest_lost_items", entity="guest_lost_item")
 
 
-def _item_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
+def _item_dict(row: records.Row, as_of: date) -> dict[str, object]:
     item = records.row_dict(row, _FIELDS)
     item["valuable"] = bool(item["valuable"])
     found_on = gc.stored_datetime(item["found_at"]).date()
@@ -51,7 +50,7 @@ def _item_dict(row: sqlite3.Row, as_of: date) -> dict[str, object]:
 
 
 def get_lost_item(
-    conn: sqlite3.Connection, code: str, *, as_of: str | None = None
+    conn: records.Connection, code: str, *, as_of: str | None = None
 ) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE i.code = ?", code, "lost item", "lost_item_not_found"
@@ -136,7 +135,7 @@ def register_item(
 
 
 def list_lost_items(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     kind: str | None = None,

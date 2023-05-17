@@ -10,7 +10,6 @@ Rest rules are stored per role with a seeded global row as fallback.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, time
 
 from ridgeward import members, records, timeutil, validation, vocab, zones
@@ -78,14 +77,14 @@ def _window_minutes(start: time, end: time) -> int:
     return (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute)
 
 
-def _requirement_dict(row: sqlite3.Row) -> dict[str, object]:
+def _requirement_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, REQUIREMENT_FIELDS)
     weekdays = str(record["weekdays"])
     record["weekdays"] = weekdays.split(",") if weekdays else []
     return record
 
 
-def show_requirement(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def show_requirement(conn: records.Connection, code: str) -> dict[str, object]:
     return _requirement_dict(
         records.fetch_by_code(
             conn,
@@ -181,7 +180,7 @@ def create_requirement(
 
 
 def list_requirements(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     zone_code: str | None = None,
     role: str | None = None,
@@ -210,15 +209,13 @@ def list_requirements(
     return [_requirement_dict(row) for row in rows]
 
 
-def set_requirement_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.REQUIREMENT_STATUSES)
-    with store.write_transaction():
-        current = show_requirement(store.conn, code)
-        records.require_status_change(current, clean_status, "requirement")
-        records.apply_status(
-            store, actor, "coverage_requirements", "coverage_requirement", current, clean_status
-        )
-    return show_requirement(store.conn, code)
+set_requirement_status = records.status_setter(
+    show_requirement,
+    vocab.REQUIREMENT_STATUSES,
+    "coverage_requirements",
+    "coverage_requirement",
+    "requirement",
+)
 
 
 def requirement_applies(record: dict[str, object], on_date: date) -> bool:
@@ -233,15 +230,15 @@ def requirement_applies(record: dict[str, object], on_date: date) -> bool:
     return False
 
 
-def active_requirements(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def active_requirements(conn: records.Connection) -> list[dict[str, object]]:
     return list_requirements(conn, status="active")
 
 
-def _availability_dict(row: sqlite3.Row) -> dict[str, object]:
+def _availability_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(row, AVAILABILITY_FIELDS)
 
 
-def _declaration_span(row: sqlite3.Row) -> tuple[int, int]:
+def _declaration_span(row: records.Row) -> tuple[int, int]:
     """Minute-of-day span of a declaration; no window means the whole day."""
     if row["start_time"] is None:
         return (0, 24 * 60)
@@ -331,7 +328,7 @@ def add_availability(
 
 
 def list_availability(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     member_code: str | None = None,
     on_date: str | None = None,

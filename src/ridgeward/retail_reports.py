@@ -15,10 +15,9 @@ overdue purchase orders, and any shrinkage in its window, exit
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.retail_common import MONEY_KEYS, as_of_date, date_range, line_money, margin_bps, num
+from ridgeward.retail_common import MONEY_KEYS, line_money, margin_bps
 from ridgeward.retail_products import list_products
 from ridgeward.retail_shops import get_shop
 from ridgeward.vocab_retail import REVENUE_GROUPINGS, SHRINKAGE_KINDS
@@ -77,7 +76,7 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def _completed_lines(
-    conn: sqlite3.Connection, start: str | None, end: str | None
+    conn: records.Connection, start: str | None, end: str | None
 ) -> list[dict[str, object]]:
     """Completed-sale lines in a window with per-line exact money."""
     rows = conn.execute(
@@ -112,19 +111,19 @@ def _completed_lines(
     return lines
 
 
-def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    day_text = timeutil.format_date(as_of_date(as_of))
+def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
+    day_text = timeutil.format_date(dc.as_of_date(as_of))
     summary_row = conn.execute(_SUMMARY_SQL, (day_text,)).fetchone()
     report: dict[str, object] = {"as_of": day_text}
     report.update({field: int(summary_row[field]) for field in _SUMMARY_FIELDS_TEXT.split()})
     day_lines = _completed_lines(conn, day_text, day_text)
     for key in MONEY_KEYS:
-        report[f"{key}_on_day"] = sum(num(line, key) for line in day_lines)
-    report["units_sold_on_day"] = sum(num(line, "quantity") for line in day_lines)
+        report[f"{key}_on_day"] = sum(dc.num(line, key) for line in day_lines)
+    report["units_sold_on_day"] = sum(dc.num(line, "quantity") for line in day_lines)
     report["margin_bps_on_day"] = margin_bps(
-        num(report, "margin_cents_on_day"), num(report, "taxable_cents_on_day")
+        dc.num(report, "margin_cents_on_day"), dc.num(report, "taxable_cents_on_day")
     )
-    report["net_total_cents_on_day"] = num(report, "total_cents_on_day") - num(
+    report["net_total_cents_on_day"] = dc.num(report, "total_cents_on_day") - dc.num(
         report, "refunds_cents_on_day"
     )
     report["low_stock"] = [
@@ -137,7 +136,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
         }
         for product in list_products(conn, low_only=True)
     ]
-    report["attention"] = num(report, "low_stock_products") + num(report, "orders_overdue")
+    report["attention"] = dc.num(report, "low_stock_products") + dc.num(report, "orders_overdue")
     return report
 
 
@@ -152,7 +151,7 @@ def _blank_bucket() -> dict[str, object]:
 
 
 def revenue(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     by: str = "shop",
     from_on: str | None = None,
@@ -165,7 +164,7 @@ def revenue(
     argue side by side and the net is exact.
     """
     grouping = validation.require_choice(by, "by", REVENUE_GROUPINGS)
-    start_day, end_day = date_range(from_on, to_on)
+    start_day, end_day = dc.date_range(from_on, to_on)
     start = timeutil.format_date(start_day) if start_day else None
     end = timeutil.format_date(end_day) if end_day else None
     key_of = {"shop": "shop_code", "category": "category", "day": "completed_day"}[grouping]
@@ -175,9 +174,9 @@ def revenue(
         key = str(line[key_of])
         bucket = buckets.setdefault(key, _blank_bucket())
         seen_sales.setdefault(key, set()).add(str(line["sale_code"]))
-        bucket["units"] = num(bucket, "units") + num(line, "quantity")
+        bucket["units"] = dc.num(bucket, "units") + dc.num(line, "quantity")
         for money_key in MONEY_KEYS:
-            bucket[money_key] = num(bucket, money_key) + num(line, money_key)
+            bucket[money_key] = dc.num(bucket, money_key) + dc.num(line, money_key)
     return_key = {"shop": "s.code", "category": "p.category", "day": "date(r.returned_at)"}[
         grouping
     ]
@@ -200,20 +199,24 @@ def revenue(
     for key in sorted(buckets):
         bucket = buckets[key]
         bucket["sales"] = len(seen_sales.get(key, set()))
-        bucket["margin_bps"] = margin_bps(num(bucket, "margin_cents"), num(bucket, "taxable_cents"))
-        bucket["net_total_cents"] = num(bucket, "total_cents") - num(bucket, "refunds_cents")
+        bucket["margin_bps"] = margin_bps(
+            dc.num(bucket, "margin_cents"), dc.num(bucket, "taxable_cents")
+        )
+        bucket["net_total_cents"] = dc.num(bucket, "total_cents") - dc.num(bucket, "refunds_cents")
         rows.append({"group": key, **bucket})
     totals = _blank_bucket()
     for bucket in buckets.values():
         for field in totals:
-            totals[field] = num(totals, field) + num(bucket, field)
-    totals["margin_bps"] = margin_bps(num(totals, "margin_cents"), num(totals, "taxable_cents"))
-    totals["net_total_cents"] = num(totals, "total_cents") - num(totals, "refunds_cents")
+            totals[field] = dc.num(totals, field) + dc.num(bucket, field)
+    totals["margin_bps"] = margin_bps(
+        dc.num(totals, "margin_cents"), dc.num(totals, "taxable_cents")
+    )
+    totals["net_total_cents"] = dc.num(totals, "total_cents") - dc.num(totals, "refunds_cents")
     return {"by": grouping, "from_on": start, "to_on": end, "rows": rows, "totals": totals}
 
 
 def shrinkage_report(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     shop_code: str | None = None,
     from_on: str | None = None,
@@ -226,7 +229,7 @@ def shrinkage_report(
     record itself and shown as ``damaged_units`` alongside.
     """
     shop_pk = records.record_id(get_shop(conn, shop_code)) if shop_code else None
-    start_day, end_day = date_range(from_on, to_on)
+    start_day, end_day = dc.date_range(from_on, to_on)
     start = timeutil.format_date(start_day) if start_day else None
     end = timeutil.format_date(end_day) if end_day else None
     kinds = ", ".join(f"'{kind}'" for kind in SHRINKAGE_KINDS)
@@ -263,17 +266,17 @@ def shrinkage_report(
     ).fetchone()
     by_kind = dict.fromkeys(SHRINKAGE_KINDS, 0)
     for report_row in report_rows:
-        by_kind[str(report_row["kind"])] += num(report_row, "cost_cents")
-    events_total = sum(num(row, "events") for row in report_rows)
+        by_kind[str(report_row["kind"])] += dc.num(report_row, "cost_cents")
+    events_total = sum(dc.num(row, "events") for row in report_rows)
     return {
         "shop_code": shop_code.upper() if shop_code else None,
         "from_on": start,
         "to_on": end,
         "rows": report_rows,
         "events_total": events_total,
-        "units_removed_total": sum(num(row, "units_removed") for row in report_rows),
+        "units_removed_total": sum(dc.num(row, "units_removed") for row in report_rows),
         "damaged_units": int(damaged["units"]),
-        "shrinkage_cents_total": sum(num(row, "cost_cents") for row in report_rows),
+        "shrinkage_cents_total": sum(dc.num(row, "cost_cents") for row in report_rows),
         "shrinkage_cents_by_kind": by_kind,
         "attention": events_total,
     }

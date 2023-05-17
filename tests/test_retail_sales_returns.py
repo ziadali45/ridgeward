@@ -5,8 +5,6 @@ when payments cover the total; refunds as exact cumulative
 pro-rata shares of the line total, window and all.
 """
 
-from __future__ import annotations
-
 from conftest import Cli
 from retail_support import (
     DAY,

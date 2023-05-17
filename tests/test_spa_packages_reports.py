@@ -1,13 +1,9 @@
 """Spa packages, add-ons, pool bookings, and problem reports."""
 
-from __future__ import annotations
-
-from conftest import Cli
+from conftest import Cli, as_dict, as_list
 from spa_support import (
     DAY,
     add_addon,
-    as_dict,
-    as_list,
     booking_error,
     cancel_booking,
     confirm_booking,

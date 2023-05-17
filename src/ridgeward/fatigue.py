@@ -11,17 +11,9 @@ exact numbers behind every reason so a lead can defend the call.
 from __future__ import annotations
 
 import itertools
-import sqlite3
 from datetime import date, datetime, timedelta
 
-from ridgeward import (
-    members,
-    records,
-    rest_rules,
-    timeutil,
-    validation,
-    wellness,
-)
+from ridgeward import members, records, rest_rules, timeutil, validation, wellness
 from ridgeward import vocab_wellness as vw
 
 Period = tuple[datetime, datetime]
@@ -31,13 +23,13 @@ def report_day(value: str | None) -> date:
     return timeutil.parse_date(value, "on_date") if value else timeutil.today_utc()
 
 
-def active_members(conn: sqlite3.Connection) -> list[dict[str, object]]:
+def active_members(conn: records.Connection) -> list[dict[str, object]]:
     rows = conn.execute("SELECT * FROM members WHERE status = 'active' ORDER BY code").fetchall()
     return [records.row_dict(row, ("id", "code", "name", "role", "status")) for row in rows]
 
 
 def _raw_duty(
-    conn: sqlite3.Connection, member_pks: list[int], *, since: datetime, until: datetime
+    conn: records.Connection, member_pks: list[int], *, since: datetime, until: datetime
 ) -> dict[int, tuple[list[Period], list[Period]]]:
     """Shift and exposure periods per member, two queries for any roster.
 
@@ -95,7 +87,7 @@ def _merge(raw: list[Period], since: datetime, until: datetime) -> list[Period]:
 
 
 def duty_periods(
-    conn: sqlite3.Connection, member_pk: int, *, since: datetime, until: datetime
+    conn: records.Connection, member_pk: int, *, since: datetime, until: datetime
 ) -> list[Period]:
     """Merged duty periods (shifts + exposure) intersecting a window."""
     shifts, exposure = _raw_duty(conn, [member_pk], since=since, until=until)[member_pk]
@@ -103,7 +95,7 @@ def duty_periods(
 
 
 def duty_periods_by_member(
-    conn: sqlite3.Connection, member_pks: list[int], *, since: datetime, until: datetime
+    conn: records.Connection, member_pks: list[int], *, since: datetime, until: datetime
 ) -> dict[int, list[Period]]:
     """Merged duty periods for a whole roster in two queries."""
     raw = _raw_duty(conn, member_pks, since=since, until=until)
@@ -153,7 +145,7 @@ def _shortest_gap(periods: list[Period]) -> int | None:
     return min(gaps) if gaps else None
 
 
-def _rule_for(conn: sqlite3.Connection, role: str) -> dict[str, object]:
+def _rule_for(conn: records.Connection, role: str) -> dict[str, object]:
     scope = role if role in ("lead", "patroller", "medic", "dispatcher") else "global"
     return rest_rules.effective_rest_rule(conn, scope)
 
@@ -163,7 +155,7 @@ def _rule_for(conn: sqlite3.Connection, role: str) -> dict[str, object]:
 _Duty = tuple[list[Period], int, int]
 
 
-def _duty_by_member(conn: sqlite3.Connection, member_pks: list[int], on: date) -> dict[int, _Duty]:
+def _duty_by_member(conn: records.Connection, member_pks: list[int], on: date) -> dict[int, _Duty]:
     """Measured duty for a roster: two queries however large it is."""
     until = wellness.day_start(on + timedelta(days=1))
     since_28 = until - timedelta(days=28)
@@ -188,7 +180,7 @@ def _duty_by_member(conn: sqlite3.Connection, member_pks: list[int], on: date) -
 
 
 def member_compliance(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     member: dict[str, object],
     on: date,
     duty: _Duty | None = None,
@@ -255,7 +247,7 @@ def member_compliance(
 
 
 def compliance_report(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     on_date: str | None = None,
     member_code: str | None = None,
@@ -311,7 +303,7 @@ def _checkin_reasons(checkin: dict[str, object], on: date) -> list[dict[str, obj
 
 
 def fatigue_flags(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     on_date: str | None = None,
     max_hours_7d: int | None = None,

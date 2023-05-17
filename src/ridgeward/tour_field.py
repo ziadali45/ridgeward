@@ -18,13 +18,12 @@ turnaround, the exact minutes the decision cost the tour.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.tour_bookings import get_booking
-from ridgeward.tour_common import clean_notes, create_coded, loss_fee_cents, moment, window_rows
+from ridgeward.tour_common import loss_fee_cents, window_rows
 from ridgeward.tour_departures import get_departure
 from ridgeward.vocab_tour import (
     EQUIPMENT_KINDS,
@@ -73,7 +72,7 @@ get_incident = records.code_getter(
 )
 
 
-def _issue_dict(row: sqlite3.Row) -> dict[str, object]:
+def _issue_dict(row: records.Row) -> dict[str, object]:
     issue = records.row_dict(row, _ISSUE_FIELDS)
     outstanding = 0
     for kind in EQUIPMENT_KINDS:
@@ -88,7 +87,7 @@ def _issue_dict(row: sqlite3.Row) -> dict[str, object]:
     return issue
 
 
-def _issue_for_booking(conn: sqlite3.Connection, booking_pk: int) -> dict[str, object] | None:
+def _issue_for_booking(conn: records.Connection, booking_pk: int) -> dict[str, object] | None:
     row = conn.execute(_ISSUE_SELECT + "WHERE e.booking_id = ?", (booking_pk,)).fetchone()
     return _issue_dict(row) if row is not None else None
 
@@ -114,7 +113,7 @@ def issue_equipment(
     notes: str = "",
 ) -> dict[str, object]:
     """Issue avalanche kit to a checked-in party, once per booking."""
-    issued_at = moment(at, "at")
+    issued_at = dc.moment(at, "at")
     with store.write_transaction():
         booking = get_booking(store.conn, booking_code)
         if booking["status"] != "checked_in":
@@ -150,7 +149,7 @@ def issue_equipment(
                 counts["shovel"],
                 counts["probe"],
                 timeutil.format_datetime(issued_at),
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -180,7 +179,7 @@ def return_equipment(
     more units than were issued, and the loss fee is recomputed
     from the cumulative lost counts at exact replacement cents.
     """
-    returned_at = moment(at, "at")
+    returned_at = dc.moment(at, "at")
     with store.write_transaction():
         booking = get_booking(store.conn, booking_code)
         issue = _issue_for_booking(store.conn, records.record_id(booking))
@@ -256,7 +255,7 @@ def return_equipment(
 
 
 def list_equipment(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     departure_code: str | None = None,
     status: str | None = None,
@@ -295,7 +294,7 @@ def create_incident(
     clean_kind = validation.require_choice(kind, "kind", INCIDENT_KINDS)
     clean_severity = validation.require_choice(severity, "severity", INCIDENT_SEVERITIES)
     clean_description = validation.require_text(description, "description", max_length=500)
-    when = moment(occurred_at, "occurred_at")
+    when = dc.moment(occurred_at, "occurred_at")
     turnaround = validation.require_int(
         turnaround_minutes,
         "turnaround_minutes",
@@ -324,7 +323,7 @@ def create_incident(
             minimum=0,
             maximum=int(str(departure["capacity"])),
         )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="tour_incidents",
@@ -332,10 +331,9 @@ def create_incident(
             label="tour incident",
             duplicate_code="duplicate_incident_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO tour_incidents(code, departure_id, kind, severity, "
-                "occurred_at, description, guests_affected, turnaround_minutes, "
-                "notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code departure_id kind severity occurred_at description guests_affected "
+                "turnaround_minutes notes "
             ),
             values=(
                 clean_code,
@@ -346,14 +344,14 @@ def create_incident(
                 clean_description,
                 affected,
                 turnaround,
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_incident(store.conn, clean_code)
 
 
 def list_incidents(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     departure_code: str | None = None,
     kind: str | None = None,

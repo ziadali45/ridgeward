@@ -8,10 +8,10 @@ report instead of being silently rescheduled.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, timeutil, validation, vocab
+from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _VEHICLE_FIELDS_TEXT = "id code name kind status odometer_km engine_hours acquired_on notes"
@@ -40,91 +40,60 @@ get_vehicle = records.code_getter(
 )
 
 
-def create_vehicle(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    kind: str,
-    status: str = "in_service",
-    odometer_km: int = 0,
-    engine_hours: int = 0,
-    acquired_on: str | None = None,
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "vehicle code")
-    clean_name = validation.require_text(name, "name", max_length=120)
-    clean_kind = validation.require_choice(kind, "kind", vocab.VEHICLE_KINDS)
-    clean_status = validation.require_choice(status, "status", vocab.VEHICLE_STATUSES)
-    clean_odometer = validation.require_int(
-        odometer_km, "odometer_km", minimum=0, maximum=10_000_000
-    )
-    clean_hours = validation.require_int(engine_hours, "engine_hours", minimum=0, maximum=1_000_000)
-    clean_acquired = (
-        timeutil.format_date(timeutil.parse_date(acquired_on, "acquired_on"))
-        if acquired_on
-        else None
-    )
-    clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        records.ensure_code_available(
-            store.conn, "vehicles", clean_code, label="vehicle", error_code="duplicate_vehicle_code"
+create_vehicle = creator(
+    "vehicles",
+    "vehicle",
+    "vehicle",
+    "duplicate_vehicle_code",
+    get_vehicle,
+    (
+        ("code", validation.code_field("vehicle code")),
+        ("name", validation.text("name", 120)),
+        ("kind", validation.choice("kind", vocab.VEHICLE_KINDS)),
+        ("status", validation.choice("status", vocab.VEHICLE_STATUSES), "in_service"),
+        ("odometer_km", validation.bounded("odometer_km", 10_000_000), 0),
+        ("engine_hours", validation.bounded("engine_hours", 1_000_000), 0),
+        (
+            "acquired_on",
+            lambda v: timeutil.format_date(timeutil.parse_date(v, "acquired_on")) if v else None,
+            None,
+        ),
+        ("notes", validation.optional("notes"), ""),
+    ),
+    "code name kind status odometer_km engine_hours acquired_on notes",
+    detail=lambda c: {"code": c["code"], "kind": c["kind"]},
+)
+
+
+def _vehicle_guard(store: Store, vehicle: dict[str, object], status: str) -> None:
+    if vehicle["status"] == "retired" and status != "retired":
+        raise ConflictError(
+            f"vehicle {vehicle['code']} is retired and cannot return to service",
+            code="vehicle_retired",
         )
-        store.insert_audited(
-            actor,
-            "create",
-            "vehicle",
-            "INSERT INTO vehicles(code, name, kind, status, odometer_km, engine_hours, "
-            "acquired_on, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                clean_code,
-                clean_name,
-                clean_kind,
-                clean_status,
-                clean_odometer,
-                clean_hours,
-                clean_acquired,
-                clean_notes,
-                stamp,
-                stamp,
-            ),
-            {"code": clean_code, "kind": clean_kind},
-        )
-    return get_vehicle(store.conn, clean_code)
+    if status == "in_service":
+        from ridgeward import fleet_common
+
+        fleet_common.require_in_service_gate(store.conn, vehicle)
 
 
-def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.VEHICLE_STATUSES)
-    with store.write_transaction():
-        vehicle = get_vehicle(store.conn, code)
-        if vehicle["status"] == "retired" and clean_status != "retired":
-            raise ConflictError(
-                f"vehicle {vehicle['code']} is retired and cannot return to service",
-                code="vehicle_retired",
-            )
-        records.require_status_change(vehicle, clean_status, "vehicle")
-        if clean_status == "in_service":
-            from ridgeward import fleet_common
-
-            fleet_common.require_in_service_gate(store.conn, vehicle)
-        records.apply_status(store, actor, "vehicles", "vehicle", vehicle, clean_status)
-    return get_vehicle(store.conn, code)
+set_vehicle_status = records.status_setter(
+    get_vehicle,
+    vocab.VEHICLE_STATUSES,
+    "vehicles",
+    "vehicle",
+    "vehicle",
+    guard=_vehicle_guard,
+)
 
 
-def list_vehicles(
-    conn: sqlite3.Connection, *, status: str | None = None, kind: str | None = None
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.VEHICLE_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
-    return records.list_rows(
-        conn,
-        "SELECT * FROM vehicles WHERE (? IS NULL OR status = ?) "
-        "AND (? IS NULL OR kind = ?) ORDER BY code",
-        (clean_status, clean_status, clean_kind, clean_kind),
-        _VEHICLE_FIELDS,
-    )
+list_vehicles = listing(
+    "SELECT * FROM vehicles ",
+    _VEHICLE_FIELDS,
+    (("status", "status", vocab.VEHICLE_STATUSES), ("kind", "kind", vocab.VEHICLE_KINDS)),
+    search_columns=(),
+    order_by="code",
+)
 
 
 def schedule_maintenance(
@@ -240,22 +209,23 @@ def complete_maintenance(
     return records.row_dict(row, _MAINTENANCE_FIELDS)
 
 
-def list_maintenance(
-    conn: sqlite3.Connection, *, vehicle_code: str | None = None, status: str | None = None
-) -> list[dict[str, object]]:
-    vehicle_pk = records.record_id(get_vehicle(conn, vehicle_code)) if vehicle_code else None
-    clean_status = validation.optional_choice(status, "status", vocab.MAINTENANCE_STATUSES)
-    return records.list_rows(
-        conn,
-        _MAINTENANCE_SELECT
-        + "WHERE (? IS NULL OR m.vehicle_id = ?) AND (? IS NULL OR m.status = ?) "
-        "ORDER BY m.due_on IS NULL, m.due_on, m.id",
-        (vehicle_pk, vehicle_pk, clean_status, clean_status),
-        _MAINTENANCE_FIELDS,
-    )
+list_maintenance = listing(
+    _MAINTENANCE_SELECT,
+    _MAINTENANCE_FIELDS,
+    (
+        (
+            "vehicle_code",
+            "m.vehicle_id",
+            lambda conn, v: records.record_id(get_vehicle(conn, str(v))) if v else None,
+        ),
+        ("status", "m.status", vocab.MAINTENANCE_STATUSES),
+    ),
+    search_columns=(),
+    order_by="m.due_on IS NULL, m.due_on, m.id",
+)
 
 
-def maintenance_due(conn: sqlite3.Connection, *, within_days: int = 14) -> list[dict[str, object]]:
+def maintenance_due(conn: records.Connection, *, within_days: int = 14) -> list[dict[str, object]]:
     """Scheduled work due by date within the window or already by odometer."""
     clean_window = validation.require_int(within_days, "within_days", minimum=0, maximum=365)
     rows = conn.execute(
@@ -351,7 +321,7 @@ def log_fuel(
     return records.row_dict(row, _FUEL_FIELDS)
 
 
-def fleet_summary(conn: sqlite3.Connection) -> dict[str, object]:
+def fleet_summary(conn: records.Connection) -> dict[str, object]:
     by_status = conn.execute(
         "SELECT status, COUNT(*) AS n FROM vehicles GROUP BY status"
     ).fetchall()

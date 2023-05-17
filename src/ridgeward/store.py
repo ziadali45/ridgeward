@@ -19,11 +19,7 @@ from pathlib import Path
 from typing import Protocol
 
 from ridgeward import audit, timeutil
-from ridgeward.errors import (
-    AuthorizationError,
-    DatabaseNotInitializedError,
-    EnvironmentError_,
-)
+from ridgeward.errors import AuthorizationError, DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
 
 

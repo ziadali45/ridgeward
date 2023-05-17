@@ -11,8 +11,6 @@ answer negative so the CLI exits 1.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, school_common, timeutil, validation, vocab_school
 
 
@@ -31,7 +29,7 @@ def _range_bounds(from_on: str | None, to_on: str | None) -> tuple[str | None, s
 
 
 def summary(
-    conn: sqlite3.Connection, *, on: str | None = None, as_of: str | None = None
+    conn: records.Connection, *, on: str | None = None, as_of: str | None = None
 ) -> dict[str, object]:
     """One day at the school: bookings, teaching minutes, fleet state."""
     day, start, end = _day_bounds(on)
@@ -126,7 +124,7 @@ _REVENUE_AGGREGATES = (
 )
 
 
-def _revenue_row(row: sqlite3.Row, key_fields: tuple[str, ...]) -> dict[str, object]:
+def _revenue_row(row: records.Row, key_fields: tuple[str, ...]) -> dict[str, object]:
     result = records.row_dict(
         row,
         (
@@ -146,7 +144,7 @@ def _revenue_row(row: sqlite3.Row, key_fields: tuple[str, ...]) -> dict[str, obj
 
 
 def revenue(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     group_by: str = "product",
     from_on: str | None = None,
@@ -216,7 +214,7 @@ def revenue(
 
 
 def workload(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     from_on: str | None = None,
     to_on: str | None = None,
@@ -268,7 +266,7 @@ def workload(
     return [records.row_dict(row, fields) for row in rows]
 
 
-def overdue(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
+def overdue(conn: records.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:
     """Rentals still out past their due time, with accrued charge."""
     moment = school_common.moment(as_of, "as_of")
     rows = conn.execute(

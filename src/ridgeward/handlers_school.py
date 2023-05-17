@@ -7,8 +7,6 @@ carrying them answer negative (exit 1).
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     school_bookings,
@@ -17,8 +15,6 @@ from ridgeward import (
     school_rentals,
     school_reports,
 )
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_instructor_add = hc.write(
     school_instructors.create_instructor,
@@ -116,20 +112,19 @@ cmd_workload = hc.read(school_reports.workload, fields=("from_on to_on",))
 cmd_overdue = hc.read(school_reports.overdue, fields=("as_of",), negative=hc.rows_negative)
 
 
-def cmd_instructor_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    instructor = school_instructors.get_instructor(store.conn, args.code)
-    instructor["bookings"] = school_bookings.list_bookings(store.conn, instructor_code=args.code)
-    return instructor, 0
+cmd_instructor_show = hc.detail(
+    school_instructors.get_instructor,
+    ("bookings", school_bookings.list_bookings, "instructor_code"),
+)
 
 
-def cmd_booking_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    booking = school_bookings.get_booking(store.conn, args.code)
-    booking["students"] = school_bookings.list_students(store.conn, booking["id"])
-    booking["rentals"] = school_rentals.list_rentals(store.conn, booking_code=args.code)
-    return booking, 0
+cmd_booking_show = hc.detail(
+    school_bookings.get_booking,
+    ("students", school_bookings.list_students, "@raw_id"),
+    ("rentals", school_rentals.list_rentals, "booking_code"),
+)
 
 
-def cmd_rental_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    rental = school_rentals.get_rental(store.conn, args.code)
-    rental["damage"] = school_rentals.list_damage(store.conn, rental["id"])
-    return rental, 0
+cmd_rental_show = hc.detail(
+    school_rentals.get_rental, ("damage", school_rentals.list_damage, "@raw_id")
+)

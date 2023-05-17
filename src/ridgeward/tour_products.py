@@ -12,12 +12,11 @@ leaving scheduled ones to run or cancel on their own terms.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, validation
+from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError
-from ridgeward.store import Store
-from ridgeward.tour_common import apply_updates, clean_name, clean_notes, create_coded
+from ridgeward.register_lists import listing
 from ridgeward.vocab_tour import (
     ABILITY_LEVELS,
     MAX_CAPACITY,
@@ -77,120 +76,55 @@ def _int_cleaner(field: str) -> validation.Cleaner:
     return validation.bounded(field, high, low)
 
 
-def create_product(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    duration_minutes: int,
-    capacity: int,
-    kind: str,
-    name: str,
-    price_cents: int,
-    min_age: int = 0,
-    ability_level: str = "first_time",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "product code")
-    values = (
-        clean_code,
-        clean_name(name),
-        validation.require_choice(kind, "kind", PRODUCT_KINDS),
-        _clean_int(duration_minutes, "duration_minutes"),
-        _clean_int(capacity, "capacity"),
-        _clean_int(price_cents, "price_cents"),
-        _clean_int(min_age, "min_age"),
-        validation.require_choice(ability_level, "ability_level", ABILITY_LEVELS),
-        clean_notes(notes),
-    )
-    with store.write_transaction():
-        create_coded(
-            store,
-            actor,
-            table="tour_products",
-            entity="tour_product",
-            label="tour product",
-            duplicate_code="duplicate_product_code",
-            code=clean_code,
-            sql=(
-                "INSERT INTO tour_products(code, name, kind, duration_minutes, capacity, "
-                "price_cents, min_age, ability_level, status, notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
-            ),
-            values=values,
-        )
-    return get_product(store.conn, clean_code)
+create_product = creator(
+    "tour_products",
+    "tour_product",
+    "tour product",
+    "duplicate_product_code",
+    get_product,
+    (
+        ("code", validation.code_field("product code")),
+        ("name", dc.clean_name),
+        ("kind", validation.choice("kind", PRODUCT_KINDS)),
+        ("duration_minutes", lambda v: _clean_int(v, "duration_minutes")),
+        ("capacity", lambda v: _clean_int(v, "capacity")),
+        ("price_cents", lambda v: _clean_int(v, "price_cents")),
+        ("min_age", lambda v: _clean_int(v, "min_age"), 0),
+        ("ability_level", validation.choice("ability_level", ABILITY_LEVELS), "first_time"),
+        ("notes", dc.clean_notes, ""),
+    ),
+    "code name kind duration_minutes capacity price_cents min_age ability_level status notes",
+    literals={"status": "active"},
+)
 
 
-def list_products(
-    conn: sqlite3.Connection,
-    *,
-    kind: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    return records.filtered_rows(
-        conn,
-        _PRODUCT_SELECT,
-        _PRODUCT_FIELDS,
-        (
-            ("p.kind", validation.optional_choice(kind, "kind", PRODUCT_KINDS)),
-            ("p.status", validation.optional_choice(status, "status", PRODUCT_STATUSES)),
-        ),
-        search_pattern=validation.search_pattern(search),
-        search_columns=("p.code", "p.name"),
-        order_by="p.code",
-    )
+list_products = listing(
+    _PRODUCT_SELECT,
+    _PRODUCT_FIELDS,
+    (("kind", "p.kind", PRODUCT_KINDS), ("status", "p.status", PRODUCT_STATUSES)),
+)
 
 
-def update_product(
-    store: Store,
-    actor: str,
-    product_code: str,
-    *,
-    duration_minutes: int | None = None,
-    name: str | None = None,
-    capacity: int | None = None,
-    price_cents: int | None = None,
-    min_age: int | None = None,
-    ability_level: str | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, object]:
-    """Correct a product, reprice it, or retire it.
-
-    Kind is identity, not a correction: a snowcat tour does not
-    become a snowshoe tour by update, because scheduled departures
-    earned their guide and vehicle rules from the kind. Retiring
-    follows the transition table and is terminal.
-    """
-    updates = validation.collect_updates(
-        ("name", name, clean_name),
-        ("duration_minutes", duration_minutes, _int_cleaner("duration_minutes")),
-        ("capacity", capacity, _int_cleaner("capacity")),
-        ("price_cents", price_cents, _int_cleaner("price_cents")),
-        ("min_age", min_age, _int_cleaner("min_age")),
-        ("ability_level", ability_level, validation.choice("ability_level", ABILITY_LEVELS)),
-        ("status", status, validation.choice("status", PRODUCT_STATUSES)),
-        ("notes", notes, clean_notes),
-    )
-    with store.write_transaction():
-        product = get_product(store.conn, product_code)
-        new_status = updates.get("status")
-        if isinstance(new_status, str) and new_status != product["status"]:
-            records.require_transition(_PRODUCT_TRANSITIONS, product, new_status, "tour product")
-        apply_updates(
-            store,
-            actor,
-            table="tour_products",
-            entity="tour_product",
-            record=product,
-            updates=updates,
-        )
-    return get_product(store.conn, product_code)
+update_product = updater(
+    "tour_products",
+    "tour_product",
+    get_product,
+    (
+        ("name", dc.clean_name),
+        ("duration_minutes", _int_cleaner("duration_minutes")),
+        ("capacity", _int_cleaner("capacity")),
+        ("price_cents", _int_cleaner("price_cents")),
+        ("min_age", _int_cleaner("min_age")),
+        ("ability_level", validation.choice("ability_level", ABILITY_LEVELS)),
+        ("status", validation.choice("status", PRODUCT_STATUSES)),
+        ("notes", dc.clean_notes),
+    ),
+    transitions=_PRODUCT_TRANSITIONS,
+    label="tour product",
+)
 
 
-def require_active_product(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def require_active_product(conn: records.Connection, code: str) -> dict[str, object]:
     """A product that may take a new departure: exists and active."""
     product = get_product(conn, code)
     if product["status"] != "active":

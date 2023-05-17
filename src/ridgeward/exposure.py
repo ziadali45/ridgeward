@@ -10,7 +10,6 @@ instead of rounding whole logs in or out.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab_wellness, wellness, zones
@@ -28,7 +27,7 @@ _EXPOSURE_FIELDS_TEXT = (
 _EXPOSURE_FIELDS: tuple[str, ...] = tuple(_EXPOSURE_FIELDS_TEXT.split())
 
 
-def _exposure_dict(row: sqlite3.Row) -> dict[str, object]:
+def _exposure_dict(row: records.Row) -> dict[str, object]:
     record = records.row_dict(row, _EXPOSURE_FIELDS)
     started = timeutil.parse_stored_datetime(str(record["started_at"]))
     ended = timeutil.parse_stored_datetime(str(record["ended_at"]))
@@ -115,7 +114,7 @@ def add_exposure(
 
 
 def list_exposure(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     member_code: str | None = None,
     zone_code: str | None = None,
@@ -164,7 +163,7 @@ def _clipped_minutes(started: str, ended: str, start: date, end: date) -> int:
 def _accumulate(
     totals: dict[str, dict[str, object]],
     key_field: str,
-    row: sqlite3.Row,
+    row: records.Row,
     minutes: int,
     start: date,
     end: date,
@@ -219,7 +218,7 @@ def _finalize(totals: dict[str, dict[str, object]]) -> list[dict[str, object]]:
 
 
 def exposure_totals(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     from_on: str | None = None,
     to_on: str | None = None,
@@ -248,7 +247,7 @@ def exposure_totals(
 
 
 def exposure_by_zone(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     from_on: str | None = None,
     to_on: str | None = None,

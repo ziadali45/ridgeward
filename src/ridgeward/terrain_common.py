@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date, datetime
 
 from ridgeward import records, timeutil
@@ -23,7 +22,7 @@ def overdue_days(due_on: str, as_of: date) -> int:
     return max(0, (as_of - timeutil.parse_stored_date(due_on)).days)
 
 
-def grouped_counts(conn: sqlite3.Connection, sql: str) -> dict[str, int]:
+def grouped_counts(conn: records.Connection, sql: str) -> dict[str, int]:
     """A ``SELECT key, COUNT(*)`` grouped count as a plain dict."""
     return {str(row[0]): int(row[1]) for row in conn.execute(sql).fetchall()}
 

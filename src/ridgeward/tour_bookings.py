@@ -19,25 +19,18 @@ that would overfill the tour is refused with the seats left.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import window_listing
 from ridgeward.store import Store
 from ridgeward.tour_common import (
     EQUIPMENT_OUTSTANDING,
     booking_money,
     cancellation_terms,
-    clean_guest,
-    clean_notes,
-    create_coded,
     discount_pct,
     manifest,
-    moment,
-    num,
-    require_reason,
-    window_rows,
 )
 from ridgeward.tour_departures import get_departure
 from ridgeward.tour_products import get_product
@@ -76,11 +69,11 @@ _BOOKING_FIELDS_TEXT = (
 _BOOKING_FIELDS: tuple[str, ...] = tuple(_BOOKING_FIELDS_TEXT.split())
 
 
-def _booking_dict(row: sqlite3.Row) -> dict[str, object]:
+def _booking_dict(row: records.Row) -> dict[str, object]:
     booking = records.row_dict(row, _BOOKING_FIELDS)
     booking["waiver_signed"] = bool(booking["waiver_signed"])
-    booking["discount_pct"] = discount_pct(num(booking, "party_size"))
-    booking["net_cents"] = num(booking, "total_cents") - num(booking, "refund_cents")
+    booking["discount_pct"] = discount_pct(dc.num(booking, "party_size"))
+    booking["net_cents"] = dc.num(booking, "total_cents") - dc.num(booking, "refund_cents")
     return booking
 
 
@@ -104,7 +97,7 @@ def create_booking(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "booking code")
-    guest = clean_guest(guest_name)
+    guest = dc.clean_guest(guest_name)
     party = validation.require_int(party_size, "party_size", minimum=1, maximum=MAX_PARTY_SIZE)
     ability = validation.require_choice(ability_level, "ability_level", ABILITY_LEVELS)
     youngest = validation.require_int(
@@ -124,7 +117,7 @@ def create_booking(
                 f"required for {product['code']}",
                 code="ability_below_required",
             )
-        if youngest < num(product, "min_age"):
+        if youngest < dc.num(product, "min_age"):
             raise ConflictError(
                 f"youngest guest age {youngest} is below the minimum "
                 f"{product['min_age']} for {product['code']}",
@@ -137,16 +130,16 @@ def create_booking(
                 code="waiver_required",
             )
         live = manifest(store.conn, records.record_id(departure))["live_guests"]
-        capacity = num(departure, "capacity")
+        capacity = dc.num(departure, "capacity")
         if live + party > capacity:
             raise ConflictError(
                 f"departure {departure['code']} has {capacity - live} seat(s) left, "
                 f"party needs {party}",
                 code="capacity_exceeded",
             )
-        unit_price = num(product, "price_cents")
+        unit_price = dc.num(product, "price_cents")
         money = booking_money(unit_price, party)
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="tour_bookings",
@@ -154,13 +147,12 @@ def create_booking(
             label="tour booking",
             duplicate_code="duplicate_booking_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO tour_bookings(code, departure_id, guest_name, party_size, "
-                "ability_level, youngest_age, waiver_signed, waiver_signed_at, status, "
-                "unit_price_cents, gross_cents, discount_cents, total_cents, contact, "
-                "notes, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'booked', ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code departure_id guest_name party_size ability_level youngest_age "
+                "waiver_signed waiver_signed_at status unit_price_cents gross_cents "
+                "discount_cents total_cents contact notes "
             ),
+            literals={"status": "booked"},
             values=(
                 clean_code,
                 records.record_id(departure),
@@ -175,39 +167,27 @@ def create_booking(
                 money["discount_cents"],
                 money["total_cents"],
                 validation.optional_text(contact, "contact", max_length=120),
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_booking(store.conn, clean_code)
 
 
-def list_bookings(
-    conn: sqlite3.Connection,
-    *,
-    departure_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    rows = window_rows(
-        conn,
-        _BOOKING_SELECT,
-        equals=(
-            (
-                "b.departure_id",
-                records.record_id(get_departure(conn, departure_code)) if departure_code else None,
-            ),
-            ("b.status", validation.optional_choice(status, "status", BOOKING_STATUSES)),
+list_bookings = window_listing(
+    _BOOKING_SELECT,
+    (
+        (
+            "departure_code",
+            "b.departure_id",
+            lambda conn, v: records.record_id(get_departure(conn, str(v))) if v else None,
         ),
-        date_column="d.starts_at",
-        from_on=from_on,
-        to_on=to_on,
-        order_by="d.starts_at, b.code",
-        search=search,
-        search_columns=("b.code", "b.guest_name"),
-    )
-    return [_booking_dict(row) for row in rows]
+        ("status", "b.status", BOOKING_STATUSES),
+    ),
+    date_column="d.starts_at",
+    order_by="d.starts_at, b.code",
+    search_columns=("b.code", "b.guest_name"),
+    mapper=_booking_dict,
+)
 
 
 def _require_booked(booking: dict[str, object], action: str) -> None:
@@ -262,8 +242,8 @@ def cancel_booking(
     store: Store, actor: str, code: str, *, reason: str | None = None, at: str | None = None
 ) -> dict[str, object]:
     """Cancel a booked party on the exact tier for its notice."""
-    clean_reason = require_reason(reason, "cancel a booking")
-    cancelled_at = moment(at, "at")
+    clean_reason = dc.require_reason(reason, "cancel a booking")
+    cancelled_at = dc.moment(at, "at")
     with store.write_transaction():
         booking = get_booking(store.conn, code)
         _require_booked(booking, "cancel")
@@ -274,7 +254,7 @@ def cancel_booking(
                 f"{booking['departure_starts_at']} departure start",
                 code="cancellation_after_start",
             )
-        terms = cancellation_terms(num(booking, "total_cents"), starts, cancelled_at)
+        terms = cancellation_terms(dc.num(booking, "total_cents"), starts, cancelled_at)
         _settle(
             store,
             actor,
@@ -292,7 +272,7 @@ def cancel_booking(
 
 def sign_waiver(store: Store, actor: str, code: str, *, at: str | None = None) -> dict[str, object]:
     """Record the party's signed waiver before check-in."""
-    signed_at = moment(at, "at")
+    signed_at = dc.moment(at, "at")
     with store.write_transaction():
         booking = get_booking(store.conn, code)
         _require_booked(booking, "sign a waiver")
@@ -317,7 +297,7 @@ def check_in_booking(
     store: Store, actor: str, code: str, *, at: str | None = None
 ) -> dict[str, object]:
     """Check a party in: signed waiver, confirmed departure."""
-    checked_at = moment(at, "at")
+    checked_at = dc.moment(at, "at")
     with store.write_transaction():
         booking = get_booking(store.conn, code)
         _require_booked(booking, "check in")
@@ -353,7 +333,7 @@ def no_show_booking(
 ) -> dict[str, object]:
     """Mark a party no-show; the whole total stays as the fee."""
     clean_reason = validation.optional_text(reason, "reason", max_length=300)
-    settled_at = moment(at, "at")
+    settled_at = dc.moment(at, "at")
     with store.write_transaction():
         booking = get_booking(store.conn, code)
         _require_booked(booking, "no-show")
@@ -368,7 +348,7 @@ def no_show_booking(
             actor,
             booking,
             status="no_show",
-            fee_cents=num(booking, "total_cents"),
+            fee_cents=dc.num(booking, "total_cents"),
             refund_cents=0,
             reason=clean_reason,
             at_text=timeutil.format_datetime(settled_at),

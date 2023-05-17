@@ -14,8 +14,6 @@ fleet_common: a current passing inspection, no critical defect.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import fleet, members, records, timeutil, validation, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError, ValidationError
@@ -49,7 +47,7 @@ _FIELDS = (
 )
 
 
-def _view(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def _view(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _SELECT + "WHERE i.code = ?", code, "inspection", "inspection_not_found"
     )
@@ -177,7 +175,7 @@ def add_item(
 
 
 def list_inspections(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     vehicle_code: str | None = None,
     status: str | None = None,

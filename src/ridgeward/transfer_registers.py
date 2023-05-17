@@ -59,6 +59,7 @@ from ridgeward.transfer_fields import (
     _register_importer,
     _zero_gate,
 )
+from ridgeward.transfer_registers_round12 import ROUND12_IMPORTERS
 from ridgeward.transfer_workflow import (
     _create_menu_item,
     _import_action,
@@ -450,3 +451,5 @@ _IMPORTERS: dict[str, _Importer] = {
     "standdowns": _import_standdown,
     "actions": _import_action,
 }
+
+_IMPORTERS.update(ROUND12_IMPORTERS)

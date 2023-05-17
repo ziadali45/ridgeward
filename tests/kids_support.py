@@ -9,13 +9,8 @@ exactly 54 months that day: preschool band, inside the programme
 bounds, with sibling and late arithmetic on round cents.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, flag_values, flags, leaf_helpers, seed_member
-from tour_support import as_dict, as_list
-
-__all__ = ["as_dict", "as_list"]
 
 DAY = "2026-01-10"
 LEAD_CERTS = ("first_aid", "advanced_medical")

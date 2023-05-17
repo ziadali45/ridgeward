@@ -9,8 +9,6 @@ the public.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, terrain_common, terrain_features, timeutil, validation, vocab_terrain
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -25,7 +23,7 @@ _CLOSURE_FIELDS_TEXT = "id code feature_code zone_code starts_on ends_on reason 
 _CLOSURE_FIELDS: tuple[str, ...] = tuple(_CLOSURE_FIELDS_TEXT.split())
 
 
-def get_closure(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_closure(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _CLOSURE_SELECT + "WHERE c.code = ?", code, "closure", "closure_not_found"
     )
@@ -99,7 +97,7 @@ def create_closure(
 
 
 def list_closures(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     status: str | None = None,
     feature_code: str | None = None,

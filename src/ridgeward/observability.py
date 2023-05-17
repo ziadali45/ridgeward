@@ -20,16 +20,23 @@ from ridgeward.config import LOG_LEVELS
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
 from ridgeward.records import (
+    BANQUET_CODE_TABLES,
     DINING_CODE_TABLES,
     FLEET_CODE_TABLES,
     KIDS_CODE_TABLES,
+    LODGE_CODE_TABLES,
+    LOYALTY_CODE_TABLES,
     SPA_CODE_TABLES,
     TOUR_CODE_TABLES,
 )
 from ridgeward.reports import (
+    BANQUET_MILESTONES_OVERDUE_SQL,
     FLEET_SERVICE_OVERDUE_SQL,
     FLEET_WORK_OPEN_SQL,
     KIDS_UNNOTIFIED_TODAY_SQL,
+    LODGE_HOUSEKEEPING_OVERDUE_SQL,
+    LOYALTY_POINTS_EXPIRING_SOON_SQL,
+    LOYALTY_SUSPENDED_BALANCE_SQL,
     SPA_POOLS_WITHOUT_CHECK_SQL,
 )
 
@@ -177,6 +184,17 @@ METRIC_TABLES = (
     "fleet_work_labour",
     "fleet_inspection_items",
     "fleet_wear_measurements",
+    *LODGE_CODE_TABLES,
+    "lodge_folio_charges",
+    "lodge_folio_payments",
+    *BANQUET_CODE_TABLES,
+    "banquet_payments",
+    "banquet_menu_lines",
+    "banquet_tastings",
+    "banquet_vendors",
+    "banquet_staffing",
+    *LOYALTY_CODE_TABLES,
+    "loyalty_redemption_allocations",
 )
 
 
@@ -300,7 +318,11 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         f"{KIDS_UNNOTIFIED_TODAY_SQL}, "
         f"{SPA_POOLS_WITHOUT_CHECK_SQL}, "
         f"{FLEET_WORK_OPEN_SQL}, "
-        f"{FLEET_SERVICE_OVERDUE_SQL}",
+        f"{FLEET_SERVICE_OVERDUE_SQL}, "
+        f"{LODGE_HOUSEKEEPING_OVERDUE_SQL}, "
+        f"{BANQUET_MILESTONES_OVERDUE_SQL}, "
+        f"{LOYALTY_POINTS_EXPIRING_SOON_SQL}, "
+        f"{LOYALTY_SUSPENDED_BALANCE_SQL}",
         {
             "moment": timeutil.now_stamp(),
             "today": timeutil.format_date(timeutil.today_utc()),
@@ -339,6 +361,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "spa_pools_open_without_check",
                 "fleet_work_orders_open",
                 "fleet_service_overdue",
+                "lodge_housekeeping_overdue",
+                "banquet_milestones_overdue",
+                "loyalty_points_expiring_soon",
+                "loyalty_suspended_balance_points",
             )
         },
     }

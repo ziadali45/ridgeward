@@ -12,8 +12,7 @@ ride on the enrolment where carers read them at check-in.
 
 from __future__ import annotations
 
-import sqlite3
-
+from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
@@ -21,13 +20,9 @@ from ridgeward.kids_common import (
     band_for_age,
     cancellation_terms,
     clean_day,
-    clean_notes,
     clean_person,
-    create_coded,
     enrolled_children,
     enrolment_money,
-    moment,
-    require_reason,
     window_rows,
 )
 from ridgeward.kids_programmes import get_programme, require_active_programme
@@ -83,7 +78,7 @@ def _check_age(programme: dict[str, object], room: dict[str, object], months: in
         )
 
 
-def _sibling_count(conn: sqlite3.Connection, guardian: str, day_text: str) -> int:
+def _sibling_count(conn: records.Connection, guardian: str, day_text: str) -> int:
     """Live enrolments of one guardian already booked that day."""
     row = conn.execute(
         "SELECT COUNT(*) AS n FROM kids_enrolments WHERE lower(guardian_name) = lower(?) "
@@ -94,7 +89,7 @@ def _sibling_count(conn: sqlite3.Connection, guardian: str, day_text: str) -> in
 
 
 def _refuse_duplicate_child(
-    conn: sqlite3.Connection, child: str, birth_text: str, day_text: str
+    conn: records.Connection, child: str, birth_text: str, day_text: str
 ) -> None:
     """One live enrolment per child per day, however it is spelled."""
     row = conn.execute(
@@ -152,7 +147,7 @@ def create_enrolment(
         money = enrolment_money(
             int(str(programme["price_cents"])), _sibling_count(store.conn, guardian, day_text)
         )
-        create_coded(
+        dc.create_coded(
             store,
             actor,
             table="kids_enrolments",
@@ -160,14 +155,13 @@ def create_enrolment(
             label="kids enrolment",
             duplicate_code="duplicate_enrolment_code",
             code=clean_code,
-            sql=(
-                "INSERT INTO kids_enrolments(code, programme_id, room_id, child_name, "
-                "birth_date, session_date, age_months, guardian_name, guardian_contact, "
-                "allergies, medical_notes, status, price_cents, discount_pct, "
-                "discount_cents, total_cents, start_minute, end_minute, late_fee_cents, "
-                "notes, created_at, updated_at) VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'enrolled', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            columns=(
+                "code programme_id room_id child_name birth_date session_date age_months "
+                "guardian_name guardian_contact allergies medical_notes status "
+                "price_cents discount_pct discount_cents total_cents start_minute "
+                "end_minute late_fee_cents notes "
             ),
+            literals={"status": "enrolled"},
             values=(
                 clean_code,
                 programme["id"],
@@ -187,14 +181,14 @@ def create_enrolment(
                 programme["start_minute"],
                 programme["end_minute"],
                 programme["late_fee_cents"],
-                clean_notes(notes),
+                dc.clean_notes(notes),
             ),
         )
     return get_enrolment(store.conn, clean_code)
 
 
 def list_enrolments(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     programme_code: str | None = None,
     room_code: str | None = None,
@@ -239,8 +233,8 @@ def cancel_enrolment(
     day; a child already checked in cannot be cancelled out from
     under the room, and a past session cannot be cancelled at all.
     """
-    clean_reason = require_reason(reason, "cancel an enrolment")
-    cancelled_at = moment(at, "at")
+    clean_reason = dc.require_reason(reason, "cancel an enrolment")
+    cancelled_at = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         if enrolment["status"] != "enrolled":
@@ -296,8 +290,8 @@ _PICKUP_SELECT = (
 )
 
 
-def _pickup_row(conn: sqlite3.Connection, enrolment_pk: int, name: str) -> sqlite3.Row | None:
-    row: sqlite3.Row | None = conn.execute(
+def _pickup_row(conn: records.Connection, enrolment_pk: int, name: str) -> records.Row | None:
+    row: records.Row | None = conn.execute(
         _PICKUP_SELECT + "WHERE k.enrolment_id = ? AND lower(k.name) = lower(?) ORDER BY k.id DESC",
         (enrolment_pk, name),
     ).fetchone()
@@ -305,7 +299,7 @@ def _pickup_row(conn: sqlite3.Connection, enrolment_pk: int, name: str) -> sqlit
 
 
 def list_pickups(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     enrolment_code: str,
     *,
     status: str | None = None,
@@ -374,7 +368,7 @@ def add_pickup(
                 clean_name_pickup,
                 clean_relationship,
                 clean_phone,
-                clean_notes(notes),
+                dc.clean_notes(notes),
                 stamp,
                 stamp,
             ),
@@ -398,7 +392,7 @@ def remove_pickup(
     refused, even while the child is still in the room.
     """
     clean_name_pickup = clean_person(name, "name")
-    clean_reason = require_reason(reason, "remove an authorised pickup")
+    clean_reason = dc.require_reason(reason, "remove an authorised pickup")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
         row = _pickup_row(store.conn, int(str(enrolment["id"])), clean_name_pickup)
@@ -429,7 +423,7 @@ def remove_pickup(
 
 
 def authorised_pickup(
-    conn: sqlite3.Connection, enrolment: dict[str, object], name: str
+    conn: records.Connection, enrolment: dict[str, object], name: str
 ) -> str | None:
     """The authorised spelling of a collector's name, or None.
 

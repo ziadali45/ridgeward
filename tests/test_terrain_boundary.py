@@ -1,7 +1,5 @@
 """Boundary segments and checks: lifecycle, due dates, refusals."""
 
-from __future__ import annotations
-
 from conftest import (
     Cli,
     answer,

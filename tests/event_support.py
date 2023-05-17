@@ -1,7 +1,5 @@
 """Seed helpers for the event tests: one hill, one race, ready racers."""
 
-from __future__ import annotations
-
 from typing import Any
 
 from cli_support import validation_error

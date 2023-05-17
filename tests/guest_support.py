@@ -6,8 +6,6 @@ windows and group visits sit in January 2027 so they are upcoming
 whenever the suite runs.
 """
 
-from __future__ import annotations
-
 from cli_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 

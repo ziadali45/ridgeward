@@ -10,10 +10,9 @@ were sold at because both are snapshotted onto the booking.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import records, school_common, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _SELECT = (
@@ -105,52 +104,38 @@ def create_product(
     return get_product(store.conn, clean_code)
 
 
-def list_products(
-    conn: sqlite3.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    discipline: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab_school.PRODUCT_STATUSES)
-    clean_kind = validation.optional_choice(kind, "kind", vocab_school.PRODUCT_KINDS)
-    clean_discipline = validation.optional_choice(
-        discipline, "discipline", vocab_school.DISCIPLINES
-    )
-    return records.filtered_rows(
-        conn,
-        _SELECT,
-        _FIELDS,
-        (
-            ("p.status", clean_status),
-            ("p.kind", clean_kind),
-            ("p.discipline", clean_discipline),
-        ),
-        search_pattern=validation.search_pattern(search),
-    )
+list_products = listing(
+    _SELECT,
+    _FIELDS,
+    (
+        ("status", "p.status", vocab_school.PRODUCT_STATUSES),
+        ("kind", "p.kind", vocab_school.PRODUCT_KINDS),
+        ("discipline", "p.discipline", vocab_school.DISCIPLINES),
+    ),
+)
 
 
-def set_product_status(store: Store, actor: str, code: str, status: str) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_school.PRODUCT_STATUSES)
-    with store.write_transaction():
-        product = get_product(store.conn, code)
-        records.require_transition(
-            vocab_school.PRODUCT_TRANSITIONS, product, clean_status, "lesson product"
+def _product_guard(_store: Store, product: dict[str, object], _status: str) -> None:
+    if int(str(product["bookings_live"])) > 0:
+        raise ConflictError(
+            f"lesson product {product['code']} still has "
+            f"{product['bookings_live']} live booking(s); retire it after them",
+            code="product_has_live_bookings",
         )
-        if int(str(product["bookings_live"])) > 0:
-            raise ConflictError(
-                f"lesson product {product['code']} still has "
-                f"{product['bookings_live']} live booking(s); retire it after them",
-                code="product_has_live_bookings",
-            )
-        records.apply_status(
-            store, actor, "lesson_products", "lesson_product", product, clean_status
-        )
-    return get_product(store.conn, code)
 
 
-def require_bookable(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+set_product_status = records.status_setter(
+    get_product,
+    vocab_school.PRODUCT_STATUSES,
+    "lesson_products",
+    "lesson_product",
+    "lesson product",
+    transitions=vocab_school.PRODUCT_TRANSITIONS,
+    guard=_product_guard,
+)
+
+
+def require_bookable(conn: records.Connection, code: str) -> dict[str, object]:
     product = get_product(conn, code)
     if product["status"] != "active":
         raise ConflictError(

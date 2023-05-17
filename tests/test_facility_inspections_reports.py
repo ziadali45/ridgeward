@@ -1,7 +1,5 @@
 """Inspections, contractor insurance, summary/spend/workload reports."""
 
-from __future__ import annotations
-
 from conftest import Cli
 from facility_support import (
     add_contractor,

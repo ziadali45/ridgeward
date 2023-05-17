@@ -11,7 +11,6 @@ whose inspection state is not current.
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import timedelta
 
 from ridgeward import lifts_common, members, records, timeutil, validation
@@ -97,7 +96,7 @@ def record_inspection(
 
 
 def list_inspections(
-    conn: sqlite3.Connection,
+    conn: records.Connection,
     *,
     lift_code: str | None = None,
     kind: str | None = None,
@@ -117,7 +116,7 @@ def list_inspections(
 
 
 def inspections_due(
-    conn: sqlite3.Connection, *, as_of: str | None = None
+    conn: records.Connection, *, as_of: str | None = None
 ) -> list[dict[str, object]]:
     """Non-retired lifts whose latest inspection is not current."""
     on_day = lifts_common.as_of_date(as_of)

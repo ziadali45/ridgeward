@@ -7,8 +7,6 @@ more than is on hand is refused inside the write transaction.
 
 from __future__ import annotations
 
-import sqlite3
-
 from ridgeward import avalanche, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -20,13 +18,13 @@ _STOCK_FIELDS: tuple[str, ...] = tuple(_STOCK_FIELDS_TEXT.split())
 _STOCK_SELECT = "SELECT *, (quantity_on_hand <= low_threshold) AS low_stock FROM material_stock "
 
 
-def _stock_dict(row: sqlite3.Row) -> dict[str, object]:
+def _stock_dict(row: records.Row) -> dict[str, object]:
     result = records.row_dict(row, _STOCK_FIELDS)
     result["low_stock"] = bool(result["low_stock"])
     return result
 
 
-def get_stock(conn: sqlite3.Connection, code: str) -> dict[str, object]:
+def get_stock(conn: records.Connection, code: str) -> dict[str, object]:
     row = records.fetch_by_code(
         conn, _STOCK_SELECT + "WHERE code = ?", code, "material stock", "material_not_found"
     )
@@ -96,7 +94,7 @@ def create_stock(
 
 
 def list_stock(
-    conn: sqlite3.Connection, *, kind: str | None = None, low_only: bool = False
+    conn: records.Connection, *, kind: str | None = None, low_only: bool = False
 ) -> list[dict[str, object]]:
     clean_kind = validation.optional_choice(kind, "kind", vocab.MATERIAL_KINDS)
     rows = conn.execute(
@@ -194,7 +192,7 @@ def record_movement(
     return _movement_dict(row)
 
 
-def _movement_dict(row: sqlite3.Row) -> dict[str, object]:
+def _movement_dict(row: records.Row) -> dict[str, object]:
     fields = (
         "id",
         "stock_code",
@@ -210,7 +208,7 @@ def _movement_dict(row: sqlite3.Row) -> dict[str, object]:
 
 
 def list_movements(
-    conn: sqlite3.Connection, stock_code: str, *, limit: int = 200
+    conn: records.Connection, stock_code: str, *, limit: int = 200
 ) -> list[dict[str, object]]:
     stock = get_stock(conn, stock_code)
     clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=10000)
