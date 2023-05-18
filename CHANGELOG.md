@@ -5,6 +5,13 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Patrol-core deepening: `incident timeline-summary` exports the
+  incident timeline with exact minute offsets and gaps, naming
+  quiet periods over a threshold; the reported and transition
+  events now stamp at their recorded times, not entry time.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

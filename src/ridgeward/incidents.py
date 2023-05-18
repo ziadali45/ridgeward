@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -114,7 +116,7 @@ def report_incident(
                 stamp,
             ),
         )
-        _add_event(store.conn, new_id, actor, "reported", clean_title)
+        _add_event(store.conn, new_id, actor, "reported", clean_title, at=reported)
         store.audit(
             actor, "create", "incident", new_id, {"code": clean_code, "severity": clean_severity}
         )
@@ -122,11 +124,18 @@ def report_incident(
 
 
 def _add_event(
-    conn: records.Connection, incident_id: int, actor: str, kind: str, note: str
+    conn: records.Connection,
+    incident_id: int,
+    actor: str,
+    kind: str,
+    note: str,
+    *,
+    at: datetime | None = None,
 ) -> None:
+    stamp = timeutil.format_datetime(at) if at is not None else timeutil.now_stamp()
     conn.execute(
         "INSERT INTO incident_events(incident_id, at, kind, actor, note) VALUES (?, ?, ?, ?, ?)",
-        (incident_id, timeutil.now_stamp(), kind, actor, note),
+        (incident_id, stamp, kind, actor, note),
     )
 
 
@@ -169,7 +178,9 @@ def advance_incident(
             "updated_at = ? WHERE id = ?",
             (clean_status, resolved_at, timeutil.now_stamp(), incident["id"]),
         )
-        _add_event(store.conn, records.record_id(incident), actor, clean_status, clean_note)
+        _add_event(
+            store.conn, records.record_id(incident), actor, clean_status, clean_note, at=when
+        )
         store.audit(
             actor,
             "status",
@@ -248,3 +259,63 @@ def timeline(conn: records.Connection, code: str) -> list[dict[str, object]]:
         (incident["id"],),
     ).fetchall()
     return [dict(row) for row in rows]
+
+
+def timeline_summary(
+    conn: records.Connection, code: str, *, gap_threshold_minutes: int = 60
+) -> dict[str, object]:
+    """Export-shaped timeline: exact offsets, gaps, and quiet periods.
+
+    Offsets are whole minutes from ``reported_at`` (truncated toward
+    zero for sub-minute stamps, never rounded up), so a reviewer can
+    replay the incident without re-deriving times from raw stamps.
+    A quiet period is a gap strictly over the threshold; the report
+    answers negative while any exists.
+    """
+    threshold = validation.require_int(
+        gap_threshold_minutes, "gap_threshold_minutes", minimum=1, maximum=10080
+    )
+    incident = get_incident(conn, code)
+    reported = timeutil.parse_stored_datetime(str(incident["reported_at"]))
+    events: list[dict[str, object]] = []
+    by_kind: dict[str, int] = {}
+    actors: set[str] = set()
+    previous: datetime | None = None
+    longest_gap = 0
+    quiet_periods = 0
+    for raw in timeline(conn, code):
+        moment = timeutil.parse_stored_datetime(str(raw["at"]))
+        gap = int((moment - previous).total_seconds() // 60) if previous else 0
+        longest_gap = max(longest_gap, gap)
+        quiet_periods += 1 if previous is not None and gap > threshold else 0
+        by_kind[str(raw["kind"])] = by_kind.get(str(raw["kind"]), 0) + 1
+        actors.add(str(raw["actor"]))
+        events.append(
+            {
+                **raw,
+                "minutes_from_report": int((moment - reported).total_seconds() // 60),
+                "gap_from_previous_minutes": gap,
+            }
+        )
+        previous = moment
+    resolved = incident["resolved_at"]
+    end = (
+        timeutil.parse_stored_datetime(str(resolved))
+        if resolved
+        else (previous if previous is not None else reported)
+    )
+    return {
+        "incident_code": incident["code"],
+        "status": incident["status"],
+        "severity": incident["severity"],
+        "reported_at": incident["reported_at"],
+        "resolved_at": resolved,
+        "duration_minutes": int((end - reported).total_seconds() // 60),
+        "event_count": len(events),
+        "events_by_kind": dict(sorted(by_kind.items())),
+        "actors": sorted(actors),
+        "longest_gap_minutes": longest_gap,
+        "gap_threshold_minutes": threshold,
+        "quiet_periods": quiet_periods,
+        "events": events,
+    }

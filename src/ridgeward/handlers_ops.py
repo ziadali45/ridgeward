@@ -67,6 +67,11 @@ cmd_incident_advance = hc.write(
 )
 cmd_incident_lead = hc.write(incidents.assign_lead, positional="code member")
 cmd_incident_note = hc.write(incidents.add_note, positional="code note")
+cmd_incident_timeline_summary = hc.read(
+    incidents.timeline_summary, positional="code", fields=("gap_threshold_minutes",),
+    negative=hc.key_negative("quiet_periods"),
+)
+
 cmd_equipment_add = hc.write(
     equipment.create_equipment,
     fields=("code name kind", ("zone_code", "zone"), hc.blank("serial"), "last_checked_on"),

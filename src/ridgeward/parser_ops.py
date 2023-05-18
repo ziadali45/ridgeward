@@ -52,6 +52,11 @@ def add_incident_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     note.add_argument("note")
     note.set_defaults(handler=handlers_ops.cmd_incident_note)
 
+    timeline = incident_sub.add_parser("timeline-summary", help="timeline offsets and gaps")
+    timeline.add_argument("code")
+    timeline.add_argument("--gap-threshold-minutes", type=int, default=60)
+    timeline.set_defaults(handler=handlers_ops.cmd_incident_timeline_summary)
+
 
 def add_equipment_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     equipment = sub.add_parser("equipment", help="rescue equipment cache")
