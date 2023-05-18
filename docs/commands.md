@@ -95,6 +95,7 @@ Assignment roles and required certifications (valid on the shift date):
 | `incident advance CODE STATUS [--at T] [--note T]` | Move along the state machine |
 | `incident lead CODE MEMBER` | Assign the lead |
 | `incident note CODE TEXT` | Add a timeline note |
+| `incident timeline-summary CODE [--gap-threshold-minutes N]` | Timeline export with exact minute offsets from report, gaps between events, longest gap, and quiet periods over the threshold (default 60); exits 1 while any quiet period exists |
 
 Severities: `minor`, `moderate`, `serious`, `critical`.
 States: `reported -> dispatched -> on_scene -> transporting -> resolved`,
