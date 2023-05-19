@@ -56,3 +56,39 @@ def test_timeline_summary_exact_offsets_and_quiet_period(zone_member_cli: Cli) -
         == "out_of_range"
     )
     assert zone_member_cli.error("incident", "timeline-summary", "INC-99") == "incident_not_found"
+
+
+def test_incident_ageing_buckets_stale_and_leadless(zone_member_cli: Cli) -> None:
+    _incident(zone_member_cli, "INC-OLD", "2026-01-08T10:00:00", severity="critical")
+    _incident(zone_member_cli, "INC-MID", "2026-01-10T08:00:00", severity="moderate")
+    zone_member_cli.ok(
+        "incident",
+        "report",
+        "INC-NEW",
+        *flags(title="Fresh", severity="minor", reported_at="2026-01-10T11:30:00"),
+    )
+    _incident(zone_member_cli, "INC-DONE", "2026-01-09T10:00:00")
+    zone_member_cli.ok(
+        "incident", "advance", "INC-DONE", "cancelled", "--at", "2026-01-09T11:00:00"
+    )
+    code, payload, _ = zone_member_cli.json("incident", "ageing", "--as-of", "2026-01-10T12:00:00")
+    assert code == 1
+    assert payload["open_count"] == 3
+    assert payload["stale_count"] == 2
+    assert payload["without_lead_count"] == 1
+    assert payload["buckets"] == {"under_1h": 1, "1_to_4h": 1, "4_to_24h": 0, "over_24h": 1}
+    assert payload["open_by_severity"] == {"critical": 1, "minor": 1, "moderate": 1}
+    assert payload["oldest_age_minutes"] == 3000
+    ages = [
+        (row["incident_code"], row["age_minutes"], row["stale"]) for row in payload["incidents"]
+    ]
+    assert ages == [("INC-OLD", 3000, True), ("INC-MID", 240, True), ("INC-NEW", 30, False)]
+    # Exactly at the threshold is stale; one minute later of slack is not.
+    relaxed = zone_member_cli.ok(
+        "incident", "ageing", "--as-of", "2026-01-10T12:00:00", "--stale-after-minutes", "3001"
+    )
+    assert relaxed["stale_count"] == 0
+    assert (
+        zone_member_cli.validation_error("incident", "ageing", "--as-of", "2026-01-01T00:00:00")
+        == "date_before_report"
+    )
