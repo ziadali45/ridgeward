@@ -57,6 +57,11 @@ def add_incident_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     timeline.add_argument("--gap-threshold-minutes", type=int, default=60)
     timeline.set_defaults(handler=handlers_ops.cmd_incident_timeline_summary)
 
+    ageing = incident_sub.add_parser("ageing", help="open incidents by exact age")
+    ageing.add_argument("--as-of")
+    ageing.add_argument("--stale-after-minutes", type=int, default=240)
+    ageing.set_defaults(handler=handlers_ops.cmd_incident_ageing)
+
 
 def add_equipment_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     equipment = sub.add_parser("equipment", help="rescue equipment cache")

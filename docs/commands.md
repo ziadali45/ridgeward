@@ -96,6 +96,7 @@ Assignment roles and required certifications (valid on the shift date):
 | `incident lead CODE MEMBER` | Assign the lead |
 | `incident note CODE TEXT` | Add a timeline note |
 | `incident timeline-summary CODE [--gap-threshold-minutes N]` | Timeline export with exact minute offsets from report, gaps between events, longest gap, and quiet periods over the threshold (default 60); exits 1 while any quiet period exists |
+| `incident ageing [--as-of T] [--stale-after-minutes N]` | Open incidents oldest first with exact age minutes, age buckets, stale flags at/over the threshold (default 240), and leadless count; exits 1 while any are stale |
 
 Severities: `minor`, `moderate`, `serious`, `critical`.
 States: `reported -> dispatched -> on_scene -> transporting -> resolved`,
