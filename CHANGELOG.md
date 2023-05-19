@@ -11,6 +11,8 @@ Keep a Changelog, and versions follow semantic versioning.
   incident timeline with exact minute offsets and gaps, naming
   quiet periods over a threshold; the reported and transition
   events now stamp at their recorded times, not entry time.
+- `incident ageing` lists open incidents by exact age with
+  buckets, stale flags, and leadless count.
 
 ## [0.12.0] - 2023-12-25
 
