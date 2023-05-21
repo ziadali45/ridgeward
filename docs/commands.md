@@ -274,6 +274,7 @@ stderr clean for the JSON error contract.
 | `patient list [--incident I] [--status S] [--triage T]` / `patient show CODE` | Inspect patients with care records |
 | `patient status CODE STATUS [--triage T]` | `under_care -> transported -> handed_over`, or `released`/`deceased` |
 | `patient summary` | Triage/status counts and care totals |
+| `patient outcomes [--from T] [--to T]` | Zero-filled triage-by-status outcome matrix for incidents reported in the half-open window, closed/handed-over shares in hundredths of a percent, handover destinations and transport modes |
 | `assessment add PATIENT [--kind K] [--assessed-at T] [--assessor M] [--pulse N] [--spo2 N] ...` | Record range-checked vitals (at least one) |
 | `assessment list PATIENT` | Assessment history |
 | `treatment add PATIENT --kind K [--detail T] [--treated-at T] [--provider M]` | Record a treatment (medication needs `--detail`) |
