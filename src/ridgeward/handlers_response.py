@@ -83,6 +83,7 @@ cmd_patient_status = hc.write(
     patients.set_patient_status, positional="code status", fields=("triage",)
 )
 cmd_patient_summary = hc.read(patients.patient_summary)
+cmd_patient_outcomes = hc.read(patients.patient_outcomes, fields=("from_at to_at",))
 
 
 def cmd_assessment_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

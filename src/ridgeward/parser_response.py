@@ -139,6 +139,11 @@ def add_patient_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     summary = patient_sub.add_parser("summary", help="patient and care summary")
     summary.set_defaults(handler=handlers_response.cmd_patient_summary)
 
+    outcomes = patient_sub.add_parser("outcomes", help="triage-by-status outcome matrix")
+    outcomes.add_argument("--from", dest="from_at")
+    outcomes.add_argument("--to", dest="to_at")
+    outcomes.set_defaults(handler=handlers_response.cmd_patient_outcomes)
+
     assessment = sub.add_parser("assessment", help="patient assessments and vitals")
     assessment_sub = assessment.add_subparsers(dest="assessment_command", required=True)
     assess_add = assessment_sub.add_parser("add", help="record an assessment")

@@ -13,6 +13,8 @@ Keep a Changelog, and versions follow semantic versioning.
   events now stamp at their recorded times, not entry time.
 - `incident ageing` lists open incidents by exact age with
   buckets, stale flags, and leadless count.
+- `patient outcomes` reports the triage-by-status matrix and
+  handover destination/transport mix for a report window.
 
 ## [0.12.0] - 2026-12-25
 
