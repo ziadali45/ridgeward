@@ -15,6 +15,8 @@ Keep a Changelog, and versions follow semantic versioning.
   buckets, stale flags, and leadless count.
 - `patient outcomes` reports the triage-by-status matrix and
   handover destination/transport mix for a report window.
+- `patient follow-ups` flags open patients whose care record
+  has gone quiet, including never-assessed patients.
 
 ## [0.12.0] - 2026-12-25
 

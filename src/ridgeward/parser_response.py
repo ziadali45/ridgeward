@@ -144,6 +144,11 @@ def add_patient_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     outcomes.add_argument("--to", dest="to_at")
     outcomes.set_defaults(handler=handlers_response.cmd_patient_outcomes)
 
+    followups = patient_sub.add_parser("follow-ups", help="open patients gone quiet")
+    followups.add_argument("--as-of")
+    followups.add_argument("--stale-after-minutes", type=int, default=120)
+    followups.set_defaults(handler=handlers_response.cmd_patient_followups)
+
     assessment = sub.add_parser("assessment", help="patient assessments and vitals")
     assessment_sub = assessment.add_subparsers(dest="assessment_command", required=True)
     assess_add = assessment_sub.add_parser("add", help="record an assessment")
