@@ -84,6 +84,11 @@ cmd_patient_status = hc.write(
 )
 cmd_patient_summary = hc.read(patients.patient_summary)
 cmd_patient_outcomes = hc.read(patients.patient_outcomes, fields=("from_at to_at",))
+cmd_patient_followups = hc.read(
+    patients.patient_followups,
+    fields=("as_of stale_after_minutes",),
+    negative=hc.key_negative("stale_count"),
+)
 
 
 def cmd_assessment_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
