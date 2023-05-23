@@ -81,3 +81,48 @@ def test_patient_outcomes_matrix_and_window(cli: Cli) -> None:
         )
         == "invalid_window"
     )
+
+
+def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
+    seed_cases(cli)
+    # PAT-02 (delayed, still under care) was assessed at 10:30 and
+    # treated at 11:00; PAT-09 was never assessed at all.
+    cli.ok(
+        "assessment",
+        "add",
+        "PAT-02",
+        *flags(assessed_at="2026-01-10T10:30:00", assessor="M-01", pulse="80"),
+    )
+    cli.ok(
+        "treatment",
+        "add",
+        "PAT-02",
+        *flags(kind="splint", treated_at="2026-01-10T11:00:00", provider="M-01"),
+    )
+    code, payload, _ = cli.json("patient", "follow-ups", "--as-of", "2026-01-10T13:00:00")
+    assert code == 1
+    assert payload["open_patients"] == 2
+    assert payload["stale_count"] == 1
+    assert payload["never_assessed_count"] == 1
+    rows = {row["patient_code"]: row for row in payload["patients"]}
+    assert rows["PAT-02"]["last_contact_at"] == "2026-01-10T11:00:00"
+    assert rows["PAT-02"]["minutes_since_contact"] == 120
+    assert rows["PAT-02"]["stale"] is True
+    assert rows["PAT-02"]["never_assessed"] is False
+    # PAT-09's incident is reported 2026-02-01, after as_of: refused.
+    assert (
+        cli.validation_error("patient", "follow-ups", "--as-of", "2026-01-10T12:59:00")
+        == "date_before_report"
+    )
+    later = cli.ok(
+        "patient",
+        "follow-ups",
+        "--as-of",
+        "2026-02-01T11:00:00",
+        "--stale-after-minutes",
+        "10080",
+    )
+    quiet = {row["patient_code"]: row for row in later["patients"]}
+    assert quiet["PAT-09"]["never_assessed"] is True
+    assert quiet["PAT-09"]["minutes_since_contact"] == 60
+    assert quiet["PAT-09"]["last_contact_at"] == "2026-02-01T10:00:00"
