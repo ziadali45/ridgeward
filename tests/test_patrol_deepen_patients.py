@@ -101,7 +101,7 @@ def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
     )
     code, payload, _ = cli.json("patient", "follow-ups", "--as-of", "2026-01-10T13:00:00")
     assert code == 1
-    assert payload["open_patients"] == 2
+    assert payload["open_patients"] == 1  # PAT-09 not yet reported
     assert payload["stale_count"] == 1
     assert payload["never_assessed_count"] == 1
     rows = {row["patient_code"]: row for row in payload["patients"]}
@@ -109,11 +109,10 @@ def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
     assert rows["PAT-02"]["minutes_since_contact"] == 120
     assert rows["PAT-02"]["stale"] is True
     assert rows["PAT-02"]["never_assessed"] is False
-    # PAT-09's incident is reported 2026-02-01, after as_of: refused.
-    assert (
-        cli.validation_error("patient", "follow-ups", "--as-of", "2026-01-10T12:59:00")
-        == "date_before_report"
-    )
+    # One minute earlier PAT-02 is at 119 minutes: not yet stale.
+    earlier = cli.ok("patient", "follow-ups", "--as-of", "2026-01-10T12:59:00")
+    assert earlier["patients"][0]["minutes_since_contact"] == 119
+    assert earlier["stale_count"] == 0
     later = cli.ok(
         "patient",
         "follow-ups",

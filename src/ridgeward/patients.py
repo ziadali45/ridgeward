@@ -250,7 +250,8 @@ def patient_followups(
     report and flagged ``never_assessed``. Stale means minutes
     since last contact at or over the threshold (default 2h).
     Handed-over, released, and deceased patients never appear:
-    their episode is closed, not overdue.
+    their episode is closed, not overdue. Patients whose incident
+    was reported after ``as_of`` are not part of that day either.
     """
     threshold = validation.require_int(
         stale_after_minutes, "stale_after_minutes", minimum=1, maximum=10080
@@ -274,10 +275,7 @@ def patient_followups(
         contact = max((str(s) for s in stamps if s), default=str(row["reported_at"]))
         since = int((moment - timeutil.parse_stored_datetime(contact)).total_seconds() // 60)
         if since < 0:
-            raise ValidationError(
-                f"patient {row['patient_code']} has care recorded after as_of",
-                code="date_before_report",
-            )
+            continue  # not yet reported at as_of; not part of that day
         followups.append(
             {
                 "patient_code": row["patient_code"],
