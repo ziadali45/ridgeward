@@ -17,6 +17,8 @@ Keep a Changelog, and versions follow semantic versioning.
   handover destination/transport mix for a report window.
 - `patient follow-ups` flags open patients whose care record
   has gone quiet, including never-assessed patients.
+- `dispatch load` shows per-team load, idle teams, and the
+  spread a dispatcher balances against.
 
 ## [0.12.0] - 2023-12-25
 
