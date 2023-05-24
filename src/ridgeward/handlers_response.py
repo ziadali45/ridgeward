@@ -40,6 +40,7 @@ cmd_dispatch_advance = hc.write(
     dispatch.advance_dispatch, positional="code status", fields=("at", hc.blank("note"))
 )
 cmd_dispatch_summary = hc.read(dispatch.dispatch_summary)
+cmd_dispatch_load = hc.read(dispatch.dispatch_load, fields=("from_at to_at",))
 cmd_mutual_request = hc.write(
     mutual.request_mutual_aid,
     fields=(
