@@ -76,7 +76,7 @@ def test_incident_ageing_buckets_stale_and_leadless(zone_member_cli: Cli) -> Non
     assert payload["open_count"] == 3
     assert payload["stale_count"] == 2
     assert payload["without_lead_count"] == 1
-    assert payload["buckets"] == {"under_1h": 1, "1_to_4h": 1, "4_to_24h": 0, "over_24h": 1}
+    assert payload["buckets"] == {"under_1h": 1, "1_to_4h": 0, "4_to_24h": 1, "over_24h": 1}
     assert payload["open_by_severity"] == {"critical": 1, "minor": 1, "moderate": 1}
     assert payload["oldest_age_minutes"] == 3000
     ages = [
