@@ -19,6 +19,8 @@ Keep a Changelog, and versions follow semantic versioning.
   has gone quiet, including never-assessed patients.
 - `dispatch load` shows per-team load, idle teams, and the
   spread a dispatcher balances against.
+- `dispatch response-times` measures response against a
+  target by severity, with nearest-rank p90 and breaches.
 
 ## [0.12.0] - 2023-12-25
 

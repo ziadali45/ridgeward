@@ -84,6 +84,12 @@ def add_dispatch_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     load.add_argument("--to", dest="to_at")
     load.set_defaults(handler=handlers_response.cmd_dispatch_load)
 
+    response = dispatch_sub.add_parser("response-times", help="response vs target")
+    response.add_argument("--target-minutes", type=int, default=20)
+    response.add_argument("--from", dest="from_at")
+    response.add_argument("--to", dest="to_at")
+    response.set_defaults(handler=handlers_response.cmd_dispatch_response_times)
+
 
 def add_mutual_aid_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     mutual = sub.add_parser("mutual-aid", help="mutual aid requests")
