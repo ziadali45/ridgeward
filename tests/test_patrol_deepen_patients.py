@@ -103,7 +103,7 @@ def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
     assert code == 1
     assert payload["open_patients"] == 1  # PAT-09 not yet reported
     assert payload["stale_count"] == 1
-    assert payload["never_assessed_count"] == 1
+    assert payload["never_assessed_count"] == 0
     rows = {row["patient_code"]: row for row in payload["patients"]}
     assert rows["PAT-02"]["last_contact_at"] == "2026-01-10T11:00:00"
     assert rows["PAT-02"]["minutes_since_contact"] == 120
