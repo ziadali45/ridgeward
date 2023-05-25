@@ -74,3 +74,29 @@ def test_dispatch_load_balancing(cli: Cli) -> None:
     )
     assert windowed["total_dispatches"] == 1
     assert windowed["idle_teams"] == ["TEAM-02", "TEAM-03"]
+
+
+def test_dispatch_response_times_by_severity(cli: Cli) -> None:
+    seed_dispatches(cli)
+    code, payload, _ = cli.json("dispatch", "response-times")
+    assert code == 1  # DSP-03 took 40 minutes against a 20 target
+    assert payload["samples"] == 3
+    assert payload["within_target"] == 2
+    assert payload["within_target_pct_x100"] == 6667
+    assert payload["breach_count"] == 1
+    assert payload["breaches"][0]["dispatch_code"] == "DSP-03"
+    assert payload["breaches"][0]["response_minutes"] == 40
+    serious = payload["by_severity"]["serious"]
+    assert serious == {
+        "samples": 2,
+        "avg_minutes_x100": 3000,
+        "median_minutes": 20,
+        "p90_minutes": 40,
+        "max_minutes": 40,
+        "breaches": 1,
+    }
+    assert payload["by_severity"]["minor"]["avg_minutes_x100"] == 1000
+    # Exactly at target is within target, not a breach.
+    relaxed = cli.ok("dispatch", "response-times", "--target-minutes", "40")
+    assert relaxed["breach_count"] == 0
+    assert relaxed["within_target_pct_x100"] == 10000
