@@ -264,6 +264,7 @@ stderr clean for the JSON error contract.
 | `dispatch advance CODE STATUS [--at T] [--note T]` | `assigned -> en_route -> on_scene -> returning -> completed` |
 | `dispatch summary` | Dispatch and mutual-aid counts, average response minutes |
 | `dispatch load [--from T] [--to T]` | Per-team load in the assigned-at window: dispatches, open/completed/cancelled, share and average response in hundredths, scene minutes, idle teams, and load spread among dispatchable teams |
+| `dispatch response-times [--target-minutes N] [--from T] [--to T]` | Assigned-to-on-scene minutes by incident severity (average hundredths, lower median, nearest-rank p90, max), breaches strictly over target (default 20); exits 1 while any breach exists |
 | `mutual-aid request CODE --incident I --agency A --kind K [--count N] [--needed-by T]` | Request outside help |
 | `mutual-aid list [--incident I] [--status S]` / `mutual-aid advance CODE STATUS` | Track requests |
 
