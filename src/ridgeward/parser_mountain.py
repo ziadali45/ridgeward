@@ -215,3 +215,7 @@ def add_search_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]
     summary = search_sub.add_parser("summary", help="weighted coverage summary")
     summary.add_argument("operation")
     summary.set_defaults(handler=handlers_mountain.cmd_search_summary)
+
+    gaps = search_sub.add_parser("gaps", help="remaining probability and attention items")
+    gaps.add_argument("operation")
+    gaps.set_defaults(handler=handlers_mountain.cmd_search_gaps)
