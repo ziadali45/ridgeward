@@ -21,6 +21,8 @@ Keep a Changelog, and versions follow semantic versioning.
   spread a dispatcher balances against.
 - `dispatch response-times` measures response against a
   target by severity, with nearest-rank p90 and breaches.
+- `search gaps` ranks where remaining probability sits and
+  flags unassigned high-priority areas and unverified clues.
 
 ## [0.12.0] - 2023-12-25
 

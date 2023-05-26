@@ -152,3 +152,8 @@ cmd_search_clue_list = hc.read(
     searchclues.list_clues, positional="operation", fields=("significance",)
 )
 cmd_search_summary = hc.read(searchops.operation_summary, positional="operation")
+cmd_search_gaps = hc.read(
+    searchops.operation_gaps,
+    positional="operation",
+    negative=hc.key_negative("attention_count"),
+)

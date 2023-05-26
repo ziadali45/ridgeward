@@ -362,6 +362,7 @@ availability is hundredths of a percent (`9063` is 90.63%).
 | `search clue-add --operation O --kind K --description T [--area A] [--significance S]` | Log a clue |
 | `search clue-list OPERATION [--significance S]` | Clue log |
 | `search summary OPERATION` | Probability-weighted coverage |
+| `search gaps OPERATION` | Remaining probability per area in hundredths of a point, worst first, unallocated probability, unassigned high-priority areas and unverified high clues; exits 1 while attention items exist on a live operation |
 
 ## Training, availability, payroll
 
