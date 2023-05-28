@@ -603,6 +603,7 @@ future moment; a region with no live bulletin is stale and exits 1.
 | `forecast stale [--at T]` | Active regions with no live bulletin plus 72h coverage; exits 1 when any |
 | `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
 | `forecast expire [--at T]` | Sweep published bulletins past validity to expired; exits 1 when any |
+| `forecast problem-trends [--at T] [--days N] [--region R]` | Published-bulletin problem mix over the window ending at T (default 30 days), split at the midpoint with per-type delta, rising/falling types, and likelihood mix; drafts never count |
 ## Patrol scheduling
 
 | Command | Purpose |
