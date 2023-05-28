@@ -298,6 +298,7 @@ stderr clean for the JSON error contract.
 | `avalanche material-move STOCK KIND --quantity N [--mission M]` | Ledger movement; `used` needs `--mission`; stock never goes negative |
 | `avalanche material-movements STOCK` | Ledger history with balances |
 | `avalanche summary` | Mission counts, releases, low stock (exit 1 when low) |
+| `avalanche path-history [--path P] [--as-of D] [--stale-after-days N]` | Per-path missions, results, release rate in hundredths, max crown/width, days since last completed mission; active paths stale at/over the threshold (default 14 days) or never completed exit 1 |
 
 ## Lift evacuation
 

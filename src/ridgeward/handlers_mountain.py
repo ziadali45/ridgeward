@@ -52,6 +52,11 @@ cmd_material_move = hc.write(
 )
 cmd_material_movements = hc.read(materials.list_movements, positional="stock", fields=("limit",))
 cmd_avalanche_summary = hc.read(avalanche.avalanche_summary, negative=hc.key_negative("low_stock"))
+cmd_path_history = hc.read(
+    avalanche.path_history,
+    fields=(("path_code", "path"), "as_of stale_after_days"),
+    negative=hc.key_negative("stale_count"),
+)
 cmd_evac_plan_add = hc.write(
     evacplans.create_plan,
     fields=(
