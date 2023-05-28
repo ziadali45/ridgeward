@@ -25,6 +25,8 @@ Keep a Changelog, and versions follow semantic versioning.
   flags unassigned high-priority areas and unverified clues.
 - `avalanche path-history` shows per-path control history,
   release rates, and stale paths.
+- `forecast problem-trends` tracks the avalanche problem mix
+  over published bulletins with half-on-half deltas.
 
 ## [0.12.0] - 2026-12-25
 

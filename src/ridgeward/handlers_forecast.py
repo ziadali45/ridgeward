@@ -15,6 +15,7 @@ from ridgeward import (
     forecast_publish,
     forecast_regions,
     forecast_reports,
+    forecast_trends,
 )
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
@@ -85,6 +86,9 @@ cmd_forecast_stale = hc.read(
 cmd_forecast_diff = hc.read(forecast_content.diff_bulletins, positional="old new")
 cmd_forecast_expire = hc.write(
     forecast_publish.expire_bulletins, fields=("at",), negative=hc.key_negative("count")
+)
+cmd_problem_trends = hc.read(
+    forecast_trends.problem_trends, fields=("at days", ("region_code", "region"))
 )
 
 
