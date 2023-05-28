@@ -23,6 +23,8 @@ Keep a Changelog, and versions follow semantic versioning.
   target by severity, with nearest-rank p90 and breaches.
 - `search gaps` ranks where remaining probability sits and
   flags unassigned high-priority areas and unverified clues.
+- `avalanche path-history` shows per-path control history,
+  release rates, and stale paths.
 
 ## [0.12.0] - 2023-12-25
 

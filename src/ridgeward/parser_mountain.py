@@ -84,6 +84,12 @@ def add_avalanche_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
     summary = av_sub.add_parser("summary", help="avalanche control summary")
     summary.set_defaults(handler=handlers_mountain.cmd_avalanche_summary)
 
+    history = av_sub.add_parser("path-history", help="control history per path")
+    history.add_argument("--path")
+    history.add_argument("--as-of")
+    history.add_argument("--stale-after-days", type=int, default=14)
+    history.set_defaults(handler=handlers_mountain.cmd_path_history)
+
 
 def add_lift_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     lift = sub.add_parser("lift", help="lift evacuation, register, checks, operations")
