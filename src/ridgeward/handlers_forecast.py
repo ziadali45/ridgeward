@@ -90,6 +90,9 @@ cmd_forecast_expire = hc.write(
 cmd_problem_trends = hc.read(
     forecast_trends.problem_trends, fields=("at days", ("region_code", "region"))
 )
+cmd_danger_trends = hc.read(
+    forecast_trends.danger_trends, fields=("at days", ("region_code", "region"))
+)
 
 
 def cmd_forecast_current(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:

@@ -604,6 +604,7 @@ future moment; a region with no live bulletin is stale and exits 1.
 | `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
 | `forecast expire [--at T]` | Sweep published bulletins past validity to expired; exits 1 when any |
 | `forecast problem-trends [--at T] [--days N] [--region R]` | Published-bulletin problem mix over the window ending at T (default 30 days), split at the midpoint with per-type delta, rising/falling types, and likelihood mix; drafts never count |
+| `forecast danger-trends [--at T] [--days N] [--region R]` | Per-band rating count, average level in hundredths, max, considerable-or-worse count, rising/falling counts, half averages, and earliest/latest/peak overall danger |
 ## Patrol scheduling
 
 | Command | Purpose |
