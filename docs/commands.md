@@ -121,6 +121,7 @@ Kinds: `toboggan`, `aed`, `oxygen`, `radio`, `splint_kit`,
 |---|---|
 | `observation add --kind K --summary T --observer NAME [--observed-at T] [--zone Z] [--temperature-c N] [--wind-kph N] [--new-snow-cm N] [--danger-level 1-5]` | Record an observation |
 | `observation list [--kind K] [--zone Z] [--limit N]` | List observations |
+| `observation trends [--as-of T] [--days N] [--zone Z]` | Per-kind counts, average temperature/danger in hundredths over recorded values, max wind, total new snow, and danger-4/5 observations; exits 1 while any high-danger observation is in the window |
 | `closure add --zone Z --reason R [--starts-at T] [--ends-at T] [--note T]` | Close a zone |
 | `closure list [--zone Z] [--status S]` | List closures |
 | `closure lift ID` | Lift a closure; reopens the zone if it was the last |

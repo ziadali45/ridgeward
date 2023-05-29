@@ -29,6 +29,8 @@ Keep a Changelog, and versions follow semantic versioning.
   over published bulletins with half-on-half deltas.
 - `forecast danger-trends` tracks per-band danger movement
   and overall danger change over the same window.
+- `observation trends` summarises weather/avalanche/snowpack
+  observations and flags danger-4/5 days.
 
 ## [0.12.0] - 2023-12-25
 

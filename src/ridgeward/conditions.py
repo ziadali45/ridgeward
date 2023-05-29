@@ -231,3 +231,83 @@ def list_closures(
         (zone_pk, zone_pk, clean_status, clean_status, limit),
     ).fetchall()
     return [_closure_dict(row) for row in rows]
+
+
+def observation_trends(
+    conn: records.Connection,
+    *,
+    as_of: str | None = None,
+    days: int = 7,
+    zone_code: str | None = None,
+) -> dict[str, object]:
+    """Field-observation trend over a window ending at ``as_of``.
+
+    Temperature and danger averages are hundredths (``-550`` is
+    -5.50 C; ``350`` is danger 3.50) over the observations that
+    actually recorded them -- a missing reading is not a zero.
+    New snow sums only recorded amounts. The report answers
+    negative while any avalanche observation in the window rated
+    danger 4 or 5, so a quiet summary cannot bury a high day.
+    """
+    from datetime import timedelta
+
+    span = validation.require_int(days, "days", minimum=1, maximum=365)
+    end = timeutil.parse_datetime(as_of, "as_of") if as_of else timeutil.now_utc()
+    start = end - timedelta(days=span)
+    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
+    rows = conn.execute(
+        "SELECT o.kind, o.observed_at, o.temperature_c, o.wind_kph, "
+        "o.new_snow_cm, o.danger_level, z.code AS zone_code FROM observations o "
+        "LEFT JOIN zones z ON z.id = o.zone_id "
+        "WHERE o.observed_at >= ? AND o.observed_at < ? "
+        "AND (? IS NULL OR o.zone_id = ?) ORDER BY o.observed_at, o.id",
+        (timeutil.format_datetime(start), timeutil.format_datetime(end), zone_pk, zone_pk),
+    ).fetchall()
+
+    def average(values: list[int]) -> int | None:
+        return round(100 * sum(values) / len(values)) if values else None
+
+    by_kind: dict[str, dict[str, object]] = {}
+    for kind in vocab.OBSERVATION_KINDS:
+        subset = [row for row in rows if row["kind"] == kind]
+        if not subset:
+            continue
+        by_kind[kind] = {
+            "observations": len(subset),
+            "latest_at": subset[-1]["observed_at"],
+            "avg_temperature_c_x100": average(
+                [int(r["temperature_c"]) for r in subset if r["temperature_c"] is not None]
+            ),
+            "max_wind_kph": max(
+                (int(r["wind_kph"]) for r in subset if r["wind_kph"] is not None), default=None
+            ),
+            "total_new_snow_cm": sum(
+                int(r["new_snow_cm"]) for r in subset if r["new_snow_cm"] is not None
+            ),
+            "avg_danger_x100": average(
+                [int(r["danger_level"]) for r in subset if r["danger_level"] is not None]
+            ),
+            "max_danger_level": max(
+                (int(r["danger_level"]) for r in subset if r["danger_level"] is not None),
+                default=None,
+            ),
+        }
+    high_danger = [
+        {
+            "observed_at": row["observed_at"],
+            "zone_code": row["zone_code"],
+            "danger_level": int(row["danger_level"]),
+        }
+        for row in rows
+        if row["danger_level"] is not None and int(row["danger_level"]) >= 4
+    ]
+    return {
+        "from_at": timeutil.format_datetime(start),
+        "to_at": timeutil.format_datetime(end),
+        "days": span,
+        "zone_code": zone_code,
+        "observations": len(rows),
+        "by_kind": by_kind,
+        "high_danger_count": len(high_danger),
+        "high_danger": high_danger,
+    }
