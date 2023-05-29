@@ -27,6 +27,8 @@ Keep a Changelog, and versions follow semantic versioning.
   release rates, and stale paths.
 - `forecast problem-trends` tracks the avalanche problem mix
   over published bulletins with half-on-half deltas.
+- `forecast danger-trends` tracks per-band danger movement
+  and overall danger change over the same window.
 
 ## [0.12.0] - 2026-12-25
 
