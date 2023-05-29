@@ -69,3 +69,29 @@ def test_problem_trends_half_on_half(forecast_cli: Cli) -> None:
     assert (
         forecast_cli.error("forecast", "problem-trends", "--region", "FR-99") == "region_not_found"
     )
+
+
+def test_danger_trends_per_band(forecast_cli: Cli) -> None:
+    published_bulletin(forecast_cli, "B-01")  # alpine 3, rising
+    _second_bulletin(forecast_cli)  # alpine 2, rising
+    payload = forecast_cli.ok(
+        "forecast", "danger-trends", "--at", "2027-01-12T00:00:00", "--days", "2"
+    )
+    assert payload["bulletins"] == 2
+    alpine = payload["bands"]["alpine"]
+    assert alpine == {
+        "ratings": 2,
+        "avg_level_x100": 250,
+        "max_level": 3,
+        "considerable_or_worse": 1,
+        "rising": 2,
+        "falling": 0,
+        "first_half_avg_x100": 300,
+        "second_half_avg_x100": 200,
+    }
+    assert payload["bands"]["treeline"]["ratings"] == 0
+    assert payload["bands"]["treeline"]["avg_level_x100"] is None
+    assert payload["earliest_overall_danger"] == 3
+    assert payload["latest_overall_danger"] == 2
+    assert payload["overall_delta"] == -1
+    assert payload["peak_overall_danger"] == 3
