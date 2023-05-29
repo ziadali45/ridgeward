@@ -121,6 +121,12 @@ def add_condition_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
     listing.add_argument("--limit", type=int, default=200)
     listing.set_defaults(handler=handlers_ops.cmd_observation_list)
 
+    trends = observation_sub.add_parser("trends", help="observation trend over a window")
+    trends.add_argument("--as-of")
+    trends.add_argument("--days", type=int, default=7)
+    trends.add_argument("--zone")
+    trends.set_defaults(handler=handlers_ops.cmd_observation_trends)
+
     closure = sub.add_parser("closure", help="trail and lift closures")
     closure_sub = closure.add_subparsers(dest="closure_command", required=True)
 
