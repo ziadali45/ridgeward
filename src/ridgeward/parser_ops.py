@@ -147,6 +147,11 @@ def add_condition_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
     closure_lift.add_argument("closure_id", type=int)
     closure_lift.set_defaults(handler=handlers_ops.cmd_closure_lift)
 
+    history = closure_sub.add_parser("history", help="closure minutes by zone and reason")
+    history.add_argument("--as-of")
+    history.add_argument("--zone")
+    history.set_defaults(handler=handlers_ops.cmd_closure_history)
+
 
 def add_report_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     report = sub.add_parser("report", help="operational reports")

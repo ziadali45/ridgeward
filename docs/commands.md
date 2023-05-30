@@ -125,6 +125,7 @@ Kinds: `toboggan`, `aed`, `oxygen`, `radio`, `splint_kit`,
 | `closure add --zone Z --reason R [--starts-at T] [--ends-at T] [--note T]` | Close a zone |
 | `closure list [--zone Z] [--status S]` | List closures |
 | `closure lift ID` | Lift a closure; reopens the zone if it was the last |
+| `closure history [--as-of T] [--zone Z]` | Closed minutes per zone and reason clipped to T, longest closure, and active closures past their planned end; exits 1 while any are overdue |
 
 Avalanche observations require `--danger-level`. Closure reasons:
 `avalanche_risk`, `weather`, `maintenance`, `incident`, `grooming`,

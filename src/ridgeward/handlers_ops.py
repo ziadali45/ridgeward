@@ -127,6 +127,11 @@ cmd_observation_trends = hc.read(
     fields=("as_of days", ("zone_code", "zone")),
     negative=hc.key_negative("high_danger_count"),
 )
+cmd_closure_history = hc.read(
+    conditions.closure_history,
+    fields=("as_of", ("zone_code", "zone")),
+    negative=hc.key_negative("overdue_count"),
+)
 cmd_report_coverage = hc.read(
     reports.coverage_gaps, fields=("from_at to_at",), negative=hc.rows_negative
 )
