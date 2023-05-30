@@ -311,3 +311,91 @@ def observation_trends(
         "high_danger_count": len(high_danger),
         "high_danger": high_danger,
     }
+
+
+def closure_history(
+    conn: records.Connection,
+    *,
+    as_of: str | None = None,
+    zone_code: str | None = None,
+) -> dict[str, object]:
+    """Zone closure history: how long terrain was shut, and why.
+
+    Closed minutes clip each closure to ``as_of``: an active
+    closure counts until its planned end or ``as_of``, whichever
+    is earlier; a lifted closure counts until the earlier of its
+    planned end and the lift stamp. Overlapping closures on one
+    zone are refused at creation, so per-zone minutes never
+    double-count. Answers negative while any closure is active
+    past its planned end (overdue to lift or extend).
+    """
+    moment = timeutil.parse_datetime(as_of, "as_of") if as_of else timeutil.now_utc()
+    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
+    rows = conn.execute(
+        "SELECT c.id, c.starts_at, c.ends_at, c.reason, c.status, c.updated_at, "
+        "z.code AS zone_code FROM closures c JOIN zones z ON z.id = c.zone_id "
+        "WHERE (? IS NULL OR c.zone_id = ?) ORDER BY c.starts_at, c.id",
+        (zone_pk, zone_pk),
+    ).fetchall()
+    by_zone: dict[str, dict[str, object]] = {}
+    by_reason: dict[str, dict[str, int]] = {}
+    overdue: list[dict[str, object]] = []
+    for row in rows:
+        starts = timeutil.parse_stored_datetime(str(row["starts_at"]))
+        planned_end = (
+            timeutil.parse_stored_datetime(str(row["ends_at"])) if row["ends_at"] else None
+        )
+        if row["status"] == "lifted":
+            lift_stamp = timeutil.parse_stored_datetime(str(row["updated_at"]))
+            effective_end = min(planned_end, lift_stamp) if planned_end else lift_stamp
+        else:
+            effective_end = min(planned_end, moment) if planned_end else moment
+        minutes = max(0, int((min(effective_end, moment) - starts).total_seconds() // 60))
+        entry = by_zone.setdefault(
+            str(row["zone_code"]),
+            {
+                "zone_code": row["zone_code"],
+                "closures": 0,
+                "active": 0,
+                "lifted": 0,
+                "closed_minutes": 0,
+                "longest_closure_minutes": 0,
+                "reasons": {},
+            },
+        )
+        entry["closures"] = int(str(entry["closures"])) + 1
+        entry[str(row["status"])] = int(str(entry[str(row["status"])])) + 1
+        entry["closed_minutes"] = int(str(entry["closed_minutes"])) + minutes
+        entry["longest_closure_minutes"] = max(int(str(entry["longest_closure_minutes"])), minutes)
+        reasons = entry["reasons"]
+        assert isinstance(reasons, dict)
+        reasons[str(row["reason"])] = int(reasons.get(str(row["reason"]), 0)) + 1
+        reason_entry = by_reason.setdefault(
+            str(row["reason"]), {"closures": 0, "closed_minutes": 0}
+        )
+        reason_entry["closures"] += 1
+        reason_entry["closed_minutes"] += minutes
+        if row["status"] == "active" and planned_end is not None and planned_end < moment:
+            overdue.append(
+                {
+                    "closure_id": int(row["id"]),
+                    "zone_code": row["zone_code"],
+                    "reason": row["reason"],
+                    "ends_at": row["ends_at"],
+                    "overdue_minutes": int((moment - planned_end).total_seconds() // 60),
+                }
+            )
+    zone_rows = sorted(
+        by_zone.values(),
+        key=lambda item: (-int(str(item["closed_minutes"])), str(item["zone_code"])),
+    )
+    return {
+        "as_of": timeutil.format_datetime(moment),
+        "zone_code": zone_code,
+        "closures": len(rows),
+        "total_closed_minutes": sum(int(str(z["closed_minutes"])) for z in zone_rows),
+        "by_zone": zone_rows,
+        "by_reason": dict(sorted(by_reason.items())),
+        "overdue_count": len(overdue),
+        "overdue": overdue,
+    }

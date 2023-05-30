@@ -31,6 +31,8 @@ Keep a Changelog, and versions follow semantic versioning.
   and overall danger change over the same window.
 - `observation trends` summarises weather/avalanche/snowpack
   observations and flags danger-4/5 days.
+- `closure history` totals closed minutes by zone and reason
+  and flags closures overdue to lift.
 
 ## [0.12.0] - 2026-12-25
 
