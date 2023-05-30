@@ -71,3 +71,43 @@ def test_observation_trends_averages_and_high_danger(zone_cli: Cli) -> None:
     empty = zone_cli.ok("observation", "trends", "--as-of", "2026-01-11T00:00:00", "--zone", "T-02")
     assert empty["observations"] == 0
     assert empty["by_kind"] == {}
+
+
+def test_closure_history_minutes_and_overdue(zone_cli: Cli) -> None:
+    seed_zone(zone_cli, "T-02")
+    first = zone_cli.ok(
+        "closure",
+        "add",
+        *flags(
+            zone="T-01",
+            reason="avalanche_risk",
+            starts_at="2026-01-10T06:00:00",
+            ends_at="2026-01-10T12:00:00",
+        ),
+    )
+    zone_cli.ok("closure", "lift", str(first["id"]))
+    zone_cli.ok(
+        "closure",
+        "add",
+        *flags(
+            zone="T-02",
+            reason="weather",
+            starts_at="2026-01-10T08:00:00",
+            ends_at="2026-01-10T10:00:00",
+        ),
+    )
+    code, payload, _ = zone_cli.json("closure", "history", "--as-of", "2026-01-10T13:00:00")
+    assert code == 1  # T-02 closure is 3h past its planned end
+    assert payload["closures"] == 2
+    assert payload["total_closed_minutes"] == 360 + 120
+    rows = {row["zone_code"]: row for row in payload["by_zone"]}
+    assert rows["T-01"]["closed_minutes"] == 360
+    assert rows["T-01"]["lifted"] == 1
+    assert rows["T-01"]["reasons"] == {"avalanche_risk": 1}
+    assert rows["T-02"]["active"] == 1
+    assert rows["T-02"]["longest_closure_minutes"] == 120
+    assert payload["by_reason"]["weather"] == {"closures": 1, "closed_minutes": 120}
+    assert payload["overdue_count"] == 1
+    assert payload["overdue"][0]["overdue_minutes"] == 180
+    scoped = zone_cli.ok("closure", "history", "--as-of", "2026-01-10T13:00:00", "--zone", "T-01")
+    assert scoped["total_closed_minutes"] == 360
