@@ -33,6 +33,8 @@ Keep a Changelog, and versions follow semantic versioning.
   observations and flags danger-4/5 days.
 - `closure history` totals closed minutes by zone and reason
   and flags closures overdue to lift.
+- `terrain closure-history` totals feature closure days and
+  flags active closures past their window.
 
 ## [0.12.0] - 2023-12-25
 
