@@ -711,6 +711,7 @@ salvage. Purchase order statuses: `draft`, `sent`,
 | `terrain closure-sync [--on D]` | Activate closures whose window started, complete those whose window ended |
 | `terrain sweep [--as-of D]` | Morning work list: open critical repairs, then overdue checks, inspections, repairs; exits 1 when any |
 | `terrain workload [--as-of D] [--days N]` | Checks, inspections, and open assigned repairs per active member, busiest first |
+| `terrain closure-history [--as-of D]` | Per-feature maintenance closures in exact inclusive days (cancelled closures add no days), longest closure, next scheduled closure, and active closures past their window; exits 1 while any are overdue |
 
 Segment kinds: `rope_line`, `fence`, `signage`, `gate`, `netting`.
 Segment statuses: `ok`, `needs_repair`, `closed`; a closed segment

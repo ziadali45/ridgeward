@@ -169,6 +169,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_workload,
         "--as-of --days:int=30",
     ),
+    (
+        "closure-history",
+        "feature closure days and overdue active closures; exits 1 when overdue",
+        h.cmd_closure_history,
+        "--as-of",
+    ),
 )
 
 
