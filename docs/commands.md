@@ -751,6 +751,7 @@ Checkers, inspectors, and assignees must be active members.
 | `debrief summary [--as-of D]` | Programme summary: debriefs/lessons/actions by status, category, severity, overdue counts |
 | `debrief coverage [--from-on D] [--to-on D]` | Resolved incidents in the window without a closed debrief; exits 1 while any are missing (default window: last 90 days) |
 | `debrief facilitator-load` | Scheduled/held/closed/cancelled debriefs per facilitator |
+| `debrief action-ageing [--as-of D]` | Open actions by priority and overdue bucket (not due, 1-7, 8-30, 31-90, 91+ days), median/oldest overdue, and on-time completion share in hundredths; exits 1 while a high/critical action is overdue |
 
 Debrief statuses: `scheduled`, `held`, `closed`, `cancelled`.
 Attendee roles: `lead`, `medic`, `dispatcher`, `observer`,
