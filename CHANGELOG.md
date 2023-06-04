@@ -35,6 +35,8 @@ Keep a Changelog, and versions follow semantic versioning.
   and flags closures overdue to lift.
 - `terrain closure-history` totals feature closure days and
   flags active closures past their window.
+- `debrief action-ageing` buckets open actions by priority
+  and overdue age, with on-time completion record.
 
 ## [0.12.0] - 2026-12-25
 

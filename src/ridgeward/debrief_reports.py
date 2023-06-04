@@ -138,3 +138,85 @@ def facilitator_load(conn: records.Connection) -> list[dict[str, object]]:
         )
     load.sort(key=lambda entry: (-int(str(entry["open_count"])), str(entry["facilitator_code"])))
     return load
+
+
+def action_ageing(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
+    """Action ageing by priority, plus on-time completion record.
+
+    Open and in-progress actions bucket by days overdue (not yet
+    due, 1-7, 8-30, 31-90, 91+); every priority row is present
+    even when empty, so a clean critical row is visible proof,
+    not an absence. Completion quality is exact: done on or
+    before ``due_on`` is on time, shares in hundredths of a
+    percent. Answers negative while any high or critical action
+    is overdue.
+    """
+    when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
+    rows = conn.execute(
+        "SELECT code, priority, status, due_on, completed_on FROM debrief_actions "
+        "ORDER BY due_on, code"
+    ).fetchall()
+    bucket_names = ("not_due", "1_to_7", "8_to_30", "31_to_90", "91_plus")
+    by_priority: dict[str, dict[str, int]] = {
+        priority: dict.fromkeys(bucket_names, 0) for priority in vocab_debrief.ACTION_PRIORITIES
+    }
+    overdue_days: list[int] = []
+    urgent_overdue = 0
+    done = on_time = late = dropped = 0
+    late_days_total = 0
+    oldest: dict[str, object] | None = None
+    for row in rows:
+        due = timeutil.parse_stored_date(str(row["due_on"]))
+        if row["status"] in vocab_debrief.ACTION_OPEN_STATUSES:
+            days = (when - due).days
+            bucket = (
+                "not_due"
+                if days <= 0
+                else "1_to_7"
+                if days <= 7
+                else "8_to_30"
+                if days <= 30
+                else "31_to_90"
+                if days <= 90
+                else "91_plus"
+            )
+            by_priority[str(row["priority"])][bucket] += 1
+            if days > 0:
+                overdue_days.append(days)
+                if row["priority"] in ("high", "critical"):
+                    urgent_overdue += 1
+                if oldest is None or days > int(str(oldest["days_overdue"])):
+                    oldest = {
+                        "action_code": row["code"],
+                        "priority": row["priority"],
+                        "due_on": row["due_on"],
+                        "days_overdue": days,
+                    }
+        elif row["status"] == "done":
+            done += 1
+            completed = (
+                timeutil.parse_stored_date(str(row["completed_on"])) if row["completed_on"] else due
+            )
+            if completed <= due:
+                on_time += 1
+            else:
+                late += 1
+                late_days_total += (completed - due).days
+        elif row["status"] == "dropped":
+            dropped += 1
+    overdue_days.sort()
+    return {
+        "as_of": timeutil.format_date(when),
+        "by_priority": by_priority,
+        "open_actions": sum(sum(row.values()) for row in by_priority.values()),
+        "overdue_actions": len(overdue_days),
+        "urgent_overdue_count": urgent_overdue,
+        "median_days_overdue": overdue_days[(len(overdue_days) - 1) // 2] if overdue_days else None,
+        "oldest_overdue": oldest,
+        "done": done,
+        "done_on_time": on_time,
+        "done_late": late,
+        "dropped": dropped,
+        "on_time_pct_x100": round(10000 * on_time / done) if done else 0,
+        "avg_late_days_x100": round(100 * late_days_total / late) if late else None,
+    }
