@@ -220,3 +220,70 @@ def action_ageing(conn: records.Connection, *, as_of: str | None = None) -> dict
         "on_time_pct_x100": round(10000 * on_time / done) if done else 0,
         "avg_late_days_x100": round(100 * late_days_total / late) if late else None,
     }
+
+
+def lesson_linkage(conn: records.Connection) -> dict[str, object]:
+    """Whether lessons actually produced follow-up actions.
+
+    A lesson is linked when at least one action names it. The
+    report breaks linkage down by category and severity, lists
+    repeat categories (lessons in the same category from at least
+    two debriefs -- the organisation keeps relearning it), and
+    names unlinked major/critical lessons. Answers negative
+    while any major or critical lesson has no action.
+    """
+    rows = conn.execute(
+        "SELECT l.id, l.category, l.severity, l.text, d.code AS debrief_code, "
+        "i.code AS incident_code, i.severity AS incident_severity, "
+        "(SELECT COUNT(*) FROM debrief_actions a WHERE a.lesson_id = l.id) AS actions "
+        "FROM debrief_lessons l JOIN debriefs d ON d.id = l.debrief_id "
+        "JOIN incidents i ON i.id = d.incident_id ORDER BY l.id"
+    ).fetchall()
+    by_category: dict[str, dict[str, int]] = {
+        category: {"lessons": 0, "linked": 0, "actions": 0}
+        for category in vocab_debrief.LESSON_CATEGORIES
+    }
+    by_severity: dict[str, dict[str, int]] = {
+        severity: {"lessons": 0, "linked": 0} for severity in vocab_debrief.LESSON_SEVERITIES
+    }
+    debriefs_by_category: dict[str, set[str]] = {}
+    unlinked_serious: list[dict[str, object]] = []
+    linked = 0
+    for row in rows:
+        actions = int(row["actions"])
+        is_linked = actions > 0
+        linked += 1 if is_linked else 0
+        category = by_category[str(row["category"])]
+        category["lessons"] += 1
+        category["linked"] += 1 if is_linked else 0
+        category["actions"] += actions
+        severity = by_severity[str(row["severity"])]
+        severity["lessons"] += 1
+        severity["linked"] += 1 if is_linked else 0
+        debriefs_by_category.setdefault(str(row["category"]), set()).add(str(row["debrief_code"]))
+        if not is_linked and row["severity"] in ("major", "critical"):
+            unlinked_serious.append(
+                {
+                    "lesson_id": int(row["id"]),
+                    "category": row["category"],
+                    "severity": row["severity"],
+                    "debrief_code": row["debrief_code"],
+                    "incident_code": row["incident_code"],
+                    "incident_severity": row["incident_severity"],
+                    "text": row["text"],
+                }
+            )
+    total = len(rows)
+    return {
+        "lessons": total,
+        "linked_lessons": linked,
+        "unlinked_lessons": total - linked,
+        "linked_pct_x100": round(10000 * linked / total) if total else 0,
+        "by_category": by_category,
+        "by_severity": by_severity,
+        "repeat_categories": sorted(
+            category for category, debriefs in debriefs_by_category.items() if len(debriefs) >= 2
+        ),
+        "unlinked_serious_count": len(unlinked_serious),
+        "unlinked_serious": unlinked_serious,
+    }
