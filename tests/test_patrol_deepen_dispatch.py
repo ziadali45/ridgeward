@@ -6,7 +6,7 @@ from conftest import Cli, flags, seed_member, seed_zone
 def seed_dispatches(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli, "M-01")
-    seed_member(cli, "M-02", role="patroller", certs=("patrol",))
+    seed_member(cli, "M-02", role="patroller", certs=("patrol", "first_aid"))
     for code, member in [("TEAM-01", "M-01"), ("TEAM-02", "M-02"), ("TEAM-03", "M-01")]:
         cli.ok("team", "add", code, "--name", f"Team {code}", "--kind", "rescue")
         cli.ok("team", "member-add", code, member, "--role", "lead")
