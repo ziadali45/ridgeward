@@ -113,7 +113,7 @@ def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
     earlier = cli.ok("patient", "follow-ups", "--as-of", "2026-01-10T12:59:00")
     assert earlier["patients"][0]["minutes_since_contact"] == 119
     assert earlier["stale_count"] == 0
-    later = cli.ok(
+    code, later, _ = cli.json(
         "patient",
         "follow-ups",
         "--as-of",
@@ -121,6 +121,7 @@ def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
         "--stale-after-minutes",
         "10080",
     )
+    assert code == 1  # PAT-02 is weeks quiet by February
     quiet = {row["patient_code"]: row for row in later["patients"]}
     assert quiet["PAT-09"]["never_assessed"] is True
     assert quiet["PAT-09"]["minutes_since_contact"] == 60
