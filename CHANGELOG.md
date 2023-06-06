@@ -37,6 +37,8 @@ Keep a Changelog, and versions follow semantic versioning.
   flags active closures past their window.
 - `debrief action-ageing` buckets open actions by priority
   and overdue age, with on-time completion record.
+- `debrief lesson-linkage` shows whether lessons produced
+  actions and flags unlinked major/critical lessons.
 
 ## [0.12.0] - 2026-12-25
 

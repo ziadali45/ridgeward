@@ -130,6 +130,10 @@ cmd_action_ageing = hc.read(
     fields=("as_of",),
     negative=hc.key_negative("urgent_overdue_count"),
 )
+cmd_lesson_linkage = hc.read(
+    debrief_reports.lesson_linkage,
+    negative=hc.key_negative("unlinked_serious_count"),
+)
 
 
 cmd_debrief_show = hc.detail(
