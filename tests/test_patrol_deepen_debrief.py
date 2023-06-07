@@ -51,3 +51,34 @@ def test_action_ageing_by_priority_and_on_time(held: Cli) -> None:
     assert payload["done_late"] == 1
     assert payload["on_time_pct_x100"] == 5000
     assert payload["avg_late_days_x100"] == 400
+
+
+def test_lesson_linkage_flags_unlinked_serious(held: Cli) -> None:
+    from debrief_support import add_lesson
+
+    linked = add_lesson(held, category="communication", severity="major")
+    add_lesson(
+        held,
+        category="equipment",
+        severity="critical",
+        text="Toboggan brake failed inspection",
+    )
+    add_lesson(held, category="communication", severity="info", text="Briefing ran long")
+    add_action(held, "ACT-01", lesson_id=str(linked["id"]))
+    code, payload, _ = held.json("debrief", "lesson-linkage")
+    assert code == 1
+    assert payload["lessons"] == 3
+    assert payload["linked_lessons"] == 1
+    assert payload["unlinked_lessons"] == 2
+    assert payload["linked_pct_x100"] == 3333
+    assert payload["by_category"]["communication"] == {
+        "lessons": 2,
+        "linked": 1,
+        "actions": 1,
+    }
+    assert payload["by_category"]["equipment"]["linked"] == 0
+    assert payload["by_severity"]["critical"] == {"lessons": 1, "linked": 0}
+    assert payload["repeat_categories"] == []  # one debrief only
+    assert payload["unlinked_serious_count"] == 1
+    assert payload["unlinked_serious"][0]["category"] == "equipment"
+    assert payload["unlinked_serious"][0]["incident_code"] == "INC-01"
