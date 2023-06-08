@@ -39,6 +39,8 @@ Keep a Changelog, and versions follow semantic versioning.
   and overdue age, with on-time completion record.
 - `debrief lesson-linkage` shows whether lessons produced
   actions and flags unlinked major/critical lessons.
+- `wellness sleep-debt` totals cumulative sleep debt per
+  member and flags heavy debt.
 
 ## [0.12.0] - 2026-12-25
 

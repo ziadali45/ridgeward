@@ -118,3 +118,8 @@ cmd_summary = hc.read(
     fields=("on_date from_on to_on",),
     negative=_summary_negative,
 )
+cmd_sleep_debt = hc.read(
+    wellness.sleep_debt,
+    fields=("on_date days target_minutes flag_debt_minutes",),
+    negative=hc.key_negative("flagged_count"),
+)

@@ -787,6 +787,7 @@ newer review replaces it.
 | `wellness standdown-clear CODE --cleared-by L [--cleared-on D]` | Clear a stand-down (lead only, never the member themselves) |
 | `wellness standdown-active [--on-date D]` | Stand-downs covering a date; exits 1 when any |
 | `wellness summary [--on-date D] [--from D --to D]` | Coverage, flags, stand-downs, exposure by kind, violations; exits 1 on problems |
+| `wellness sleep-debt [--on-date D] [--days N] [--target-minutes N] [--flag-debt-minutes N]` | Cumulative sleep debt per active member over the window (missing check-ins counted as missing days, never assumed sleep), worst first; exits 1 while anyone reaches the flag debt (default 600 minutes) |
 
 Exposure kinds: `patrol`, `rescue`, `training`, `avalanche_control`,
 `lift_ops`. Stand-down reasons: `fatigue`, `illness`, `injury`,
