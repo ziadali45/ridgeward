@@ -97,11 +97,7 @@ def problem_trends(
         )
     trends.sort(key=lambda item: (-int(str(item["count"])), str(item["problem_type"])))
     return {
-        "from_at": timeutil.format_datetime(start),
-        "midpoint_at": timeutil.format_datetime(midpoint),
-        "to_at": timeutil.format_datetime(end),
-        "days": days,
-        "region_code": region_code,
+        **_window_payload(start, midpoint, end, days, region_code),
         "bulletins": int(bulletins["n"]),
         "problems": len(rows),
         "by_type": trends,
@@ -114,8 +110,8 @@ def problem_trends(
 def danger_trends(
     conn: sqlite3.Connection,
     *,
-    at: str | None = None,
     days: int = 30,
+    at: str | None = None,
     region_code: str | None = None,
 ) -> dict[str, object]:
     """Danger-rating movement per elevation band over a window.
@@ -169,15 +165,28 @@ def danger_trends(
         overall[code] = max(overall.get(code, 0), int(row["level"]))
     ordered = list(overall.values())
     return {
-        "from_at": timeutil.format_datetime(start),
-        "midpoint_at": timeutil.format_datetime(midpoint),
-        "to_at": timeutil.format_datetime(end),
-        "days": days,
-        "region_code": region_code,
+        **_window_payload(start, midpoint, end, days, region_code),
         "bulletins": len(ordered),
         "bands": bands,
         "earliest_overall_danger": ordered[0] if ordered else None,
         "latest_overall_danger": ordered[-1] if ordered else None,
         "overall_delta": (ordered[-1] - ordered[0]) if ordered else None,
         "peak_overall_danger": max(ordered) if ordered else None,
+    }
+
+
+def _window_payload(
+    start: datetime,
+    midpoint: datetime,
+    end: datetime,
+    days: int,
+    region_code: str | None,
+) -> dict[str, object]:
+    """The window identity both trend reports carry."""
+    return {
+        "from_at": timeutil.format_datetime(start),
+        "midpoint_at": timeutil.format_datetime(midpoint),
+        "to_at": timeutil.format_datetime(end),
+        "days": days,
+        "region_code": region_code,
     }
