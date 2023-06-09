@@ -230,14 +230,7 @@ def dispatch_load(
     ``load_spread`` is busiest minus quietest dispatch count among
     dispatchable (active/standby) teams.
     """
-    start = timeutil.parse_datetime(from_at, "from") if from_at else None
-    finish = timeutil.parse_datetime(to_at, "to") if to_at else None
-    if start is not None and finish is not None and finish <= start:
-        raise ValidationError("--to must be after --from", code="invalid_window")
-    bounds = (
-        timeutil.format_datetime(start) if start else None,
-        timeutil.format_datetime(finish) if finish else None,
-    )
+    bounds = timeutil.window_bounds(from_at, to_at)
     rows = conn.execute(
         "SELECT t.code AS team_code, t.kind, t.status, d.status AS dispatch_status, "
         "d.assigned_at, d.on_scene_at, d.completed_at FROM teams t "
@@ -337,14 +330,7 @@ def response_times(
     breach exists.
     """
     target = validation.require_int(target_minutes, "target_minutes", minimum=1, maximum=1440)
-    start = timeutil.parse_datetime(from_at, "from") if from_at else None
-    finish = timeutil.parse_datetime(to_at, "to") if to_at else None
-    if start is not None and finish is not None and finish <= start:
-        raise ValidationError("--to must be after --from", code="invalid_window")
-    bounds = (
-        timeutil.format_datetime(start) if start else None,
-        timeutil.format_datetime(finish) if finish else None,
-    )
+    bounds = timeutil.window_bounds(from_at, to_at)
     rows = conn.execute(
         "SELECT d.code AS dispatch_code, i.code AS incident_code, i.severity, "
         "t.code AS team_code, d.assigned_at, d.on_scene_at FROM dispatch_assignments d "

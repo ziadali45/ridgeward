@@ -177,14 +177,7 @@ def patient_outcomes(
     and transport mode; still-open patients are named by count,
     never folded into an outcome they have not reached.
     """
-    start = timeutil.parse_datetime(from_at, "from") if from_at else None
-    finish = timeutil.parse_datetime(to_at, "to") if to_at else None
-    if start is not None and finish is not None and finish <= start:
-        raise ValidationError("--to must be after --from", code="invalid_window")
-    bounds = (
-        timeutil.format_datetime(start) if start else None,
-        timeutil.format_datetime(finish) if finish else None,
-    )
+    bounds = timeutil.window_bounds(from_at, to_at)
     window = (
         "JOIN incidents i ON i.id = p.incident_id "
         "WHERE (? IS NULL OR i.reported_at >= ?) AND (? IS NULL OR i.reported_at < ?) "
