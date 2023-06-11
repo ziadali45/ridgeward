@@ -55,3 +55,29 @@ def test_search_gaps_rank_remaining_probability(cli: Cli) -> None:
     assert len(payload["unverified_high_clues"]) == 1
     assert payload["attention_count"] == 2
     assert cli.error("search", "gaps", "SRCH-99") == "search_op_not_found"
+
+
+def test_search_gaps_excluded_area_holds_no_probability(cli: Cli) -> None:
+    seed_member(cli, "M-01")
+    cli.ok("search", "op-add", "SRCH-02", "--lead", "M-01", "--subject", "lost hiker")
+    cli.ok(
+        "search",
+        "area-add",
+        "AREA-09",
+        "--operation",
+        "SRCH-02",
+        "--name",
+        "Crevasse field",
+        "--priority",
+        "5",
+        "--probability",
+        "30",
+    )
+    cli.ok("search", "area-advance", "AREA-09", "excluded", "--note", "no safe access")
+    payload = cli.ok("search", "gaps", "SRCH-02")
+    assert payload["probability_allocated_percent"] == 0
+    assert payload["probability_unallocated_percent"] == 100
+    assert payload["remaining_probability_x100"] == 0
+    assert payload["areas"][0]["status"] == "excluded"
+    assert payload["areas"][0]["unassigned_high_priority"] is False
+    assert payload["attention_count"] == 0

@@ -95,3 +95,22 @@ def test_danger_trends_per_band(forecast_cli: Cli) -> None:
     assert payload["latest_overall_danger"] == 2
     assert payload["overall_delta"] == -1
     assert payload["peak_overall_danger"] == 3
+
+
+def test_forecast_trends_empty_window(forecast_cli: Cli) -> None:
+    problems = forecast_cli.ok(
+        "forecast", "problem-trends", "--at", "2027-01-12T00:00:00", "--days", "2"
+    )
+    assert problems["bulletins"] == 0
+    assert problems["problems"] == 0
+    assert problems["by_type"] == []
+    assert problems["rising_types"] == []
+    danger = forecast_cli.ok(
+        "forecast", "danger-trends", "--at", "2027-01-12T00:00:00", "--days", "2"
+    )
+    assert danger["bulletins"] == 0
+    assert danger["earliest_overall_danger"] is None
+    assert danger["latest_overall_danger"] is None
+    assert danger["overall_delta"] is None
+    assert danger["peak_overall_danger"] is None
+    assert danger["bands"]["alpine"]["ratings"] == 0

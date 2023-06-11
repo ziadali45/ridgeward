@@ -127,3 +127,17 @@ def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
     assert quiet["PAT-09"]["never_assessed"] is True
     assert quiet["PAT-09"]["minutes_since_contact"] == 60
     assert quiet["PAT-09"]["last_contact_at"] == "2026-02-01T10:00:00"
+
+
+def test_patient_reports_empty(cli: Cli) -> None:
+    outcomes = cli.ok("patient", "outcomes")
+    assert outcomes["patients"] == 0
+    assert outcomes["closed_pct_x100"] == 0
+    assert outcomes["handed_over_pct_x100"] == 0
+    assert outcomes["still_open"] == 0
+    assert outcomes["by_triage_status"]["immediate"]["under_care"] == 0
+    followups = cli.ok("patient", "follow-ups", "--as-of", "2026-01-10T12:00:00")
+    assert followups["open_patients"] == 0
+    assert followups["stale_count"] == 0
+    assert followups["never_assessed_count"] == 0
+    assert followups["patients"] == []

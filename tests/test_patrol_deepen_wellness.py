@@ -58,3 +58,13 @@ def test_sleep_debt_flags_heavy_debt(cli: Cli) -> None:
         "661",
     )
     assert relaxed["flagged_count"] == 0
+
+
+def test_sleep_debt_no_members(cli: Cli) -> None:
+    payload = cli.ok("wellness", "sleep-debt", "--on-date", "2026-01-11")
+    assert payload["members"] == []
+    assert payload["flagged_count"] == 0
+    assert payload["members_without_checkins"] == 0
+    assert payload["target_minutes"] == 480
+    assert payload["from_on"] == "2026-01-05"
+    assert payload["to_on"] == "2026-01-11"

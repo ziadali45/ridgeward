@@ -92,3 +92,14 @@ def test_incident_ageing_buckets_stale_and_leadless(zone_member_cli: Cli) -> Non
         zone_member_cli.validation_error("incident", "ageing", "--as-of", "2026-01-01T00:00:00")
         == "date_before_report"
     )
+
+
+def test_incident_ageing_empty_board(cli: Cli) -> None:
+    payload = cli.ok("incident", "ageing", "--as-of", "2026-01-10T12:00:00")
+    assert payload["open_count"] == 0
+    assert payload["stale_count"] == 0
+    assert payload["without_lead_count"] == 0
+    assert payload["buckets"] == {"under_1h": 0, "1_to_4h": 0, "4_to_24h": 0, "over_24h": 0}
+    assert payload["open_by_severity"] == {}
+    assert payload["oldest_age_minutes"] is None
+    assert payload["incidents"] == []

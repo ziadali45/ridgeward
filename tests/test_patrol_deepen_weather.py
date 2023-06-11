@@ -114,3 +114,12 @@ def test_closure_history_minutes_and_overdue(zone_cli: Cli) -> None:
     assert payload["overdue"][0]["overdue_minutes"] == 180
     scoped = zone_cli.ok("closure", "history", "--as-of", "2026-01-10T13:00:00", "--zone", "T-01")
     assert scoped["total_closed_minutes"] == 360
+
+
+def test_closure_history_empty(cli: Cli) -> None:
+    payload = cli.ok("closure", "history", "--as-of", "2026-01-10T13:00:00")
+    assert payload["closures"] == 0
+    assert payload["total_closed_minutes"] == 0
+    assert payload["by_zone"] == []
+    assert payload["by_reason"] == {}
+    assert payload["overdue"] == []

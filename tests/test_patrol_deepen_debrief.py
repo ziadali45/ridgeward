@@ -82,3 +82,19 @@ def test_lesson_linkage_flags_unlinked_serious(held: Cli) -> None:
     assert payload["unlinked_serious_count"] == 1
     assert payload["unlinked_serious"][0]["category"] == "equipment"
     assert payload["unlinked_serious"][0]["incident_code"] == "INC-01"
+
+
+def test_debrief_reports_empty(cli: Cli) -> None:
+    ageing = cli.ok("debrief", "action-ageing", "--as-of", "2026-02-15")
+    assert ageing["open_actions"] == 0
+    assert ageing["overdue_actions"] == 0
+    assert ageing["urgent_overdue_count"] == 0
+    assert ageing["median_days_overdue"] is None
+    assert ageing["oldest_overdue"] is None
+    assert ageing["on_time_pct_x100"] == 0
+    assert ageing["avg_late_days_x100"] is None
+    linkage = cli.ok("debrief", "lesson-linkage")
+    assert linkage["lessons"] == 0
+    assert linkage["linked_pct_x100"] == 0
+    assert linkage["repeat_categories"] == []
+    assert linkage["unlinked_serious"] == []
