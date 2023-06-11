@@ -65,3 +65,4 @@ def test_path_history_no_paths(cli: Cli) -> None:
     assert payload["paths"] == []
     assert payload["stale_count"] == 0
     assert payload["stale_after_days"] == 14
+    assert payload["as_of"] == "2026-01-20"

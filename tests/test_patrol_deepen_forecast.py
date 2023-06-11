@@ -114,3 +114,7 @@ def test_forecast_trends_empty_window(forecast_cli: Cli) -> None:
     assert danger["overall_delta"] is None
     assert danger["peak_overall_danger"] is None
     assert danger["bands"]["alpine"]["ratings"] == 0
+    assert problems["midpoint_at"] == "2027-01-11T00:00:00"
+    assert problems["falling_types"] == []
+    assert danger["bands"]["below_treeline"]["max_level"] is None
+    assert danger["bands"]["treeline"]["considerable_or_worse"] == 0
