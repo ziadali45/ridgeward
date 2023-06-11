@@ -141,3 +141,7 @@ def test_patient_reports_empty(cli: Cli) -> None:
     assert followups["stale_count"] == 0
     assert followups["never_assessed_count"] == 0
     assert followups["patients"] == []
+    assert outcomes["from_at"] is None
+    assert outcomes["to_at"] is None
+    assert outcomes["closed"] == 0
+    assert followups["stale_after_minutes"] == 120

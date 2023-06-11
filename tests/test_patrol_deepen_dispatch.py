@@ -139,3 +139,7 @@ def test_dispatch_reports_empty(cli: Cli) -> None:
     assert times["breach_count"] == 0
     assert times["by_severity"] == {}
     assert times["breaches"] == []
+    assert load["from_at"] is None
+    assert load["to_at"] is None
+    assert times["target_minutes"] == 15
+    assert times["within_target"] == 0

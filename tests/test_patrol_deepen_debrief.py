@@ -98,3 +98,8 @@ def test_debrief_reports_empty(cli: Cli) -> None:
     assert linkage["linked_pct_x100"] == 0
     assert linkage["repeat_categories"] == []
     assert linkage["unlinked_serious"] == []
+    assert ageing["by_priority"]["critical"]["91_plus"] == 0
+    assert ageing["done"] == 0
+    assert ageing["dropped"] == 0
+    assert linkage["linked_lessons"] == 0
+    assert linkage["unlinked_serious_count"] == 0

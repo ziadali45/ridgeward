@@ -68,3 +68,5 @@ def test_sleep_debt_no_members(cli: Cli) -> None:
     assert payload["target_minutes"] == 480
     assert payload["from_on"] == "2026-01-05"
     assert payload["to_on"] == "2026-01-11"
+    assert payload["days"] == 7
+    assert payload["flag_debt_minutes"] == 600
