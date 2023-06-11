@@ -1,6 +1,6 @@
 """Patrol-core deepening: search gaps report."""
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, seed_member, seed_zone
 
 
 def test_search_gaps_rank_remaining_probability(cli: Cli) -> None:
@@ -9,31 +9,40 @@ def test_search_gaps_rank_remaining_probability(cli: Cli) -> None:
     cli.ok("team", "add", "TEAM-01", "--name", "Search Team", "--kind", "search")
     cli.ok("team", "member-add", "TEAM-01", "M-01", "--role", "searcher")
     cli.ok("search", "op-add", "SRCH-01", "--lead", "M-01", "--subject", "skier in red")
-    cli.ok(
-        "search",
-        "area-add",
-        "AREA-01",
-        *flags(operation="SRCH-01", name="North Bowl", zone="B-01", priority="1", probability="60"),
-    )
-    cli.ok(
-        "search",
-        "area-add",
-        "AREA-02",
-        *flags(operation="SRCH-01", name="Glacier tongue", priority="2", probability="25"),
-    )
+    for code, name, priority, probability in [
+        ("AREA-01", "North Bowl", "1", "60"),
+        ("AREA-02", "Glacier tongue", "2", "25"),
+    ]:
+        cli.ok(
+            "search",
+            "area-add",
+            code,
+            "--operation",
+            "SRCH-01",
+            "--name",
+            name,
+            "--priority",
+            priority,
+            "--probability",
+            probability,
+        )
     cli.ok("search", "area-assign", "AREA-01", "TEAM-01")
     cli.ok("search", "area-advance", "AREA-01", "searching", "--coverage", "50")
     cli.ok(
         "search",
         "clue-add",
-        *flags(
-            operation="SRCH-01",
-            kind="track",
-            description="single ski track heading east",
-            area="AREA-02",
-            significance="high",
-            found_at="2026-01-10T09:00:00",
-        ),
+        "--operation",
+        "SRCH-01",
+        "--kind",
+        "track",
+        "--description",
+        "single ski track heading east",
+        "--area",
+        "AREA-02",
+        "--significance",
+        "high",
+        "--found-at",
+        "2026-01-10T09:00:00",
     )
     code, payload, _ = cli.json("search", "gaps", "SRCH-01")
     assert code == 1

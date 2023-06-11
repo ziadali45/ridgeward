@@ -6,42 +6,43 @@ from conftest import Cli, flags, seed_member, seed_zone
 def seed_cases(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli, "M-01")
-    cli.ok(
-        "incident",
-        "report",
-        "INC-01",
-        *flags(
-            title="Collision",
-            severity="serious",
-            zone="T-01",
-            patient_count="3",
-            reported_at="2026-01-10T10:00:00",
-        ),
-    )
+    cases = [
+        ("INC-01", "serious", "3", "2026-01-10T10:00:00"),
+        ("INC-02", "minor", "1", "2026-02-01T10:00:00"),
+    ]
+    for code, severity, count, at in cases:
+        cli.ok(
+            "incident",
+            "report",
+            code,
+            "--title",
+            f"Case {code}",
+            "--severity",
+            severity,
+            "--zone",
+            "T-01",
+            "--patient-count",
+            count,
+            "--reported-at",
+            at,
+        )
     for code, triage in [("PAT-01", "immediate"), ("PAT-02", "delayed"), ("PAT-03", "minimal")]:
-        cli.ok("patient", "add", code, *flags(incident="INC-01", triage=triage))
+        cli.ok("patient", "add", code, "--incident", "INC-01", "--triage", triage)
     cli.ok(
         "handover",
         "add",
         "PAT-01",
-        *flags(
-            destination="hospital",
-            receiving_party="County General",
-            transport_mode="ambulance",
-            handed_over_at="2026-01-10T11:00:00",
-        ),
+        "--destination",
+        "hospital",
+        "--receiving-party",
+        "County General",
+        "--transport-mode",
+        "ambulance",
+        "--handed-over-at",
+        "2026-01-10T11:00:00",
     )
     cli.ok("patient", "status", "PAT-03", "released")
-    # A second incident outside the January window must not leak in.
-    cli.ok(
-        "incident",
-        "report",
-        "INC-02",
-        *flags(
-            title="Later", severity="minor", patient_count="1", reported_at="2026-02-01T10:00:00"
-        ),
-    )
-    cli.ok("patient", "add", "PAT-09", *flags(incident="INC-02", triage="immediate"))
+    cli.ok("patient", "add", "PAT-09", "--incident", "INC-02", "--triage", "immediate")
 
 
 def test_patient_outcomes_matrix_and_window(cli: Cli) -> None:
