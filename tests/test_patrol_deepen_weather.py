@@ -3,51 +3,50 @@
 from conftest import Cli, flags, seed_zone
 
 
-def test_observation_trends_averages_and_high_danger(zone_cli: Cli) -> None:
-    for at, temp, wind, snow in [
-        ("2026-01-09T08:00:00", "-10", "40", "12"),
-        ("2026-01-10T08:00:00", "-4", "70", "8"),
-    ]:
-        zone_cli.ok(
-            "observation",
-            "add",
-            *flags(
-                kind="weather",
-                summary="Morning reading",
-                observer="M-01",
-                observed_at=at,
-                zone="T-01",
-                temperature_c=temp,
-                wind_kph=wind,
-                new_snow_cm=snow,
-            ),
-        )
-    zone_cli.ok(
+def _observe(cli: Cli, kind: str, at: str, **extra: str) -> None:
+    cli.ok(
         "observation",
         "add",
-        *flags(
-            kind="avalanche",
-            summary="Natural cycle on lee aspects",
-            observer="M-01",
-            observed_at="2026-01-10T09:00:00",
-            zone="T-01",
-            danger_level="4",
-        ),
+        "--kind",
+        kind,
+        "--summary",
+        f"{kind} note",
+        "--observer",
+        "M-01",
+        "--observed-at",
+        at,
+        "--zone",
+        "T-01",
+        *flags(**extra),
     )
+
+
+def test_observation_trends_averages_and_high_danger(zone_cli: Cli) -> None:
+    _observe(
+        zone_cli,
+        "weather",
+        "2026-01-09T08:00:00",
+        temperature_c="-10",
+        wind_kph="40",
+        new_snow_cm="12",
+    )
+    _observe(
+        zone_cli,
+        "weather",
+        "2026-01-10T08:00:00",
+        temperature_c="-4",
+        wind_kph="70",
+        new_snow_cm="8",
+    )
+    _observe(zone_cli, "avalanche", "2026-01-10T09:00:00", danger_level="4")
     # Outside the 7-day window ending 2026-01-11: must not count.
-    zone_cli.ok(
-        "observation",
-        "add",
-        *flags(
-            kind="weather",
-            summary="Old reading",
-            observer="M-01",
-            observed_at="2026-01-01T08:00:00",
-            zone="T-01",
-            temperature_c="0",
-            wind_kph="5",
-            new_snow_cm="99",
-        ),
+    _observe(
+        zone_cli,
+        "weather",
+        "2026-01-01T08:00:00",
+        temperature_c="0",
+        wind_kph="5",
+        new_snow_cm="99",
     )
     code, payload, _ = zone_cli.json(
         "observation", "trends", "--as-of", "2026-01-11T00:00:00", "--days", "7"
@@ -78,23 +77,27 @@ def test_closure_history_minutes_and_overdue(zone_cli: Cli) -> None:
     first = zone_cli.ok(
         "closure",
         "add",
-        *flags(
-            zone="T-01",
-            reason="avalanche_risk",
-            starts_at="2026-01-10T06:00:00",
-            ends_at="2026-01-10T12:00:00",
-        ),
+        "--zone",
+        "T-01",
+        "--reason",
+        "avalanche_risk",
+        "--starts-at",
+        "2026-01-10T06:00:00",
+        "--ends-at",
+        "2026-01-10T12:00:00",
     )
     zone_cli.ok("closure", "lift", str(first["id"]))
     zone_cli.ok(
         "closure",
         "add",
-        *flags(
-            zone="T-02",
-            reason="weather",
-            starts_at="2026-01-10T08:00:00",
-            ends_at="2026-01-10T10:00:00",
-        ),
+        "--zone",
+        "T-02",
+        "--reason",
+        "weather",
+        "--starts-at",
+        "2026-01-10T08:00:00",
+        "--ends-at",
+        "2026-01-10T10:00:00",
     )
     code, payload, _ = zone_cli.json("closure", "history", "--as-of", "2026-01-10T13:00:00")
     assert code == 1  # T-02 closure is 3h past its planned end
