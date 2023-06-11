@@ -58,3 +58,10 @@ def test_path_history_release_rate_and_staleness(cli: Cli) -> None:
     only = cli.ok("avalanche", "path-history", "--path", "PATH-01", "--as-of", "2026-01-20")
     assert [row["path_code"] for row in only["paths"]] == ["PATH-01"]
     assert cli.error("avalanche", "path-history", "--path", "PATH-99") == "control_path_not_found"
+
+
+def test_path_history_no_paths(cli: Cli) -> None:
+    payload = cli.ok("avalanche", "path-history", "--as-of", "2026-01-20")
+    assert payload["paths"] == []
+    assert payload["stale_count"] == 0
+    assert payload["stale_after_days"] == 14

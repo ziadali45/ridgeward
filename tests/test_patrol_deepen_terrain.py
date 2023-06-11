@@ -35,3 +35,13 @@ def test_terrain_closure_history_days_and_overdue(park_cli: Cli) -> None:
     }
     quiet = park_cli.ok("terrain", "closure-history", "--as-of", "2026-01-11")
     assert quiet["overdue_count"] == 0
+
+
+def test_terrain_closure_history_empty(cli: Cli) -> None:
+    payload = cli.ok("terrain", "closure-history", "--as-of", "2026-01-14")
+    assert payload["closures"] == 0
+    assert payload["total_closure_days"] == 0
+    assert payload["features"] == []
+    assert payload["overdue_count"] == 0
+    assert payload["overdue"] == []
+    assert payload["as_of"] == "2026-01-14"

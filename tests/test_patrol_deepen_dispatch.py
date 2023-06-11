@@ -1,6 +1,6 @@
 """Patrol-core deepening: dispatch load and response-time reports."""
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, seed_member, seed_zone
 
 
 def seed_dispatches(cli: Cli) -> None:
@@ -19,37 +19,61 @@ def seed_dispatches(cli: Cli) -> None:
             "incident",
             "report",
             code,
-            *flags(title=f"Case {code}", severity=severity, zone="T-01", reported_at=at),
+            "--title",
+            f"Dispatch case {code}",
+            "--severity",
+            severity,
+            "--zone",
+            "T-01",
+            "--reported-at",
+            at,
         )
-    # TEAM-01: two completed dispatches, responses 20 and 10 minutes.
-    cli.ok(
-        "dispatch",
-        "assign",
-        "DSP-01",
-        *flags(incident="INC-01", team="TEAM-01", assigned_at="2026-01-10T10:05:00"),
-    )
-    cli.ok("dispatch", "advance", "DSP-01", "en_route", "--at", "2026-01-10T10:07:00")
-    cli.ok("dispatch", "advance", "DSP-01", "on_scene", "--at", "2026-01-10T10:25:00")
-    cli.ok("dispatch", "advance", "DSP-01", "returning", "--at", "2026-01-10T11:00:00")
-    cli.ok("dispatch", "advance", "DSP-01", "completed", "--at", "2026-01-10T11:10:00")
-    cli.ok(
-        "dispatch",
-        "assign",
-        "DSP-02",
-        *flags(incident="INC-02", team="TEAM-01", assigned_at="2026-01-10T11:20:00"),
-    )
-    cli.ok("dispatch", "advance", "DSP-02", "en_route", "--at", "2026-01-10T11:22:00")
-    cli.ok("dispatch", "advance", "DSP-02", "on_scene", "--at", "2026-01-10T11:30:00")
-    cli.ok("dispatch", "advance", "DSP-02", "completed", "--at", "2026-01-10T11:50:00")
-    # TEAM-02: one open dispatch, response 40 minutes. TEAM-03 idle.
-    cli.ok(
-        "dispatch",
-        "assign",
-        "DSP-03",
-        *flags(incident="INC-03", team="TEAM-02", assigned_at="2026-01-10T12:05:00"),
-    )
-    cli.ok("dispatch", "advance", "DSP-03", "en_route", "--at", "2026-01-10T12:10:00")
-    cli.ok("dispatch", "advance", "DSP-03", "on_scene", "--at", "2026-01-10T12:45:00")
+    plan = [
+        (
+            "DSP-01",
+            "INC-01",
+            "TEAM-01",
+            "2026-01-10T10:05:00",
+            [
+                ("en_route", "2026-01-10T10:07:00"),
+                ("on_scene", "2026-01-10T10:25:00"),
+                ("returning", "2026-01-10T11:00:00"),
+                ("completed", "2026-01-10T11:10:00"),
+            ],
+        ),
+        (
+            "DSP-02",
+            "INC-02",
+            "TEAM-01",
+            "2026-01-10T11:20:00",
+            [
+                ("en_route", "2026-01-10T11:22:00"),
+                ("on_scene", "2026-01-10T11:30:00"),
+                ("completed", "2026-01-10T11:50:00"),
+            ],
+        ),
+        (
+            "DSP-03",
+            "INC-03",
+            "TEAM-02",
+            "2026-01-10T12:05:00",
+            [("en_route", "2026-01-10T12:10:00"), ("on_scene", "2026-01-10T12:45:00")],
+        ),
+    ]
+    for code, incident, team, assigned, moves in plan:
+        cli.ok(
+            "dispatch",
+            "assign",
+            code,
+            "--incident",
+            incident,
+            "--team",
+            team,
+            "--assigned-at",
+            assigned,
+        )
+        for status, at in moves:
+            cli.ok("dispatch", "advance", code, status, "--at", at)
 
 
 def test_dispatch_load_balancing(cli: Cli) -> None:
@@ -100,3 +124,18 @@ def test_dispatch_response_times_by_severity(cli: Cli) -> None:
     relaxed = cli.ok("dispatch", "response-times", "--target-minutes", "40")
     assert relaxed["breach_count"] == 0
     assert relaxed["within_target_pct_x100"] == 10000
+
+
+def test_dispatch_reports_empty(cli: Cli) -> None:
+    load = cli.ok("dispatch", "load")
+    assert load["total_dispatches"] == 0
+    assert load["teams"] == []
+    assert load["idle_teams"] == []
+    assert load["busiest_team"] is None
+    assert load["load_spread"] == 0
+    times = cli.ok("dispatch", "response-times", "--target-minutes", "15")
+    assert times["samples"] == 0
+    assert times["within_target_pct_x100"] == 0
+    assert times["breach_count"] == 0
+    assert times["by_severity"] == {}
+    assert times["breaches"] == []
