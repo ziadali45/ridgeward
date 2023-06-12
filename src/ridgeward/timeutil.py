@@ -82,3 +82,20 @@ def today_utc() -> date:
 def now_stamp() -> str:
     """Current UTC time in stored form, for created/updated columns."""
     return format_datetime(now_utc())
+
+
+def window_bounds(from_at: str | None, to_at: str | None) -> tuple[str | None, str | None]:
+    """Half-open report window bounds in stored form, validated once.
+
+    Either bound may be absent (open-ended); when both are present
+    the end must be strictly after the start, because an empty or
+    backwards window is a caller error, not an empty report.
+    """
+    start = parse_datetime(from_at, "from") if from_at else None
+    finish = parse_datetime(to_at, "to") if to_at else None
+    if start is not None and finish is not None and finish <= start:
+        raise ValidationError("--to must be after --from", code="invalid_window")
+    return (
+        format_datetime(start) if start else None,
+        format_datetime(finish) if finish else None,
+    )

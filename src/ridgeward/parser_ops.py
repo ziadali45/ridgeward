@@ -52,6 +52,16 @@ def add_incident_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     note.add_argument("note")
     note.set_defaults(handler=handlers_ops.cmd_incident_note)
 
+    timeline = incident_sub.add_parser("timeline-summary", help="timeline offsets and gaps")
+    timeline.add_argument("code")
+    timeline.add_argument("--gap-threshold-minutes", type=int, default=60)
+    timeline.set_defaults(handler=handlers_ops.cmd_incident_timeline_summary)
+
+    ageing = incident_sub.add_parser("ageing", help="open incidents by exact age")
+    ageing.add_argument("--as-of")
+    ageing.add_argument("--stale-after-minutes", type=int, default=240)
+    ageing.set_defaults(handler=handlers_ops.cmd_incident_ageing)
+
 
 def add_equipment_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     equipment = sub.add_parser("equipment", help="rescue equipment cache")
@@ -111,6 +121,12 @@ def add_condition_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
     listing.add_argument("--limit", type=int, default=200)
     listing.set_defaults(handler=handlers_ops.cmd_observation_list)
 
+    trends = observation_sub.add_parser("trends", help="observation trend over a window")
+    trends.add_argument("--as-of")
+    trends.add_argument("--days", type=int, default=7)
+    trends.add_argument("--zone")
+    trends.set_defaults(handler=handlers_ops.cmd_observation_trends)
+
     closure = sub.add_parser("closure", help="trail and lift closures")
     closure_sub = closure.add_subparsers(dest="closure_command", required=True)
 
@@ -130,6 +146,11 @@ def add_condition_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
     closure_lift = closure_sub.add_parser("lift", help="lift a closure by id")
     closure_lift.add_argument("closure_id", type=int)
     closure_lift.set_defaults(handler=handlers_ops.cmd_closure_lift)
+
+    history = closure_sub.add_parser("history", help="closure minutes by zone and reason")
+    history.add_argument("--as-of")
+    history.add_argument("--zone")
+    history.set_defaults(handler=handlers_ops.cmd_closure_history)
 
 
 def add_report_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

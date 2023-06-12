@@ -5,6 +5,43 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Patrol-core deepening: `incident timeline-summary` exports the
+  incident timeline with exact minute offsets and gaps, naming
+  quiet periods over a threshold; the reported and transition
+  events now stamp at their recorded times, not entry time.
+- `incident ageing` lists open incidents by exact age with
+  buckets, stale flags, and leadless count.
+- `patient outcomes` reports the triage-by-status matrix and
+  handover destination/transport mix for a report window.
+- `patient follow-ups` flags open patients whose care record
+  has gone quiet, including never-assessed patients.
+- `dispatch load` shows per-team load, idle teams, and the
+  spread a dispatcher balances against.
+- `dispatch response-times` measures response against a
+  target by severity, with nearest-rank p90 and breaches.
+- `search gaps` ranks where remaining probability sits and
+  flags unassigned high-priority areas and unverified clues.
+- `avalanche path-history` shows per-path control history,
+  release rates, and stale paths.
+- `forecast problem-trends` tracks the avalanche problem mix
+  over published bulletins with half-on-half deltas.
+- `forecast danger-trends` tracks per-band danger movement
+  and overall danger change over the same window.
+- `observation trends` summarises weather/avalanche/snowpack
+  observations and flags danger-4/5 days.
+- `closure history` totals closed minutes by zone and reason
+  and flags closures overdue to lift.
+- `terrain closure-history` totals feature closure days and
+  flags active closures past their window.
+- `debrief action-ageing` buckets open actions by priority
+  and overdue age, with on-time completion record.
+- `debrief lesson-linkage` shows whether lessons produced
+  actions and flags unlinked major/critical lessons.
+- `wellness sleep-debt` totals cumulative sleep debt per
+  member and flags heavy debt.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

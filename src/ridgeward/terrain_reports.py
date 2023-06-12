@@ -297,3 +297,78 @@ def workload(
     ]
     people.sort(key=lambda person: (-int(str(person["total"])), str(person["member_code"])))
     return people
+
+
+def closure_history(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+    """Feature maintenance-closure history in exact inclusive days.
+
+    A closure from Jan 3 to Jan 5 shut the feature for 3 days.
+    Cancelled closures count as decisions, not shut days, so they
+    add to the count but not the days. An active closure whose
+    window ended before ``as_of`` is overdue to complete (or sync);
+    the report answers negative while any exist. The next
+    scheduled closure per feature is named so shaping work can be
+    planned around it.
+    """
+    when = terrain_common.as_of_date(as_of)
+    rows = conn.execute(
+        "SELECT c.code, c.starts_on, c.ends_on, c.reason, c.status, "
+        "f.code AS feature_code, f.kind AS feature_kind, f.status AS feature_status "
+        "FROM feature_closures c JOIN terrain_features f ON f.id = c.feature_id "
+        "ORDER BY f.code, c.starts_on, c.code"
+    ).fetchall()
+    features: dict[str, dict[str, object]] = {}
+    overdue: list[dict[str, object]] = []
+    for row in rows:
+        starts = timeutil.parse_stored_date(str(row["starts_on"]))
+        ends = timeutil.parse_stored_date(str(row["ends_on"]))
+        days = (ends - starts).days + 1
+        entry = features.setdefault(
+            str(row["feature_code"]),
+            {
+                "feature_code": row["feature_code"],
+                "feature_kind": row["feature_kind"],
+                "feature_status": row["feature_status"],
+                "closures": 0,
+                "scheduled": 0,
+                "active": 0,
+                "completed": 0,
+                "cancelled": 0,
+                "closure_days": 0,
+                "longest_closure_days": 0,
+                "next_scheduled": None,
+            },
+        )
+        entry["closures"] = int(str(entry["closures"])) + 1
+        entry[str(row["status"])] = int(str(entry[str(row["status"])])) + 1
+        if row["status"] != "cancelled":
+            entry["closure_days"] = int(str(entry["closure_days"])) + days
+            entry["longest_closure_days"] = max(int(str(entry["longest_closure_days"])), days)
+        if row["status"] == "scheduled" and entry["next_scheduled"] is None:
+            entry["next_scheduled"] = {
+                "closure_code": row["code"],
+                "starts_on": row["starts_on"],
+                "ends_on": row["ends_on"],
+                "reason": row["reason"],
+            }
+        if row["status"] == "active" and ends < when:
+            overdue.append(
+                {
+                    "closure_code": row["code"],
+                    "feature_code": row["feature_code"],
+                    "ends_on": row["ends_on"],
+                    "overdue_days": (when - ends).days,
+                }
+            )
+    feature_rows = sorted(
+        features.values(),
+        key=lambda item: (-int(str(item["closure_days"])), str(item["feature_code"])),
+    )
+    return {
+        "as_of": timeutil.format_date(when),
+        "closures": len(rows),
+        "total_closure_days": sum(int(str(f["closure_days"])) for f in feature_rows),
+        "features": feature_rows,
+        "overdue_count": len(overdue),
+        "overdue": overdue,
+    }
