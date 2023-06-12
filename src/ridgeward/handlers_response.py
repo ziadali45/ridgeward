@@ -40,6 +40,12 @@ cmd_dispatch_advance = hc.write(
     dispatch.advance_dispatch, positional="code status", fields=("at", hc.blank("note"))
 )
 cmd_dispatch_summary = hc.read(dispatch.dispatch_summary)
+cmd_dispatch_load = hc.read(dispatch.dispatch_load, fields=("from_at to_at",))
+cmd_dispatch_response_times = hc.read(
+    dispatch.response_times,
+    fields=("target_minutes from_at to_at",),
+    negative=hc.key_negative("breach_count"),
+)
 cmd_mutual_request = hc.write(
     mutual.request_mutual_aid,
     fields=(
@@ -83,6 +89,12 @@ cmd_patient_status = hc.write(
     patients.set_patient_status, positional="code status", fields=("triage",)
 )
 cmd_patient_summary = hc.read(patients.patient_summary)
+cmd_patient_outcomes = hc.read(patients.patient_outcomes, fields=("from_at to_at",))
+cmd_patient_followups = hc.read(
+    patients.patient_followups,
+    fields=("as_of stale_after_minutes",),
+    negative=hc.key_negative("stale_count"),
+)
 
 
 def cmd_assessment_add(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

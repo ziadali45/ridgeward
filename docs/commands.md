@@ -95,6 +95,8 @@ Assignment roles and required certifications (valid on the shift date):
 | `incident advance CODE STATUS [--at T] [--note T]` | Move along the state machine |
 | `incident lead CODE MEMBER` | Assign the lead |
 | `incident note CODE TEXT` | Add a timeline note |
+| `incident timeline-summary CODE [--gap-threshold-minutes N]` | Timeline export with exact minute offsets from report, gaps between events, longest gap, and quiet periods over the threshold (default 60); exits 1 while any quiet period exists |
+| `incident ageing [--as-of T] [--stale-after-minutes N]` | Open incidents oldest first with exact age minutes, age buckets, stale flags at/over the threshold (default 240), and leadless count; exits 1 while any are stale |
 
 Severities: `minor`, `moderate`, `serious`, `critical`.
 States: `reported -> dispatched -> on_scene -> transporting -> resolved`,
@@ -119,9 +121,11 @@ Kinds: `toboggan`, `aed`, `oxygen`, `radio`, `splint_kit`,
 |---|---|
 | `observation add --kind K --summary T --observer NAME [--observed-at T] [--zone Z] [--temperature-c N] [--wind-kph N] [--new-snow-cm N] [--danger-level 1-5]` | Record an observation |
 | `observation list [--kind K] [--zone Z] [--limit N]` | List observations |
+| `observation trends [--as-of T] [--days N] [--zone Z]` | Per-kind counts, average temperature/danger in hundredths over recorded values, max wind, total new snow, and danger-4/5 observations; exits 1 while any high-danger observation is in the window |
 | `closure add --zone Z --reason R [--starts-at T] [--ends-at T] [--note T]` | Close a zone |
 | `closure list [--zone Z] [--status S]` | List closures |
 | `closure lift ID` | Lift a closure; reopens the zone if it was the last |
+| `closure history [--as-of T] [--zone Z]` | Closed minutes per zone and reason clipped to T, longest closure, and active closures past their planned end; exits 1 while any are overdue |
 
 Avalanche observations require `--danger-level`. Closure reasons:
 `avalanche_risk`, `weather`, `maintenance`, `incident`, `grooming`,
@@ -261,6 +265,8 @@ stderr clean for the JSON error contract.
 | `dispatch list [--incident I] [--team T] [--status S]` / `dispatch show CODE` | Inspect dispatches |
 | `dispatch advance CODE STATUS [--at T] [--note T]` | `assigned -> en_route -> on_scene -> returning -> completed` |
 | `dispatch summary` | Dispatch and mutual-aid counts, average response minutes |
+| `dispatch load [--from T] [--to T]` | Per-team load in the assigned-at window: dispatches, open/completed/cancelled, share and average response in hundredths, scene minutes, idle teams, and load spread among dispatchable teams |
+| `dispatch response-times [--target-minutes N] [--from T] [--to T]` | Assigned-to-on-scene minutes by incident severity (average hundredths, lower median, nearest-rank p90, max), breaches strictly over target (default 20); exits 1 while any breach exists |
 | `mutual-aid request CODE --incident I --agency A --kind K [--count N] [--needed-by T]` | Request outside help |
 | `mutual-aid list [--incident I] [--status S]` / `mutual-aid advance CODE STATUS` | Track requests |
 
@@ -272,6 +278,8 @@ stderr clean for the JSON error contract.
 | `patient list [--incident I] [--status S] [--triage T]` / `patient show CODE` | Inspect patients with care records |
 | `patient status CODE STATUS [--triage T]` | `under_care -> transported -> handed_over`, or `released`/`deceased` |
 | `patient summary` | Triage/status counts and care totals |
+| `patient outcomes [--from T] [--to T]` | Zero-filled triage-by-status outcome matrix for incidents reported in the half-open window, closed/handed-over shares in hundredths of a percent, handover destinations and transport modes |
+| `patient follow-ups [--as-of T] [--stale-after-minutes N]` | Open patients by minutes since last assessment/treatment (or incident report when never assessed), stale at/over the threshold (default 120); exits 1 while any are stale |
 | `assessment add PATIENT [--kind K] [--assessed-at T] [--assessor M] [--pulse N] [--spo2 N] ...` | Record range-checked vitals (at least one) |
 | `assessment list PATIENT` | Assessment history |
 | `treatment add PATIENT --kind K [--detail T] [--treated-at T] [--provider M]` | Record a treatment (medication needs `--detail`) |
@@ -292,6 +300,7 @@ stderr clean for the JSON error contract.
 | `avalanche material-move STOCK KIND --quantity N [--mission M]` | Ledger movement; `used` needs `--mission`; stock never goes negative |
 | `avalanche material-movements STOCK` | Ledger history with balances |
 | `avalanche summary` | Mission counts, releases, low stock (exit 1 when low) |
+| `avalanche path-history [--path P] [--as-of D] [--stale-after-days N]` | Per-path missions, results, release rate in hundredths, max crown/width, days since last completed mission; active paths stale at/over the threshold (default 14 days) or never completed exit 1 |
 
 ## Lift evacuation
 
@@ -356,6 +365,7 @@ availability is hundredths of a percent (`9063` is 90.63%).
 | `search clue-add --operation O --kind K --description T [--area A] [--significance S]` | Log a clue |
 | `search clue-list OPERATION [--significance S]` | Clue log |
 | `search summary OPERATION` | Probability-weighted coverage |
+| `search gaps OPERATION` | Remaining probability per area in hundredths of a point, worst first, unallocated probability, unassigned high-priority areas and unverified high clues; exits 1 while attention items exist on a live operation |
 
 ## Training, availability, payroll
 
@@ -595,6 +605,8 @@ future moment; a region with no live bulletin is stale and exits 1.
 | `forecast stale [--at T]` | Active regions with no live bulletin plus 72h coverage; exits 1 when any |
 | `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
 | `forecast expire [--at T]` | Sweep published bulletins past validity to expired; exits 1 when any |
+| `forecast problem-trends [--at T] [--days N] [--region R]` | Published-bulletin problem mix over the window ending at T (default 30 days), split at the midpoint with per-type delta, rising/falling types, and likelihood mix; drafts never count |
+| `forecast danger-trends [--at T] [--days N] [--region R]` | Per-band rating count, average level in hundredths, max, considerable-or-worse count, rising/falling counts, half averages, and earliest/latest/peak overall danger |
 ## Patrol scheduling
 
 | Command | Purpose |
@@ -699,6 +711,7 @@ salvage. Purchase order statuses: `draft`, `sent`,
 | `terrain closure-sync [--on D]` | Activate closures whose window started, complete those whose window ended |
 | `terrain sweep [--as-of D]` | Morning work list: open critical repairs, then overdue checks, inspections, repairs; exits 1 when any |
 | `terrain workload [--as-of D] [--days N]` | Checks, inspections, and open assigned repairs per active member, busiest first |
+| `terrain closure-history [--as-of D]` | Per-feature maintenance closures in exact inclusive days (cancelled closures add no days), longest closure, next scheduled closure, and active closures past their window; exits 1 while any are overdue |
 
 Segment kinds: `rope_line`, `fence`, `signage`, `gate`, `netting`.
 Segment statuses: `ok`, `needs_repair`, `closed`; a closed segment
@@ -738,6 +751,8 @@ Checkers, inspectors, and assignees must be active members.
 | `debrief summary [--as-of D]` | Programme summary: debriefs/lessons/actions by status, category, severity, overdue counts |
 | `debrief coverage [--from-on D] [--to-on D]` | Resolved incidents in the window without a closed debrief; exits 1 while any are missing (default window: last 90 days) |
 | `debrief facilitator-load` | Scheduled/held/closed/cancelled debriefs per facilitator |
+| `debrief action-ageing [--as-of D]` | Open actions by priority and overdue bucket (not due, 1-7, 8-30, 31-90, 91+ days), median/oldest overdue, and on-time completion share in hundredths; exits 1 while a high/critical action is overdue |
+| `debrief lesson-linkage` | Lessons linked to follow-up actions by category/severity, linked share in hundredths, repeat categories across debriefs, and unlinked major/critical lessons; exits 1 while any exist |
 
 Debrief statuses: `scheduled`, `held`, `closed`, `cancelled`.
 Attendee roles: `lead`, `medic`, `dispatcher`, `observer`,
@@ -772,6 +787,7 @@ newer review replaces it.
 | `wellness standdown-clear CODE --cleared-by L [--cleared-on D]` | Clear a stand-down (lead only, never the member themselves) |
 | `wellness standdown-active [--on-date D]` | Stand-downs covering a date; exits 1 when any |
 | `wellness summary [--on-date D] [--from D --to D]` | Coverage, flags, stand-downs, exposure by kind, violations; exits 1 on problems |
+| `wellness sleep-debt [--on-date D] [--days N] [--target-minutes N] [--flag-debt-minutes N]` | Cumulative sleep debt per active member over the window (missing check-ins counted as missing days, never assumed sleep), worst first; exits 1 while anyone reaches the flag debt (default 600 minutes) |
 
 Exposure kinds: `patrol`, `rescue`, `training`, `avalanche_control`,
 `lift_ops`. Stand-down reasons: `fatigue`, `illness`, `injury`,

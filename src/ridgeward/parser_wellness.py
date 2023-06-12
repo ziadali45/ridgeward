@@ -175,3 +175,13 @@ def add_wellness_commands(
     )
     summary.add_argument("--on-date")
     window(summary)
+
+    debt = leaf(
+        "sleep-debt",
+        "cumulative sleep debt per member; exits 1 when flagged",
+        handlers_wellness.cmd_sleep_debt,
+    )
+    debt.add_argument("--on-date")
+    debt.add_argument("--days", type=int, default=7)
+    debt.add_argument("--target-minutes", type=int, default=480)
+    debt.add_argument("--flag-debt-minutes", type=int, default=600)
