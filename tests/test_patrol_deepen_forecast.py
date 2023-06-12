@@ -118,3 +118,4 @@ def test_forecast_trends_empty_window(forecast_cli: Cli) -> None:
     assert problems["falling_types"] == []
     assert danger["bands"]["below_treeline"]["max_level"] is None
     assert danger["bands"]["treeline"]["considerable_or_worse"] == 0
+    assert problems["by_likelihood"]["almost_certain"] == 0

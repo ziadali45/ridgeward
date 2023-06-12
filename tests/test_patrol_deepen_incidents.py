@@ -105,3 +105,4 @@ def test_incident_ageing_empty_board(cli: Cli) -> None:
     assert payload["incidents"] == []
     assert payload["as_of"] == "2026-01-10T12:00:00"
     assert payload["stale_after_minutes"] == 240
+    assert payload["buckets"]["over_24h"] == 0

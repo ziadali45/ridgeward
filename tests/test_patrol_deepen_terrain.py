@@ -45,3 +45,4 @@ def test_terrain_closure_history_empty(cli: Cli) -> None:
     assert payload["overdue_count"] == 0
     assert payload["overdue"] == []
     assert payload["as_of"] == "2026-01-14"
+    assert len(payload["features"]) == 0

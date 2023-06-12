@@ -145,3 +145,4 @@ def test_patient_reports_empty(cli: Cli) -> None:
     assert outcomes["to_at"] is None
     assert outcomes["closed"] == 0
     assert followups["stale_after_minutes"] == 120
+    assert outcomes["by_status"]["deceased"] == 0
