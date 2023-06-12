@@ -125,3 +125,4 @@ def test_closure_history_empty(cli: Cli) -> None:
     assert payload["overdue"] == []
     assert payload["overdue_count"] == 0
     assert payload["zone_code"] is None
+    assert payload["as_of"] == "2026-01-10T13:00:00"

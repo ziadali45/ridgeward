@@ -143,3 +143,4 @@ def test_dispatch_reports_empty(cli: Cli) -> None:
     assert load["to_at"] is None
     assert times["target_minutes"] == 15
     assert times["within_target"] == 0
+    assert times["from_at"] is None
