@@ -5,6 +5,14 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Commerce reconciliation: a read-only `commerce` group whose
+  first leaf states every trading area's stated, refunded,
+  other, and net cents over one window on each area's own
+  basis, footing exactly with share and refund basis points;
+  a negative-net area exits 1.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

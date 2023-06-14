@@ -1,0 +1,20 @@
+"""Handlers for commerce report commands.
+
+Commerce is read-only: no leaf mutates, so no leaf needs an
+actor beyond the shared authentication every command passes.
+Problem reports answer negative through their ``attention``
+count -- a negative-net area, an aged refund, a short deposit
+-- so the desk sees trouble in the exit code, while plain
+yield and mix reports always answer plainly.
+"""
+
+from __future__ import annotations
+
+from ridgeward import commerce_revenue
+from ridgeward import handlers_common as hc
+
+cmd_reconciliation = hc.read(
+    commerce_revenue.reconciliation,
+    fields=("from_on to_on area",),
+    negative=hc.key_negative("attention"),
+)
