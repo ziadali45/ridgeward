@@ -23,6 +23,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_reconciliation,
         "--from-on --to-on --area:AREAS",
     ),
+    (
+        "refund-ageing",
+        "refunds aged by days since paid back; exits 1 past 90",
+        h.cmd_refund_ageing,
+        "--as-of --area:AREAS",
+    ),
 )
 
 

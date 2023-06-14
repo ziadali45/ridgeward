@@ -13,6 +13,10 @@ Keep a Changelog, and versions follow semantic versioning.
   basis, footing exactly with share and refund basis points;
   a negative-net area exits 1.
 
+- Commerce refund ageing: refunds per area bucketed by days
+  since paid back, with the oldest refund stated and
+  ninety-day-plus refunds exiting 1.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
