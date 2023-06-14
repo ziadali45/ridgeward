@@ -18,3 +18,9 @@ cmd_reconciliation = hc.read(
     fields=("from_on to_on area",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_refund_ageing = hc.read(
+    commerce_revenue.refund_ageing,
+    fields=("as_of area",),
+    negative=hc.key_negative("attention"),
+)

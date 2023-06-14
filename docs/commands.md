@@ -1796,6 +1796,7 @@ balances, projected downgrades, or lots found expiring.
 | Command | Purpose |
 |---|---|
 | `commerce reconciliation [--from-on D] [--to-on D] [--area A]` | Stated, refunded, other, and net cents per trading area; exits 1 on a negative-net area |
+| `commerce refund-ageing [--as-of D] [--area A]` | Refunds aged 0-7/8-30/31-90/91+ days since paid back; exits 1 past 90 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1807,3 +1808,8 @@ Reconciliation rows foot exactly -- stated less refunds plus
 `other_cents` equals net -- where `other_cents` is where
 commission, cancellation and late fees, and returned deposits
 honestly live. Shares and refund rates are exact basis points.
+
+Refund ageing dates each refund on the day it was paid back
+(`refunded_on`, `returned_at`, settlement, or cancellation,
+per area) and buckets it by age at `--as-of`. Dining comps
+and rental damage are not refunds and state zero.
