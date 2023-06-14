@@ -1790,3 +1790,20 @@ cent value per point (default one), split by derived tier.
 Summary, tier, liability, and expiry reports exit 1 on
 points expiring inside thirty days, suspended or closed
 balances, projected downgrades, or lots found expiring.
+
+## Commerce reports
+
+| Command | Purpose |
+|---|---|
+| `commerce reconciliation [--from-on D] [--to-on D] [--area A]` | Stated, refunded, other, and net cents per trading area; exits 1 on a negative-net area |
+
+Commerce is a read-only lens over the trading areas
+(ticketing, retail, dining, lodge, banquet, spa, school,
+rentals, tours, parking, events, kids). It owns no tables and
+invents no thirteenth revenue definition: each area keeps its
+own window basis (sale day, closing day, check-in day, service
+day) and its own net, stated beside the basis it used.
+Reconciliation rows foot exactly -- stated less refunds plus
+`other_cents` equals net -- where `other_cents` is where
+commission, cancellation and late fees, and returned deposits
+honestly live. Shares and refund rates are exact basis points.

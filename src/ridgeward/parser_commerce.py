@@ -1,0 +1,37 @@
+"""Argument definitions for the commerce group.
+
+Each leaf is one data row in the shared spec language:
+``--flag!`` required, ``--flag:int`` typed, ``--flag:CHOICES``
+a vocab_commerce choice tuple, ``--flag:int=90`` a typed
+default. Commerce leaves are reports only; nothing here
+creates, moves, or settles a record in any trading area.
+"""
+
+from __future__ import annotations
+
+import argparse
+from typing import Any
+
+from ridgeward import handlers_commerce as h
+from ridgeward import vocab_commerce
+from ridgeward.parser_terrain import add_spec_group
+
+_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+    (
+        "reconciliation",
+        "stated, refunded, other, and net cents per area; exits 1",
+        h.cmd_reconciliation,
+        "--from-on --to-on --area:AREAS",
+    ),
+)
+
+
+def add_commerce_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    add_spec_group(
+        sub,
+        name="commerce",
+        help_text="commerce reports across ticketing, retail, dining, lodge, and more",
+        dest="commerce_command",
+        leaves=_LEAVES,
+        vocab=vocab_commerce,
+    )
