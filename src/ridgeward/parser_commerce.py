@@ -35,6 +35,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_discount_leakage,
         "--from-on --to-on --threshold-bps:int=2000",
     ),
+    (
+        "cancellation",
+        "cancellations and no-shows by cohort; exits 1 over threshold",
+        h.cmd_cancellation,
+        "--from-on --to-on --threshold-bps:int=3000",
+    ),
 )
 
 
