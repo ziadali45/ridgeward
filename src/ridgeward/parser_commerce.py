@@ -29,6 +29,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_refund_ageing,
         "--as-of --area:AREAS",
     ),
+    (
+        "discount-leakage",
+        "discounts and comps in bps of base; exits 1 over threshold",
+        h.cmd_discount_leakage,
+        "--from-on --to-on --threshold-bps:int=2000",
+    ),
 )
 
 
