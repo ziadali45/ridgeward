@@ -47,6 +47,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_payment_mix,
         "--from-on --to-on --cash-threshold-bps:int=5000",
     ),
+    (
+        "daily-series",
+        "net cents per day across areas; exits 1 on negative days",
+        h.cmd_daily_series,
+        "--from-on --to-on",
+    ),
 )
 
 

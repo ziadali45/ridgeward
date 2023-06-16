@@ -1800,6 +1800,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce discount-leakage [--from-on D] [--to-on D] [--threshold-bps N]` | Discounts/comps in bps of undiscounted base; exits 1 over threshold |
 | `commerce cancellation [--from-on D] [--to-on D] [--threshold-bps N]` | Cancellations/no-shows, fees kept, refunds by service cohort; exits 1 over threshold |
 | `commerce payment-mix [--from-on D] [--to-on D] [--cash-threshold-bps N]` | Recorded payments by method/area; exits 1 when cash share passes threshold |
+| `commerce daily-series [--from-on D] [--to-on D]` | Net cents per day per area, weekend split; exits 1 on negative days |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1832,3 +1833,8 @@ Payment mix covers the four ledgers that record a method
 without a method ledger are named absent in `coverage`,
 never silently folded in. Cash share defaults to a 5000 bps
 control threshold.
+
+Daily series states every day in a bounded window (731 days
+at most), zero days included, with best/worst day and
+weekend-versus-weekday net. Ticketing refunds land on the
+refund day here, as the ticket day grouping defines it.

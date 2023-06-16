@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from datetime import timedelta
 
 from ridgeward import (
     banquet_reports,
@@ -32,7 +33,8 @@ from ridgeward import (
     validation,
 )
 from ridgeward import commerce_common as cc
-from ridgeward.vocab_commerce import AGE_BUCKETS
+from ridgeward.errors import ValidationError
+from ridgeward.vocab_commerce import AGE_BUCKETS, AREAS
 
 # One row of the reconciliation spec: area, the window basis in
 # words, how to ask the area for its revenue, and which totals
@@ -707,4 +709,156 @@ def payment_mix(
         },
         "cash_threshold_bps": threshold,
         "attention": 1 if cash_bps > threshold else 0,
+    }
+
+
+# Daily net by area: each area's own day grouping where it
+# has one, direct cohort SQL where it does not (banquet
+# groups by month, rentals ride inside school). The net
+# definitions match the reconciliation exactly, so a daily
+# series over a window sums to the reconciliation net for
+# every area except ticketing refunds, which the ticket day
+# grouping lands on the refund day rather than the sale day.
+_DAILY_ASKS: tuple[
+    tuple[str, Callable[[sqlite3.Connection, str | None, str | None], dict[str, object]], str],
+    ...,
+] = (
+    (
+        "ticketing",
+        lambda conn, a, b: ticket_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+    (
+        "retail",
+        lambda conn, a, b: retail_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        "net_total_cents",
+    ),
+    (
+        "dining",
+        lambda conn, a, b: dining_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        "total_cents",
+    ),
+    (
+        "lodge",
+        lambda conn, a, b: lodge_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+    (
+        "spa",
+        lambda conn, a, b: spa_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+    (
+        "school",
+        lambda conn, a, b: school_reports.revenue(conn, group_by="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+    (
+        "tours",
+        lambda conn, a, b: tour_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+    (
+        "parking",
+        lambda conn, a, b: parking_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+    (
+        "events",
+        lambda conn, a, b: event_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+    (
+        "kids",
+        lambda conn, a, b: kids_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        "net_cents",
+    ),
+)
+
+_DAILY_SQL: tuple[tuple[str, str], ...] = (
+    (
+        "banquet",
+        "SELECT date(starts_at) AS day, COALESCE(SUM(CASE WHEN status = 'cancelled' "
+        "THEN cancellation_fee_cents ELSE total_cents END), 0) AS cents "
+        "FROM banquet_bookings WHERE (? IS NULL OR date(starts_at) >= ?) "
+        "AND (? IS NULL OR date(starts_at) <= ?) GROUP BY day",
+    ),
+    (
+        "rentals",
+        "SELECT date(in_at) AS day, COALESCE(SUM(total_cents), 0) AS cents "
+        "FROM rentals WHERE status = 'returned' AND in_at IS NOT NULL "
+        "AND (? IS NULL OR date(in_at) >= ?) AND (? IS NULL OR date(in_at) <= ?) "
+        "GROUP BY day",
+    ),
+)
+
+
+def daily_series(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Net cents per day across every area, weekends split out.
+
+    With both window ends stated every day in the window is
+    stated, zero days included, up to a 731-day span; without
+    them only days with activity appear. Best and worst days,
+    the average per stated day, and weekend versus weekday
+    net are exact integers over the same rows.
+    """
+    start, end = cc.window(from_on, to_on)
+    per_day: dict[str, dict[str, int]] = {}
+    for area, ask, net_field in _DAILY_ASKS:
+        payload = ask(conn, start, end)
+        found_rows = payload["rows"]
+        assert isinstance(found_rows, list)
+        for entry in found_rows:
+            assert isinstance(entry, dict)
+            day = str(entry.get("group") or entry.get("day"))
+            per_day.setdefault(day, dict.fromkeys(AREAS, 0))[area] += cc.num(entry, net_field)
+    for area, sql in _DAILY_SQL:
+        for found in cc.query(conn, sql, (start, start, end, end)):
+            day = str(found["day"])
+            per_day.setdefault(day, dict.fromkeys(AREAS, 0))[area] += int(found["cents"])
+    if start and end:
+        first = timeutil.parse_stored_date(start)
+        span = (timeutil.parse_stored_date(end) - first).days + 1
+        if span > 731:
+            raise ValidationError(
+                "daily series window must not exceed 731 days", code="window_too_wide"
+            )
+        for offset in range(span):
+            per_day.setdefault(cc.day_text(first + timedelta(days=offset)), dict.fromkeys(AREAS, 0))
+    rows: list[dict[str, object]] = []
+    weekend_net = 0
+    weekday_net = 0
+    for day in sorted(per_day):
+        areas = per_day[day]
+        total = sum(areas.values())
+        if timeutil.parse_stored_date(day).weekday() >= 5:
+            weekend_net += total
+        else:
+            weekday_net += total
+        rows.append({"date": day, "areas": areas, "net_cents": total})
+    total_net = weekend_net + weekday_net
+    best = max(rows, key=lambda row: cc.num(row, "net_cents"), default=None)
+    worst = min(rows, key=lambda row: cc.num(row, "net_cents"), default=None)
+    return {
+        "from_on": start,
+        "to_on": end,
+        "rows": rows,
+        "totals": {
+            "days": len(rows),
+            "net_cents": total_net,
+            "average_day_cents": cc.per_unit(total_net, len(rows)),
+            "weekend_net_cents": weekend_net,
+            "weekday_net_cents": weekday_net,
+            "weekend_bps": cc.bps(weekend_net, total_net),
+            "best_day": best["date"] if best else None,
+            "best_day_cents": cc.num(best, "net_cents") if best else 0,
+            "worst_day": worst["date"] if worst else None,
+            "worst_day_cents": cc.num(worst, "net_cents") if worst else 0,
+        },
+        "attention": sum(1 for row in rows if cc.num(row, "net_cents") < 0),
     }

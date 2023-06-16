@@ -42,3 +42,9 @@ cmd_payment_mix = hc.read(
     fields=("from_on to_on cash_threshold_bps",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_daily_series = hc.read(
+    commerce_revenue.daily_series,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
