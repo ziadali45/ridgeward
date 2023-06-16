@@ -17,6 +17,10 @@ Keep a Changelog, and versions follow semantic versioning.
   since paid back, with the oldest refund stated and
   ninety-day-plus refunds exiting 1.
 
+- Commerce discount leakage: discounts and comps per area in
+  basis points of the undiscounted base, exiting 1 over a
+  stated threshold.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

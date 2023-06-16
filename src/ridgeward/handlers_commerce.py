@@ -24,3 +24,9 @@ cmd_refund_ageing = hc.read(
     fields=("as_of area",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_discount_leakage = hc.read(
+    commerce_revenue.discount_leakage,
+    fields=("from_on to_on threshold_bps",),
+    negative=hc.key_negative("attention"),
+)

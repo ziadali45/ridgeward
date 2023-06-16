@@ -1797,6 +1797,7 @@ balances, projected downgrades, or lots found expiring.
 |---|---|
 | `commerce reconciliation [--from-on D] [--to-on D] [--area A]` | Stated, refunded, other, and net cents per trading area; exits 1 on a negative-net area |
 | `commerce refund-ageing [--as-of D] [--area A]` | Refunds aged 0-7/8-30/31-90/91+ days since paid back; exits 1 past 90 |
+| `commerce discount-leakage [--from-on D] [--to-on D] [--threshold-bps N]` | Discounts/comps in bps of undiscounted base; exits 1 over threshold |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1813,3 +1814,8 @@ Refund ageing dates each refund on the day it was paid back
 (`refunded_on`, `returned_at`, settlement, or cancellation,
 per area) and buckets it by age at `--as-of`. Dining comps
 and rental damage are not refunds and state zero.
+
+Discount leakage divides each area's discounts (dining comps
+count as its discount) by its own undiscounted base over the
+reconciliation window. Areas with no discount concept state
+zero. `--threshold-bps` defaults to 2000 (twenty percent).
