@@ -29,6 +29,9 @@ Keep a Changelog, and versions follow semantic versioning.
   area with shares and averages, exiting 1 when the cash
   share passes a stated threshold.
 
+- Commerce daily series: net cents per day per area with
+  weekend split, best and worst days, and negative-day exit.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
