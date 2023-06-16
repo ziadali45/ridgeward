@@ -36,3 +36,9 @@ cmd_cancellation = hc.read(
     fields=("from_on to_on threshold_bps",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_payment_mix = hc.read(
+    commerce_revenue.payment_mix,
+    fields=("from_on to_on cash_threshold_bps",),
+    negative=hc.key_negative("attention"),
+)
