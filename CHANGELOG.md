@@ -21,6 +21,10 @@ Keep a Changelog, and versions follow semantic versioning.
   basis points of the undiscounted base, exiting 1 over a
   stated threshold.
 
+- Commerce cancellation: lost bookings, fees kept, and
+  refunds per area by service cohort, with fee-recovery
+  basis points and a lost-rate threshold exit.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

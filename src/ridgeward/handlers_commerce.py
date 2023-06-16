@@ -30,3 +30,9 @@ cmd_discount_leakage = hc.read(
     fields=("from_on to_on threshold_bps",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_cancellation = hc.read(
+    commerce_revenue.cancellation,
+    fields=("from_on to_on threshold_bps",),
+    negative=hc.key_negative("attention"),
+)
