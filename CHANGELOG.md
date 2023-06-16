@@ -25,6 +25,10 @@ Keep a Changelog, and versions follow semantic versioning.
   refunds per area by service cohort, with fee-recovery
   basis points and a lost-rate threshold exit.
 
+- Commerce payment mix: recorded payments by method and
+  area with shares and averages, exiting 1 when the cash
+  share passes a stated threshold.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

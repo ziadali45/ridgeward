@@ -41,6 +41,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_cancellation,
         "--from-on --to-on --threshold-bps:int=3000",
     ),
+    (
+        "payment-mix",
+        "recorded payments by method; exits 1 on cash share",
+        h.cmd_payment_mix,
+        "--from-on --to-on --cash-threshold-bps:int=5000",
+    ),
 )
 
 

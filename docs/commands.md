@@ -1799,6 +1799,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce refund-ageing [--as-of D] [--area A]` | Refunds aged 0-7/8-30/31-90/91+ days since paid back; exits 1 past 90 |
 | `commerce discount-leakage [--from-on D] [--to-on D] [--threshold-bps N]` | Discounts/comps in bps of undiscounted base; exits 1 over threshold |
 | `commerce cancellation [--from-on D] [--to-on D] [--threshold-bps N]` | Cancellations/no-shows, fees kept, refunds by service cohort; exits 1 over threshold |
+| `commerce payment-mix [--from-on D] [--to-on D] [--cash-threshold-bps N]` | Recorded payments by method/area; exits 1 when cash share passes threshold |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1825,3 +1826,9 @@ Cancellation cohorts by service date: lost bookings in basis
 points of bookings, and fee recovery as fees kept over fees
 plus refunds. Ticketing/parking refunds, retail voids, and
 event withdrawals are named as what they are in the basis.
+
+Payment mix covers the four ledgers that record a method
+(retail, dining, lodge by `created_at`, banquet); areas
+without a method ledger are named absent in `coverage`,
+never silently folded in. Cash share defaults to a 5000 bps
+control threshold.
