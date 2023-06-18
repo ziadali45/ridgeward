@@ -32,6 +32,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce daily series: net cents per day per area with
   weekend split, best and worst days, and negative-day exit.
 
+- Commerce lodge yield: occupancy, ADR, and RevPAR per
+  property with stays clipped to the window.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

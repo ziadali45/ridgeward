@@ -53,6 +53,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_daily_series,
         "--from-on --to-on",
     ),
+    (
+        "lodge-yield",
+        "occupancy, ADR, RevPAR per property; exits 1 if oversold",
+        h.cmd_lodge_yield,
+        "--from-on --to-on",
+    ),
 )
 
 

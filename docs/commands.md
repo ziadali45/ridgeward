@@ -1801,6 +1801,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce cancellation [--from-on D] [--to-on D] [--threshold-bps N]` | Cancellations/no-shows, fees kept, refunds by service cohort; exits 1 over threshold |
 | `commerce payment-mix [--from-on D] [--to-on D] [--cash-threshold-bps N]` | Recorded payments by method/area; exits 1 when cash share passes threshold |
 | `commerce daily-series [--from-on D] [--to-on D]` | Net cents per day per area, weekend split; exits 1 on negative days |
+| `commerce lodge-yield --from-on D --to-on D` | Occupancy, ADR, RevPAR per property, stays clipped; exits 1 if oversold |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1838,3 +1839,8 @@ Daily series states every day in a bounded window (731 days
 at most), zero days included, with best/worst day and
 weekend-versus-weekday net. Ticketing refunds land on the
 refund day here, as the ticket day grouping defines it.
+
+Lodge yield divides by capacity: available room-nights are
+non-retired rooms times window days, sold nights clip live
+stays to the window, and room revenue prorates per stay.
+Both window ends are required wherever days divide.
