@@ -1803,6 +1803,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce daily-series [--from-on D] [--to-on D]` | Net cents per day per area, weekend split; exits 1 on negative days |
 | `commerce lodge-yield --from-on D --to-on D` | Occupancy, ADR, RevPAR per property, stays clipped; exits 1 if oversold |
 | `commerce banquet-conversion [--by kind|space|package] [--from-on D] [--to-on D]` | Pipeline conversion, enquiry share, deposit coverage; exits 1 |
+| `commerce loyalty-movement --from-on D --to-on D [--point-value-cents N]` | Liability opening→closing, breakage, redemption rate; exits 1 on near expiry |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1850,3 +1851,8 @@ Banquet conversion is confirmed plus completed over decided
 bookings in the event cohort; live enquiries state their
 share and deposit coverage separately instead of distorting
 the rate. A group mostly still enquiry exits 1.
+
+Loyalty movement foots opening plus earned less redeemed
+less expired to closing, to the point, on the loyalty area's
+own lot derivation. Voided earns state separately. Breakage
+and redemption rates divide by opening plus earned.
