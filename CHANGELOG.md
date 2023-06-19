@@ -38,6 +38,10 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce banquet conversion: pipeline conversion, enquiry
   share, and deposit coverage by kind, space, or package.
 
+- Commerce loyalty movement: liability opening to closing
+  with breakage and redemption basis points, footing to
+  the point.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

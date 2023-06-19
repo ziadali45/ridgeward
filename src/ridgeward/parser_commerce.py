@@ -65,6 +65,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_banquet_conversion,
         "--by:kind:BANQUET_GROUPS --from-on --to-on",
     ),
+    (
+        "loyalty-movement",
+        "liability opening to closing; exits 1 on near expiry",
+        h.cmd_loyalty_movement,
+        "--from-on --to-on --point-value-cents:int=1",
+    ),
 )
 
 
