@@ -44,3 +44,6 @@ LEAD_BUCKETS = (
     ("31_90", 90),
     ("91_plus", None),
 )
+
+# Banquet conversion groupings.
+BANQUET_GROUPS = ("kind", "space", "package")
