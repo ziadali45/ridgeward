@@ -35,6 +35,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce lodge yield: occupancy, ADR, and RevPAR per
   property with stays clipped to the window.
 
+- Commerce banquet conversion: pipeline conversion, enquiry
+  share, and deposit coverage by kind, space, or package.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

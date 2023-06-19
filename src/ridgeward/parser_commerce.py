@@ -59,6 +59,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_lodge_yield,
         "--from-on --to-on",
     ),
+    (
+        "banquet-conversion",
+        "pipeline conversion and deposit coverage; exits 1",
+        h.cmd_banquet_conversion,
+        "--by:kind:BANQUET_GROUPS --from-on --to-on",
+    ),
 )
 
 

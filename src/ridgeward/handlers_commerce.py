@@ -54,3 +54,9 @@ cmd_lodge_yield = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_banquet_conversion = hc.read(
+    commerce_yield.banquet_conversion,
+    fields=("by from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
