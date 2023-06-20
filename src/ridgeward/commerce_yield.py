@@ -212,3 +212,87 @@ def banquet_conversion(
         "totals": totals,
         "attention": sum(1 for row in rows if cc.num(row, "enquiry_bps") > 5000),
     }
+
+
+def spa_yield(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Therapist utilisation and net per shift hour.
+
+    Shift minutes clip to the window; booked minutes are
+    treatment plus turnaround for bookings that still occupy
+    the therapist (booked, confirmed, completed, no-show).
+    Net is total less refund on those bookings, so a no-show
+    fee counts as yield and a cancelled booking counts as
+    neither minutes nor money.
+    """
+    first, last = cc.required_window(from_on, to_on)
+    window_start = f"{cc.day_text(first)}T00:00:00"
+    window_end = f"{cc.day_text(last + timedelta(days=1))}T00:00:00"
+    shifts = cc.query(
+        conn,
+        "SELECT th.code AS therapist, sh.starts_at, sh.ends_at FROM spa_shifts sh "
+        "JOIN spa_therapists th ON th.id = sh.therapist_id "
+        "WHERE sh.starts_at < ? AND sh.ends_at > ? ORDER BY th.code, sh.starts_at",
+        (window_end, window_start),
+    )
+    bookings = cc.query(
+        conn,
+        "SELECT th.code AS therapist, COUNT(*) AS bookings, "
+        "COALESCE(SUM(b.party_size), 0) AS guests, "
+        "COALESCE(SUM(b.duration_minutes + b.turnaround_minutes), 0) AS booked_minutes, "
+        "COALESCE(SUM(b.total_cents - b.refund_cents), 0) AS net_cents "
+        "FROM spa_bookings b JOIN spa_therapists th ON th.id = b.therapist_id "
+        "WHERE b.status IN ('booked', 'confirmed', 'completed', 'no_show') "
+        "AND date(b.starts_at) >= ? AND date(b.starts_at) <= ? GROUP BY th.code",
+        (cc.day_text(first), cc.day_text(last)),
+    )
+    shift_minutes: dict[str, int] = {}
+    for shift in shifts:
+        starts = max(timeutil.parse_stored_datetime(str(shift["starts_at"])),
+                     timeutil.parse_stored_datetime(window_start))
+        ends = min(timeutil.parse_stored_datetime(str(shift["ends_at"])),
+                   timeutil.parse_stored_datetime(window_end))
+        minutes = int((ends - starts).total_seconds() // 60)
+        code = str(shift["therapist"])
+        shift_minutes[code] = shift_minutes.get(code, 0) + max(0, minutes)
+    booked_by = {str(row["therapist"]): row for row in bookings}
+    rows: list[dict[str, object]] = []
+    for code in sorted(set(shift_minutes) | set(booked_by)):
+        found = booked_by.get(code)
+        minutes_on_shift = shift_minutes.get(code, 0)
+        booked_minutes = int(found["booked_minutes"]) if found else 0
+        net = int(found["net_cents"]) if found else 0
+        rows.append(
+            {
+                "group": code,
+                "shift_minutes": minutes_on_shift,
+                "booked_minutes": booked_minutes,
+                "bookings": int(found["bookings"]) if found else 0,
+                "guests": int(found["guests"]) if found else 0,
+                "net_cents": net,
+                "utilisation_bps": cc.bps(booked_minutes, minutes_on_shift),
+                "net_per_shift_hour_cents": cc.per_unit(net * 60, minutes_on_shift),
+                "net_per_booked_hour_cents": cc.per_unit(net * 60, booked_minutes),
+            }
+        )
+    totals = {
+        field: sum(cc.num(row, field) for row in rows)
+        for field in ("shift_minutes", "booked_minutes", "bookings", "guests", "net_cents")
+    }
+    totals["utilisation_bps"] = cc.bps(totals["booked_minutes"], totals["shift_minutes"])
+    totals["net_per_shift_hour_cents"] = cc.per_unit(
+        totals["net_cents"] * 60, totals["shift_minutes"]
+    )
+    return {
+        "from_on": cc.day_text(first),
+        "to_on": cc.day_text(last),
+        "rows": rows,
+        "totals": totals,
+        "attention": sum(
+            1 for row in rows if cc.num(row, "booked_minutes") > cc.num(row, "shift_minutes")
+        ),
+    }

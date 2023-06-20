@@ -1804,6 +1804,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce lodge-yield --from-on D --to-on D` | Occupancy, ADR, RevPAR per property, stays clipped; exits 1 if oversold |
 | `commerce banquet-conversion [--by kind|space|package] [--from-on D] [--to-on D]` | Pipeline conversion, enquiry share, deposit coverage; exits 1 |
 | `commerce loyalty-movement --from-on D --to-on D [--point-value-cents N]` | Liability opening→closing, breakage, redemption rate; exits 1 on near expiry |
+| `commerce spa-yield --from-on D --to-on D` | Therapist utilisation, net per shift/booked hour; exits 1 if overbooked |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1856,3 +1857,8 @@ Loyalty movement foots opening plus earned less redeemed
 less expired to closing, to the point, on the loyalty area's
 own lot derivation. Voided earns state separately. Breakage
 and redemption rates divide by opening plus earned.
+
+Spa yield clips shift minutes to the window and counts
+treatment plus turnaround as booked minutes for occupying
+bookings; net is total less refund, so no-show fees yield
+and cancellations yield nothing.

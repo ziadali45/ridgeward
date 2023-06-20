@@ -66,3 +66,9 @@ cmd_loyalty_movement = hc.read(
     fields=("from_on to_on point_value_cents",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_spa_yield = hc.read(
+    commerce_yield.spa_yield,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

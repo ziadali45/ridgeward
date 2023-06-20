@@ -71,6 +71,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_loyalty_movement,
         "--from-on --to-on --point-value-cents:int=1",
     ),
+    (
+        "spa-yield",
+        "therapist utilisation and net per shift hour; exits 1",
+        h.cmd_spa_yield,
+        "--from-on --to-on",
+    ),
 )
 
 
