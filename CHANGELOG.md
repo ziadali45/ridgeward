@@ -42,6 +42,9 @@ Keep a Changelog, and versions follow semantic versioning.
   with breakage and redemption basis points, footing to
   the point.
 
+- Commerce spa yield: therapist utilisation and net per
+  shift hour with turnaround counted as booked time.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
