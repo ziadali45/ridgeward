@@ -72,3 +72,9 @@ cmd_spa_yield = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_tour_yield = hc.read(
+    commerce_yield.tour_yield,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

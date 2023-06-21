@@ -77,6 +77,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_spa_yield,
         "--from-on --to-on",
     ),
+    (
+        "tour-yield",
+        "departure load and net per seat; exits 1 if overfull",
+        h.cmd_tour_yield,
+        "--from-on --to-on",
+    ),
 )
 
 

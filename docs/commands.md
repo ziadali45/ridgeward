@@ -1805,6 +1805,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce banquet-conversion [--by kind|space|package] [--from-on D] [--to-on D]` | Pipeline conversion, enquiry share, deposit coverage; exits 1 |
 | `commerce loyalty-movement --from-on D --to-on D [--point-value-cents N]` | Liability opening→closing, breakage, redemption rate; exits 1 on near expiry |
 | `commerce spa-yield --from-on D --to-on D` | Therapist utilisation, net per shift/booked hour; exits 1 if overbooked |
+| `commerce tour-yield --from-on D --to-on D` | Load, empty-seat value, net per seat/guest; exits 1 if overfull |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1862,3 +1863,7 @@ Spa yield clips shift minutes to the window and counts
 treatment plus turnaround as booked minutes for occupying
 bookings; net is total less refund, so no-show fees yield
 and cancellations yield nothing.
+
+Tour yield counts live guests against surviving departure
+capacity; empty seats price at the stated per-head price.
+Cancellation fees yield in net without occupying a seat.
