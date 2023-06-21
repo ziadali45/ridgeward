@@ -296,3 +296,76 @@ def spa_yield(
             1 for row in rows if cc.num(row, "booked_minutes") > cc.num(row, "shift_minutes")
         ),
     }
+
+
+def tour_yield(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Departure load and net per capacity seat, per tour product.
+
+    Cancelled departures leave both sides. Live guests are
+    booked or checked in; net is total less refund over every
+    booking on the surviving departures, so cancellation fees
+    yield without occupying a seat. Empty seats price at the
+    product's stated per-head price: the revenue the load
+    left on the mountain.
+    """
+    start, end = cc.window(from_on, to_on)
+    found = cc.query(
+        conn,
+        "SELECT p.code AS grp, p.price_cents AS price_cents, "
+        "COUNT(DISTINCT t.id) AS departures, "
+        "COALESCE(SUM(t.capacity), 0) AS capacity_seats, "
+        "COALESCE(SUM(CASE WHEN b.status IN ('booked', 'checked_in') "
+        "THEN b.party_size ELSE 0 END), 0) AS live_guests, "
+        "COALESCE(SUM(CASE WHEN b.id IS NOT NULL "
+        "THEN b.total_cents - b.refund_cents ELSE 0 END), 0) AS net_cents, "
+        "COUNT(b.id) AS bookings "
+        "FROM tour_departures t JOIN tour_products p ON p.id = t.product_id "
+        "LEFT JOIN tour_bookings b ON b.departure_id = t.id "
+        "WHERE t.status != 'cancelled' "
+        "AND (? IS NULL OR date(t.starts_at) >= ?) "
+        "AND (? IS NULL OR date(t.starts_at) <= ?) "
+        "GROUP BY p.code, p.price_cents ORDER BY grp",
+        (start, start, end, end),
+    )
+    rows: list[dict[str, object]] = []
+    for entry in found:
+        capacity = int(entry["capacity_seats"])
+        guests = int(entry["live_guests"])
+        net = int(entry["net_cents"])
+        empty = max(0, capacity - guests)
+        rows.append(
+            {
+                "group": str(entry["grp"]),
+                "departures": int(entry["departures"]),
+                "capacity_seats": capacity,
+                "live_guests": guests,
+                "bookings": int(entry["bookings"]),
+                "net_cents": net,
+                "load_bps": cc.bps(guests, capacity),
+                "empty_seats": empty,
+                "empty_seat_value_cents": empty * int(entry["price_cents"]),
+                "net_per_seat_cents": cc.per_unit(net, capacity),
+                "net_per_guest_cents": cc.per_unit(net, guests),
+            }
+        )
+    totals = {
+        field: sum(cc.num(row, field) for row in rows)
+        for field in ("departures", "capacity_seats", "live_guests", "bookings",
+                      "net_cents", "empty_seats", "empty_seat_value_cents")
+    }
+    totals["load_bps"] = cc.bps(totals["live_guests"], totals["capacity_seats"])
+    totals["net_per_seat_cents"] = cc.per_unit(totals["net_cents"], totals["capacity_seats"])
+    return {
+        "from_on": start,
+        "to_on": end,
+        "rows": rows,
+        "totals": totals,
+        "attention": sum(
+            1 for row in rows if cc.num(row, "live_guests") > cc.num(row, "capacity_seats")
+        ),
+    }

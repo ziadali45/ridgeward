@@ -45,6 +45,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce spa yield: therapist utilisation and net per
   shift hour with turnaround counted as booked time.
 
+- Commerce tour yield: load, empty-seat value, and net per
+  capacity seat per product.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added
