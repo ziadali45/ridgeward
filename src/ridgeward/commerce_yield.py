@@ -317,8 +317,13 @@ def tour_yield(
     found = cc.query(
         conn,
         "SELECT p.code AS grp, p.price_cents AS price_cents, "
-        "COUNT(DISTINCT t.id) AS departures, "
-        "COALESCE(SUM(t.capacity), 0) AS capacity_seats, "
+        "(SELECT COUNT(*) FROM tour_departures d WHERE d.product_id = p.id "
+        "AND d.status != 'cancelled' AND (? IS NULL OR date(d.starts_at) >= ?) "
+        "AND (? IS NULL OR date(d.starts_at) <= ?)) AS departures, "
+        "(SELECT COALESCE(SUM(d.capacity), 0) FROM tour_departures d "
+        "WHERE d.product_id = p.id AND d.status != 'cancelled' "
+        "AND (? IS NULL OR date(d.starts_at) >= ?) "
+        "AND (? IS NULL OR date(d.starts_at) <= ?)) AS capacity_seats, "
         "COALESCE(SUM(CASE WHEN b.status IN ('booked', 'checked_in') "
         "THEN b.party_size ELSE 0 END), 0) AS live_guests, "
         "COALESCE(SUM(CASE WHEN b.id IS NOT NULL "
@@ -330,7 +335,7 @@ def tour_yield(
         "AND (? IS NULL OR date(t.starts_at) >= ?) "
         "AND (? IS NULL OR date(t.starts_at) <= ?) "
         "GROUP BY p.code, p.price_cents ORDER BY grp",
-        (start, start, end, end),
+        (start, start, end, end, start, start, end, end, start, start, end, end),
     )
     rows: list[dict[str, object]] = []
     for entry in found:
