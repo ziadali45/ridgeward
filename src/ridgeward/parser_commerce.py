@@ -89,6 +89,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_parking_yield,
         "--from-on --to-on",
     ),
+    (
+        "dining-yield",
+        "revenue per seat-day and cover; exits 1 on no-shows",
+        h.cmd_dining_yield,
+        "--from-on --to-on",
+    ),
 )
 
 

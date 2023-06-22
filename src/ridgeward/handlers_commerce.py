@@ -10,7 +10,7 @@ yield and mix reports always answer plainly.
 
 from __future__ import annotations
 
-from ridgeward import commerce_cohorts, commerce_loyalty, commerce_revenue, commerce_yield
+from ridgeward import commerce_capacity, commerce_cohorts, commerce_loyalty, commerce_revenue, commerce_yield
 from ridgeward import handlers_common as hc
 
 cmd_reconciliation = hc.read(
@@ -81,6 +81,12 @@ cmd_tour_yield = hc.read(
 
 cmd_parking_yield = hc.read(
     commerce_yield.parking_yield,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
+
+cmd_dining_yield = hc.read(
+    commerce_capacity.dining_yield,
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )

@@ -1807,6 +1807,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce spa-yield --from-on D --to-on D` | Therapist utilisation, net per shift/booked hour; exits 1 if overbooked |
 | `commerce tour-yield --from-on D --to-on D` | Load, empty-seat value, net per seat/guest; exits 1 if overfull |
 | `commerce parking-yield --from-on D --to-on D` | Net per space-day, overstay share, average stay; exits 1 on negative lots |
+| `commerce dining-yield --from-on D --to-on D` | Revenue per seat-day/cover, comp/waste/tip bps, no-show rate; exits 1 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1873,3 +1874,8 @@ Parking yield divides the area's own by-lot net by capacity
 times window days. All-lots permits keep their `ALL` row
 with no space denominator rather than being smeared across
 lots they may never have visited.
+
+Dining yield divides paid-tab totals by seat-days and
+covers; comp, waste, and tip shares state their bases, and
+a venue losing over a fifth of reservations to no-shows
+exits 1.
