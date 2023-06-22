@@ -51,6 +51,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce parking yield: net per space-day per lot with
   overstay share and average stay.
 
+- Commerce dining yield: revenue per seat-day and per cover
+  with comp, waste, tip, and no-show basis points.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added
