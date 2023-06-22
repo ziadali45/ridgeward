@@ -1806,6 +1806,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce loyalty-movement --from-on D --to-on D [--point-value-cents N]` | Liability opening→closing, breakage, redemption rate; exits 1 on near expiry |
 | `commerce spa-yield --from-on D --to-on D` | Therapist utilisation, net per shift/booked hour; exits 1 if overbooked |
 | `commerce tour-yield --from-on D --to-on D` | Load, empty-seat value, net per seat/guest; exits 1 if overfull |
+| `commerce parking-yield --from-on D --to-on D` | Net per space-day, overstay share, average stay; exits 1 on negative lots |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1867,3 +1868,8 @@ and cancellations yield nothing.
 Tour yield counts live guests against surviving departure
 capacity; empty seats price at the stated per-head price.
 Cancellation fees yield in net without occupying a seat.
+
+Parking yield divides the area's own by-lot net by capacity
+times window days. All-lots permits keep their `ALL` row
+with no space denominator rather than being smeared across
+lots they may never have visited.

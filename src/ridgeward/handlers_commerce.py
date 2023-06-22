@@ -78,3 +78,9 @@ cmd_tour_yield = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_parking_yield = hc.read(
+    commerce_yield.parking_yield,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

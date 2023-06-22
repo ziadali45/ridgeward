@@ -48,6 +48,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce tour yield: load, empty-seat value, and net per
   capacity seat per product.
 
+- Commerce parking yield: net per space-day per lot with
+  overstay share and average stay.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added
