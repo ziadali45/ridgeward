@@ -83,6 +83,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_tour_yield,
         "--from-on --to-on",
     ),
+    (
+        "parking-yield",
+        "net per space-day per lot; exits 1 on negative lots",
+        h.cmd_parking_yield,
+        "--from-on --to-on",
+    ),
 )
 
 
