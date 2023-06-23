@@ -54,6 +54,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce dining yield: revenue per seat-day and per cover
   with comp, waste, tip, and no-show basis points.
 
+- Commerce retail stock cover: weeks of cover and dead
+  stock at cost per shop, exiting 1 past a year of cover.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added
