@@ -60,6 +60,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce ticket yield: net per sale by channel or product
   with scan acceptance in the totals.
 
+- Commerce event fill: capacity fill, fee collection, and
+  check-in rate per event.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

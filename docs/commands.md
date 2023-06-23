@@ -1810,6 +1810,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce dining-yield --from-on D --to-on D` | Revenue per seat-day/cover, comp/waste/tip bps, no-show rate; exits 1 |
 | `commerce retail-stock-cover --from-on D --to-on D` | Weeks of cover, dead stock at cost, margin/return bps; exits 1 past a year |
 | `commerce ticket-yield [--by channel|product] [--from-on D] [--to-on D]` | Discount/commission/refund bps, net per sale, scan acceptance; exits 1 |
+| `commerce event-fill --from-on D --to-on D` | Fill, waitlist, fee collection, check-in rate per event; exits 1 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1890,3 +1891,7 @@ Ticket yield divides discount by list price and commission
 and refunds by paid cents on the sold-on cohort; gate scan
 acceptance and duplicates ride in the totals, and any
 refusal in the window exits 1.
+
+Event fill divides confirmed entries by stated capacity;
+collection is fees paid over fees due with refunds beside
+net. A waitlist beside unfilled capacity exits 1.

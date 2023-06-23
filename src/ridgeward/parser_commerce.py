@@ -107,6 +107,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_ticket_yield,
         "--by:channel:TICKET_GROUPS --from-on --to-on",
     ),
+    (
+        "event-fill",
+        "capacity fill and fee collection per event; exits 1",
+        h.cmd_event_fill,
+        "--from-on --to-on",
+    ),
 )
 
 
