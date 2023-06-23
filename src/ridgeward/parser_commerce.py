@@ -95,6 +95,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_dining_yield,
         "--from-on --to-on",
     ),
+    (
+        "retail-stock-cover",
+        "weeks of stock cover and dead stock; exits 1",
+        h.cmd_retail_stock_cover,
+        "--from-on --to-on",
+    ),
 )
 
 

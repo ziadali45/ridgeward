@@ -1808,6 +1808,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce tour-yield --from-on D --to-on D` | Load, empty-seat value, net per seat/guest; exits 1 if overfull |
 | `commerce parking-yield --from-on D --to-on D` | Net per space-day, overstay share, average stay; exits 1 on negative lots |
 | `commerce dining-yield --from-on D --to-on D` | Revenue per seat-day/cover, comp/waste/tip bps, no-show rate; exits 1 |
+| `commerce retail-stock-cover --from-on D --to-on D` | Weeks of cover, dead stock at cost, margin/return bps; exits 1 past a year |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1879,3 +1880,7 @@ Dining yield divides paid-tab totals by seat-days and
 covers; comp, waste, and tip shares state their bases, and
 a venue losing over a fifth of reservations to no-shows
 exits 1.
+
+Retail stock cover divides units on hand by the window's
+weekly selling rate. Dead stock is active products holding
+units that sold none in the window, valued at cost.

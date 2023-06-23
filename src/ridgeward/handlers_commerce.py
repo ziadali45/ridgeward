@@ -90,3 +90,9 @@ cmd_dining_yield = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_retail_stock_cover = hc.read(
+    commerce_capacity.retail_stock_cover,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
