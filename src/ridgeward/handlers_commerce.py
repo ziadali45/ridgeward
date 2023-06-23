@@ -102,3 +102,9 @@ cmd_ticket_yield = hc.read(
     fields=("by from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_event_fill = hc.read(
+    commerce_capacity.event_fill,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

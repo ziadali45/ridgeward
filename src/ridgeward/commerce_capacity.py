@@ -280,3 +280,91 @@ def ticket_yield(
         "totals": totals,
         "attention": int(scans["refused"]),
     }
+
+
+def event_fill(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Capacity fill and fee collection per event.
+
+    Confirmed entries are entered plus checked in; fill
+    divides them by stated capacity. Collection is fees paid
+    over fees due across every entry, refunds stated beside
+    net so a withdrawn field cannot look collected. A
+    waitlist beside unfilled capacity, or fill past capacity,
+    is the attention count.
+    """
+    start, end = cc.window(from_on, to_on)
+    found = cc.query(
+        conn,
+        "SELECT e.code AS grp, e.kind, e.capacity, e.status, "
+        "COALESCE(en.entries, 0) AS entries, COALESCE(en.confirmed, 0) AS confirmed, "
+        "COALESCE(en.checked_in, 0) AS checked_in, "
+        "COALESCE(en.waitlisted, 0) AS waitlisted, "
+        "COALESCE(en.withdrawn, 0) AS withdrawn, "
+        "COALESCE(en.fee_due_cents, 0) AS fee_due_cents, "
+        "COALESCE(en.fee_paid_cents, 0) AS fee_paid_cents, "
+        "COALESCE(en.fee_refunded_cents, 0) AS fee_refunded_cents "
+        "FROM events e LEFT JOIN ("
+        "SELECT event_id, COUNT(*) AS entries, "
+        "SUM(status IN ('entered', 'checked_in')) AS confirmed, "
+        "SUM(status = 'checked_in') AS checked_in, "
+        "SUM(status = 'waitlisted') AS waitlisted, "
+        "SUM(status IN ('withdrawn', 'refunded')) AS withdrawn, "
+        "SUM(fee_due_cents) AS fee_due_cents, SUM(fee_paid_cents) AS fee_paid_cents, "
+        "SUM(fee_refunded_cents) AS fee_refunded_cents "
+        "FROM event_entries GROUP BY event_id) en ON en.event_id = e.id "
+        "WHERE (? IS NULL OR date(e.starts_at) >= ?) "
+        "AND (? IS NULL OR date(e.starts_at) <= ?) ORDER BY e.starts_at, e.code",
+        (start, start, end, end),
+    )
+    rows: list[dict[str, object]] = []
+    for entry in found:
+        capacity = int(entry["capacity"])
+        confirmed = int(entry["confirmed"])
+        paid = int(entry["fee_paid_cents"])
+        refunded = int(entry["fee_refunded_cents"])
+        rows.append(
+            {
+                "group": str(entry["grp"]),
+                "kind": str(entry["kind"]),
+                "status": str(entry["status"]),
+                "capacity": capacity,
+                "entries": int(entry["entries"]),
+                "confirmed": confirmed,
+                "checked_in": int(entry["checked_in"]),
+                "waitlisted": int(entry["waitlisted"]),
+                "withdrawn": int(entry["withdrawn"]),
+                "fill_bps": cc.bps(confirmed, capacity),
+                "seats_left": capacity - confirmed,
+                "fee_due_cents": int(entry["fee_due_cents"]),
+                "fee_paid_cents": paid,
+                "fee_refunded_cents": refunded,
+                "net_cents": paid - refunded,
+                "collection_bps": cc.bps(paid, int(entry["fee_due_cents"])),
+                "checkin_bps": cc.bps(int(entry["checked_in"]), confirmed),
+                "net_per_capacity_cents": cc.per_unit(paid - refunded, capacity),
+            }
+        )
+    totals = {
+        field: sum(cc.num(row, field) for row in rows)
+        for field in ("capacity", "entries", "confirmed", "checked_in", "waitlisted",
+                      "fee_due_cents", "fee_paid_cents", "fee_refunded_cents", "net_cents")
+    }
+    totals["fill_bps"] = cc.bps(totals["confirmed"], totals["capacity"])
+    totals["collection_bps"] = cc.bps(totals["fee_paid_cents"], totals["fee_due_cents"])
+    return {
+        "from_on": start,
+        "to_on": end,
+        "rows": rows,
+        "totals": totals,
+        "attention": sum(
+            1
+            for row in rows
+            if cc.num(row, "confirmed") > cc.num(row, "capacity")
+            or (cc.num(row, "waitlisted") > 0 and cc.num(row, "seats_left") > 0)
+        ),
+    }
