@@ -57,6 +57,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce retail stock cover: weeks of cover and dead
   stock at cost per shop, exiting 1 past a year of cover.
 
+- Commerce ticket yield: net per sale by channel or product
+  with scan acceptance in the totals.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

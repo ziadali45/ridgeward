@@ -96,3 +96,9 @@ cmd_retail_stock_cover = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_ticket_yield = hc.read(
+    commerce_capacity.ticket_yield,
+    fields=("by from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
