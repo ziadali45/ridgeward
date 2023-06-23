@@ -101,6 +101,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_retail_stock_cover,
         "--from-on --to-on",
     ),
+    (
+        "ticket-yield",
+        "net yield per sale by channel/product; exits 1 on refusals",
+        h.cmd_ticket_yield,
+        "--by:channel:TICKET_GROUPS --from-on --to-on",
+    ),
 )
 
 

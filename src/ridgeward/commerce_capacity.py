@@ -198,3 +198,85 @@ def retail_stock_cover(
             1 for row in rows if cc.num(row, "weeks_cover_x10") > 520
         ),
     }
+
+
+def ticket_yield(
+    conn: sqlite3.Connection,
+    *,
+    by: str = "channel",
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Net ticket yield per sale, by channel or product.
+
+    Discount divides by list price, commission and refunds by
+    paid cents, all on the sold-on cohort the ticket revenue
+    report uses. Gate scans in the window ride in the totals:
+    acceptance rate and duplicate share state whether the
+    yield was actually admitted to the mountain.
+    """
+    from ridgeward import ticket_reports, validation
+
+    grouping = validation.require_choice(by, "by", ("channel", "product"))
+    start, end = cc.window(from_on, to_on)
+    revenue = ticket_reports.revenue(conn, by=grouping, from_on=start, to_on=end)
+    rows: list[dict[str, object]] = []
+    for entry in revenue["rows"]:  # type: ignore[union-attr]
+        assert isinstance(entry, dict)
+        rows.append(
+            {
+                "group": entry["group"],
+                "sales": cc.num(entry, "sales"),
+                "list_price_cents": cc.num(entry, "list_price_cents"),
+                "discount_cents": cc.num(entry, "discount_cents"),
+                "discount_bps": cc.bps(
+                    cc.num(entry, "discount_cents"), cc.num(entry, "list_price_cents")
+                ),
+                "paid_cents": cc.num(entry, "paid_cents"),
+                "commission_cents": cc.num(entry, "commission_cents"),
+                "commission_bps": cc.bps(
+                    cc.num(entry, "commission_cents"), cc.num(entry, "paid_cents")
+                ),
+                "refund_cents": cc.num(entry, "refund_cents"),
+                "refund_bps": cc.bps(
+                    cc.num(entry, "refund_cents"), cc.num(entry, "paid_cents")
+                ),
+                "net_cents": cc.num(entry, "net_cents"),
+                "net_per_sale_cents": cc.per_unit(
+                    cc.num(entry, "net_cents"), cc.num(entry, "sales")
+                ),
+                "yield_bps": cc.bps(
+                    cc.num(entry, "net_cents"), cc.num(entry, "list_price_cents")
+                ),
+            }
+        )
+    scans = cc.query(
+        conn,
+        "SELECT COUNT(*) AS scans, COALESCE(SUM(result = 'accepted'), 0) AS accepted, "
+        "COALESCE(SUM(result = 'refused'), 0) AS refused, "
+        "COALESCE(SUM(duplicate), 0) AS duplicates, "
+        "COALESCE(SUM(points_deducted), 0) AS points_deducted FROM ticket_scans "
+        "WHERE (? IS NULL OR date(scanned_at) >= ?) AND (? IS NULL OR date(scanned_at) <= ?)",
+        (start, start, end, end),
+    )[0]
+    scan_total = int(scans["scans"])
+    totals = {
+        field: sum(cc.num(row, field) for row in rows)
+        for field in ("sales", "list_price_cents", "paid_cents", "net_cents")
+    }
+    totals["yield_bps"] = cc.bps(totals["net_cents"], totals["list_price_cents"])
+    totals["scans"] = scan_total
+    totals["accepted"] = int(scans["accepted"])
+    totals["refused"] = int(scans["refused"])
+    totals["duplicates"] = int(scans["duplicates"])
+    totals["points_deducted"] = int(scans["points_deducted"])
+    totals["acceptance_bps"] = cc.bps(int(scans["accepted"]), scan_total)
+    totals["net_per_scan_cents"] = cc.per_unit(totals["net_cents"], int(scans["accepted"]))
+    return {
+        "by": grouping,
+        "from_on": start,
+        "to_on": end,
+        "rows": rows,
+        "totals": totals,
+        "attention": int(scans["refused"]),
+    }

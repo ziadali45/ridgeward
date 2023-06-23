@@ -47,3 +47,6 @@ LEAD_BUCKETS = (
 
 # Banquet conversion groupings.
 BANQUET_GROUPS = ("kind", "space", "package")
+
+# Ticket yield groupings.
+TICKET_GROUPS = ("channel", "product")
