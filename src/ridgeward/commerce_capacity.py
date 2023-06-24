@@ -368,3 +368,91 @@ def event_fill(
             or (cc.num(row, "waitlisted") > 0 and cc.num(row, "seats_left") > 0)
         ),
     }
+
+
+def kids_yield(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Enrolment fill against room-day capacity, per programme.
+
+    Capacity counts each room once per session date the
+    programme actually ran in it, so two programmes sharing a
+    room on one day each state the room they used. Net is
+    total less refund plus late fees, matching kids revenue;
+    sibling discount divides by stated price.
+    """
+    start, end = cc.window(from_on, to_on)
+    enrolments = cc.query(
+        conn,
+        "SELECT p.code AS programme, e.session_date, r.code AS room, r.capacity, "
+        "e.status, e.price_cents, e.discount_cents, e.total_cents, e.refund_cents, "
+        "COALESCE(a.late_fee_cents, 0) AS late_fee_cents "
+        "FROM kids_enrolments e JOIN kids_programmes p ON p.id = e.programme_id "
+        "JOIN kids_rooms r ON r.id = e.room_id "
+        "LEFT JOIN kids_attendance a ON a.enrolment_id = e.id "
+        "WHERE (? IS NULL OR e.session_date >= ?) AND (? IS NULL OR e.session_date <= ?) "
+        "ORDER BY p.code, e.session_date, e.id",
+        (start, start, end, end),
+    )
+    groups: dict[str, dict[str, object]] = {}
+    for entry in enrolments:
+        code = str(entry["programme"])
+        group = groups.setdefault(
+            code,
+            {
+                "enrolments": 0, "live": 0, "cancelled": 0, "price_cents": 0,
+                "discount_cents": 0, "net_cents": 0, "late_fee_cents": 0,
+                "room_days": {},
+            },
+        )
+        group["enrolments"] = int(group["enrolments"]) + 1  # type: ignore[arg-type]
+        live = entry["status"] == "enrolled"
+        group["live"] = int(group["live"]) + (1 if live else 0)  # type: ignore[arg-type]
+        group["cancelled"] = int(group["cancelled"]) + (0 if live else 1)  # type: ignore[arg-type]
+        for field in ("price_cents", "discount_cents", "late_fee_cents"):
+            group[field] = int(group[field]) + int(entry[field])  # type: ignore[arg-type]
+        group["net_cents"] = int(group["net_cents"]) + (  # type: ignore[arg-type]
+            int(entry["total_cents"]) - int(entry["refund_cents"])
+            + int(entry["late_fee_cents"])
+        )
+        room_days = group["room_days"]
+        assert isinstance(room_days, dict)
+        room_days[(str(entry["room"]), str(entry["session_date"]))] = int(entry["capacity"])
+    rows: list[dict[str, object]] = []
+    for code in sorted(groups):
+        group = groups[code]
+        room_days = group.pop("room_days")
+        assert isinstance(room_days, dict)
+        capacity = sum(room_days.values())
+        figures = {field: int(group[field]) for field in group}  # type: ignore[arg-type]
+        rows.append(
+            {
+                "group": code,
+                **figures,
+                "room_days": len(room_days),
+                "capacity_places": capacity,
+                "fill_bps": cc.bps(figures["live"], capacity),
+                "discount_bps": cc.bps(figures["discount_cents"], figures["price_cents"]),
+                "net_per_place_cents": cc.per_unit(figures["net_cents"], capacity),
+                "net_per_enrolment_cents": cc.per_unit(
+                    figures["net_cents"], figures["enrolments"]
+                ),
+            }
+        )
+    totals = {
+        field: sum(cc.num(row, field) for row in rows)
+        for field in ("enrolments", "live", "cancelled", "capacity_places", "net_cents")
+    }
+    totals["fill_bps"] = cc.bps(totals["live"], totals["capacity_places"])
+    return {
+        "from_on": start,
+        "to_on": end,
+        "rows": rows,
+        "totals": totals,
+        "attention": sum(
+            1 for row in rows if cc.num(row, "live") > cc.num(row, "capacity_places")
+        ),
+    }

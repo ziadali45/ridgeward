@@ -63,6 +63,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce event fill: capacity fill, fee collection, and
   check-in rate per event.
 
+- Commerce kids yield: enrolment fill against room-day
+  capacity with net per place.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

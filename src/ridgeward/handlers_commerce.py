@@ -108,3 +108,9 @@ cmd_event_fill = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_kids_yield = hc.read(
+    commerce_capacity.kids_yield,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
