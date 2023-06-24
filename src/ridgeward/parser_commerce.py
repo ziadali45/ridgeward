@@ -113,6 +113,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_event_fill,
         "--from-on --to-on",
     ),
+    (
+        "kids-yield",
+        "enrolment fill vs room-day capacity; exits 1 if overfull",
+        h.cmd_kids_yield,
+        "--from-on --to-on",
+    ),
 )
 
 

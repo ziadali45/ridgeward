@@ -1811,6 +1811,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce retail-stock-cover --from-on D --to-on D` | Weeks of cover, dead stock at cost, margin/return bps; exits 1 past a year |
 | `commerce ticket-yield [--by channel|product] [--from-on D] [--to-on D]` | Discount/commission/refund bps, net per sale, scan acceptance; exits 1 |
 | `commerce event-fill --from-on D --to-on D` | Fill, waitlist, fee collection, check-in rate per event; exits 1 |
+| `commerce kids-yield --from-on D --to-on D` | Fill vs room-day capacity, sibling discount, net per place; exits 1 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1895,3 +1896,7 @@ refusal in the window exits 1.
 Event fill divides confirmed entries by stated capacity;
 collection is fees paid over fees due with refunds beside
 net. A waitlist beside unfilled capacity exits 1.
+
+Kids yield counts each room once per session date a
+programme ran in it. Net matches kids revenue (total less
+refund plus late fees); sibling discount divides by price.
