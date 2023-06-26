@@ -72,6 +72,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce rental yield: fleet utilisation and net per
   item-day per kind, exiting 1 on overdue items out.
 
+- Commerce guest impact: feedback SLA and satisfaction,
+  lost-property recovery, and group spend per head.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

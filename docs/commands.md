@@ -1814,6 +1814,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce kids-yield --from-on D --to-on D` | Fill vs room-day capacity, sibling discount, net per place; exits 1 |
 | `commerce school-yield --from-on D --to-on D` | Fill, net per student/teaching hour per instructor; exits 1 |
 | `commerce rental-yield --from-on D --to-on D` | Utilisation, damage share, net per item-day; exits 1 on overdue out |
+| `commerce guest-impact --from-on D --to-on D` | Feedback SLA/satisfaction, lost recovery, group per-head; exits 1 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1910,3 +1911,8 @@ minutes, matching school revenue's net.
 Rental yield divides returned periods and totals by
 non-retired item-days; late returns can push utilisation
 past one hundred percent and the figure says so.
+
+Guest impact judges response and resolution breaches at
+the window end, averages scored satisfaction in hundredths,
+and states lost-property recovery and group spend per head
+beside the feedback that may explain them.
