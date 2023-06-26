@@ -1813,6 +1813,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce event-fill --from-on D --to-on D` | Fill, waitlist, fee collection, check-in rate per event; exits 1 |
 | `commerce kids-yield --from-on D --to-on D` | Fill vs room-day capacity, sibling discount, net per place; exits 1 |
 | `commerce school-yield --from-on D --to-on D` | Fill, net per student/teaching hour per instructor; exits 1 |
+| `commerce rental-yield --from-on D --to-on D` | Utilisation, damage share, net per item-day; exits 1 on overdue out |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1905,3 +1906,7 @@ refund plus late fees); sibling discount divides by price.
 School yield sums product places over teaching bookings;
 cancelled lessons yield their fee without places or
 minutes, matching school revenue's net.
+
+Rental yield divides returned periods and totals by
+non-retired item-days; late returns can push utilisation
+past one hundred percent and the figure says so.

@@ -69,6 +69,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce school yield: lesson fill and net per teaching
   hour per instructor.
 
+- Commerce rental yield: fleet utilisation and net per
+  item-day per kind, exiting 1 on overdue items out.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added
