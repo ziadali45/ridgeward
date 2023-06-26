@@ -125,6 +125,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_school_yield,
         "--from-on --to-on",
     ),
+    (
+        "rental-yield",
+        "fleet utilisation and net per item-day; exits 1 overdue",
+        h.cmd_rental_yield,
+        "--from-on --to-on",
+    ),
 )
 
 

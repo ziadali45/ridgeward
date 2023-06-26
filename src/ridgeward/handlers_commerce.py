@@ -120,3 +120,9 @@ cmd_school_yield = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_rental_yield = hc.read(
+    commerce_people.rental_yield,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

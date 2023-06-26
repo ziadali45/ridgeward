@@ -93,3 +93,95 @@ def school_yield(
             1 for row in rows if cc.num(row, "students") > cc.num(row, "places")
         ),
     }
+
+
+def rental_yield(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+) -> dict[str, object]:
+    """Rental fleet utilisation and net per item-day, per kind.
+
+    Returned rentals in the window state charge, damage, and
+    total; periods are started 24-hour periods, so utilisation
+    can pass one hundred percent on late returns and says so.
+    Item-days are non-retired items times window days. Items
+    still out past due at the window end exit 1.
+    """
+    first, last = cc.required_window(from_on, to_on)
+    days = (last - first).days + 1
+    fleet = cc.query(
+        conn,
+        "SELECT kind, COUNT(*) AS items, "
+        "COALESCE(SUM(status = 'available'), 0) AS available, "
+        "COALESCE(SUM(status = 'rented'), 0) AS rented, "
+        "COALESCE(SUM(status = 'maintenance'), 0) AS maintenance "
+        "FROM rental_items WHERE status != 'retired' GROUP BY kind ORDER BY kind",
+    )
+    returned = cc.query(
+        conn,
+        "SELECT i.kind AS kind, COUNT(*) AS rentals, "
+        "COALESCE(SUM(r.periods), 0) AS periods, "
+        "COALESCE(SUM(r.charge_cents), 0) AS charge_cents, "
+        "COALESCE(SUM(r.damage_cents), 0) AS damage_cents, "
+        "COALESCE(SUM(r.total_cents), 0) AS total_cents "
+        "FROM rentals r JOIN rental_items i ON i.id = r.item_id "
+        "WHERE r.status = 'returned' AND date(r.in_at) >= ? AND date(r.in_at) <= ? "
+        "GROUP BY i.kind",
+        (cc.day_text(first), cc.day_text(last)),
+    )
+    money_by_kind = {str(row["kind"]): row for row in returned}
+    overdue = cc.query(
+        conn,
+        "SELECT i.kind AS kind, COUNT(*) AS overdue FROM rentals r "
+        "JOIN rental_items i ON i.id = r.item_id "
+        "WHERE r.status = 'out' AND date(r.due_at) < ? GROUP BY i.kind",
+        (cc.day_text(last),),
+    )
+    overdue_by_kind = {str(row["kind"]): int(row["overdue"]) for row in overdue}
+    rows: list[dict[str, object]] = []
+    for kind_row in fleet:
+        kind = str(kind_row["kind"])
+        items = int(kind_row["items"])
+        money = money_by_kind.get(kind)
+        periods = int(money["periods"]) if money else 0
+        total = int(money["total_cents"]) if money else 0
+        rows.append(
+            {
+                "group": kind,
+                "items": items,
+                "available": int(kind_row["available"]),
+                "rented": int(kind_row["rented"]),
+                "maintenance": int(kind_row["maintenance"]),
+                "item_days": items * days,
+                "rentals_returned": int(money["rentals"]) if money else 0,
+                "periods": periods,
+                "charge_cents": int(money["charge_cents"]) if money else 0,
+                "damage_cents": int(money["damage_cents"]) if money else 0,
+                "total_cents": total,
+                "utilisation_bps": cc.bps(periods, items * days),
+                "net_per_item_day_cents": cc.per_unit(total, items * days),
+                "damage_bps": cc.bps(
+                    int(money["damage_cents"]) if money else 0, total
+                ),
+                "overdue_out": overdue_by_kind.get(kind, 0),
+            }
+        )
+    totals = {
+        field: sum(cc.num(row, field) for row in rows)
+        for field in ("items", "item_days", "rentals_returned", "periods",
+                      "total_cents", "overdue_out")
+    }
+    totals["utilisation_bps"] = cc.bps(totals["periods"], totals["item_days"])
+    totals["net_per_item_day_cents"] = cc.per_unit(
+        totals["total_cents"], totals["item_days"]
+    )
+    return {
+        "from_on": cc.day_text(first),
+        "to_on": cc.day_text(last),
+        "days": days,
+        "rows": rows,
+        "totals": totals,
+        "attention": totals["overdue_out"],
+    }
