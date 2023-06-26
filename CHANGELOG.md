@@ -66,6 +66,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce kids yield: enrolment fill against room-day
   capacity with net per place.
 
+- Commerce school yield: lesson fill and net per teaching
+  hour per instructor.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
