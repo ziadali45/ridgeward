@@ -1812,6 +1812,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce ticket-yield [--by channel|product] [--from-on D] [--to-on D]` | Discount/commission/refund bps, net per sale, scan acceptance; exits 1 |
 | `commerce event-fill --from-on D --to-on D` | Fill, waitlist, fee collection, check-in rate per event; exits 1 |
 | `commerce kids-yield --from-on D --to-on D` | Fill vs room-day capacity, sibling discount, net per place; exits 1 |
+| `commerce school-yield --from-on D --to-on D` | Fill, net per student/teaching hour per instructor; exits 1 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1900,3 +1901,7 @@ net. A waitlist beside unfilled capacity exits 1.
 Kids yield counts each room once per session date a
 programme ran in it. Net matches kids revenue (total less
 refund plus late fees); sibling discount divides by price.
+
+School yield sums product places over teaching bookings;
+cancelled lessons yield their fee without places or
+minutes, matching school revenue's net.
