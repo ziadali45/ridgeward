@@ -126,3 +126,9 @@ cmd_rental_yield = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_guest_impact = hc.read(
+    commerce_people.guest_impact,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
