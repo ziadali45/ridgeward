@@ -75,6 +75,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce guest impact: feedback SLA and satisfaction,
   lost-property recovery, and group spend per head.
 
+- Commerce deposit exposure: live future bookings with
+  exact deposit shortfalls where a ledger exists.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

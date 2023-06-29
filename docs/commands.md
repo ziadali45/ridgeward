@@ -1815,6 +1815,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce school-yield --from-on D --to-on D` | Fill, net per student/teaching hour per instructor; exits 1 |
 | `commerce rental-yield --from-on D --to-on D` | Utilisation, damage share, net per item-day; exits 1 on overdue out |
 | `commerce guest-impact --from-on D --to-on D` | Feedback SLA/satisfaction, lost recovery, group per-head; exits 1 |
+| `commerce deposit-exposure [--as-of D]` | Live future bookings, paid, balance, deposit shortfall; exits 1 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1916,3 +1917,7 @@ Guest impact judges response and resolution breaches at
 the window end, averages scored satisfaction in hundredths,
 and states lost-property recovery and group spend per head
 beside the feedback that may explain them.
+
+Deposit exposure states lodge and banquet shortfalls
+exactly against deposit due and the first tranche; areas
+without a payment ledger state totals labelled as such.

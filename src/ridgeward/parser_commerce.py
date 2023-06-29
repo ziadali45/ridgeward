@@ -137,6 +137,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_guest_impact,
         "--from-on --to-on",
     ),
+    (
+        "deposit-exposure",
+        "live bookings, balances, deposit shortfalls; exits 1",
+        h.cmd_deposit_exposure,
+        "--as-of",
+    ),
 )
 
 
