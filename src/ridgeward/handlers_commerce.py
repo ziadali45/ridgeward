@@ -138,3 +138,9 @@ cmd_deposit_exposure = hc.read(
     fields=("as_of",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_receivables_ageing = hc.read(
+    commerce_exposure.receivables_ageing,
+    fields=("as_of",),
+    negative=hc.key_negative("attention"),
+)
