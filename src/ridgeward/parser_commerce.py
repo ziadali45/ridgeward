@@ -143,6 +143,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_deposit_exposure,
         "--as-of",
     ),
+    (
+        "receivables-ageing",
+        "open balances aged from service; exits 1 past 90",
+        h.cmd_receivables_ageing,
+        "--as-of",
+    ),
 )
 
 

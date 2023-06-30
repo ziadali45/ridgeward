@@ -1816,6 +1816,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce rental-yield --from-on D --to-on D` | Utilisation, damage share, net per item-day; exits 1 on overdue out |
 | `commerce guest-impact --from-on D --to-on D` | Feedback SLA/satisfaction, lost recovery, group per-head; exits 1 |
 | `commerce deposit-exposure [--as-of D]` | Live future bookings, paid, balance, deposit shortfall; exits 1 |
+| `commerce receivables-ageing [--as-of D]` | Open ledger balances aged 0-7/8-30/31-90/91+; exits 1 past 90 |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1921,3 +1922,8 @@ beside the feedback that may explain them.
 Deposit exposure states lodge and banquet shortfalls
 exactly against deposit due and the first tranche; areas
 without a payment ledger state totals labelled as such.
+
+Receivables ageing lists each open ledger balance (lodge
+folio, banquet invoice, dining tab, retail sale, event fee)
+with service day and age; booking totals without payments
+are exposure, not receivables.

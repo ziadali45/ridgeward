@@ -26,3 +26,30 @@ def test_deposit_exposure_lodge_and_banquet_unpaid(cli: Cli) -> None:
     assert banquet["coverage_bps"] == 0
     assert area_row(report, "spa")["basis"] == "no_payment_ledger"
     assert report["attention"] == 1
+
+
+def test_receivables_ageing_lodge_balance_and_open_tab(cli: Cli) -> None:
+    from conftest import flags
+    from dining_support import DAY, dining_ok, seed_dining_base, seed_tab
+    from lodge_support import cancel_reservation
+
+    seed_lodge_base(cli)
+    seed_reservation(cli, "RES-03")
+    cancel_reservation(cli, "RES-03", at="2026-01-09T09:00")
+    seed_dining_base(cli)
+    seed_tab(cli)
+    dining_ok(cli, "tab-item-add", *flags(tab="TAB-01", item="STEAK"))
+    report = commerce(cli, "receivables-ageing", "--as-of", "2026-05-01", expected=1)
+    items = report["items"]
+    assert isinstance(items, list)
+    by_code = {item["code"]: item for item in items if isinstance(item, dict)}
+    assert by_code["RES-03"]["balance_cents"] == 9999
+    assert by_code["RES-03"]["bucket"] == "91_plus"
+    assert by_code["TAB-01"]["balance_cents"] == 4568
+    assert by_code["TAB-01"]["age_days"] == 111
+    totals = report["totals"]
+    assert isinstance(totals, dict)
+    assert totals["items"] == 2
+    assert totals["balance_cents"] == 14567
+    assert report["attention"] == 2
+    assert DAY == "2026-01-10"

@@ -78,6 +78,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce deposit exposure: live future bookings with
   exact deposit shortfalls where a ledger exists.
 
+- Commerce receivables ageing: open ledger balances by age
+  bucket with each item stated.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
