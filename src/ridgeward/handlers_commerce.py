@@ -10,7 +10,16 @@ yield and mix reports always answer plainly.
 
 from __future__ import annotations
 
-from ridgeward import commerce_capacity, commerce_cohorts, commerce_exposure, commerce_loyalty, commerce_people, commerce_revenue, commerce_yield
+from ridgeward import (
+    commerce_capacity,
+    commerce_cohorts,
+    commerce_exposure,
+    commerce_forward,
+    commerce_loyalty,
+    commerce_people,
+    commerce_revenue,
+    commerce_yield,
+)
 from ridgeward import handlers_common as hc
 
 cmd_reconciliation = hc.read(
@@ -152,7 +161,7 @@ cmd_unused_value = hc.read(
 )
 
 cmd_pipeline = hc.read(
-    commerce_exposure.pipeline,
+    commerce_forward.pipeline,
     fields=("as_of months",),
     negative=hc.key_negative("attention"),
 )
