@@ -144,3 +144,9 @@ cmd_receivables_ageing = hc.read(
     fields=("as_of",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_unused_value = hc.read(
+    commerce_exposure.unused_value,
+    fields=("as_of point_value_cents",),
+    negative=hc.key_negative("attention"),
+)

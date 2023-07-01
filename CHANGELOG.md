@@ -81,6 +81,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce receivables ageing: open ledger balances by age
   bucket with each item stated.
 
+- Commerce unused value: points, sessions, and permits
+  guests hold unspent, with near-expiry value stated.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added

@@ -149,6 +149,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_receivables_ageing,
         "--as-of",
     ),
+    (
+        "unused-value",
+        "points, sessions, permits held unspent; exits 1",
+        h.cmd_unused_value,
+        "--as-of --point-value-cents:int=1",
+    ),
 )
 
 
