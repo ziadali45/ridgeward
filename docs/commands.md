@@ -1818,6 +1818,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce deposit-exposure [--as-of D]` | Live future bookings, paid, balance, deposit shortfall; exits 1 |
 | `commerce receivables-ageing [--as-of D]` | Open ledger balances aged 0-7/8-30/31-90/91+; exits 1 past 90 |
 | `commerce unused-value [--as-of D] [--point-value-cents N]` | Loyalty/ticket points, spa sessions, permits unspent; exits 1 near expiry |
+| `commerce pipeline [--as-of D] [--months N]` | Booked revenue by service month/area; exits 1 on empty months |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1932,3 +1933,7 @@ are exposure, not receivables.
 Unused value prorates spa sessions from package price and
 permits over remaining validity; points state at the given
 cent value. Value expiring within thirty days exits 1.
+
+Pipeline states live future bookings by service month over
+a stated horizon, zero months included. Paid exists only
+where a ledger does; empty months in the horizon exit 1.
