@@ -155,6 +155,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_unused_value,
         "--as-of --point-value-cents:int=1",
     ),
+    (
+        "pipeline",
+        "booked revenue by service month; exits 1 on empty months",
+        h.cmd_pipeline,
+        "--as-of --months:int=6",
+    ),
 )
 
 

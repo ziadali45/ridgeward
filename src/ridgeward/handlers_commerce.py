@@ -150,3 +150,9 @@ cmd_unused_value = hc.read(
     fields=("as_of point_value_cents",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_pipeline = hc.read(
+    commerce_exposure.pipeline,
+    fields=("as_of months",),
+    negative=hc.key_negative("attention"),
+)

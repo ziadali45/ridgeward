@@ -84,6 +84,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce unused value: points, sessions, and permits
   guests hold unspent, with near-expiry value stated.
 
+- Commerce pipeline: booked future revenue by service
+  month and area over a stated horizon.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
