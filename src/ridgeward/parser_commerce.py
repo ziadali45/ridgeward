@@ -161,6 +161,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_pipeline,
         "--as-of --months:int=6",
     ),
+    (
+        "lead-time",
+        "booking lead days per area; exits 1 on backdating",
+        h.cmd_lead_time,
+        "--from-on --to-on",
+    ),
 )
 
 

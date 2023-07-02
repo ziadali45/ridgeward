@@ -1819,6 +1819,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce receivables-ageing [--as-of D]` | Open ledger balances aged 0-7/8-30/31-90/91+; exits 1 past 90 |
 | `commerce unused-value [--as-of D] [--point-value-cents N]` | Loyalty/ticket points, spa sessions, permits unspent; exits 1 near expiry |
 | `commerce pipeline [--as-of D] [--months N]` | Booked revenue by service month/area; exits 1 on empty months |
+| `commerce lead-time --from-on D --to-on D` | Lead days mean/median/buckets per area; exits 1 on backdated records |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1937,3 +1938,8 @@ cent value. Value expiring within thirty days exits 1.
 Pipeline states live future bookings by service month over
 a stated horizon, zero months included. Paid exists only
 where a ledger does; empty months in the horizon exit 1.
+
+Lead time is service day less booked day, stated negative
+for backdated records rather than clipped. Ticketing leads
+sale to validity; events entry to start; the rest creation
+to service.
