@@ -165,3 +165,9 @@ cmd_pipeline = hc.read(
     fields=("as_of months",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_lead_time = hc.read(
+    commerce_forward.lead_time,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

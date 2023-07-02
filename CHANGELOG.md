@@ -87,6 +87,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce pipeline: booked future revenue by service
   month and area over a stated horizon.
 
+- Commerce lead time: booking lead days per area with
+  buckets, mean, and median.
+
 ## [0.12.0] - 2023-12-25
 
 ### Added
