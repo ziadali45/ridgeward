@@ -167,6 +167,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_lead_time,
         "--from-on --to-on",
     ),
+    (
+        "summary",
+        "window net and open obligations; exits 1 on attention",
+        h.cmd_summary,
+        "--as-of --from-on --to-on",
+    ),
 )
 
 
