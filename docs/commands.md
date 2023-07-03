@@ -1820,6 +1820,7 @@ balances, projected downgrades, or lots found expiring.
 | `commerce unused-value [--as-of D] [--point-value-cents N]` | Loyalty/ticket points, spa sessions, permits unspent; exits 1 near expiry |
 | `commerce pipeline [--as-of D] [--months N]` | Booked revenue by service month/area; exits 1 on empty months |
 | `commerce lead-time --from-on D --to-on D` | Lead days mean/median/buckets per area; exits 1 on backdated records |
+| `commerce summary [--as-of D] [--from-on D] [--to-on D]` | Window net, shortfalls, receivables, pipeline; exits 1 on attention |
 
 Commerce is a read-only lens over the trading areas
 (ticketing, retail, dining, lodge, banquet, spa, school,
@@ -1943,3 +1944,7 @@ Lead time is service day less booked day, stated negative
 for backdated records rather than clipped. Ticketing leads
 sale to validity; events entry to start; the rest creation
 to service.
+
+Commerce summary defaults its window to the anchor month
+and rolls reconciliation, ageing, exposure, unused value,
+loyalty liability, and pipeline attention into one answer.

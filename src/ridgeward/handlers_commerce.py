@@ -171,3 +171,9 @@ cmd_lead_time = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+
+cmd_summary = hc.read(
+    commerce_forward.summary,
+    fields=("as_of from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

@@ -90,6 +90,9 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce lead time: booking lead days per area with
   buckets, mean, and median.
 
+- Commerce summary: window net and open obligations in one
+  answer, exiting 1 whenever any part would.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
