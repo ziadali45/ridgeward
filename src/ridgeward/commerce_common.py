@@ -146,3 +146,14 @@ def scalar(conn: sqlite3.Connection, sql: str, values: tuple[object, ...] = ()) 
     """One exact integer from a single-value aggregate query."""
     row = conn.execute(sql, values).fetchone()
     return int(row[0]) if row is not None and row[0] is not None else 0
+
+
+def rows_of(payload: dict[str, object]) -> list[dict[str, object]]:
+    """The row list of an area report payload, narrowed once."""
+    rows = payload["rows"]
+    assert isinstance(rows, list)
+    narrowed: list[dict[str, object]] = []
+    for row in rows:
+        assert isinstance(row, dict)
+        narrowed.append(row)
+    return narrowed
