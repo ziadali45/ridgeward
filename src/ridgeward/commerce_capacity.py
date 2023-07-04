@@ -34,11 +34,7 @@ def dining_yield(
     revenue = dining_reports.revenue(
         conn, by="venue", from_on=cc.day_text(first), to_on=cc.day_text(last)
     )
-    money_by_venue = {
-        str(row["group"]): row
-        for row in revenue["rows"]  # type: ignore[union-attr]
-        if isinstance(row, dict)
-    }
+    money_by_venue = {str(row["group"]): row for row in cc.rows_of(revenue)}
     venues = cc.query(conn, "SELECT code, seats, status FROM dining_venues ORDER BY code")
     reservations = cc.query(
         conn,
@@ -123,11 +119,7 @@ def retail_stock_cover(
     revenue = retail_reports.revenue(
         conn, by="shop", from_on=cc.day_text(first), to_on=cc.day_text(last)
     )
-    money_by_shop = {
-        str(row["group"]): row
-        for row in revenue["rows"]  # type: ignore[union-attr]
-        if isinstance(row, dict)
-    }
+    money_by_shop = {str(row["group"]): row for row in cc.rows_of(revenue)}
     stock = cc.query(
         conn,
         "SELECT s.code AS shop, COUNT(p.id) AS products, "
@@ -221,8 +213,7 @@ def ticket_yield(
     start, end = cc.window(from_on, to_on)
     revenue = ticket_reports.revenue(conn, by=grouping, from_on=start, to_on=end)
     rows: list[dict[str, object]] = []
-    for entry in revenue["rows"]:  # type: ignore[union-attr]
-        assert isinstance(entry, dict)
+    for entry in cc.rows_of(revenue):
         rows.append(
             {
                 "group": entry["group"],
@@ -397,37 +388,36 @@ def kids_yield(
         "ORDER BY p.code, e.session_date, e.id",
         (start, start, end, end),
     )
-    groups: dict[str, dict[str, object]] = {}
+    figures_by: dict[str, dict[str, int]] = {}
+    room_days_by: dict[str, dict[tuple[str, str], int]] = {}
     for entry in enrolments:
         code = str(entry["programme"])
-        group = groups.setdefault(
+        figures = figures_by.setdefault(
             code,
-            {
-                "enrolments": 0, "live": 0, "cancelled": 0, "price_cents": 0,
-                "discount_cents": 0, "net_cents": 0, "late_fee_cents": 0,
-                "room_days": {},
-            },
+            dict.fromkeys(
+                ("enrolments", "live", "cancelled", "price_cents",
+                 "discount_cents", "net_cents", "late_fee_cents"),
+                0,
+            ),
         )
-        group["enrolments"] = int(group["enrolments"]) + 1  # type: ignore[arg-type]
         live = entry["status"] == "enrolled"
-        group["live"] = int(group["live"]) + (1 if live else 0)  # type: ignore[arg-type]
-        group["cancelled"] = int(group["cancelled"]) + (0 if live else 1)  # type: ignore[arg-type]
+        figures["enrolments"] += 1
+        figures["live"] += 1 if live else 0
+        figures["cancelled"] += 0 if live else 1
         for field in ("price_cents", "discount_cents", "late_fee_cents"):
-            group[field] = int(group[field]) + int(entry[field])  # type: ignore[arg-type]
-        group["net_cents"] = int(group["net_cents"]) + (  # type: ignore[arg-type]
+            figures[field] += int(entry[field])
+        figures["net_cents"] += (
             int(entry["total_cents"]) - int(entry["refund_cents"])
             + int(entry["late_fee_cents"])
         )
-        room_days = group["room_days"]
-        assert isinstance(room_days, dict)
-        room_days[(str(entry["room"]), str(entry["session_date"]))] = int(entry["capacity"])
+        room_days_by.setdefault(code, {})[
+            (str(entry["room"]), str(entry["session_date"]))
+        ] = int(entry["capacity"])
     rows: list[dict[str, object]] = []
-    for code in sorted(groups):
-        group = groups[code]
-        room_days = group.pop("room_days")
-        assert isinstance(room_days, dict)
+    for code in sorted(figures_by):
+        figures = figures_by[code]
+        room_days = room_days_by[code]
         capacity = sum(room_days.values())
-        figures = {field: int(group[field]) for field in group}  # type: ignore[arg-type]
         rows.append(
             {
                 "group": code,

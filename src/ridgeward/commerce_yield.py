@@ -399,11 +399,7 @@ def parking_yield(
     revenue = parking_reports.revenue(
         conn, by="lot", from_on=cc.day_text(first), to_on=cc.day_text(last)
     )
-    money_by_lot = {
-        str(row["group"]): row
-        for row in revenue["rows"]  # type: ignore[union-attr]
-        if isinstance(row, dict)
-    }
+    money_by_lot = {str(row["group"]): row for row in cc.rows_of(revenue)}
     lots = cc.query(
         conn, "SELECT code, capacity, ev_spaces, accessible_spaces FROM parking_lots ORDER BY code"
     )

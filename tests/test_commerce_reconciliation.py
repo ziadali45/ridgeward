@@ -1,6 +1,7 @@
 """Commerce reconciliation: areas foot exactly on their own bases."""
 
 import pytest
+
 from commerce_support import area_row, commerce
 from conftest import Cli
 from retail_support import completed_sale, seed_retail_base
