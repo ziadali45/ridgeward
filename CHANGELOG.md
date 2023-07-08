@@ -41,6 +41,91 @@ Keep a Changelog, and versions follow semantic versioning.
   actions and flags unlinked major/critical lessons.
 - `wellness sleep-debt` totals cumulative sleep debt per
   member and flags heavy debt.
+- Commerce reconciliation: a read-only `commerce` group whose
+  first leaf states every trading area's stated, refunded,
+  other, and net cents over one window on each area's own
+  basis, footing exactly with share and refund basis points;
+  a negative-net area exits 1.
+
+- Commerce refund ageing: refunds per area bucketed by days
+  since paid back, with the oldest refund stated and
+  ninety-day-plus refunds exiting 1.
+
+- Commerce discount leakage: discounts and comps per area in
+  basis points of the undiscounted base, exiting 1 over a
+  stated threshold.
+
+- Commerce cancellation: lost bookings, fees kept, and
+  refunds per area by service cohort, with fee-recovery
+  basis points and a lost-rate threshold exit.
+
+- Commerce payment mix: recorded payments by method and
+  area with shares and averages, exiting 1 when the cash
+  share passes a stated threshold.
+
+- Commerce daily series: net cents per day per area with
+  weekend split, best and worst days, and negative-day exit.
+
+- Commerce lodge yield: occupancy, ADR, and RevPAR per
+  property with stays clipped to the window.
+
+- Commerce banquet conversion: pipeline conversion, enquiry
+  share, and deposit coverage by kind, space, or package.
+
+- Commerce loyalty movement: liability opening to closing
+  with breakage and redemption basis points, footing to
+  the point.
+
+- Commerce spa yield: therapist utilisation and net per
+  shift hour with turnaround counted as booked time.
+
+- Commerce tour yield: load, empty-seat value, and net per
+  capacity seat per product.
+
+- Commerce parking yield: net per space-day per lot with
+  overstay share and average stay.
+
+- Commerce dining yield: revenue per seat-day and per cover
+  with comp, waste, tip, and no-show basis points.
+
+- Commerce retail stock cover: weeks of cover and dead
+  stock at cost per shop, exiting 1 past a year of cover.
+
+- Commerce ticket yield: net per sale by channel or product
+  with scan acceptance in the totals.
+
+- Commerce event fill: capacity fill, fee collection, and
+  check-in rate per event.
+
+- Commerce kids yield: enrolment fill against room-day
+  capacity with net per place.
+
+- Commerce school yield: lesson fill and net per teaching
+  hour per instructor.
+
+- Commerce rental yield: fleet utilisation and net per
+  item-day per kind, exiting 1 on overdue items out.
+
+- Commerce guest impact: feedback SLA and satisfaction,
+  lost-property recovery, and group spend per head.
+
+- Commerce deposit exposure: live future bookings with
+  exact deposit shortfalls where a ledger exists.
+
+- Commerce receivables ageing: open ledger balances by age
+  bucket with each item stated.
+
+- Commerce unused value: points, sessions, and permits
+  guests hold unspent, with near-expiry value stated.
+
+- Commerce pipeline: booked future revenue by service
+  month and area over a stated horizon.
+
+- Commerce lead time: booking lead days per area with
+  buckets, mean, and median.
+
+- Commerce summary: window net and open obligations in one
+  answer, exiting 1 whenever any part would.
 
 ## [0.12.0] - 2023-12-25
 

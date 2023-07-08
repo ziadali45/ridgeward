@@ -1806,3 +1806,161 @@ cent value per point (default one), split by derived tier.
 Summary, tier, liability, and expiry reports exit 1 on
 points expiring inside thirty days, suspended or closed
 balances, projected downgrades, or lots found expiring.
+
+## Commerce reports
+
+| Command | Purpose |
+|---|---|
+| `commerce reconciliation [--from-on D] [--to-on D] [--area A]` | Stated, refunded, other, and net cents per trading area; exits 1 on a negative-net area |
+| `commerce refund-ageing [--as-of D] [--area A]` | Refunds aged 0-7/8-30/31-90/91+ days since paid back; exits 1 past 90 |
+| `commerce discount-leakage [--from-on D] [--to-on D] [--threshold-bps N]` | Discounts/comps in bps of undiscounted base; exits 1 over threshold |
+| `commerce cancellation [--from-on D] [--to-on D] [--threshold-bps N]` | Cancellations/no-shows, fees kept, refunds by service cohort; exits 1 over threshold |
+| `commerce payment-mix [--from-on D] [--to-on D] [--cash-threshold-bps N]` | Recorded payments by method/area; exits 1 when cash share passes threshold |
+| `commerce daily-series [--from-on D] [--to-on D]` | Net cents per day per area, weekend split; exits 1 on negative days |
+| `commerce lodge-yield --from-on D --to-on D` | Occupancy, ADR, RevPAR per property, stays clipped; exits 1 if oversold |
+| `commerce banquet-conversion [--by kind|space|package] [--from-on D] [--to-on D]` | Pipeline conversion, enquiry share, deposit coverage; exits 1 |
+| `commerce loyalty-movement --from-on D --to-on D [--point-value-cents N]` | Liability opening→closing, breakage, redemption rate; exits 1 on near expiry |
+| `commerce spa-yield --from-on D --to-on D` | Therapist utilisation, net per shift/booked hour; exits 1 if overbooked |
+| `commerce tour-yield --from-on D --to-on D` | Load, empty-seat value, net per seat/guest; exits 1 if overfull |
+| `commerce parking-yield --from-on D --to-on D` | Net per space-day, overstay share, average stay; exits 1 on negative lots |
+| `commerce dining-yield --from-on D --to-on D` | Revenue per seat-day/cover, comp/waste/tip bps, no-show rate; exits 1 |
+| `commerce retail-stock-cover --from-on D --to-on D` | Weeks of cover, dead stock at cost, margin/return bps; exits 1 past a year |
+| `commerce ticket-yield [--by channel|product] [--from-on D] [--to-on D]` | Discount/commission/refund bps, net per sale, scan acceptance; exits 1 |
+| `commerce event-fill --from-on D --to-on D` | Fill, waitlist, fee collection, check-in rate per event; exits 1 |
+| `commerce kids-yield --from-on D --to-on D` | Fill vs room-day capacity, sibling discount, net per place; exits 1 |
+| `commerce school-yield --from-on D --to-on D` | Fill, net per student/teaching hour per instructor; exits 1 |
+| `commerce rental-yield --from-on D --to-on D` | Utilisation, damage share, net per item-day; exits 1 on overdue out |
+| `commerce guest-impact --from-on D --to-on D` | Feedback SLA/satisfaction, lost recovery, group per-head; exits 1 |
+| `commerce deposit-exposure [--as-of D]` | Live future bookings, paid, balance, deposit shortfall; exits 1 |
+| `commerce receivables-ageing [--as-of D]` | Open ledger balances aged 0-7/8-30/31-90/91+; exits 1 past 90 |
+| `commerce unused-value [--as-of D] [--point-value-cents N]` | Loyalty/ticket points, spa sessions, permits unspent; exits 1 near expiry |
+| `commerce pipeline [--as-of D] [--months N]` | Booked revenue by service month/area; exits 1 on empty months |
+| `commerce lead-time --from-on D --to-on D` | Lead days mean/median/buckets per area; exits 1 on backdated records |
+| `commerce summary [--as-of D] [--from-on D] [--to-on D]` | Window net, shortfalls, receivables, pipeline; exits 1 on attention |
+
+Commerce is a read-only lens over the trading areas
+(ticketing, retail, dining, lodge, banquet, spa, school,
+rentals, tours, parking, events, kids). It owns no tables and
+invents no thirteenth revenue definition: each area keeps its
+own window basis (sale day, closing day, check-in day, service
+day) and its own net, stated beside the basis it used.
+Reconciliation rows foot exactly -- stated less refunds plus
+`other_cents` equals net -- where `other_cents` is where
+commission, cancellation and late fees, and returned deposits
+honestly live. Shares and refund rates are exact basis points.
+
+Refund ageing dates each refund on the day it was paid back
+(`refunded_on`, `returned_at`, settlement, or cancellation,
+per area) and buckets it by age at `--as-of`. Dining comps
+and rental damage are not refunds and state zero.
+
+Discount leakage divides each area's discounts (dining comps
+count as its discount) by its own undiscounted base over the
+reconciliation window. Areas with no discount concept state
+zero. `--threshold-bps` defaults to 2000 (twenty percent).
+
+Cancellation cohorts by service date: lost bookings in basis
+points of bookings, and fee recovery as fees kept over fees
+plus refunds. Ticketing/parking refunds, retail voids, and
+event withdrawals are named as what they are in the basis.
+
+Payment mix covers the four ledgers that record a method
+(retail, dining, lodge by `created_at`, banquet); areas
+without a method ledger are named absent in `coverage`,
+never silently folded in. Cash share defaults to a 5000 bps
+control threshold.
+
+Daily series states every day in a bounded window (731 days
+at most), zero days included, with best/worst day and
+weekend-versus-weekday net. Ticketing refunds land on the
+refund day here, as the ticket day grouping defines it.
+
+Lodge yield divides by capacity: available room-nights are
+non-retired rooms times window days, sold nights clip live
+stays to the window, and room revenue prorates per stay.
+Both window ends are required wherever days divide.
+
+Banquet conversion is confirmed plus completed over decided
+bookings in the event cohort; live enquiries state their
+share and deposit coverage separately instead of distorting
+the rate. A group mostly still enquiry exits 1.
+
+Loyalty movement foots opening plus earned less redeemed
+less expired to closing, to the point, on the loyalty area's
+own lot derivation. Voided earns state separately. Breakage
+and redemption rates divide by opening plus earned.
+
+Spa yield clips shift minutes to the window and counts
+treatment plus turnaround as booked minutes for occupying
+bookings; net is total less refund, so no-show fees yield
+and cancellations yield nothing.
+
+Tour yield counts live guests against surviving departure
+capacity; empty seats price at the stated per-head price.
+Cancellation fees yield in net without occupying a seat.
+
+Parking yield divides the area's own by-lot net by capacity
+times window days. All-lots permits keep their `ALL` row
+with no space denominator rather than being smeared across
+lots they may never have visited.
+
+Dining yield divides paid-tab totals by seat-days and
+covers; comp, waste, and tip shares state their bases, and
+a venue losing over a fifth of reservations to no-shows
+exits 1.
+
+Retail stock cover divides units on hand by the window's
+weekly selling rate. Dead stock is active products holding
+units that sold none in the window, valued at cost.
+
+Ticket yield divides discount by list price and commission
+and refunds by paid cents on the sold-on cohort; gate scan
+acceptance and duplicates ride in the totals, and any
+refusal in the window exits 1.
+
+Event fill divides confirmed entries by stated capacity;
+collection is fees paid over fees due with refunds beside
+net. A waitlist beside unfilled capacity exits 1.
+
+Kids yield counts each room once per session date a
+programme ran in it. Net matches kids revenue (total less
+refund plus late fees); sibling discount divides by price.
+
+School yield sums product places over teaching bookings;
+cancelled lessons yield their fee without places or
+minutes, matching school revenue's net.
+
+Rental yield divides returned periods and totals by
+non-retired item-days; late returns can push utilisation
+past one hundred percent and the figure says so.
+
+Guest impact judges response and resolution breaches at
+the window end, averages scored satisfaction in hundredths,
+and states lost-property recovery and group spend per head
+beside the feedback that may explain them.
+
+Deposit exposure states lodge and banquet shortfalls
+exactly against deposit due and the first tranche; areas
+without a payment ledger state totals labelled as such.
+
+Receivables ageing lists each open ledger balance (lodge
+folio, banquet invoice, dining tab, retail sale, event fee)
+with service day and age; booking totals without payments
+are exposure, not receivables.
+
+Unused value prorates spa sessions from package price and
+permits over remaining validity; points state at the given
+cent value. Value expiring within thirty days exits 1.
+
+Pipeline states live future bookings by service month over
+a stated horizon, zero months included. Paid exists only
+where a ledger does; empty months in the horizon exit 1.
+
+Lead time is service day less booked day, stated negative
+for backdated records rather than clipped. Ticketing leads
+sale to validity; events entry to start; the rest creation
+to service.
+
+Commerce summary defaults its window to the anchor month
+and rolls reconciliation, ageing, exposure, unused value,
+loyalty liability, and pipeline attention into one answer.
