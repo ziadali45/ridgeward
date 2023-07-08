@@ -1,0 +1,451 @@
+"""Commerce revenue reports: reconciliation across the trading areas.
+
+Each area keeps its own revenue definition and its own window
+basis (sale day, closing day, check-in day, service day); the
+reconciliation states those definitions side by side rather
+than inventing a thirteenth. For every area it shows the
+stated cents before refunds, the refunds, the area's net, and
+the residual ``other_cents`` -- net less stated-plus-refunds --
+which is where commission, cancellation fees, late fees, and
+deposit-returned money honestly live instead of being forced
+into a refund column they do not belong in.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Callable
+
+from ridgeward import (
+    banquet_reports,
+    dining_reports,
+    event_reports,
+    kids_reports,
+    lodge_reports,
+    parking_reports,
+    retail_reports,
+    school_reports,
+    spa_reports,
+    ticket_reports,
+    timeutil,
+    tour_reports,
+    validation,
+)
+from ridgeward import commerce_common as cc
+from ridgeward.vocab_commerce import AGE_BUCKETS
+
+# One row of the reconciliation spec: area, the window basis in
+# words, how to ask the area for its revenue, and which totals
+# fields carry stated, refund, net, and transaction counts.
+# Stated may name several fields that sum (parking's permit,
+# exit, and tow money; lodge's room, charges, and fees).
+_Spec = tuple[
+    str,
+    str,
+    Callable[[sqlite3.Connection, str | None, str | None], dict[str, object]],
+    tuple[str, ...],
+    str | None,
+    str,
+    str,
+]
+
+_SPECS: tuple[_Spec, ...] = (
+    (
+        "ticketing",
+        "sold_on",
+        lambda conn, a, b: ticket_reports.revenue(conn, by="product", from_on=a, to_on=b),
+        ("paid_cents",),
+        "refund_cents",
+        "net_cents",
+        "sales",
+    ),
+    (
+        "retail",
+        "completed_day",
+        lambda conn, a, b: retail_reports.revenue(conn, by="shop", from_on=a, to_on=b),
+        ("total_cents",),
+        "refunds_cents",
+        "net_total_cents",
+        "sales",
+    ),
+    (
+        "dining",
+        "closed_day",
+        lambda conn, a, b: dining_reports.revenue(conn, by="venue", from_on=a, to_on=b),
+        ("total_cents",),
+        None,
+        "total_cents",
+        "tabs",
+    ),
+    (
+        "lodge",
+        "check_in_on",
+        lambda conn, a, b: lodge_reports.revenue(conn, grouping="property", from_on=a, to_on=b),
+        ("room_cents", "charges_cents", "fee_cents"),
+        "refund_cents",
+        "net_cents",
+        "reservations",
+    ),
+    (
+        "banquet",
+        "starts_at",
+        lambda conn, a, b: banquet_reports.revenue(conn, grouping="space", from_on=a, to_on=b),
+        ("total_cents",),
+        "refund_cents",
+        "net_cents",
+        "bookings",
+    ),
+    (
+        "spa",
+        "starts_at",
+        lambda conn, a, b: spa_reports.revenue(conn, grouping="treatment", from_on=a, to_on=b),
+        ("total_cents",),
+        "refund_cents",
+        "net_cents",
+        "bookings",
+    ),
+    (
+        "school",
+        "starts_at",
+        lambda conn, a, b: school_reports.revenue(conn, group_by="product", from_on=a, to_on=b),
+        ("gross_cents", "cancel_fees_cents"),
+        "refunds_cents",
+        "net_cents",
+        "bookings",
+    ),
+    (
+        "tours",
+        "departure_day",
+        lambda conn, a, b: tour_reports.revenue(conn, grouping="product", from_on=a, to_on=b),
+        ("total_cents",),
+        "refund_cents",
+        "net_cents",
+        "bookings",
+    ),
+    (
+        "parking",
+        "sold_exit_tow_day",
+        lambda conn, a, b: parking_reports.revenue(conn, by="lot", from_on=a, to_on=b),
+        ("permit_cents", "base_cents", "overstay_cents", "lost_ticket_cents", "tow_fee_cents"),
+        "refund_cents",
+        "net_cents",
+        "",
+    ),
+    (
+        "events",
+        "entered_on",
+        lambda conn, a, b: event_reports.revenue(conn, by="event", from_on=a, to_on=b),
+        ("gross_cents",),
+        "refunded_cents",
+        "net_cents",
+        "entries",
+    ),
+    (
+        "kids",
+        "session_date",
+        lambda conn, a, b: kids_reports.revenue(conn, grouping="programme", from_on=a, to_on=b),
+        ("total_cents",),
+        "refund_cents",
+        "net_cents",
+        "enrolments",
+    ),
+)
+
+
+def _area_row(
+    conn: sqlite3.Connection, spec: _Spec, start: str | None, end: str | None
+) -> dict[str, object]:
+    """One area's reconciliation row from its own revenue totals."""
+    area, basis, ask, stated_fields, refund_field, net_field, txn_field = spec
+    totals = cc.totals_of(ask(conn, start, end))
+    stated = sum(cc.num(totals, field) for field in stated_fields)
+    refunded = cc.num(totals, refund_field) if refund_field else 0
+    net = cc.num(totals, net_field)
+    return {
+        "area": area,
+        "basis": basis,
+        "transactions": cc.num(totals, txn_field) if txn_field else 0,
+        "stated_cents": stated,
+        "refund_cents": refunded,
+        "other_cents": net - stated + refunded,
+        "net_cents": net,
+        "refund_bps": cc.bps(refunded, stated),
+    }
+
+
+def _rental_row(
+    conn: sqlite3.Connection, start: str | None, end: str | None
+) -> dict[str, object]:
+    """Rentals ride beside lessons: returned rentals, stated whole.
+
+    The school revenue payload carries returned-rental money
+    beside lesson money; the reconciliation splits it out so
+    equipment hire is not hidden inside teaching revenue.
+    """
+    payload = school_reports.revenue(conn, group_by="product", from_on=start, to_on=end)
+    total = cc.num(payload, "rental_total_cents")
+    return {
+        "area": "rentals",
+        "basis": "returned_at",
+        "transactions": cc.num(payload, "rentals_returned"),
+        "stated_cents": total,
+        "refund_cents": 0,
+        "other_cents": 0,
+        "net_cents": total,
+        "refund_bps": 0,
+    }
+
+
+def reconciliation(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    area: str | None = None,
+) -> dict[str, object]:
+    """Every trading area's stated, refunded, other, and net cents.
+
+    Rows foot exactly: stated less refunds plus other equals
+    net, per area and in total, and each area's share of the
+    combined net is stated in basis points. An area whose net
+    ran negative in the window (refunds outrunning takings) is
+    counted in ``attention`` so the report exits 1.
+    """
+    start, end = cc.window(from_on, to_on)
+    only = cc.area_choice(area)
+    rows = [_area_row(conn, spec, start, end) for spec in _SPECS]
+    rows.insert(7, _rental_row(conn, start, end))
+    if only is not None:
+        rows = [row for row in rows if row["area"] == only]
+    combined_net = sum(cc.num(row, "net_cents") for row in rows)
+    for row in rows:
+        row["share_bps"] = cc.bps(cc.num(row, "net_cents"), combined_net)
+    totals = {
+        field: sum(cc.num(row, field) for row in rows)
+        for field in ("transactions", "stated_cents", "refund_cents", "other_cents", "net_cents")
+    }
+    totals["refund_bps"] = cc.bps(totals["refund_cents"], totals["stated_cents"])
+    return {
+        "from_on": start,
+        "to_on": end,
+        "rows": rows,
+        "totals": totals,
+        "attention": sum(1 for row in rows if cc.num(row, "net_cents") < 0),
+    }
+
+
+# Refund events per area: area, the date the refund was paid
+# back on, and a query returning (refund_day, cents) rows.
+# Dining comps and rental damage are not refunds and never
+# appear here; those areas state zero rather than borrowing a
+# neighbouring concept.
+_REFUND_SOURCES: tuple[tuple[str, str, str], ...] = (
+    (
+        "ticketing",
+        "refunded_on",
+        "SELECT refunded_on AS day, refund_cents AS cents FROM ticket_sales "
+        "WHERE refund_cents > 0 AND refunded_on IS NOT NULL",
+    ),
+    (
+        "retail",
+        "returned_at",
+        "SELECT date(returned_at) AS day, refund_cents AS cents FROM retail_returns "
+        "WHERE refund_cents > 0",
+    ),
+    ("dining", "none", ""),
+    (
+        "lodge",
+        "settled_at",
+        "SELECT date(settled_at) AS day, refund_cents AS cents FROM lodge_reservations "
+        "WHERE refund_cents > 0 AND settled_at IS NOT NULL",
+    ),
+    (
+        "banquet",
+        "settled_at",
+        "SELECT date(settled_at) AS day, refund_cents AS cents FROM banquet_bookings "
+        "WHERE refund_cents > 0 AND settled_at IS NOT NULL",
+    ),
+    (
+        "spa",
+        "settled_at",
+        "SELECT date(settled_at) AS day, refund_cents AS cents FROM spa_bookings "
+        "WHERE refund_cents > 0 AND settled_at IS NOT NULL",
+    ),
+    (
+        "school",
+        "cancelled_at",
+        "SELECT date(cancelled_at) AS day, refund_cents AS cents FROM lesson_bookings "
+        "WHERE refund_cents > 0 AND cancelled_at IS NOT NULL",
+    ),
+    ("rentals", "none", ""),
+    (
+        "tours",
+        "settled_at",
+        "SELECT date(settled_at) AS day, refund_cents AS cents FROM tour_bookings "
+        "WHERE refund_cents > 0 AND settled_at IS NOT NULL",
+    ),
+    (
+        "parking",
+        "refunded_on",
+        "SELECT refunded_on AS day, refund_cents AS cents FROM parking_permits "
+        "WHERE refund_cents > 0 AND refunded_on IS NOT NULL",
+    ),
+    (
+        "events",
+        "withdrawn_on",
+        "SELECT withdrawn_on AS day, fee_refunded_cents AS cents FROM event_entries "
+        "WHERE fee_refunded_cents > 0 AND withdrawn_on IS NOT NULL",
+    ),
+    (
+        "kids",
+        "cancelled_at",
+        "SELECT date(cancelled_at) AS day, refund_cents AS cents FROM kids_enrolments "
+        "WHERE refund_cents > 0 AND cancelled_at IS NOT NULL",
+    ),
+)
+
+
+def refund_ageing(
+    conn: sqlite3.Connection,
+    *,
+    as_of: str | None = None,
+    area: str | None = None,
+) -> dict[str, object]:
+    """Refunds paid back, aged from the day each was refunded.
+
+    Buckets are 0-7, 8-30, 31-90, and 91-plus days old at the
+    anchor. A refund dated after the anchor still counts, in
+    the youngest bucket, so the report always foots to the
+    refund money the areas recorded. Refunds older than
+    ninety days are the attention count: money given back that
+    long ago should already have been explained.
+    """
+    anchor = cc.as_of_day(as_of)
+    only = cc.area_choice(area)
+    rows: list[dict[str, object]] = []
+    combined = cc.blank_buckets(AGE_BUCKETS)
+    attention = 0
+    for name, basis, sql in _REFUND_SOURCES:
+        if only is not None and name != only:
+            continue
+        buckets = cc.blank_buckets(AGE_BUCKETS)
+        refunds = 0
+        refunded = 0
+        oldest = 0
+        if sql:
+            for event in cc.query(conn, sql):
+                age = (anchor - timeutil.parse_stored_date(str(event["day"]))).days
+                cents = int(event["cents"])
+                label = cc.age_bucket(age)
+                buckets[label]["count"] += 1
+                buckets[label]["cents"] += cents
+                combined[label]["count"] += 1
+                combined[label]["cents"] += cents
+                refunds += 1
+                refunded += cents
+                oldest = max(oldest, age)
+                attention += 1 if age > 90 else 0
+        rows.append(
+            {
+                "area": name,
+                "basis": basis,
+                "refunds": refunds,
+                "refund_cents": refunded,
+                "oldest_days": oldest,
+                "buckets": cc.bucket_rows(buckets),
+            }
+        )
+    return {
+        "as_of": cc.day_text(anchor),
+        "rows": rows,
+        "totals": {
+            "refunds": sum(cc.num(row, "refunds") for row in rows),
+            "refund_cents": sum(cc.num(row, "refund_cents") for row in rows),
+            "buckets": cc.bucket_rows(combined),
+        },
+        "attention": attention,
+    }
+
+
+# Discount bases per area: which revenue totals fields form
+# the undiscounted base, and which field is the give-away.
+# Dining comps are its discount; areas with no discount
+# concept state a zero base rather than a borrowed one.
+_DISCOUNT_FIELDS: dict[str, tuple[tuple[str, ...], str | None]] = {
+    "ticketing": (("list_price_cents",), "discount_cents"),
+    "retail": (("gross_cents",), "discount_cents"),
+    "dining": (("subtotal_cents",), "comp_cents"),
+    "lodge": ((), None),
+    "banquet": ((), None),
+    "spa": (("gross_cents",), "discount_cents"),
+    "school": ((), None),
+    "tours": (("gross_cents",), "discount_cents"),
+    "parking": ((), None),
+    "events": ((), None),
+    "kids": (("gross_cents",), "discount_cents"),
+}
+
+
+def discount_leakage(
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    threshold_bps: int = 2000,
+) -> dict[str, object]:
+    """Discounts and comps as basis points of the undiscounted base.
+
+    The base is each area's own pre-discount figure (list
+    price, shelf gross, tab subtotal) over the same window
+    the reconciliation uses. An area leaking more than the
+    threshold -- twenty percent by default -- is counted in
+    ``attention`` so a quiet discount creep exits 1.
+    """
+    threshold = validation.require_int(threshold_bps, "threshold_bps", minimum=0, maximum=10_000)
+    start, end = cc.window(from_on, to_on)
+    rows: list[dict[str, object]] = []
+    for spec in _SPECS:
+        area = spec[0]
+        base_fields, discount_field = _DISCOUNT_FIELDS[area]
+        totals = cc.totals_of(spec[2](conn, start, end))
+        base = sum(cc.num(totals, field) for field in base_fields)
+        given = cc.num(totals, discount_field) if discount_field else 0
+        rows.append(
+            {
+                "area": area,
+                "basis": spec[1] if discount_field else "none",
+                "base_cents": base,
+                "discount_cents": given,
+                "kept_cents": base - given,
+                "discount_bps": cc.bps(given, base),
+                "over_threshold": cc.bps(given, base) > threshold,
+            }
+        )
+    rows.insert(
+        7,
+        {
+            "area": "rentals",
+            "basis": "none",
+            "base_cents": 0,
+            "discount_cents": 0,
+            "kept_cents": 0,
+            "discount_bps": 0,
+            "over_threshold": False,
+        },
+    )
+    base_total = sum(cc.num(row, "base_cents") for row in rows)
+    given_total = sum(cc.num(row, "discount_cents") for row in rows)
+    return {
+        "from_on": start,
+        "to_on": end,
+        "threshold_bps": threshold,
+        "rows": rows,
+        "totals": {
+            "base_cents": base_total,
+            "discount_cents": given_total,
+            "kept_cents": base_total - given_total,
+            "discount_bps": cc.bps(given_total, base_total),
+        },
+        "attention": sum(1 for row in rows if row["over_threshold"]),
+    }
+
