@@ -1,0 +1,37 @@
+"""Argument definitions for the operations-analytics group.
+
+Cross-area quality reports -- Pareto downtime, efficiency, expiry
+forecasts, aging, scorecards -- live under ``ops`` so a manager can
+walk them without visiting every domain group. Each leaf is one
+data row in the spec language shared with the terrain parser.
+"""
+
+from __future__ import annotations
+
+import argparse
+from typing import Any
+
+from ridgeward import handlers_ops_analytics as h
+from ridgeward import vocab_ops
+from ridgeward.parser_terrain import add_spec_argument
+
+_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+    (
+        "lift-downtime-pareto",
+        "hold downtime by reason with cumulative share; exits 1 on concentration",
+        h.cmd_lift_downtime_pareto,
+        "--from-on --to-on",
+    ),
+)
+
+
+def add_ops_analytics_commands(
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> None:
+    group = sub.add_parser("ops", help="operations quality analytics across areas")
+    g = group.add_subparsers(dest="ops_command", required=True)
+    for leaf_name, leaf_help, handler, spec in _LEAVES:
+        leaf = g.add_parser(leaf_name, help=leaf_help)
+        for token in spec.split():
+            add_spec_argument(leaf, token, vocab_ops)
+        leaf.set_defaults(handler=handler)
