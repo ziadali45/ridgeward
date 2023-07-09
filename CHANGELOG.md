@@ -5,6 +5,11 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `ops lift-downtime-pareto`: hold downtime by reason with exact
+  minutes, share, and cumulative share; exits 1 when a single
+  reason owns at least half of the window's downtime.
 ## [0.12.0] - 2023-12-25
 
 ### Added

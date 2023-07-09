@@ -1790,3 +1790,13 @@ cent value per point (default one), split by derived tier.
 Summary, tier, liability, and expiry reports exit 1 on
 points expiring inside thirty days, suspended or closed
 balances, projected downgrades, or lots found expiring.
+
+## Operations analytics
+
+Cross-area quality reports. Rates are exact integers scaled by
+100 (`*_x100`, so 9063 means 90.63); a report exits 1 when its
+`attention` count is non-zero.
+
+| Command | Purpose |
+|---|---|
+| `ops lift-downtime-pareto [--from-on D] [--to-on D]` | Ended-hold minutes by reason, ranked, with share and cumulative share; exits 1 when one reason owns at least half the downtime |

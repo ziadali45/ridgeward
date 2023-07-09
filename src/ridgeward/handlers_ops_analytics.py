@@ -1,0 +1,17 @@
+"""Handlers for the operations-analytics reports.
+
+Declared as data through the shared handler factories. A report
+exits 1 when its ``attention`` count is non-zero: the number names
+exactly what needs a human, and a quiet report stays exit 0.
+"""
+
+from __future__ import annotations
+
+from ridgeward import handlers_common as hc
+from ridgeward import ops_lift_reports
+
+cmd_lift_downtime_pareto = hc.read(
+    ops_lift_reports.lift_downtime_pareto,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
