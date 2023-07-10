@@ -20,3 +20,8 @@ cmd_lift_defect_aging = hc.read(
     fields=("as_of",),
     negative=hc.key_negative("attention"),
 )
+cmd_lift_check_reliability = hc.read(
+    ops_lift_reports.lift_check_reliability,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

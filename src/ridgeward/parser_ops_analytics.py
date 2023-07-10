@@ -28,6 +28,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_lift_defect_aging,
         "--as-of",
     ),
+    (
+        "lift-check-reliability",
+        "pre-operation check pass rates per lift; exits 1 under 90 percent",
+        h.cmd_lift_check_reliability,
+        "--from-on --to-on",
+    ),
 )
 
 

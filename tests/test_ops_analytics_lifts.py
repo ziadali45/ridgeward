@@ -133,3 +133,75 @@ def test_lift_defect_aging_buckets(cli: Cli) -> None:
         "future_dated": 1,
         "attention": 1,
     }
+
+
+def test_lift_check_reliability_rates(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    checker = seed.member(cli)
+    first = _lift(cli, zone_id, "LIFT-01")
+    second = _lift(cli, zone_id, "LIFT-02")
+    _lift(cli, zone_id, "LIFT-03")
+    for day, result, critical, failed in [
+        ("2026-01-10", "pass", 0, 0),
+        ("2026-01-11", "pass", 0, 1),
+        ("2026-01-12", "pass", 0, 0),
+        ("2026-01-13", "fail", 2, 3),
+    ]:
+        seed.put(
+            cli,
+            "lift_checks",
+            lift_id=first,
+            checker_id=checker,
+            checked_at=f"{day}T07:30:00",
+            result=result,
+            critical_failures=critical,
+            failed_items=failed,
+        )
+    for day in ("2026-01-10", "2026-01-11"):
+        seed.put(
+            cli,
+            "lift_checks",
+            lift_id=second,
+            checker_id=checker,
+            checked_at=f"{day}T07:30:00",
+            result="pass",
+            critical_failures=0,
+            failed_items=0,
+        )
+    report = answer(
+        cli, 1, "ops", "lift-check-reliability", "--from-on", "2026-01-10", "--to-on", "2026-01-13"
+    )
+    assert isinstance(report, dict)
+    assert report["lifts"] == [
+        {
+            "lift_code": "LIFT-01",
+            "checks": 4,
+            "passes": 3,
+            "pass_rate_pct_x100": 7500,
+            "critical_failures": 2,
+            "failed_items": 4,
+            "last_result": "fail",
+            "needs_attention": True,
+        },
+        {
+            "lift_code": "LIFT-02",
+            "checks": 2,
+            "passes": 2,
+            "pass_rate_pct_x100": 10000,
+            "critical_failures": 0,
+            "failed_items": 0,
+            "last_result": "pass",
+            "needs_attention": False,
+        },
+        {
+            "lift_code": "LIFT-03",
+            "checks": 0,
+            "passes": 0,
+            "pass_rate_pct_x100": None,
+            "critical_failures": 0,
+            "failed_items": 0,
+            "last_result": None,
+            "needs_attention": False,
+        },
+    ]
+    assert report["attention"] == 1

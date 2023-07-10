@@ -97,3 +97,57 @@ def lift_defect_aging(conn: sqlite3.Connection, *, as_of: str | None = None) -> 
         "future_dated": future,
         "attention": buckets["31-90"] + buckets["91+"],
     }
+
+
+def lift_check_reliability(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Pre-operation check pass rates per lift over a window.
+
+    A lift needs attention when its latest check in the window
+    failed or its pass rate fell under ninety percent; lifts with
+    no checks in the window are listed with a null rate rather than
+    a flattering hundred.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT l.code AS lift_code, COUNT(c.id) AS checks, "
+        "COALESCE(SUM(c.result = 'pass'), 0) AS passes, "
+        "COALESCE(SUM(c.critical_failures), 0) AS critical_failures, "
+        "COALESCE(SUM(c.failed_items), 0) AS failed_items, "
+        "(SELECT c2.result FROM lift_checks c2 WHERE c2.lift_id = l.id "
+        "AND (? IS NULL OR date(c2.checked_at) >= ?) "
+        "AND (? IS NULL OR date(c2.checked_at) <= ?) "
+        "ORDER BY c2.checked_at DESC, c2.id DESC LIMIT 1) AS last_result "
+        "FROM lifts l LEFT JOIN lift_checks c ON c.lift_id = l.id "
+        "AND (? IS NULL OR date(c.checked_at) >= ?) "
+        "AND (? IS NULL OR date(c.checked_at) <= ?) "
+        "WHERE l.status != 'retired' GROUP BY l.id ORDER BY l.code",
+        bounds + bounds,
+    ).fetchall()
+    lifts: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        checks, passes = int(row["checks"]), int(row["passes"])
+        rate = oc.pct_x100(passes, checks)
+        flagged = row["last_result"] == "fail" or (rate is not None and rate < 9000)
+        attention += 1 if flagged else 0
+        lifts.append(
+            {
+                "lift_code": str(row["lift_code"]),
+                "checks": checks,
+                "passes": passes,
+                "pass_rate_pct_x100": rate,
+                "critical_failures": int(row["critical_failures"]),
+                "failed_items": int(row["failed_items"]),
+                "last_result": row["last_result"],
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "lifts": lifts,
+        "attention": attention,
+    }
