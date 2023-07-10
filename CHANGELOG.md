@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops lift-inspection-forecast`: due-date forecast per lift
+  and inspection kind, with never-inspected kinds named;
+  exits 1 on overdue or latest-failed inspections.
 - `ops lift-check-reliability`: per-lift pre-operation check
   pass rates with critical-failure totals; exits 1 on a failed
   latest check or a pass rate under ninety percent.

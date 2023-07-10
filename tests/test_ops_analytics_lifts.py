@@ -205,3 +205,82 @@ def test_lift_check_reliability_rates(cli: Cli) -> None:
         },
     ]
     assert report["attention"] == 1
+
+
+def test_lift_inspection_forecast_states(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    inspector = seed.member(cli)
+    first = _lift(cli, zone_id, "LIFT-01")
+    second = _lift(cli, zone_id, "LIFT-02")
+    seed.put(
+        cli,
+        "lift_inspections",
+        lift_id=first,
+        inspector_id=inspector,
+        kind="monthly",
+        inspected_on="2025-12-21",
+        result="pass",
+        next_due_on="2026-01-20",
+    )
+    seed.put(
+        cli,
+        "lift_inspections",
+        lift_id=second,
+        inspector_id=inspector,
+        kind="monthly",
+        inspected_on="2025-12-11",
+        result="pass",
+        next_due_on="2026-01-10",
+    )
+    seed.put(
+        cli,
+        "lift_inspections",
+        lift_id=second,
+        inspector_id=inspector,
+        kind="annual",
+        inspected_on="2025-04-01",
+        result="pass",
+        next_due_on="2026-04-01",
+    )
+    report = answer(cli, 1, "ops", "lift-inspection-forecast", "--as-of", "2026-01-15")
+    assert isinstance(report, dict)
+    assert report["entries"] == [
+        {
+            "lift_code": "LIFT-02",
+            "kind": "monthly",
+            "state": "overdue",
+            "next_due_on": "2026-01-10",
+            "days_until_due": -5,
+            "last_result": "pass",
+        },
+        {
+            "lift_code": "LIFT-01",
+            "kind": "monthly",
+            "state": "due_7",
+            "next_due_on": "2026-01-20",
+            "days_until_due": 5,
+            "last_result": "pass",
+        },
+        {
+            "lift_code": "LIFT-02",
+            "kind": "annual",
+            "state": "due_90",
+            "next_due_on": "2026-04-01",
+            "days_until_due": 76,
+            "last_result": "pass",
+        },
+        {
+            "lift_code": "LIFT-01",
+            "kind": "annual",
+            "state": "never",
+            "next_due_on": None,
+            "days_until_due": None,
+            "last_result": None,
+        },
+    ]
+    assert report["attention"] == 2
+    near = answer(
+        cli, 1, "ops", "lift-inspection-forecast", "--as-of", "2026-01-15", "--within-days", "7"
+    )
+    assert isinstance(near, dict)
+    assert [e["state"] for e in near["entries"]] == ["overdue", "due_7", "never"]

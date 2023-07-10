@@ -151,3 +151,84 @@ def lift_check_reliability(
         "lifts": lifts,
         "attention": attention,
     }
+
+
+def lift_inspection_forecast(
+    conn: sqlite3.Connection, *, as_of: str | None = None, within_days: int | None = None
+) -> dict[str, object]:
+    """Next inspection due per lift and kind, forecast by horizon.
+
+    The latest inspection of each kind sets the due date; a kind
+    never inspected is forecast as ``never`` rather than omitted,
+    so a new lift cannot look compliant by absence. ``attention``
+    counts overdue, never-inspected, and latest-failed entries.
+    """
+    day = oc.as_of_day(as_of)
+    horizon = oc.bounded(within_days, "within_days", default=90, minimum=0, maximum=730)
+    lifts = conn.execute(
+        "SELECT id, code FROM lifts WHERE status != 'retired' ORDER BY code"
+    ).fetchall()
+    entries: list[dict[str, object]] = []
+    attention = 0
+    for lift in lifts:
+        for kind in ("monthly", "annual"):
+            latest = conn.execute(
+                "SELECT result, next_due_on FROM lift_inspections "
+                "WHERE lift_id = ? AND kind = ? "
+                "ORDER BY inspected_on DESC, id DESC LIMIT 1",
+                (int(lift["id"]), kind),
+            ).fetchone()
+            if latest is None:
+                entries.append(
+                    {
+                        "lift_code": str(lift["code"]),
+                        "kind": kind,
+                        "state": "never",
+                        "next_due_on": None,
+                        "days_until_due": None,
+                        "last_result": None,
+                    }
+                )
+                attention += 1
+                continue
+            due = date.fromisoformat(str(latest["next_due_on"]))
+            days = (due - day).days
+            state = (
+                "overdue"
+                if days < 0
+                else "due_7"
+                if days <= 7
+                else "due_30"
+                if days <= 30
+                else "due_90"
+                if days <= 90
+                else "beyond"
+            )
+            if days > horizon and state != "overdue":
+                continue
+            if state == "overdue" or latest["result"] == "fail":
+                attention += 1
+            entries.append(
+                {
+                    "lift_code": str(lift["code"]),
+                    "kind": kind,
+                    "state": state,
+                    "next_due_on": due.isoformat(),
+                    "days_until_due": days,
+                    "last_result": str(latest["result"]),
+                }
+            )
+    entries.sort(
+        key=lambda e: (
+            e["days_until_due"] is None,
+            int(str(e["days_until_due"])) if e["days_until_due"] is not None else 0,
+            str(e["lift_code"]),
+            str(e["kind"]),
+        )
+    )
+    return {
+        "as_of": day.isoformat(),
+        "within_days": horizon,
+        "entries": entries,
+        "attention": attention,
+    }
