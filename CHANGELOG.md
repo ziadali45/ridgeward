@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops lift-check-reliability`: per-lift pre-operation check
+  pass rates with critical-failure totals; exits 1 on a failed
+  latest check or a pass rate under ninety percent.
 - `ops lift-defect-aging`: open lift defects aged into buckets
   by severity, with future-dated reports named separately;
   exits 1 on defects open longer than thirty days.
