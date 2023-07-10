@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops lift-defect-aging`: open lift defects aged into buckets
+  by severity, with future-dated reports named separately;
+  exits 1 on defects open longer than thirty days.
 - `ops lift-downtime-pareto`: hold downtime by reason with exact
   minutes, share, and cumulative share; exits 1 when a single
   reason owns at least half of the window's downtime.

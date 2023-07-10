@@ -98,3 +98,38 @@ def test_lift_downtime_pareto_exact(cli: Cli) -> None:
         )
         == "invalid_interval"
     )
+
+
+def test_lift_defect_aging_buckets(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    member_id = seed.member(cli)
+    lift_id = _lift(cli, zone_id, "LIFT-01")
+    cases = [
+        ("DEF-01", "critical", "open", "2026-01-30T09:00:00"),
+        ("DEF-02", "high", "in_progress", "2026-01-10T09:00:00"),
+        ("DEF-03", "normal", "open", "2025-12-01T09:00:00"),
+        ("DEF-04", "low", "resolved", "2025-11-01T09:00:00"),
+        ("DEF-05", "low", "open", "2026-02-05T09:00:00"),
+    ]
+    for code, severity, status, reported in cases:
+        seed.put(
+            cli,
+            "lift_defects",
+            code=code,
+            lift_id=lift_id,
+            title=f"Defect {code}",
+            severity=severity,
+            status=status,
+            reported_by_id=member_id,
+            reported_at=reported,
+        )
+    report = answer(cli, 1, "ops", "lift-defect-aging", "--as-of", "2026-02-01")
+    assert report == {
+        "as_of": "2026-02-01",
+        "open_defects": 3,
+        "buckets": {"0-7": 1, "8-30": 1, "31-90": 1, "91+": 0},
+        "by_severity": {"critical": 1, "high": 1, "normal": 1},
+        "oldest_age_days": 62,
+        "future_dated": 1,
+        "attention": 1,
+    }

@@ -15,3 +15,8 @@ cmd_lift_downtime_pareto = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_lift_defect_aging = hc.read(
+    ops_lift_reports.lift_defect_aging,
+    fields=("as_of",),
+    negative=hc.key_negative("attention"),
+)

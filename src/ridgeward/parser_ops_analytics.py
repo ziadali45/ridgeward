@@ -22,6 +22,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_lift_downtime_pareto,
         "--from-on --to-on",
     ),
+    (
+        "lift-defect-aging",
+        "open lift defects by age bucket and severity; exits 1 past 30 days",
+        h.cmd_lift_defect_aging,
+        "--as-of",
+    ),
 )
 
 
