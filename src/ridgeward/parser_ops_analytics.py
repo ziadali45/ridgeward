@@ -34,6 +34,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_lift_check_reliability,
         "--from-on --to-on",
     ),
+    (
+        "lift-inspection-forecast",
+        "inspection due forecast per lift and kind; exits 1 on overdue/never",
+        h.cmd_lift_inspection_forecast,
+        "--as-of --within-days:int",
+    ),
 )
 
 
