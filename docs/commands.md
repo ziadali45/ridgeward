@@ -1800,3 +1800,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | Command | Purpose |
 |---|---|
 | `ops lift-downtime-pareto [--from-on D] [--to-on D]` | Ended-hold minutes by reason, ranked, with share and cumulative share; exits 1 when one reason owns at least half the downtime |
+| `ops lift-defect-aging [--as-of D]` | Open defects in 0-7/8-30/31-90/91+ day buckets by severity, future-dated named apart; exits 1 when any open defect is older than 30 days |

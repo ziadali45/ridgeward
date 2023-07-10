@@ -8,6 +8,7 @@ percent through the shared half-up rule.
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 from ridgeward import ops_analytics_common as oc
 
@@ -58,4 +59,41 @@ def lift_downtime_pareto(
         "total_downtime_minutes": total,
         "reasons": reasons,
         "attention": 1 if isinstance(top_share, int) and top_share >= 5000 else 0,
+    }
+
+
+def lift_defect_aging(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+    """Open lift defects aged into buckets, split by severity.
+
+    Age is whole days from the report date to ``as_of``. Defects
+    dated after ``as_of`` are named separately instead of ageing
+    negatively, and ``attention`` counts open defects older than
+    thirty days -- the ones a weekly review should have caught.
+    """
+    day = oc.as_of_day(as_of)
+    rows = conn.execute(
+        "SELECT severity, reported_at FROM lift_defects WHERE status IN ('open', 'in_progress')"
+    ).fetchall()
+    buckets = {"0-7": 0, "8-30": 0, "31-90": 0, "91+": 0}
+    by_severity: dict[str, int] = {}
+    oldest = 0
+    future = 0
+    for row in rows:
+        reported = date.fromisoformat(str(row["reported_at"])[:10])
+        age = (day - reported).days
+        if age < 0:
+            future += 1
+            continue
+        by_severity[str(row["severity"])] = by_severity.get(str(row["severity"]), 0) + 1
+        oldest = max(oldest, age)
+        label = "0-7" if age <= 7 else "8-30" if age <= 30 else "31-90" if age <= 90 else "91+"
+        buckets[label] += 1
+    return {
+        "as_of": day.isoformat(),
+        "open_defects": sum(buckets.values()),
+        "buckets": buckets,
+        "by_severity": dict(sorted(by_severity.items())),
+        "oldest_age_days": oldest if rows and sum(buckets.values()) else None,
+        "future_dated": future,
+        "attention": buckets["31-90"] + buckets["91+"],
     }
