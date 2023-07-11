@@ -1803,3 +1803,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops lift-defect-aging [--as-of D]` | Open defects in 0-7/8-30/31-90/91+ day buckets by severity, future-dated named apart; exits 1 when any open defect is older than 30 days |
 | `ops lift-check-reliability [--from-on D] [--to-on D]` | Check pass rate, critical failures, and latest result per lift; exits 1 when a latest check failed or a pass rate is under 90% |
 | `ops lift-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection due forecast per lift and kind (overdue/due_7/due_30/due_90/never); exits 1 on overdue, never-inspected, or latest-failed |
+| `ops lift-capacity-exposure [--from-on D] [--to-on D]` | Offered and lost rider places (x100) from rated capacity over running/hold minutes; exits 1 when a lift loses at least 10% of scheduled places |
