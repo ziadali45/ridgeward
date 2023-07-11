@@ -40,6 +40,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_lift_inspection_forecast,
         "--as-of --within-days:int",
     ),
+    (
+        "lift-capacity-exposure",
+        "rider places offered and lost to holds; exits 1 at a tenth lost",
+        h.cmd_lift_capacity_exposure,
+        "--from-on --to-on",
+    ),
 )
 
 

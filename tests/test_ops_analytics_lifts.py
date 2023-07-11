@@ -284,3 +284,28 @@ def test_lift_inspection_forecast_states(cli: Cli) -> None:
     )
     assert isinstance(near, dict)
     assert [e["state"] for e in near["entries"]] == ["overdue", "due_7", "never"]
+
+
+def test_lift_capacity_exposure_places(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    seed.member(cli)
+    lift_id = _lift(cli, zone_id, "LIFT-01", capacity=2400)
+    _hold(cli, lift_id, "Wind", "2026-01-10T10:00:00", "2026-01-10T11:00:00")
+    report = answer(
+        cli, 1, "ops", "lift-capacity-exposure", "--from-on", "2026-01-10", "--to-on", "2026-01-10"
+    )
+    assert isinstance(report, dict)
+    assert report["lifts"] == [
+        {
+            "lift_code": "LIFT-01",
+            "capacity_per_hour": 2400,
+            "operating_minutes": 480,
+            "running_minutes": 420,
+            "hold_minutes": 60,
+            "offered_places_x100": 1680000,
+            "lost_places_x100": 240000,
+            "lost_share_pct_x100": 1250,
+            "needs_attention": True,
+        }
+    ]
+    assert report["attention"] == 1

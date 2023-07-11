@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops lift-capacity-exposure`: rider places offered and lost
+  to holds from rated capacity and exact minutes; exits 1
+  when a lift loses a tenth of its scheduled places.
 - `ops lift-inspection-forecast`: due-date forecast per lift
   and inspection kind, with never-inspected kinds named;
   exits 1 on overdue or latest-failed inspections.

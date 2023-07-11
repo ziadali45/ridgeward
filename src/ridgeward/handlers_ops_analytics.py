@@ -30,3 +30,8 @@ cmd_lift_inspection_forecast = hc.read(
     fields=("as_of within_days",),
     negative=hc.key_negative("attention"),
 )
+cmd_lift_capacity_exposure = hc.read(
+    ops_lift_reports.lift_capacity_exposure,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
