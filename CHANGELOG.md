@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops snow-gun-efficiency`: water and energy per centimetre
+  of snow per gun; exits 1 when a gun exceeds the stated
+  litres-per-centimetre ceiling.
 - `ops lift-capacity-exposure`: rider places offered and lost
   to holds from rated capacity and exact minutes; exits 1
   when a lift loses a tenth of its scheduled places.

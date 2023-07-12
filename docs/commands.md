@@ -1804,3 +1804,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops lift-check-reliability [--from-on D] [--to-on D]` | Check pass rate, critical failures, and latest result per lift; exits 1 when a latest check failed or a pass rate is under 90% |
 | `ops lift-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection due forecast per lift and kind (overdue/due_7/due_30/due_90/never); exits 1 on overdue, never-inspected, or latest-failed |
 | `ops lift-capacity-exposure [--from-on D] [--to-on D]` | Offered and lost rider places (x100) from rated capacity over running/hold minutes; exits 1 when a lift loses at least 10% of scheduled places |
+| `ops snow-gun-efficiency [--from-on D] [--to-on D] [--max-litres-per-cm N]` | Litres and kWh per centimetre of snow per gun (x100); exits 1 when a gun exceeds the litres-per-cm ceiling (default 10000) |

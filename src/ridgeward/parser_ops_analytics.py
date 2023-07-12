@@ -46,6 +46,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_lift_capacity_exposure,
         "--from-on --to-on",
     ),
+    (
+        "snow-gun-efficiency",
+        "water and energy per centimetre per gun; exits 1 over the ceiling",
+        h.cmd_snow_gun_efficiency,
+        "--from-on --to-on --max-litres-per-cm:int",
+    ),
 )
 
 
