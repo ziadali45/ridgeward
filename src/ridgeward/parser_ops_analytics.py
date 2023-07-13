@@ -58,6 +58,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_snow_source_endurance,
         "--as-of --lookback-days:int",
     ),
+    (
+        "snow-plan-adherence",
+        "planned versus actual start, duration, water; exits 1 on drift",
+        h.cmd_snow_plan_adherence,
+        "--from-on --to-on",
+    ),
 )
 
 

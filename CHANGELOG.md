@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops snow-plan-adherence`: planned versus actual start,
+  duration, and water per gun; exits 1 when water variance
+  exceeds a quarter of plan.
 - `ops snow-source-endurance`: days of water remaining per
   source at its recent draw net of refill; exits 1 under
   three days or below the low-level mark.

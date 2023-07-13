@@ -130,3 +130,65 @@ def snow_source_endurance(
         "sources": sources,
         "attention": attention,
     }
+
+
+def snow_plan_adherence(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Planned versus actual start, duration, and water per gun.
+
+    Averages are signed and exact: a gun that habitually starts
+    late, runs long, or overdraws its planned water shows the drift
+    in minutes and percent. ``attention`` counts guns whose average
+    water variance exceeds a quarter of plan in either direction.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT g.code AS gun_code, COUNT(r.id) AS runs, "
+        "SUM((CAST(strftime('%s', r.actual_started_at) AS INTEGER) "
+        "- CAST(strftime('%s', r.starts_at) AS INTEGER)) / 60) AS start_delay_minutes, "
+        "SUM((CAST(strftime('%s', r.actual_ended_at) AS INTEGER) "
+        "- CAST(strftime('%s', r.actual_started_at) AS INTEGER)) / 60 "
+        "- (CAST(strftime('%s', r.ends_at) AS INTEGER) "
+        "- CAST(strftime('%s', r.starts_at) AS INTEGER)) / 60) "
+        "AS duration_variance_minutes, "
+        "COALESCE(SUM(r.planned_water_litres), 0) AS planned_water_litres, "
+        "COALESCE(SUM(r.water_litres), 0) AS water_litres "
+        "FROM snow_guns g JOIN snow_runs r ON r.gun_id = g.id "
+        f"AND {_COMPLETED} AND r.actual_ended_at IS NOT NULL "
+        "AND (? IS NULL OR date(r.actual_started_at) >= ?) "
+        "AND (? IS NULL OR date(r.actual_started_at) <= ?) "
+        "GROUP BY g.id ORDER BY g.code",
+        bounds,
+    ).fetchall()
+    guns: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        runs = int(row["runs"])
+        planned, actual = int(row["planned_water_litres"]), int(row["water_litres"])
+        variance = oc.pct_x100(actual - planned, planned)
+        flagged = variance is not None and abs(variance) > 2500
+        attention += 1 if flagged else 0
+        guns.append(
+            {
+                "gun_code": str(row["gun_code"]),
+                "runs": runs,
+                "avg_start_delay_minutes_x100": oc.scaled_x100(
+                    int(row["start_delay_minutes"]), runs
+                ),
+                "avg_duration_variance_minutes_x100": oc.scaled_x100(
+                    int(row["duration_variance_minutes"]), runs
+                ),
+                "planned_water_litres": planned,
+                "water_litres": actual,
+                "water_variance_pct_x100": variance,
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "guns": guns,
+        "attention": attention,
+    }
