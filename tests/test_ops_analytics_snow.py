@@ -141,3 +141,47 @@ def test_snow_source_endurance_days(cli: Cli) -> None:
     ]
     assert lake > pond
     assert report["attention"] == 1
+
+
+def test_snow_plan_adherence_drift(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    seed.member(cli)
+    gun = _gun(cli, zone_id, "GUN-01")
+    source = _source(cli, "SRC-01", 1000000, 500000)
+    _run(
+        cli,
+        "RUN-01",
+        gun,
+        source,
+        actual_started_at="2026-01-10T20:30:00",
+        actual_ended_at="2026-01-11T04:30:00",
+        planned_water_litres=100000,
+        water_litres=130000,
+    )
+    _run(
+        cli,
+        "RUN-02",
+        gun,
+        source,
+        starts_at="2026-01-11T20:00:00",
+        ends_at="2026-01-12T04:00:00",
+        actual_started_at="2026-01-11T20:10:00",
+        actual_ended_at="2026-01-12T03:40:00",
+        planned_water_litres=100000,
+        water_litres=130000,
+    )
+    report = answer(cli, 1, "ops", "snow-plan-adherence")
+    assert isinstance(report, dict)
+    assert report["guns"] == [
+        {
+            "gun_code": "GUN-01",
+            "runs": 2,
+            "avg_start_delay_minutes_x100": 2000,
+            "avg_duration_variance_minutes_x100": -1500,
+            "planned_water_litres": 200000,
+            "water_litres": 260000,
+            "water_variance_pct_x100": 3000,
+            "needs_attention": True,
+        }
+    ]
+    assert report["attention"] == 1

@@ -45,3 +45,8 @@ cmd_snow_source_endurance = hc.read(
     fields=("as_of lookback_days",),
     negative=hc.key_negative("attention"),
 )
+cmd_snow_plan_adherence = hc.read(
+    ops_snow_reports.snow_plan_adherence,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
