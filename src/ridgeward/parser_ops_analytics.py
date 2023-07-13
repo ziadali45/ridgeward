@@ -52,6 +52,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_snow_gun_efficiency,
         "--from-on --to-on --max-litres-per-cm:int",
     ),
+    (
+        "snow-source-endurance",
+        "days of water left per source at recent net draw; exits 1 under 3",
+        h.cmd_snow_source_endurance,
+        "--as-of --lookback-days:int",
+    ),
 )
 
 
