@@ -40,3 +40,8 @@ cmd_snow_gun_efficiency = hc.read(
     fields=("from_on to_on max_litres_per_cm",),
     negative=hc.key_negative("attention"),
 )
+cmd_snow_source_endurance = hc.read(
+    ops_snow_reports.snow_source_endurance,
+    fields=("as_of lookback_days",),
+    negative=hc.key_negative("attention"),
+)

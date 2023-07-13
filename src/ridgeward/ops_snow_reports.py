@@ -72,3 +72,61 @@ def snow_gun_efficiency(
         "guns": guns,
         "attention": attention,
     }
+
+
+def snow_source_endurance(
+    conn: sqlite3.Connection, *, as_of: str | None = None, lookback_days: int | None = None
+) -> dict[str, object]:
+    """Days each water source lasts at its recent draw, net of refill.
+
+    Recent draw is completed-run water over the lookback window;
+    refill offsets it litre for litre. A source whose net draw is
+    zero or negative never empties at that rate and reports null
+    days; ``attention`` counts sources under three days or already
+    below their low-level mark.
+    """
+    day = oc.as_of_day(as_of)
+    lookback = oc.bounded(lookback_days, "lookback_days", default=7, minimum=1, maximum=90)
+    since = day - timedelta(days=lookback - 1)
+    rows = conn.execute(
+        "SELECT s.code AS source_code, s.capacity_litres, s.level_litres, "
+        "s.refill_lpm, s.low_level_pct, "
+        "(SELECT COALESCE(SUM(r.water_litres), 0) FROM snow_runs r "
+        "WHERE r.source_id = s.id AND r.status = 'completed' "
+        "AND date(r.actual_started_at) BETWEEN ? AND ?) AS drawn_litres "
+        "FROM snow_sources s ORDER BY s.code",
+        (since.isoformat(), day.isoformat()),
+    ).fetchall()
+    sources: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        capacity, level = int(row["capacity_litres"]), int(row["level_litres"])
+        drawn = int(row["drawn_litres"])
+        refill_per_day = int(row["refill_lpm"]) * 1440
+        net_daily_x100 = oc.scaled_x100(drawn, lookback)
+        net = (net_daily_x100 or 0) - refill_per_day * 100
+        days_x10 = oc.scaled_x100(level * 10, net) if net > 0 else None
+        level_pct = oc.pct_x100(level, capacity)
+        low = level_pct is not None and level_pct < int(row["low_level_pct"]) * 100
+        flagged = low or (days_x10 is not None and days_x10 < 30)
+        attention += 1 if flagged else 0
+        sources.append(
+            {
+                "source_code": str(row["source_code"]),
+                "capacity_litres": capacity,
+                "level_litres": level,
+                "level_pct_x100": level_pct,
+                "drawn_litres": drawn,
+                "refill_litres_per_day": refill_per_day,
+                "net_draw_litres_per_day_x100": net,
+                "days_remaining_x10": days_x10,
+                "below_low_level": low,
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "as_of": day.isoformat(),
+        "lookback_days": lookback,
+        "sources": sources,
+        "attention": attention,
+    }

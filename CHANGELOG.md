@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops snow-source-endurance`: days of water remaining per
+  source at its recent draw net of refill; exits 1 under
+  three days or below the low-level mark.
 - `ops snow-gun-efficiency`: water and energy per centimetre
   of snow per gun; exits 1 when a gun exceeds the stated
   litres-per-centimetre ceiling.

@@ -90,3 +90,54 @@ def test_snow_gun_efficiency_per_cm(cli: Cli) -> None:
     raised = answer(cli, 0, "ops", "snow-gun-efficiency", "--max-litres-per-cm", "25000")
     assert isinstance(raised, dict)
     assert raised["attention"] == 0
+
+
+def test_snow_source_endurance_days(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    seed.member(cli)
+    gun = _gun(cli, zone_id, "GUN-01")
+    pond = _source(cli, "SRC-01", 1000000, 140000)
+    lake = _source(cli, "SRC-02", 2000000, 1000000, refill=100)
+    for index in range(7):
+        day = f"2026-01-{10 + index:02d}"
+        _run(
+            cli,
+            f"RUN-{index}",
+            gun,
+            pond,
+            starts_at=f"{day}T20:00:00",
+            ends_at=f"{day}T23:00:00",
+            actual_started_at=f"{day}T20:00:00",
+            actual_ended_at=f"{day}T23:00:00",
+            water_litres=70000,
+        )
+    report = answer(cli, 1, "ops", "snow-source-endurance", "--as-of", "2026-01-16")
+    assert isinstance(report, dict)
+    assert report["sources"] == [
+        {
+            "source_code": "SRC-01",
+            "capacity_litres": 1000000,
+            "level_litres": 140000,
+            "level_pct_x100": 1400,
+            "drawn_litres": 490000,
+            "refill_litres_per_day": 0,
+            "net_draw_litres_per_day_x100": 7000000,
+            "days_remaining_x10": 20,
+            "below_low_level": True,
+            "needs_attention": True,
+        },
+        {
+            "source_code": "SRC-02",
+            "capacity_litres": 2000000,
+            "level_litres": 1000000,
+            "level_pct_x100": 5000,
+            "drawn_litres": 0,
+            "refill_litres_per_day": 144000,
+            "net_draw_litres_per_day_x100": -14400000,
+            "days_remaining_x10": None,
+            "below_low_level": False,
+            "needs_attention": False,
+        },
+    ]
+    assert lake > pond
+    assert report["attention"] == 1
