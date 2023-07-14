@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops snow-wetbulb-bands`: efficiency split by wet-bulb
+  band; exits 1 when warm-band snow costs at least half
+  again the cold-band rate per centimetre.
 - `ops snow-plan-adherence`: planned versus actual start,
   duration, and water per gun; exits 1 when water variance
   exceeds a quarter of plan.
