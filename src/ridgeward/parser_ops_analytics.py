@@ -64,6 +64,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_snow_plan_adherence,
         "--from-on --to-on",
     ),
+    (
+        "snow-wetbulb-bands",
+        "snowmaking efficiency by wet-bulb band; exits 1 on warm-band cost",
+        h.cmd_snow_wetbulb_bands,
+        "--from-on --to-on",
+    ),
 )
 
 

@@ -50,3 +50,8 @@ cmd_snow_plan_adherence = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_snow_wetbulb_bands = hc.read(
+    ops_snow_reports.snow_wetbulb_bands,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

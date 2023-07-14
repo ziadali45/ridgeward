@@ -185,3 +185,22 @@ def test_snow_plan_adherence_drift(cli: Cli) -> None:
         }
     ]
     assert report["attention"] == 1
+
+
+def test_snow_wetbulb_bands_cost(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    seed.member(cli)
+    gun = _gun(cli, zone_id, "GUN-01")
+    source = _source(cli, "SRC-01", 1000000, 500000)
+    _run(cli, "RUN-01", gun, source, wet_bulb_c_x10=-100, water_litres=60000, snow_depth_cm=10)
+    _run(cli, "RUN-02", gun, source, wet_bulb_c_x10=-60, water_litres=80000, snow_depth_cm=10)
+    _run(cli, "RUN-03", gun, source, wet_bulb_c_x10=-10, water_litres=120000, snow_depth_cm=10)
+    report = answer(cli, 1, "ops", "snow-wetbulb-bands")
+    assert isinstance(report, dict)
+    bands = {band["band"]: band for band in report["bands"]}
+    assert bands["below_-8"]["litres_per_cm_x100"] == 600000
+    assert bands["-8_to_-5"]["litres_per_cm_x100"] == 800000
+    assert bands["-5_to_-2"]["runs"] == 0
+    assert bands["-5_to_-2"]["litres_per_cm_x100"] is None
+    assert bands["above_-2"]["litres_per_cm_x100"] == 1200000
+    assert report["attention"] == 1

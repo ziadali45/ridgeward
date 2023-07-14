@@ -1807,3 +1807,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops snow-gun-efficiency [--from-on D] [--to-on D] [--max-litres-per-cm N]` | Litres and kWh per centimetre of snow per gun (x100); exits 1 when a gun exceeds the litres-per-cm ceiling (default 10000) |
 | `ops snow-source-endurance [--as-of D] [--lookback-days N]` | Days remaining per source at recent completed-run draw net of refill (x10); exits 1 under three days or below the low-level mark |
 | `ops snow-plan-adherence [--from-on D] [--to-on D]` | Average start delay and duration variance (minutes x100) plus water variance per gun; exits 1 when water variance exceeds 25% of plan |
+| `ops snow-wetbulb-bands [--from-on D] [--to-on D]` | Runs, water, energy, depth, and litres per cm by wet-bulb band; exits 1 when the warmest band costs at least 1.5x the coldest per cm |
