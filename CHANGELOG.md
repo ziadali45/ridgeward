@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops snow-gun-idle`: days since each gun's last completed
+  run; exits 1 on ready guns idle past the threshold or
+  that have never completed a run.
 - `ops snow-wetbulb-bands`: efficiency split by wet-bulb
   band; exits 1 when warm-band snow costs at least half
   again the cold-band rate per centimetre.

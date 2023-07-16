@@ -204,3 +204,52 @@ def test_snow_wetbulb_bands_cost(cli: Cli) -> None:
     assert bands["-5_to_-2"]["litres_per_cm_x100"] is None
     assert bands["above_-2"]["litres_per_cm_x100"] == 1200000
     assert report["attention"] == 1
+
+
+def test_snow_gun_idle_threshold(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    seed.member(cli)
+    busy = _gun(cli, zone_id, "GUN-01")
+    stale = _gun(cli, zone_id, "GUN-02")
+    _gun(cli, zone_id, "GUN-03", status="maintenance")
+    source = _source(cli, "SRC-01", 1000000, 500000)
+    _run(
+        cli,
+        "RUN-01",
+        busy,
+        source,
+        actual_started_at="2026-01-28T20:00:00",
+        starts_at="2026-01-28T20:00:00",
+        ends_at="2026-01-29T04:00:00",
+        actual_ended_at="2026-01-29T04:00:00",
+    )
+    _run(cli, "RUN-02", stale, source, actual_started_at="2026-01-10T20:00:00")
+    report = answer(cli, 1, "ops", "snow-gun-idle", "--as-of", "2026-01-31")
+    assert isinstance(report, dict)
+    assert report["guns"] == [
+        {
+            "gun_code": "GUN-01",
+            "gun_status": "ready",
+            "completed_runs": 1,
+            "last_run_on": "2026-01-28",
+            "idle_days": 3,
+            "needs_attention": False,
+        },
+        {
+            "gun_code": "GUN-02",
+            "gun_status": "ready",
+            "completed_runs": 1,
+            "last_run_on": "2026-01-10",
+            "idle_days": 21,
+            "needs_attention": True,
+        },
+        {
+            "gun_code": "GUN-03",
+            "gun_status": "maintenance",
+            "completed_runs": 0,
+            "last_run_on": None,
+            "idle_days": None,
+            "needs_attention": False,
+        },
+    ]
+    assert report["attention"] == 1

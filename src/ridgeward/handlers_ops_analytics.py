@@ -55,3 +55,8 @@ cmd_snow_wetbulb_bands = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_snow_gun_idle = hc.read(
+    ops_snow_reports.snow_gun_idle,
+    fields=("as_of idle_days",),
+    negative=hc.key_negative("attention"),
+)

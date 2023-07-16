@@ -255,3 +255,48 @@ def snow_wetbulb_bands(
         "bands": bands,
         "attention": attention,
     }
+
+
+def snow_gun_idle(
+    conn: sqlite3.Connection, *, as_of: str | None = None, idle_days: int | None = None
+) -> dict[str, object]:
+    """Ready guns that have not completed a run lately.
+
+    Idle capital hides in a ready status: a non-retired gun whose
+    last completed run is at least ``idle_days`` before ``as_of``
+    -- or which has never completed one -- needs attention, unless
+    it is already in maintenance where idleness is explained.
+    """
+    day = oc.as_of_day(as_of)
+    threshold = oc.bounded(idle_days, "idle_days", default=14, minimum=1, maximum=365)
+    rows = conn.execute(
+        "SELECT g.code AS gun_code, g.status AS gun_status, "
+        "(SELECT MAX(date(r.actual_started_at)) FROM snow_runs r "
+        "WHERE r.gun_id = g.id AND r.status = 'completed') AS last_run_on, "
+        "(SELECT COUNT(*) FROM snow_runs r WHERE r.gun_id = g.id "
+        "AND r.status = 'completed') AS completed_runs "
+        "FROM snow_guns g WHERE g.status != 'retired' ORDER BY g.code"
+    ).fetchall()
+    guns: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        last = row["last_run_on"]
+        idle = (day - date.fromisoformat(str(last))).days if last else None
+        flagged = row["gun_status"] != "maintenance" and (idle is None or idle >= threshold)
+        attention += 1 if flagged else 0
+        guns.append(
+            {
+                "gun_code": str(row["gun_code"]),
+                "gun_status": str(row["gun_status"]),
+                "completed_runs": int(row["completed_runs"]),
+                "last_run_on": last,
+                "idle_days": idle,
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "as_of": day.isoformat(),
+        "idle_threshold_days": threshold,
+        "guns": guns,
+        "attention": attention,
+    }

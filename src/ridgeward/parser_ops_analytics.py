@@ -70,6 +70,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_snow_wetbulb_bands,
         "--from-on --to-on",
     ),
+    (
+        "snow-gun-idle",
+        "ready guns without a recent completed run; exits 1 when idle",
+        h.cmd_snow_gun_idle,
+        "--as-of --idle-days:int",
+    ),
 )
 
 

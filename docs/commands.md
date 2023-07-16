@@ -1808,3 +1808,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops snow-source-endurance [--as-of D] [--lookback-days N]` | Days remaining per source at recent completed-run draw net of refill (x10); exits 1 under three days or below the low-level mark |
 | `ops snow-plan-adherence [--from-on D] [--to-on D]` | Average start delay and duration variance (minutes x100) plus water variance per gun; exits 1 when water variance exceeds 25% of plan |
 | `ops snow-wetbulb-bands [--from-on D] [--to-on D]` | Runs, water, energy, depth, and litres per cm by wet-bulb band; exits 1 when the warmest band costs at least 1.5x the coldest per cm |
+| `ops snow-gun-idle [--as-of D] [--idle-days N]` | Days since each gun's last completed run; exits 1 when a non-maintenance gun is idle at least N days (default 14) or never ran |
