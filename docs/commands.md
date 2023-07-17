@@ -1811,3 +1811,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops snow-gun-idle [--as-of D] [--idle-days N]` | Days since each gun's last completed run; exits 1 when a non-maintenance gun is idle at least N days (default 14) or never ran |
 | `ops facility-backlog-value [--as-of D]` | Open work orders by priority with estimated cents, blocked, overdue, and unassigned counts; exits 1 on blocked work or overdue urgent work |
 | `ops facility-cost-variance [--from-on D] [--to-on D]` | Completed-work estimate versus actual cents and signed variance by category; exits 1 when a category lands over 20% over estimate |
+| `ops facility-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection forecast per facility and kind, uninspected facilities named `never`; exits 1 on overdue, never, or latest-failed |

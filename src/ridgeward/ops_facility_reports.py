@@ -107,3 +107,86 @@ def facility_cost_variance(
         "categories": categories,
         "attention": attention,
     }
+
+
+def facility_inspection_forecast(
+    conn: sqlite3.Connection, *, as_of: str | None = None, within_days: int | None = None
+) -> dict[str, object]:
+    """Latest inspection per facility and kind, forecast by horizon.
+
+    A facility with no inspection at all is one ``never`` entry, so
+    absence cannot masquerade as compliance; kinds a facility has
+    been inspected for forecast from their latest due date.
+    ``attention`` counts overdue, never, and latest-failed entries.
+    """
+    day = oc.as_of_day(as_of)
+    horizon = oc.bounded(within_days, "within_days", default=90, minimum=0, maximum=730)
+    facilities = conn.execute("SELECT id, code FROM facilities ORDER BY code").fetchall()
+    entries: list[dict[str, object]] = []
+    attention = 0
+    for facility in facilities:
+        kinds = conn.execute(
+            "SELECT DISTINCT kind FROM facility_inspections WHERE facility_id = ? ORDER BY kind",
+            (int(facility["id"]),),
+        ).fetchall()
+        if not kinds:
+            entries.append(
+                {
+                    "facility_code": str(facility["code"]),
+                    "kind": "all",
+                    "state": "never",
+                    "next_due_on": None,
+                    "days_until_due": None,
+                    "last_result": None,
+                    "findings_count": None,
+                }
+            )
+            attention += 1
+            continue
+        for kind_row in kinds:
+            kind = str(kind_row["kind"])
+            latest = conn.execute(
+                "SELECT result, next_due_on, findings_count FROM facility_inspections "
+                "WHERE facility_id = ? AND kind = ? ORDER BY on_date DESC, id DESC LIMIT 1",
+                (int(facility["id"]), kind),
+            ).fetchone()
+            due = date.fromisoformat(str(latest["next_due_on"]))
+            days = (due - day).days
+            if days > horizon:
+                continue
+            state = (
+                "overdue"
+                if days < 0
+                else "due_7"
+                if days <= 7
+                else "due_30"
+                if days <= 30
+                else "due_90"
+            )
+            if state == "overdue" or latest["result"] == "fail":
+                attention += 1
+            entries.append(
+                {
+                    "facility_code": str(facility["code"]),
+                    "kind": kind,
+                    "state": state,
+                    "next_due_on": due.isoformat(),
+                    "days_until_due": days,
+                    "last_result": str(latest["result"]),
+                    "findings_count": int(latest["findings_count"]),
+                }
+            )
+    entries.sort(
+        key=lambda e: (
+            e["days_until_due"] is None,
+            int(str(e["days_until_due"])) if e["days_until_due"] is not None else 0,
+            str(e["facility_code"]),
+            str(e["kind"]),
+        )
+    )
+    return {
+        "as_of": day.isoformat(),
+        "within_days": horizon,
+        "entries": entries,
+        "attention": attention,
+    }

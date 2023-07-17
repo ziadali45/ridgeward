@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops facility-inspection-forecast`: inspection due
+  forecast per facility and kind, with uninspected
+  facilities named; exits 1 on overdue or latest-failed.
 - `ops facility-cost-variance`: estimate accuracy on
   completed facility work by category; exits 1 when a
   category lands more than a fifth over estimate.

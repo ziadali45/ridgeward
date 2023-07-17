@@ -88,6 +88,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_facility_cost_variance,
         "--from-on --to-on",
     ),
+    (
+        "facility-inspection-forecast",
+        "inspection due forecast per facility; exits 1 on overdue/never",
+        h.cmd_facility_inspection_forecast,
+        "--as-of --within-days:int",
+    ),
 )
 
 

@@ -70,3 +70,8 @@ cmd_facility_cost_variance = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_facility_inspection_forecast = hc.read(
+    ops_facility_reports.facility_inspection_forecast,
+    fields=("as_of within_days",),
+    negative=hc.key_negative("attention"),
+)
