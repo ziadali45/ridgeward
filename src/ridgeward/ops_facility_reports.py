@@ -61,3 +61,49 @@ def facility_backlog_value(
         "estimated_cents": sum(int(str(p["estimated_cents"])) for p in priorities),
         "attention": attention,
     }
+
+
+def facility_cost_variance(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Estimate accuracy on completed work, by category.
+
+    Signed variance in cents and percent shows whether a category
+    systematically under-estimates. ``attention`` counts categories
+    landing more than a fifth over estimate -- the budgeting leak.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT category, COUNT(*) AS orders, "
+        "COALESCE(SUM(estimated_cost_cents), 0) AS estimated_cents, "
+        "COALESCE(SUM(actual_cost_cents), 0) AS actual_cents "
+        "FROM work_orders WHERE status = 'done' AND completed_on IS NOT NULL "
+        "AND (? IS NULL OR completed_on >= ?) AND (? IS NULL OR completed_on <= ?) "
+        "GROUP BY category ORDER BY category",
+        bounds,
+    ).fetchall()
+    categories: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        estimated, actual = int(row["estimated_cents"]), int(row["actual_cents"])
+        variance = oc.pct_x100(actual - estimated, estimated)
+        flagged = variance is not None and variance > 2000
+        attention += 1 if flagged else 0
+        categories.append(
+            {
+                "category": str(row["category"]),
+                "orders": int(row["orders"]),
+                "estimated_cents": estimated,
+                "actual_cents": actual,
+                "variance_cents": actual - estimated,
+                "variance_pct_x100": variance,
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "categories": categories,
+        "attention": attention,
+    }

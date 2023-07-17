@@ -110,3 +110,80 @@ def test_facility_backlog_value_by_priority(cli: Cli) -> None:
     assert report["open_orders"] == 3
     assert report["estimated_cents"] == 90000
     assert report["attention"] == 2
+
+
+def test_facility_cost_variance_categories(cli: Cli) -> None:
+    seed.member(cli)
+    facility = _facility(cli)
+    _work(
+        cli,
+        "WO-01",
+        facility,
+        category="repair",
+        status="done",
+        estimated_cost_cents=10000,
+        actual_cost_cents=13000,
+        completed_on="2026-01-15",
+        completion_note="Done",
+    )
+    _work(
+        cli,
+        "WO-02",
+        facility,
+        category="repair",
+        status="done",
+        estimated_cost_cents=20000,
+        actual_cost_cents=23000,
+        completed_on="2026-01-20",
+        completion_note="Done",
+    )
+    _work(
+        cli,
+        "WO-03",
+        facility,
+        category="cleaning",
+        status="done",
+        estimated_cost_cents=5000,
+        actual_cost_cents=4500,
+        completed_on="2026-01-18",
+        completion_note="Done",
+    )
+    report = answer(
+        cli, 0, "ops", "facility-cost-variance", "--from-on", "2026-01-01", "--to-on", "2026-01-31"
+    )
+    assert isinstance(report, dict)
+    assert report["categories"] == [
+        {
+            "category": "cleaning",
+            "orders": 1,
+            "estimated_cents": 5000,
+            "actual_cents": 4500,
+            "variance_cents": -500,
+            "variance_pct_x100": -1000,
+            "needs_attention": False,
+        },
+        {
+            "category": "repair",
+            "orders": 2,
+            "estimated_cents": 30000,
+            "actual_cents": 36000,
+            "variance_cents": 6000,
+            "variance_pct_x100": 2000,
+            "needs_attention": False,
+        },
+    ]
+    assert report["attention"] == 0
+    _work(
+        cli,
+        "WO-04",
+        facility,
+        category="safety",
+        status="done",
+        estimated_cost_cents=10000,
+        actual_cost_cents=12500,
+        completed_on="2026-01-22",
+        completion_note="Done",
+    )
+    flagged = answer(cli, 1, "ops", "facility-cost-variance")
+    assert isinstance(flagged, dict)
+    assert flagged["attention"] == 1

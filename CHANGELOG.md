@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops facility-cost-variance`: estimate accuracy on
+  completed facility work by category; exits 1 when a
+  category lands more than a fifth over estimate.
 - `ops facility-backlog-value`: open facility work valued by
   priority with blocked, overdue, and unassigned counts;
   exits 1 on blocked or overdue urgent orders.
