@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops facility-backlog-value`: open facility work valued by
+  priority with blocked, overdue, and unassigned counts;
+  exits 1 on blocked or overdue urgent orders.
 - `ops snow-gun-idle`: days since each gun's last completed
   run; exits 1 on ready guns idle past the threshold or
   that have never completed a run.
