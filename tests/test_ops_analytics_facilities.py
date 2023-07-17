@@ -187,3 +187,65 @@ def test_facility_cost_variance_categories(cli: Cli) -> None:
     flagged = answer(cli, 1, "ops", "facility-cost-variance")
     assert isinstance(flagged, dict)
     assert flagged["attention"] == 1
+
+
+def test_facility_inspection_forecast_states(cli: Cli) -> None:
+    inspector = seed.member(cli)
+    lodge = _facility(cli, "FAC-01")
+    _facility(cli, "FAC-02")
+    seed.put(
+        cli,
+        "facility_inspections",
+        code="INS-01",
+        facility_id=lodge,
+        inspector_id=inspector,
+        on_date="2025-07-20",
+        kind="fire",
+        result="pass",
+        findings_count=2,
+        next_due_on="2026-01-20",
+    )
+    seed.put(
+        cli,
+        "facility_inspections",
+        code="INS-02",
+        facility_id=lodge,
+        inspector_id=inspector,
+        on_date="2025-12-01",
+        kind="general",
+        result="fail",
+        findings_count=5,
+        next_due_on="2026-03-01",
+    )
+    report = answer(cli, 1, "ops", "facility-inspection-forecast", "--as-of", "2026-01-15")
+    assert isinstance(report, dict)
+    assert report["entries"] == [
+        {
+            "facility_code": "FAC-01",
+            "kind": "fire",
+            "state": "due_7",
+            "next_due_on": "2026-01-20",
+            "days_until_due": 5,
+            "last_result": "pass",
+            "findings_count": 2,
+        },
+        {
+            "facility_code": "FAC-01",
+            "kind": "general",
+            "state": "due_90",
+            "next_due_on": "2026-03-01",
+            "days_until_due": 45,
+            "last_result": "fail",
+            "findings_count": 5,
+        },
+        {
+            "facility_code": "FAC-02",
+            "kind": "all",
+            "state": "never",
+            "next_due_on": None,
+            "days_until_due": None,
+            "last_result": None,
+            "findings_count": None,
+        },
+    ]
+    assert report["attention"] == 2
