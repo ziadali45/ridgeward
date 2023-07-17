@@ -82,6 +82,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_facility_backlog_value,
         "--as-of",
     ),
+    (
+        "facility-cost-variance",
+        "estimate versus actual cost by category; exits 1 over 20 percent",
+        h.cmd_facility_cost_variance,
+        "--from-on --to-on",
+    ),
 )
 
 

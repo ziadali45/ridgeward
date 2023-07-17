@@ -65,3 +65,8 @@ cmd_facility_backlog_value = hc.read(
     fields=("as_of",),
     negative=hc.key_negative("attention"),
 )
+cmd_facility_cost_variance = hc.read(
+    ops_facility_reports.facility_cost_variance,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
