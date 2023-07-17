@@ -76,6 +76,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_snow_gun_idle,
         "--as-of --idle-days:int",
     ),
+    (
+        "facility-backlog-value",
+        "open facility work valued by priority; exits 1 on blocked/urgent",
+        h.cmd_facility_backlog_value,
+        "--as-of",
+    ),
 )
 
 

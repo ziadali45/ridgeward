@@ -8,7 +8,7 @@ exactly what needs a human, and a quiet report stays exit 0.
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import ops_lift_reports, ops_snow_reports
+from ridgeward import ops_facility_reports, ops_lift_reports, ops_snow_reports
 
 cmd_lift_downtime_pareto = hc.read(
     ops_lift_reports.lift_downtime_pareto,
@@ -58,5 +58,10 @@ cmd_snow_wetbulb_bands = hc.read(
 cmd_snow_gun_idle = hc.read(
     ops_snow_reports.snow_gun_idle,
     fields=("as_of idle_days",),
+    negative=hc.key_negative("attention"),
+)
+cmd_facility_backlog_value = hc.read(
+    ops_facility_reports.facility_backlog_value,
+    fields=("as_of",),
     negative=hc.key_negative("attention"),
 )
