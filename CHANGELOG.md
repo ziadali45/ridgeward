@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops asset-warranty-horizon`: warranty expiry forecast
+  with purchase value at risk; exits 1 when a live asset's
+  warranty has already expired.
 - `ops facility-inspection-forecast`: inspection due
   forecast per facility and kind, with uninspected
   facilities named; exits 1 on overdue or latest-failed.

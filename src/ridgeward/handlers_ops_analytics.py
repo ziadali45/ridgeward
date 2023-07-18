@@ -75,3 +75,8 @@ cmd_facility_inspection_forecast = hc.read(
     fields=("as_of within_days",),
     negative=hc.key_negative("attention"),
 )
+cmd_asset_warranty_horizon = hc.read(
+    ops_facility_reports.asset_warranty_horizon,
+    fields=("as_of within_days",),
+    negative=hc.key_negative("attention"),
+)

@@ -249,3 +249,53 @@ def test_facility_inspection_forecast_states(cli: Cli) -> None:
         },
     ]
     assert report["attention"] == 2
+
+
+def _asset(cli: Cli, code: str, acquired: str, months: int, cost: int) -> int:
+    return seed.put(
+        cli,
+        "assets",
+        code=code,
+        name=f"Asset {code}",
+        kind="vehicle",
+        manufacturer="Acme",
+        model="X1",
+        serial_number=f"SN-{code}",
+        acquired_on=acquired,
+        purchase_cost_cents=cost,
+        salvage_cents=0,
+        useful_life_months=60,
+        depreciation_method="straight_line",
+        warranty_months=months,
+        status="in_service",
+    )
+
+
+def test_asset_warranty_horizon_value(cli: Cli) -> None:
+    _asset(cli, "AST-01", "2024-01-31", 24, 100000)
+    _asset(cli, "AST-02", "2025-08-15", 6, 50000)
+    _asset(cli, "AST-03", "2025-01-01", 36, 90000)
+    report = answer(cli, 1, "ops", "asset-warranty-horizon", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["assets"] == [
+        {
+            "asset_code": "AST-01",
+            "name": "Asset AST-01",
+            "status": "in_service",
+            "warranty_ends_on": "2026-01-31",
+            "days_until_expiry": -1,
+            "state": "expired",
+            "purchase_cost_cents": 100000,
+        },
+        {
+            "asset_code": "AST-02",
+            "name": "Asset AST-02",
+            "status": "in_service",
+            "warranty_ends_on": "2026-02-15",
+            "days_until_expiry": 14,
+            "state": "due_30",
+            "purchase_cost_cents": 50000,
+        },
+    ]
+    assert report["value_at_risk_cents"] == 150000
+    assert report["attention"] == 1
