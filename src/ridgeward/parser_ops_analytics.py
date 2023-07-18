@@ -94,6 +94,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_facility_inspection_forecast,
         "--as-of --within-days:int",
     ),
+    (
+        "asset-warranty-horizon",
+        "warranty expiry forecast with value at risk; exits 1 on expired",
+        h.cmd_asset_warranty_horizon,
+        "--as-of --within-days:int",
+    ),
 )
 
 

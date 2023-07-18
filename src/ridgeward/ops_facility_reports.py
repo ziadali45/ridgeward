@@ -190,3 +190,59 @@ def facility_inspection_forecast(
         "entries": entries,
         "attention": attention,
     }
+
+
+def _add_months(day: date, months: int) -> date:
+    """Calendar months on, clamping to the target month's last day."""
+    total = day.year * 12 + (day.month - 1) + months
+    year, month = divmod(total, 12)
+    last = calendar.monthrange(year, month + 1)[1]
+    return date(year, month + 1, min(day.day, last))
+
+
+def asset_warranty_horizon(
+    conn: sqlite3.Connection, *, as_of: str | None = None, within_days: int | None = None
+) -> dict[str, object]:
+    """Warranty expiry forecast with purchase value at risk.
+
+    Warranty ends ``warranty_months`` calendar months after
+    acquisition (month-end clamped). In-service and quarantined
+    assets expiring inside the horizon -- or already expired --
+    carry their purchase cost as value at risk; ``attention``
+    counts the already-expired.
+    """
+    day = oc.as_of_day(as_of)
+    horizon = oc.bounded(within_days, "within_days", default=180, minimum=0, maximum=1825)
+    rows = conn.execute(
+        "SELECT code, name, status, acquired_on, warranty_months, purchase_cost_cents "
+        "FROM assets WHERE status IN ('in_service', 'quarantined') "
+        "AND warranty_months > 0 ORDER BY code"
+    ).fetchall()
+    assets: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        ends = _add_months(date.fromisoformat(str(row["acquired_on"])), int(row["warranty_months"]))
+        days = (ends - day).days
+        if days > horizon:
+            continue
+        state = "expired" if days < 0 else "due_30" if days <= 30 else "due_horizon"
+        attention += 1 if state == "expired" else 0
+        assets.append(
+            {
+                "asset_code": str(row["code"]),
+                "name": str(row["name"]),
+                "status": str(row["status"]),
+                "warranty_ends_on": ends.isoformat(),
+                "days_until_expiry": days,
+                "state": state,
+                "purchase_cost_cents": int(row["purchase_cost_cents"]),
+            }
+        )
+    assets.sort(key=lambda a: (int(str(a["days_until_expiry"])), str(a["asset_code"])))
+    return {
+        "as_of": day.isoformat(),
+        "within_days": horizon,
+        "assets": assets,
+        "value_at_risk_cents": sum(int(str(a["purchase_cost_cents"])) for a in assets),
+        "attention": attention,
+    }
