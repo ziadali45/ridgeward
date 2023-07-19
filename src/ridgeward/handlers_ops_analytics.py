@@ -80,3 +80,8 @@ cmd_asset_warranty_horizon = hc.read(
     fields=("as_of within_days",),
     negative=hc.key_negative("attention"),
 )
+cmd_procurement_vendor_scorecard = hc.read(
+    ops_facility_reports.procurement_vendor_scorecard,
+    fields=("as_of",),
+    negative=hc.key_negative("attention"),
+)

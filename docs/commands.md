@@ -1813,3 +1813,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops facility-cost-variance [--from-on D] [--to-on D]` | Completed-work estimate versus actual cents and signed variance by category; exits 1 when a category lands over 20% over estimate |
 | `ops facility-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection forecast per facility and kind, uninspected facilities named `never`; exits 1 on overdue, never, or latest-failed |
 | `ops asset-warranty-horizon [--as-of D] [--within-days N]` | Warranty expiry forecast (calendar months, clamped) with purchase value at risk; exits 1 when a live asset's warranty already expired |
+| `ops procurement-vendor-scorecard [--as-of D]` | Per-vendor promised lead days (x100), fill rate, ordered cents, and overdue orders with max days late; exits 1 on overdue outstanding orders |

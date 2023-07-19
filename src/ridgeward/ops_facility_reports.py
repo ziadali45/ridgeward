@@ -246,3 +246,61 @@ def asset_warranty_horizon(
         "value_at_risk_cents": sum(int(str(a["purchase_cost_cents"])) for a in assets),
         "attention": attention,
     }
+
+
+def procurement_vendor_scorecard(
+    conn: sqlite3.Connection, *, as_of: str | None = None
+) -> dict[str, object]:
+    """Per-vendor promised lead time, fill rate, and overdue orders.
+
+    Promised lead is expected minus ordered days over live orders;
+    fill rate is received over ordered units on sent orders. An
+    order past its expected date with units outstanding is overdue,
+    and ``attention`` counts those orders across vendors.
+    """
+    day = oc.as_of_day(as_of)
+    rows = conn.execute(
+        "SELECT o.vendor AS vendor, COUNT(DISTINCT o.id) AS orders, "
+        "SUM(CAST(julianday(o.expected_on) - julianday(o.ordered_on) AS INTEGER)) "
+        "AS promised_lead_days, "
+        "COALESCE(SUM(l.quantity), 0) AS ordered_units, "
+        "COALESCE(SUM(l.received_quantity), 0) AS received_units, "
+        "COALESCE(SUM(l.quantity * l.unit_cost_cents), 0) AS ordered_cents "
+        "FROM purchase_orders o LEFT JOIN purchase_order_lines l ON l.order_id = o.id "
+        "WHERE o.status NOT IN ('cancelled', 'draft') GROUP BY o.vendor ORDER BY o.vendor"
+    ).fetchall()
+    overdue_rows = conn.execute(
+        "SELECT o.vendor AS vendor, COUNT(*) AS overdue_orders, "
+        "MAX(CAST(julianday(?) - julianday(o.expected_on) AS INTEGER)) AS max_days_late "
+        "FROM purchase_orders o WHERE o.status IN ('sent', 'partially_received') "
+        "AND o.expected_on < ? AND EXISTS (SELECT 1 FROM purchase_order_lines l "
+        "WHERE l.order_id = o.id AND l.received_quantity < l.quantity) "
+        "GROUP BY o.vendor",
+        (day.isoformat(), day.isoformat()),
+    ).fetchall()
+    overdue = {str(row["vendor"]): row for row in overdue_rows}
+    vendors: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        vendor = str(row["vendor"])
+        late = overdue.get(vendor)
+        overdue_orders = int(late["overdue_orders"]) if late else 0
+        attention += overdue_orders
+        vendors.append(
+            {
+                "vendor": vendor,
+                "orders": int(row["orders"]),
+                "avg_promised_lead_days_x100": oc.scaled_x100(
+                    int(row["promised_lead_days"] or 0), int(row["orders"])
+                ),
+                "ordered_units": int(row["ordered_units"]),
+                "received_units": int(row["received_units"]),
+                "fill_rate_pct_x100": oc.pct_x100(
+                    int(row["received_units"]), int(row["ordered_units"])
+                ),
+                "ordered_cents": int(row["ordered_cents"]),
+                "overdue_orders": overdue_orders,
+                "max_days_late": int(late["max_days_late"]) if late else None,
+            }
+        )
+    return {"as_of": day.isoformat(), "vendors": vendors, "attention": attention}

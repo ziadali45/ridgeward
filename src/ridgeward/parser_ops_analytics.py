@@ -100,6 +100,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_asset_warranty_horizon,
         "--as-of --within-days:int",
     ),
+    (
+        "procurement-vendor-scorecard",
+        "vendor lead time, fill rate, overdue orders; exits 1 on overdue",
+        h.cmd_procurement_vendor_scorecard,
+        "--as-of",
+    ),
 )
 
 

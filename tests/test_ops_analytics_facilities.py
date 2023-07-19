@@ -299,3 +299,93 @@ def test_asset_warranty_horizon_value(cli: Cli) -> None:
     ]
     assert report["value_at_risk_cents"] == 150000
     assert report["attention"] == 1
+
+
+def test_procurement_vendor_scorecard_exact(cli: Cli) -> None:
+    first = seed.put(
+        cli,
+        "purchase_orders",
+        code="PO-01",
+        vendor="Alpine Supply",
+        ordered_on="2026-01-01",
+        expected_on="2026-01-15",
+        status="partially_received",
+        sent_on="2026-01-02",
+    )
+    seed.put(
+        cli,
+        "purchase_order_lines",
+        order_id=first,
+        description="Cable",
+        kind="equipment",
+        quantity=10,
+        unit_cost_cents=1000,
+        received_quantity=6,
+    )
+    second = seed.put(
+        cli,
+        "purchase_orders",
+        code="PO-02",
+        vendor="Alpine Supply",
+        ordered_on="2026-01-05",
+        expected_on="2026-01-25",
+        status="received",
+        sent_on="2026-01-06",
+    )
+    seed.put(
+        cli,
+        "purchase_order_lines",
+        order_id=second,
+        description="Grips",
+        kind="equipment",
+        quantity=10,
+        unit_cost_cents=2000,
+        received_quantity=10,
+    )
+    third = seed.put(
+        cli,
+        "purchase_orders",
+        code="PO-03",
+        vendor="Nordic Parts",
+        ordered_on="2026-01-10",
+        expected_on="2026-02-09",
+        status="sent",
+        sent_on="2026-01-11",
+    )
+    seed.put(
+        cli,
+        "purchase_order_lines",
+        order_id=third,
+        description="Motor",
+        kind="equipment",
+        quantity=2,
+        unit_cost_cents=50000,
+        received_quantity=0,
+    )
+    report = answer(cli, 1, "ops", "procurement-vendor-scorecard", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["vendors"] == [
+        {
+            "vendor": "Alpine Supply",
+            "orders": 2,
+            "avg_promised_lead_days_x100": 1700,
+            "ordered_units": 20,
+            "received_units": 16,
+            "fill_rate_pct_x100": 8000,
+            "ordered_cents": 30000,
+            "overdue_orders": 1,
+            "max_days_late": 17,
+        },
+        {
+            "vendor": "Nordic Parts",
+            "orders": 1,
+            "avg_promised_lead_days_x100": 3000,
+            "ordered_units": 2,
+            "received_units": 0,
+            "fill_rate_pct_x100": 0,
+            "ordered_cents": 100000,
+            "overdue_orders": 0,
+            "max_days_late": None,
+        },
+    ]
+    assert report["attention"] == 1
