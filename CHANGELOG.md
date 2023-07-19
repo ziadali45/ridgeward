@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops procurement-vendor-scorecard`: promised lead time,
+  fill rate, and overdue orders per vendor; exits 1 on
+  orders past expected date with units outstanding.
 - `ops asset-warranty-horizon`: warranty expiry forecast
   with purchase value at risk; exits 1 when a live asset's
   warranty has already expired.
