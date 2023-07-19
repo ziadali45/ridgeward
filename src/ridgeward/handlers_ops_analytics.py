@@ -8,7 +8,7 @@ exactly what needs a human, and a quiet report stays exit 0.
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import ops_facility_reports, ops_lift_reports, ops_snow_reports
+from ridgeward import ops_facility_reports, ops_fleet_reports, ops_lift_reports, ops_snow_reports
 
 cmd_lift_downtime_pareto = hc.read(
     ops_lift_reports.lift_downtime_pareto,
@@ -83,5 +83,10 @@ cmd_asset_warranty_horizon = hc.read(
 cmd_procurement_vendor_scorecard = hc.read(
     ops_facility_reports.procurement_vendor_scorecard,
     fields=("as_of",),
+    negative=hc.key_negative("attention"),
+)
+cmd_fleet_cost_per_hour_trend = hc.read(
+    ops_fleet_reports.fleet_cost_per_hour_trend,
+    fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )

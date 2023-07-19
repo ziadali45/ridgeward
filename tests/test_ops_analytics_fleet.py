@@ -1,0 +1,64 @@
+"""Operations analytics: fleet cost, fuel, and workshop."""
+
+import ops_support as seed
+from conftest import Cli, answer
+
+
+def _vehicle(cli: Cli, code: str = "VEH-01", odometer: int = 10000, hours: int = 500) -> int:
+    return seed.put(
+        cli,
+        "vehicles",
+        code=code,
+        name=f"Vehicle {code}",
+        kind="snowcat",
+        status="in_service",
+        odometer_km=odometer,
+        engine_hours=hours,
+        acquired_on="2022-01-01",
+    )
+
+
+def _fuel(cli: Cli, vehicle_id: int, at: str, tenths: int, odo: int, cost: int, hours: int) -> int:
+    return seed.put(
+        cli,
+        "fuel_logs",
+        vehicle_id=vehicle_id,
+        logged_at=at,
+        litres_tenths=tenths,
+        odometer_km=odo,
+        cost_cents=cost,
+        engine_hours=hours,
+    )
+
+
+def test_fleet_cost_per_hour_trend_months(cli: Cli) -> None:
+    vehicle = _vehicle(cli)
+    _fuel(cli, vehicle, "2026-01-01T08:00:00", 200, 10000, 10000, 100)
+    _fuel(cli, vehicle, "2026-01-31T08:00:00", 200, 10500, 10000, 150)
+    _fuel(cli, vehicle, "2026-02-01T08:00:00", 100, 10500, 5000, 150)
+    _fuel(cli, vehicle, "2026-02-28T08:00:00", 260, 10800, 13000, 180)
+    report = answer(cli, 1, "ops", "fleet-cost-per-hour-trend")
+    assert isinstance(report, dict)
+    assert report["months"] == [
+        {
+            "month": "2026-01",
+            "fuel_cents": 20000,
+            "labour_cents": 0,
+            "total_cents": 20000,
+            "engine_hour_span": 50,
+            "cents_per_engine_hour_x100": 40000,
+            "change_pct_x100": None,
+            "needs_attention": False,
+        },
+        {
+            "month": "2026-02",
+            "fuel_cents": 18000,
+            "labour_cents": 0,
+            "total_cents": 18000,
+            "engine_hour_span": 30,
+            "cents_per_engine_hour_x100": 60000,
+            "change_pct_x100": 5000,
+            "needs_attention": True,
+        },
+    ]
+    assert report["attention"] == 1

@@ -106,6 +106,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_procurement_vendor_scorecard,
         "--as-of",
     ),
+    (
+        "fleet-cost-per-hour-trend",
+        "monthly cost per engine hour; exits 1 on a quarter rise",
+        h.cmd_fleet_cost_per_hour_trend,
+        "--from-on --to-on",
+    ),
 )
 
 
