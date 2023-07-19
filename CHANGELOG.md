@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops fleet-cost-per-hour-trend`: monthly fuel and labour
+  cost per engine hour with month-on-month change; exits 1
+  when the rate rises more than a quarter.
 - `ops procurement-vendor-scorecard`: promised lead time,
   fill rate, and overdue orders per vendor; exits 1 on
   orders past expected date with units outstanding.
