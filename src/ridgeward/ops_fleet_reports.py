@@ -78,3 +78,64 @@ def fleet_cost_per_hour_trend(
         "months": months,
         "attention": attention,
     }
+
+
+def fleet_fuel_anomalies(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Fill-to-fill consumption segments that break from the median.
+
+    Each fill after the first prices the distance since the
+    previous fill: litres per hundred kilometres, exact. A segment
+    above one and a half times its vehicle's median segment is an
+    anomaly -- leak, theft, misread meter, or a genuinely brutal
+    week -- and ``attention`` counts them.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT v.code AS vehicle_code, f.logged_at, f.litres_tenths, f.odometer_km "
+        "FROM fuel_logs f JOIN vehicles v ON v.id = f.vehicle_id "
+        "WHERE (? IS NULL OR date(f.logged_at) >= ?) "
+        "AND (? IS NULL OR date(f.logged_at) <= ?) "
+        "ORDER BY v.code, f.logged_at, f.id",
+        bounds,
+    ).fetchall()
+    segments: list[dict[str, object]] = []
+    previous: dict[str, tuple[int, str]] = {}
+    rates: dict[str, list[int]] = {}
+    for row in rows:
+        code = str(row["vehicle_code"])
+        odo = int(row["odometer_km"])
+        if code in previous:
+            distance = odo - previous[code][0]
+            if distance > 0:
+                rate = oc.scaled_x100(int(row["litres_tenths"]) * 10, distance)
+                assert rate is not None
+                rates.setdefault(code, []).append(rate)
+                segments.append(
+                    {
+                        "vehicle_code": code,
+                        "from_at": previous[code][1],
+                        "to_at": str(row["logged_at"]),
+                        "distance_km": distance,
+                        "litres_tenths": int(row["litres_tenths"]),
+                        "litres_per_100km_x100": rate,
+                        "anomaly": False,
+                    }
+                )
+        previous[code] = (odo, str(row["logged_at"]))
+    medians = {code: int(median(values)) for code, values in rates.items()}
+    attention = 0
+    for segment in segments:
+        rate = int(str(segment["litres_per_100km_x100"]))
+        middle = medians[str(segment["vehicle_code"])]
+        segment["median_litres_per_100km_x100"] = middle
+        segment["anomaly"] = rate * 2 > middle * 3
+        attention += 1 if segment["anomaly"] else 0
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "segments": segments,
+        "attention": attention,
+    }

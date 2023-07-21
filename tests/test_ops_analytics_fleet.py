@@ -62,3 +62,18 @@ def test_fleet_cost_per_hour_trend_months(cli: Cli) -> None:
         },
     ]
     assert report["attention"] == 1
+
+
+def test_fleet_fuel_anomalies_median(cli: Cli) -> None:
+    vehicle = _vehicle(cli)
+    _fuel(cli, vehicle, "2026-01-01T08:00:00", 200, 10000, 10000, 100)
+    _fuel(cli, vehicle, "2026-01-08T08:00:00", 200, 10100, 10000, 110)
+    _fuel(cli, vehicle, "2026-01-15T08:00:00", 200, 10200, 10000, 120)
+    _fuel(cli, vehicle, "2026-01-22T08:00:00", 400, 10300, 20000, 130)
+    report = answer(cli, 1, "ops", "fleet-fuel-anomalies")
+    assert isinstance(report, dict)
+    assert [s["litres_per_100km_x100"] for s in report["segments"]] == [2000, 2000, 4000]
+    assert [s["anomaly"] for s in report["segments"]] == [False, False, True]
+    assert report["segments"][2]["median_litres_per_100km_x100"] == 2000
+    assert report["segments"][2]["distance_km"] == 100
+    assert report["attention"] == 1

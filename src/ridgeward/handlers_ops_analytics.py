@@ -90,3 +90,8 @@ cmd_fleet_cost_per_hour_trend = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_fleet_fuel_anomalies = hc.read(
+    ops_fleet_reports.fleet_fuel_anomalies,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

@@ -112,6 +112,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_fleet_cost_per_hour_trend,
         "--from-on --to-on",
     ),
+    (
+        "fleet-fuel-anomalies",
+        "fill-to-fill consumption versus median; exits 1 on anomalies",
+        h.cmd_fleet_fuel_anomalies,
+        "--from-on --to-on",
+    ),
 )
 
 
