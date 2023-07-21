@@ -1815,3 +1815,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops asset-warranty-horizon [--as-of D] [--within-days N]` | Warranty expiry forecast (calendar months, clamped) with purchase value at risk; exits 1 when a live asset's warranty already expired |
 | `ops procurement-vendor-scorecard [--as-of D]` | Per-vendor promised lead days (x100), fill rate, ordered cents, and overdue orders with max days late; exits 1 on overdue outstanding orders |
 | `ops fleet-cost-per-hour-trend [--from-on D] [--to-on D]` | Monthly fuel plus labour cents per engine-hour span (x100) with change versus the previous month; exits 1 on a rise over 25% |
+| `ops fleet-fuel-anomalies [--from-on D] [--to-on D]` | Fill-to-fill litres per 100 km (x100) against each vehicle's median segment; exits 1 on segments over 1.5x the median |

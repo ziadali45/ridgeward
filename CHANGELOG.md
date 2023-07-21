@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops fleet-fuel-anomalies`: fill-to-fill consumption
+  segments against each vehicle's median; exits 1 on
+  segments above one and a half times the median.
 - `ops fleet-cost-per-hour-trend`: monthly fuel and labour
   cost per engine hour with month-on-month change; exits 1
   when the rate rises more than a quarter.
