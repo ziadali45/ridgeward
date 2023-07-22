@@ -77,3 +77,46 @@ def test_fleet_fuel_anomalies_median(cli: Cli) -> None:
     assert report["segments"][2]["median_litres_per_100km_x100"] == 2000
     assert report["segments"][2]["distance_km"] == 100
     assert report["attention"] == 1
+
+
+def test_fleet_work_backlog_ages(cli: Cli) -> None:
+    vehicle = _vehicle(cli)
+    cases = [
+        ("FW-01", "critical", "2026-01-20"),
+        ("FW-02", "critical", "2026-01-30"),
+        ("FW-03", "normal", "2025-12-15"),
+        ("FW-04", "low", "2026-01-25"),
+    ]
+    for code, priority, opened in cases:
+        seed.put(
+            cli,
+            "fleet_work_orders",
+            code=code,
+            vehicle_id=vehicle,
+            fault=f"Fault {code}",
+            priority=priority,
+            status="open",
+            opened_on=opened,
+        )
+    seed.put(
+        cli,
+        "fleet_work_orders",
+        code="FW-05",
+        vehicle_id=vehicle,
+        fault="Done",
+        priority="critical",
+        status="closed",
+        opened_on="2025-11-01",
+        closed_on="2025-11-05",
+        resolution="Fixed",
+    )
+    report = answer(cli, 1, "ops", "fleet-work-backlog", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["priorities"] == [
+        {"priority": "critical", "orders": 2, "oldest_age_days": 12, "over_30_days": 0},
+        {"priority": "high", "orders": 0, "oldest_age_days": None, "over_30_days": 0},
+        {"priority": "normal", "orders": 1, "oldest_age_days": 48, "over_30_days": 1},
+        {"priority": "low", "orders": 1, "oldest_age_days": 7, "over_30_days": 0},
+    ]
+    assert report["open_orders"] == 4
+    assert report["attention"] == 2

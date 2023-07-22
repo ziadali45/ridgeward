@@ -1816,3 +1816,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops procurement-vendor-scorecard [--as-of D]` | Per-vendor promised lead days (x100), fill rate, ordered cents, and overdue orders with max days late; exits 1 on overdue outstanding orders |
 | `ops fleet-cost-per-hour-trend [--from-on D] [--to-on D]` | Monthly fuel plus labour cents per engine-hour span (x100) with change versus the previous month; exits 1 on a rise over 25% |
 | `ops fleet-fuel-anomalies [--from-on D] [--to-on D]` | Fill-to-fill litres per 100 km (x100) against each vehicle's median segment; exits 1 on segments over 1.5x the median |
+| `ops fleet-work-backlog [--as-of D]` | Open fleet work orders by priority with oldest age and over-30-day counts; exits 1 on critical orders over a week or any over thirty days |
