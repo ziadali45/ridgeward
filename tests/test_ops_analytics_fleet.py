@@ -120,3 +120,98 @@ def test_fleet_work_backlog_ages(cli: Cli) -> None:
     ]
     assert report["open_orders"] == 4
     assert report["attention"] == 2
+
+
+def test_fleet_parts_labour_mix_shares(cli: Cli) -> None:
+    member_id = seed.member(cli, role="patroller")
+    first = _vehicle(cli, "VEH-01")
+    second = _vehicle(cli, "VEH-02")
+    work_one = seed.put(
+        cli,
+        "fleet_work_orders",
+        code="FW-01",
+        vehicle_id=first,
+        fault="Track",
+        priority="normal",
+        status="closed",
+        opened_on="2026-01-10",
+        closed_on="2026-01-12",
+        resolution="Fixed",
+    )
+    seed.put(
+        cli,
+        "fleet_work_parts",
+        work_id=work_one,
+        name="Track pad",
+        quantity=2,
+        unit_cents=5000,
+        total_cents=10000,
+    )
+    seed.put(
+        cli,
+        "fleet_work_labour",
+        work_id=work_one,
+        member_id=member_id,
+        mechanic="M-01",
+        minutes=120,
+        rate_cents_per_hour=6000,
+        total_cents=12000,
+        worked_on="2026-01-11",
+    )
+    work_two = seed.put(
+        cli,
+        "fleet_work_orders",
+        code="FW-02",
+        vehicle_id=second,
+        fault="Electrics",
+        priority="high",
+        status="closed",
+        opened_on="2026-01-10",
+        closed_on="2026-01-12",
+        resolution="Fixed",
+    )
+    seed.put(
+        cli,
+        "fleet_work_parts",
+        work_id=work_two,
+        name="Fuse",
+        quantity=1,
+        unit_cents=1000,
+        total_cents=1000,
+    )
+    seed.put(
+        cli,
+        "fleet_work_labour",
+        work_id=work_two,
+        member_id=member_id,
+        mechanic="M-01",
+        minutes=180,
+        rate_cents_per_hour=6000,
+        total_cents=18000,
+        worked_on="2026-01-11",
+    )
+    report = answer(cli, 1, "ops", "fleet-parts-labour-mix")
+    assert isinstance(report, dict)
+    assert report["vehicles"] == [
+        {
+            "vehicle_code": "VEH-01",
+            "parts_cents": 10000,
+            "labour_cents": 12000,
+            "total_cents": 22000,
+            "labour_minutes": 120,
+            "labour_share_pct_x100": 5455,
+            "implied_labour_cents_per_hour_x100": 600000,
+            "needs_attention": False,
+        },
+        {
+            "vehicle_code": "VEH-02",
+            "parts_cents": 1000,
+            "labour_cents": 18000,
+            "total_cents": 19000,
+            "labour_minutes": 180,
+            "labour_share_pct_x100": 9474,
+            "implied_labour_cents_per_hour_x100": 600000,
+            "needs_attention": True,
+        },
+    ]
+    assert report["attention"] == 1

@@ -184,3 +184,60 @@ def fleet_work_backlog(conn: sqlite3.Connection, *, as_of: str | None = None) ->
         "open_orders": len(rows),
         "attention": attention,
     }
+
+
+def fleet_parts_labour_mix(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Parts versus labour cents per vehicle, with implied labour rate.
+
+    Labour is dated by worked day; parts join through their work
+    order's opened day, the only date parts carry. A vehicle whose
+    spend is at least eighty-five percent labour is usually a
+    diagnosis problem, not a parts problem, and needs attention.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT v.code AS vehicle_code, "
+        "(SELECT COALESCE(SUM(p.total_cents), 0) FROM fleet_work_parts p "
+        "JOIN fleet_work_orders w ON w.id = p.work_id WHERE w.vehicle_id = v.id "
+        "AND (? IS NULL OR w.opened_on >= ?) AND (? IS NULL OR w.opened_on <= ?)) "
+        "AS parts_cents, "
+        "(SELECT COALESCE(SUM(l.total_cents), 0) FROM fleet_work_labour l "
+        "JOIN fleet_work_orders w ON w.id = l.work_id WHERE w.vehicle_id = v.id "
+        "AND (? IS NULL OR l.worked_on >= ?) AND (? IS NULL OR l.worked_on <= ?)) "
+        "AS labour_cents, "
+        "(SELECT COALESCE(SUM(l.minutes), 0) FROM fleet_work_labour l "
+        "JOIN fleet_work_orders w ON w.id = l.work_id WHERE w.vehicle_id = v.id "
+        "AND (? IS NULL OR l.worked_on >= ?) AND (? IS NULL OR l.worked_on <= ?)) "
+        "AS labour_minutes "
+        "FROM vehicles v WHERE v.status != 'retired' ORDER BY v.code",
+        bounds + bounds + bounds,
+    ).fetchall()
+    vehicles: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        parts, labour = int(row["parts_cents"]), int(row["labour_cents"])
+        minutes = int(row["labour_minutes"])
+        share = oc.pct_x100(labour, parts + labour)
+        flagged = share is not None and share >= 8500
+        attention += 1 if flagged else 0
+        vehicles.append(
+            {
+                "vehicle_code": str(row["vehicle_code"]),
+                "parts_cents": parts,
+                "labour_cents": labour,
+                "total_cents": parts + labour,
+                "labour_minutes": minutes,
+                "labour_share_pct_x100": share,
+                "implied_labour_cents_per_hour_x100": oc.scaled_x100(labour * 60, minutes),
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "vehicles": vehicles,
+        "attention": attention,
+    }

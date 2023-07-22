@@ -124,6 +124,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_fleet_work_backlog,
         "--as-of",
     ),
+    (
+        "fleet-parts-labour-mix",
+        "parts versus labour spend per vehicle; exits 1 on labour-heavy",
+        h.cmd_fleet_parts_labour_mix,
+        "--from-on --to-on",
+    ),
 )
 
 
