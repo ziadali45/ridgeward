@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops fleet-work-backlog`: open workshop orders aged by
+  priority; exits 1 on critical work over a week old or
+  any order open longer than thirty days.
 - `ops fleet-fuel-anomalies`: fill-to-fill consumption
   segments against each vehicle's median; exits 1 on
   segments above one and a half times the median.

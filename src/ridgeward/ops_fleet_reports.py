@@ -139,3 +139,48 @@ def fleet_fuel_anomalies(
         "segments": segments,
         "attention": attention,
     }
+
+
+def fleet_work_backlog(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+    """Open workshop orders aged by priority.
+
+    ``attention`` counts critical orders open more than a week and
+    any order open more than thirty days -- the two shapes of
+    workshop drift a manager should chase first.
+    """
+    day = oc.as_of_day(as_of)
+    rows = conn.execute(
+        "SELECT priority, opened_on FROM fleet_work_orders WHERE status = 'open'"
+    ).fetchall()
+    order = ("critical", "high", "normal", "low")
+    stats = {
+        name: {"priority": name, "orders": 0, "oldest_age_days": None, "over_30_days": 0}
+        for name in order
+    }
+    attention = 0
+    for row in rows:
+        age = (day - date.fromisoformat(str(row["opened_on"]))).days
+        entry = stats.setdefault(
+            str(row["priority"]),
+            {
+                "priority": str(row["priority"]),
+                "orders": 0,
+                "oldest_age_days": None,
+                "over_30_days": 0,
+            },
+        )
+        entry["orders"] = int(str(entry["orders"])) + 1
+        oldest = entry["oldest_age_days"]
+        entry["oldest_age_days"] = age if oldest is None else max(int(str(oldest)), age)
+        if age > 30:
+            entry["over_30_days"] = int(str(entry["over_30_days"])) + 1
+            attention += 1
+        elif row["priority"] == "critical" and age > 7:
+            attention += 1
+    priorities = [stats[name] for name in order if name in stats]
+    return {
+        "as_of": day.isoformat(),
+        "priorities": priorities,
+        "open_orders": len(rows),
+        "attention": attention,
+    }

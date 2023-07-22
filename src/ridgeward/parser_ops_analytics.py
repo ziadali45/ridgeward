@@ -118,6 +118,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_fleet_fuel_anomalies,
         "--from-on --to-on",
     ),
+    (
+        "fleet-work-backlog",
+        "open workshop orders aged by priority; exits 1 on drift",
+        h.cmd_fleet_work_backlog,
+        "--as-of",
+    ),
 )
 
 
