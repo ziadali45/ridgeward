@@ -100,3 +100,8 @@ cmd_fleet_work_backlog = hc.read(
     fields=("as_of",),
     negative=hc.key_negative("attention"),
 )
+cmd_fleet_parts_labour_mix = hc.read(
+    ops_fleet_reports.fleet_parts_labour_mix,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

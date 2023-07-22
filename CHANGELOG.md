@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops fleet-parts-labour-mix`: parts versus labour spend
+  per vehicle with the implied labour rate; exits 1 on
+  labour-heavy vehicles.
 - `ops fleet-work-backlog`: open workshop orders aged by
   priority; exits 1 on critical work over a week old or
   any order open longer than thirty days.
