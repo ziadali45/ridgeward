@@ -215,3 +215,58 @@ def test_fleet_parts_labour_mix_shares(cli: Cli) -> None:
         },
     ]
     assert report["attention"] == 1
+
+
+def test_fleet_maintenance_forecast_states(cli: Cli) -> None:
+    first = _vehicle(cli, "VEH-01", odometer=10400)
+    second = _vehicle(cli, "VEH-02", odometer=8000)
+    seed.put(
+        cli,
+        "maintenance_records",
+        vehicle_id=first,
+        kind="service",
+        status="scheduled",
+        due_on="2026-03-01",
+        due_odometer_km=10400,
+    )
+    seed.put(
+        cli,
+        "maintenance_records",
+        vehicle_id=second,
+        kind="inspection",
+        status="scheduled",
+        due_on="2026-02-10",
+        due_odometer_km=9000,
+    )
+    seed.put(
+        cli,
+        "maintenance_records",
+        vehicle_id=second,
+        kind="track",
+        status="scheduled",
+        due_on="2026-06-01",
+        due_odometer_km=12000,
+    )
+    report = answer(cli, 1, "ops", "fleet-maintenance-forecast", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["entries"] == [
+        {
+            "vehicle_code": "VEH-01",
+            "kind": "service",
+            "due_on": "2026-03-01",
+            "days_until_due": 28,
+            "due_odometer_km": 10400,
+            "km_remaining": 0,
+            "state": "overdue",
+        },
+        {
+            "vehicle_code": "VEH-02",
+            "kind": "inspection",
+            "due_on": "2026-02-10",
+            "days_until_due": 9,
+            "due_odometer_km": 9000,
+            "km_remaining": 1000,
+            "state": "due_soon",
+        },
+    ]
+    assert report["attention"] == 1

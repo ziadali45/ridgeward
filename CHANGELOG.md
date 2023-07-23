@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops fleet-maintenance-forecast`: scheduled maintenance
+  by due date and remaining kilometres; exits 1 when any
+  record is overdue by either measure.
 - `ops fleet-parts-labour-mix`: parts versus labour spend
   per vehicle with the implied labour rate; exits 1 on
   labour-heavy vehicles.

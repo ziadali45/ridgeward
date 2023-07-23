@@ -105,3 +105,8 @@ cmd_fleet_parts_labour_mix = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_fleet_maintenance_forecast = hc.read(
+    ops_fleet_reports.fleet_maintenance_forecast,
+    fields=("as_of within_days",),
+    negative=hc.key_negative("attention"),
+)
