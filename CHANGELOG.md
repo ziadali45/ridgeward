@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops cert-expiry-forecast`: certification expiry forecast
+  with sole-holder risk per kind; exits 1 on expired
+  credentials or a capability resting on one person.
 - `ops fleet-maintenance-forecast`: scheduled maintenance
   by due date and remaining kilometres; exits 1 when any
   record is overdue by either measure.
