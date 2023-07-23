@@ -136,6 +136,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_fleet_maintenance_forecast,
         "--as-of --within-days:int",
     ),
+    (
+        "cert-expiry-forecast",
+        "certification expiry and sole-holder risk; exits 1 on risk",
+        h.cmd_cert_expiry_forecast,
+        "--as-of --within-days:int",
+    ),
 )
 
 

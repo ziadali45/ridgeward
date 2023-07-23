@@ -1,0 +1,86 @@
+"""People analytics: certifications, shifts, training, schedule risk.
+
+Coverage is a people problem before it is a roster problem: who is
+certified, who actually shows up, and where one person is the
+whole bench. Exact counts and minutes throughout.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import date
+
+from ridgeward import ops_analytics_common as oc
+
+_SHIFT_MINUTES = (
+    "(CAST(strftime('%s', s.ends_at) AS INTEGER) "
+    "- CAST(strftime('%s', s.starts_at) AS INTEGER)) / 60"
+)
+
+
+def cert_expiry_forecast(
+    conn: sqlite3.Connection, *, as_of: str | None = None, within_days: int | None = None
+) -> dict[str, object]:
+    """Certification expiry forecast with sole-holder risk per kind.
+
+    The latest expiry per member and kind is the live credential.
+    A kind with exactly one valid holder whose credential expires
+    inside the horizon (or already did) is a sole-holder risk: one
+    sick day from losing the capability. ``attention`` counts
+    expired credentials plus sole-holder risks.
+    """
+    day = oc.as_of_day(as_of)
+    horizon = oc.bounded(within_days, "within_days", default=90, minimum=0, maximum=730)
+    rows = conn.execute(
+        "SELECT m.code AS member_code, c.kind, MAX(c.expires_on) AS expires_on "
+        "FROM certifications c JOIN members m ON m.id = c.member_id "
+        "WHERE m.status = 'active' GROUP BY m.id, c.kind ORDER BY c.kind, m.code"
+    ).fetchall()
+    kinds: dict[str, dict[str, object]] = {}
+    expiring: list[dict[str, object]] = []
+    expired = 0
+    for row in rows:
+        kind = str(row["kind"])
+        expires = date.fromisoformat(str(row["expires_on"]))
+        days = (expires - day).days
+        entry = kinds.setdefault(
+            kind,
+            {
+                "kind": kind,
+                "holders": 0,
+                "valid_holders": 0,
+                "expiring": 0,
+                "expired": 0,
+                "sole_holder_risk": False,
+            },
+        )
+        entry["holders"] = int(str(entry["holders"])) + 1
+        if days < 0:
+            entry["expired"] = int(str(entry["expired"])) + 1
+            expired += 1
+        else:
+            entry["valid_holders"] = int(str(entry["valid_holders"])) + 1
+        if days <= horizon:
+            entry["expiring"] = int(str(entry["expiring"])) + 1
+            expiring.append(
+                {
+                    "member_code": str(row["member_code"]),
+                    "kind": kind,
+                    "expires_on": expires.isoformat(),
+                    "days_until_expiry": days,
+                    "state": "expired" if days < 0 else "due_30" if days <= 30 else "due_horizon",
+                }
+            )
+    sole_risks = 0
+    for entry in kinds.values():
+        risk = int(str(entry["valid_holders"])) <= 1 and int(str(entry["expiring"])) > 0
+        entry["sole_holder_risk"] = risk
+        sole_risks += 1 if risk else 0
+    expiring.sort(key=lambda e: (int(str(e["days_until_expiry"])), str(e["member_code"])))
+    return {
+        "as_of": day.isoformat(),
+        "within_days": horizon,
+        "kinds": [kinds[name] for name in sorted(kinds)],
+        "expiring": expiring,
+        "attention": expired + sole_risks,
+    }
