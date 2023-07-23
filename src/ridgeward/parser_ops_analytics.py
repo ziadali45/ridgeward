@@ -130,6 +130,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_fleet_parts_labour_mix,
         "--from-on --to-on",
     ),
+    (
+        "fleet-maintenance-forecast",
+        "scheduled maintenance by date/odometer; exits 1 on overdue",
+        h.cmd_fleet_maintenance_forecast,
+        "--as-of --within-days:int",
+    ),
 )
 
 

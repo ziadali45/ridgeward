@@ -1818,3 +1818,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops fleet-fuel-anomalies [--from-on D] [--to-on D]` | Fill-to-fill litres per 100 km (x100) against each vehicle's median segment; exits 1 on segments over 1.5x the median |
 | `ops fleet-work-backlog [--as-of D]` | Open fleet work orders by priority with oldest age and over-30-day counts; exits 1 on critical orders over a week or any over thirty days |
 | `ops fleet-parts-labour-mix [--from-on D] [--to-on D]` | Parts and labour cents, labour share, and implied labour rate per vehicle; exits 1 when labour is at least 85% of a vehicle's spend |
+| `ops fleet-maintenance-forecast [--as-of D] [--within-days N]` | Scheduled maintenance forecast by due date and remaining kilometres; exits 1 when any record is overdue by either measure |
