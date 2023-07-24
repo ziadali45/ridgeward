@@ -121,3 +121,8 @@ cmd_cert_expiry_forecast = hc.read(
     fields=("as_of within_days",),
     negative=hc.key_negative("attention"),
 )
+cmd_shift_fill_rate = hc.read(
+    ops_people_reports.shift_fill_rate,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

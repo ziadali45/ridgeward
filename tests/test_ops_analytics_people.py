@@ -55,3 +55,65 @@ def test_cert_expiry_forecast_sole_holder(cli: Cli) -> None:
     assert [e["member_code"] for e in report["expiring"]] == ["M-03", "M-01", "M-04"]
     assert report["expiring"][0]["days_until_expiry"] == -17
     assert report["attention"] == 3
+
+
+def test_shift_fill_rate_by_zone(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    members = [seed.member(cli, f"M-0{index}") for index in range(1, 5)]
+    first = seed.put(
+        cli,
+        "shifts",
+        code="SH-01",
+        zone_id=zone_id,
+        starts_at="2026-02-02T08:00:00",
+        ends_at="2026-02-02T16:00:00",
+        min_staff=3,
+        status="confirmed",
+    )
+    second = seed.put(
+        cli,
+        "shifts",
+        code="SH-02",
+        zone_id=zone_id,
+        starts_at="2026-02-03T08:00:00",
+        ends_at="2026-02-03T16:00:00",
+        min_staff=2,
+        status="planned",
+    )
+    for member_id, status in [
+        (members[0], "confirmed"),
+        (members[1], "assigned"),
+        (members[2], "declined"),
+    ]:
+        seed.put(
+            cli,
+            "assignments",
+            shift_id=first,
+            member_id=member_id,
+            assignment_role="patroller",
+            status=status,
+        )
+    for member_id in members[:2]:
+        seed.put(
+            cli,
+            "assignments",
+            shift_id=second,
+            member_id=member_id,
+            assignment_role="patroller",
+            status="confirmed",
+        )
+    report = answer(
+        cli, 1, "ops", "shift-fill-rate", "--from-on", "2026-02-01", "--to-on", "2026-02-28"
+    )
+    assert isinstance(report, dict)
+    assert report["zones"] == [
+        {
+            "zone_code": "T-01",
+            "shifts": 2,
+            "min_staff": 5,
+            "assigned": 4,
+            "understaffed_shifts": 1,
+            "fill_rate_pct_x100": 8000,
+        }
+    ]
+    assert report["attention"] == 1

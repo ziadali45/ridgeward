@@ -84,3 +84,57 @@ def cert_expiry_forecast(
         "expiring": expiring,
         "attention": expired + sole_risks,
     }
+
+
+def shift_fill_rate(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Minimum staffing versus assigned members, by zone.
+
+    Fill is assigned seats (assigned, confirmed, or completed)
+    over summed minimum staff on live shifts; declined and no-show
+    assignments do not fill a seat. ``attention`` counts shifts
+    that start below their minimum.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT z.code AS zone_code, s.id, s.min_staff, "
+        "(SELECT COUNT(*) FROM assignments a WHERE a.shift_id = s.id "
+        "AND a.status IN ('assigned', 'confirmed', 'completed')) AS assigned "
+        "FROM shifts s JOIN zones z ON z.id = s.zone_id "
+        "WHERE s.status != 'cancelled' "
+        "AND (? IS NULL OR date(s.starts_at) >= ?) "
+        "AND (? IS NULL OR date(s.starts_at) <= ?) ORDER BY z.code, s.starts_at",
+        bounds,
+    ).fetchall()
+    zones: dict[str, dict[str, object]] = {}
+    attention = 0
+    for row in rows:
+        entry = zones.setdefault(
+            str(row["zone_code"]),
+            {
+                "zone_code": str(row["zone_code"]),
+                "shifts": 0,
+                "min_staff": 0,
+                "assigned": 0,
+                "understaffed_shifts": 0,
+                "fill_rate_pct_x100": None,
+            },
+        )
+        entry["shifts"] = int(str(entry["shifts"])) + 1
+        entry["min_staff"] = int(str(entry["min_staff"])) + int(row["min_staff"])
+        entry["assigned"] = int(str(entry["assigned"])) + int(row["assigned"])
+        if int(row["assigned"]) < int(row["min_staff"]):
+            entry["understaffed_shifts"] = int(str(entry["understaffed_shifts"])) + 1
+            attention += 1
+    for entry in zones.values():
+        entry["fill_rate_pct_x100"] = oc.pct_x100(
+            int(str(entry["assigned"])), int(str(entry["min_staff"]))
+        )
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "zones": [zones[name] for name in sorted(zones)],
+        "attention": attention,
+    }

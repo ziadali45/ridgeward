@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops shift-fill-rate`: assigned seats versus minimum
+  staffing by zone; exits 1 when a live shift starts
+  below its minimum.
 - `ops cert-expiry-forecast`: certification expiry forecast
   with sole-holder risk per kind; exits 1 on expired
   credentials or a capability resting on one person.
