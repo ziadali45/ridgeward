@@ -117,3 +117,69 @@ def test_shift_fill_rate_by_zone(cli: Cli) -> None:
         }
     ]
     assert report["attention"] == 1
+
+
+def test_member_hours_equity_spread(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    busy = seed.member(cli, "M-01")
+    light = seed.member(cli, "M-02", role="patroller")
+    seed.member(cli, "M-03", role="medic")
+    for index, hours in enumerate((8, 8, 8)):
+        shift = seed.put(
+            cli,
+            "shifts",
+            code=f"SH-0{index}",
+            zone_id=zone_id,
+            starts_at=f"2026-02-0{index + 2}T08:00:00",
+            ends_at=f"2026-02-0{index + 2}T{8 + hours}:00:00",
+            min_staff=1,
+            status="confirmed",
+        )
+        seed.put(
+            cli,
+            "assignments",
+            shift_id=shift,
+            member_id=busy,
+            assignment_role="lead",
+            status="confirmed",
+        )
+    shift = seed.put(
+        cli,
+        "shifts",
+        code="SH-09",
+        zone_id=zone_id,
+        starts_at="2026-02-05T08:00:00",
+        ends_at="2026-02-05T12:00:00",
+        min_staff=1,
+        status="confirmed",
+    )
+    seed.put(
+        cli,
+        "assignments",
+        shift_id=shift,
+        member_id=light,
+        assignment_role="patroller",
+        status="completed",
+    )
+    report = answer(cli, 1, "ops", "member-hours-equity")
+    assert isinstance(report, dict)
+    assert report["total_minutes"] == 1680
+    assert report["members"] == [
+        {
+            "member_code": "M-01",
+            "role": "lead",
+            "shifts": 3,
+            "minutes": 1440,
+            "share_pct_x100": 8571,
+        },
+        {
+            "member_code": "M-02",
+            "role": "patroller",
+            "shifts": 1,
+            "minutes": 240,
+            "share_pct_x100": 1429,
+        },
+        {"member_code": "M-03", "role": "medic", "shifts": 0, "minutes": 0, "share_pct_x100": 0},
+    ]
+    assert report["max_min_ratio_x100"] == 600
+    assert report["attention"] == 1
