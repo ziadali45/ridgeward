@@ -148,6 +148,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_shift_fill_rate,
         "--from-on --to-on",
     ),
+    (
+        "member-hours-equity",
+        "assigned minutes per member and spread; exits 1 when lopsided",
+        h.cmd_member_hours_equity,
+        "--from-on --to-on",
+    ),
 )
 
 

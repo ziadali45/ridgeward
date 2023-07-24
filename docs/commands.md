@@ -1821,3 +1821,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops fleet-maintenance-forecast [--as-of D] [--within-days N]` | Scheduled maintenance forecast by due date and remaining kilometres; exits 1 when any record is overdue by either measure |
 | `ops cert-expiry-forecast [--as-of D] [--within-days N]` | Latest credential per member/kind forecast with valid holders and sole-holder risk per kind; exits 1 on expired credentials or sole-holder risks |
 | `ops shift-fill-rate [--from-on D] [--to-on D]` | Assigned seats versus summed minimum staff by zone with fill rate; exits 1 when any live shift starts below minimum |
+| `ops member-hours-equity [--from-on D] [--to-on D]` | Confirmed/completed shift minutes and share per active member with max/min ratio; exits 1 when one member carries over 40% or the ratio reaches 3:1 |

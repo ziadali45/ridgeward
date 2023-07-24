@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops member-hours-equity`: assigned minutes and share per
+  active member with the max/min spread; exits 1 when the
+  load concentrates on one member.
 - `ops shift-fill-rate`: assigned seats versus minimum
   staffing by zone; exits 1 when a live shift starts
   below its minimum.

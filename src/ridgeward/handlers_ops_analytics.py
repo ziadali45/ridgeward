@@ -126,3 +126,8 @@ cmd_shift_fill_rate = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_member_hours_equity = hc.read(
+    ops_people_reports.member_hours_equity,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)
