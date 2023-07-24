@@ -142,6 +142,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_cert_expiry_forecast,
         "--as-of --within-days:int",
     ),
+    (
+        "shift-fill-rate",
+        "minimum staffing versus assigned by zone; exits 1 understaffed",
+        h.cmd_shift_fill_rate,
+        "--from-on --to-on",
+    ),
 )
 
 
