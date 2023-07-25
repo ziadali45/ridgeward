@@ -183,3 +183,62 @@ def test_member_hours_equity_spread(cli: Cli) -> None:
     ]
     assert report["max_min_ratio_x100"] == 600
     assert report["attention"] == 1
+
+
+def test_training_throughput_by_kind(cli: Cli) -> None:
+    instructor = seed.member(cli)
+    members = [seed.member(cli, f"M-1{index}", role="patroller") for index in range(5)]
+    course = seed.put(
+        cli,
+        "courses",
+        code="CRS-01",
+        title="Patrol refresher",
+        certification_kind="patrol",
+        duration_minutes=240,
+        provider="Internal",
+    )
+    session = seed.put(
+        cli,
+        "course_sessions",
+        code="SES-01",
+        course_id=course,
+        starts_at="2026-02-10T09:00:00",
+        ends_at="2026-02-10T13:00:00",
+        location="Hut",
+        instructor_member_id=instructor,
+        capacity=10,
+    )
+    outcomes = [
+        ("attended", 90),
+        ("attended", 80),
+        ("absent", None),
+        ("absent", None),
+        ("excused", None),
+    ]
+    for member_id, (status, score) in zip(members, outcomes, strict=True):
+        seed.put(
+            cli,
+            "attendance",
+            session_id=session,
+            member_id=member_id,
+            status=status,
+            score_percent=score,
+        )
+    report = answer(cli, 1, "ops", "training-throughput")
+    assert isinstance(report, dict)
+    assert report["kinds"] == [
+        {
+            "certification_kind": "patrol",
+            "sessions": 1,
+            "capacity": 10,
+            "enrolled": 2,
+            "attended": 2,
+            "absent": 2,
+            "excused": 1,
+            "attendance_rate_pct_x100": 5000,
+            "seat_use_pct_x100": 2000,
+            "avg_score_x100": 8500,
+            "needs_attention": True,
+        }
+    ]
+    assert report["attention"] == 1

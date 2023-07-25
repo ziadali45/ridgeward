@@ -131,3 +131,8 @@ cmd_member_hours_equity = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_training_throughput = hc.read(
+    ops_people_reports.training_throughput,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

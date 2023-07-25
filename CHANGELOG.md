@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops training-throughput`: sessions, seat use, attendance,
+  and scores by certification kind; exits 1 when attendance
+  falls under seventy percent.
 - `ops member-hours-equity`: assigned minutes and share per
   active member with the max/min spread; exits 1 when the
   load concentrates on one member.
