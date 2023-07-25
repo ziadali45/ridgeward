@@ -200,3 +200,65 @@ def member_hours_equity(
         "max_min_ratio_x100": ratio,
         "attention": attention,
     }
+
+
+def training_throughput(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Course sessions, seat use, attendance, and scores by cert kind.
+
+    Attendance rate is attended over attended-plus-absent (excused
+    and merely registered do not punish a course); seat use is
+    enrolled over capacity. ``attention`` counts kinds whose
+    attendance rate falls under seventy percent.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT c.certification_kind AS kind, COUNT(DISTINCT s.id) AS sessions, "
+        "(SELECT COALESCE(SUM(s2.capacity), 0) FROM course_sessions s2 "
+        "JOIN courses c2 ON c2.id = s2.course_id "
+        "WHERE c2.certification_kind = c.certification_kind "
+        "AND (? IS NULL OR date(s2.starts_at) >= ?) "
+        "AND (? IS NULL OR date(s2.starts_at) <= ?)) AS capacity, "
+        "SUM(a.status IN ('registered', 'attended')) AS enrolled, "
+        "SUM(a.status = 'attended') AS attended, "
+        "SUM(a.status = 'absent') AS absent, "
+        "SUM(a.status = 'excused') AS excused, "
+        "COALESCE(SUM(a.score_percent), 0) AS score_total, "
+        "SUM(a.score_percent IS NOT NULL) AS scored "
+        "FROM courses c JOIN course_sessions s ON s.course_id = c.id "
+        "LEFT JOIN attendance a ON a.session_id = s.id "
+        "WHERE (? IS NULL OR date(s.starts_at) >= ?) "
+        "AND (? IS NULL OR date(s.starts_at) <= ?) "
+        "GROUP BY c.certification_kind ORDER BY c.certification_kind",
+        bounds + bounds,
+    ).fetchall()
+    kinds: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        attended, absent = int(row["attended"] or 0), int(row["absent"] or 0)
+        rate = oc.pct_x100(attended, attended + absent)
+        flagged = rate is not None and rate < 7000
+        attention += 1 if flagged else 0
+        kinds.append(
+            {
+                "certification_kind": str(row["kind"]),
+                "sessions": int(row["sessions"]),
+                "capacity": int(row["capacity"]),
+                "enrolled": int(row["enrolled"] or 0),
+                "attended": attended,
+                "absent": absent,
+                "excused": int(row["excused"] or 0),
+                "attendance_rate_pct_x100": rate,
+                "seat_use_pct_x100": oc.pct_x100(int(row["enrolled"] or 0), int(row["capacity"])),
+                "avg_score_x100": oc.scaled_x100(int(row["score_total"]), int(row["scored"] or 0)),
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "kinds": kinds,
+        "attention": attention,
+    }
