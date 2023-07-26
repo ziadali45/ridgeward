@@ -160,6 +160,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_training_throughput,
         "--from-on --to-on",
     ),
+    (
+        "schedule-plan-risk",
+        "unfilled plan seats by role and plan; exits 1 on risky gaps",
+        h.cmd_schedule_plan_risk,
+        "--as-of",
+    ),
 )
 
 

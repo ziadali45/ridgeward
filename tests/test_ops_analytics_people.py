@@ -242,3 +242,75 @@ def test_training_throughput_by_kind(cli: Cli) -> None:
         }
     ]
     assert report["attention"] == 1
+
+
+def test_schedule_plan_risk_gaps(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    member_id = seed.member(cli)
+    plan = seed.put(
+        cli,
+        "schedule_plans",
+        code="PLAN-01",
+        starts_on="2026-02-05",
+        ends_on="2026-02-11",
+        status="approved",
+        force_approved=1,
+    )
+    later = seed.put(
+        cli,
+        "schedule_plans",
+        code="PLAN-02",
+        starts_on="2026-03-01",
+        ends_on="2026-03-07",
+        status="draft",
+        force_approved=0,
+    )
+    slots = [
+        (plan, "patroller", "filled", member_id),
+        (plan, "patroller", "unfilled", None),
+        (plan, "medic", "unfilled", None),
+        (later, "medic", "unfilled", None),
+    ]
+    for index, (plan_id, role, status, who) in enumerate(slots):
+        seed.put(
+            cli,
+            "plan_assignments",
+            plan_id=plan_id,
+            requirement_id=1,
+            member_id=who,
+            zone_id=zone_id,
+            role=role,
+            priority="normal",
+            on_date="2026-02-05",
+            seat=index + 1,
+            starts_at="2026-02-05T08:00:00",
+            ends_at="2026-02-05T16:00:00",
+            status=status,
+        )
+    report = answer(cli, 1, "ops", "schedule-plan-risk", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["plans"] == [
+        {
+            "plan_code": "PLAN-01",
+            "status": "approved",
+            "starts_on": "2026-02-05",
+            "force_approved": True,
+            "filled": 1,
+            "unfilled": 2,
+            "risky": True,
+        },
+        {
+            "plan_code": "PLAN-02",
+            "status": "draft",
+            "starts_on": "2026-03-01",
+            "force_approved": False,
+            "filled": 0,
+            "unfilled": 1,
+            "risky": False,
+        },
+    ]
+    assert report["roles"] == [
+        {"role": "medic", "filled": 0, "unfilled": 2, "unfilled_rate_pct_x100": 10000},
+        {"role": "patroller", "filled": 1, "unfilled": 1, "unfilled_rate_pct_x100": 5000},
+    ]
+    assert report["attention"] == 2
