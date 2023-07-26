@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops schedule-plan-risk`: unfilled seats by plan and role
+  with force-approved plans named; exits 1 on gaps in
+  approved or imminent plans.
 - `ops training-throughput`: sessions, seat use, attendance,
   and scores by certification kind; exits 1 when attendance
   falls under seventy percent.

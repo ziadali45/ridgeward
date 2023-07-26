@@ -262,3 +262,61 @@ def training_throughput(
         "kinds": kinds,
         "attention": attention,
     }
+
+
+def schedule_plan_risk(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
+    """Unfilled plan seats by role, and which plans carry the risk.
+
+    Draft gaps are planning; gaps in an approved plan, or in a plan
+    starting within seven days, are coverage risk. Force-approved
+    plans are named because their gaps were accepted knowingly.
+    ``attention`` counts unfilled seats in risky plans.
+    """
+    day = oc.as_of_day(as_of)
+    rows = conn.execute(
+        "SELECT p.code AS plan_code, p.status, p.starts_on, p.force_approved, "
+        "pa.role, pa.status AS slot_status, COUNT(*) AS slots "
+        "FROM schedule_plans p LEFT JOIN plan_assignments pa ON pa.plan_id = p.id "
+        "WHERE p.status IN ('draft', 'approved') "
+        "GROUP BY p.id, pa.role, pa.status ORDER BY p.code, pa.role"
+    ).fetchall()
+    plans: dict[str, dict[str, object]] = {}
+    roles: dict[str, dict[str, object]] = {}
+    attention = 0
+    for row in rows:
+        starts = date.fromisoformat(str(row["starts_on"]))
+        risky = row["status"] == "approved" or (starts - day).days <= 7
+        plan = plans.setdefault(
+            str(row["plan_code"]),
+            {
+                "plan_code": str(row["plan_code"]),
+                "status": str(row["status"]),
+                "starts_on": str(row["starts_on"]),
+                "force_approved": bool(row["force_approved"]),
+                "filled": 0,
+                "unfilled": 0,
+                "risky": risky,
+            },
+        )
+        if row["role"] is None:
+            continue
+        role = roles.setdefault(
+            str(row["role"]),
+            {"role": str(row["role"]), "filled": 0, "unfilled": 0, "unfilled_rate_pct_x100": None},
+        )
+        key = "filled" if row["slot_status"] == "filled" else "unfilled"
+        plan[key] = int(str(plan[key])) + int(row["slots"])
+        role[key] = int(str(role[key])) + int(row["slots"])
+        if key == "unfilled" and risky:
+            attention += int(row["slots"])
+    for role in roles.values():
+        role["unfilled_rate_pct_x100"] = oc.pct_x100(
+            int(str(role["unfilled"])),
+            int(str(role["filled"])) + int(str(role["unfilled"])),
+        )
+    return {
+        "as_of": day.isoformat(),
+        "plans": [plans[name] for name in sorted(plans)],
+        "roles": [roles[name] for name in sorted(roles)],
+        "attention": attention,
+    }

@@ -136,3 +136,8 @@ cmd_training_throughput = hc.read(
     fields=("from_on to_on",),
     negative=hc.key_negative("attention"),
 )
+cmd_schedule_plan_risk = hc.read(
+    ops_people_reports.schedule_plan_risk,
+    fields=("as_of",),
+    negative=hc.key_negative("attention"),
+)
