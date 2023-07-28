@@ -166,6 +166,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_schedule_plan_risk,
         "--as-of",
     ),
+    (
+        "k9-training-consistency",
+        "training minutes versus target per dog; exits 1 under target",
+        h.cmd_k9_training_consistency,
+        "--as-of --days:int",
+    ),
 )
 
 

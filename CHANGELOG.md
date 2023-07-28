@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops k9-training-consistency`: training minutes versus
+  the weekly pro-rata target per dog; exits 1 when an
+  operational dog falls under target.
 - `ops schedule-plan-risk`: unfilled seats by plan and role
   with force-approved plans named; exits 1 on gaps in
   approved or imminent plans.

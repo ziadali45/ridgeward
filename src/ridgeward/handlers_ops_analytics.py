@@ -13,6 +13,7 @@ from ridgeward import (
     ops_fleet_reports,
     ops_lift_reports,
     ops_people_reports,
+    ops_response_reports,
     ops_snow_reports,
 )
 
@@ -139,5 +140,10 @@ cmd_training_throughput = hc.read(
 cmd_schedule_plan_risk = hc.read(
     ops_people_reports.schedule_plan_risk,
     fields=("as_of",),
+    negative=hc.key_negative("attention"),
+)
+cmd_k9_training_consistency = hc.read(
+    ops_response_reports.k9_training_consistency,
+    fields=("as_of days",),
     negative=hc.key_negative("attention"),
 )

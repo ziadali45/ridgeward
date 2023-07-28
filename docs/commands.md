@@ -1824,3 +1824,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops member-hours-equity [--from-on D] [--to-on D]` | Confirmed/completed shift minutes and share per active member with max/min ratio; exits 1 when one member carries over 40% or the ratio reaches 3:1 |
 | `ops training-throughput [--from-on D] [--to-on D]` | Sessions, capacity, enrolled/attended/absent, attendance rate, seat use, and average score by certification kind; exits 1 under 70% attendance |
 | `ops schedule-plan-risk [--as-of D]` | Filled/unfilled seats by plan and role, force-approved plans named; exits 1 on unfilled seats in approved or starting-within-7-days plans |
+| `ops k9-training-consistency [--as-of D] [--days N]` | Sessions, minutes versus the 180-minute weekly pro-rata target, pass rate, and recency per dog; exits 1 when an operational dog is under target |
