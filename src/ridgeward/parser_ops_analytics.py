@@ -172,6 +172,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_k9_training_consistency,
         "--as-of --days:int",
     ),
+    (
+        "radio-channel-health",
+        "check quality and recency per channel; exits 1 on stale/dead",
+        h.cmd_radio_channel_health,
+        "--as-of --stale-hours:int",
+    ),
 )
 
 

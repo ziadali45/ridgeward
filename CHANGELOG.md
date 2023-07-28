@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops radio-channel-health`: check quality and recency per
+  channel; exits 1 when an active channel's latest check
+  was unreachable or has gone stale.
 - `ops k9-training-consistency`: training minutes versus
   the weekly pro-rata target per dog; exits 1 when an
   operational dog falls under target.

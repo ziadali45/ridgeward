@@ -60,3 +60,65 @@ def k9_training_consistency(
             }
         )
     return {"as_of": day.isoformat(), "days": span, "dogs": dogs, "attention": attention}
+
+
+def radio_channel_health(
+    conn: sqlite3.Connection, *, as_of: str | None = None, stale_hours: int | None = None
+) -> dict[str, object]:
+    """Check quality and recency per active radio channel.
+
+    A channel is only as good as its last check: clear rate over
+    the window, the latest result, and hours since that check.
+    ``attention`` counts active channels whose latest check was
+    unreachable or older than ``stale_hours`` (never checked
+    counts as stale).
+    """
+    day = oc.as_of_day(as_of)
+    stale = oc.bounded(stale_hours, "stale_hours", default=24, minimum=1, maximum=720)
+    rows = conn.execute(
+        "SELECT c.code AS channel_code, c.purpose, c.status, "
+        "COUNT(k.id) AS checks, COALESCE(SUM(k.result = 'clear'), 0) AS clear_checks, "
+        "COALESCE(SUM(k.result = 'weak'), 0) AS weak_checks, "
+        "COALESCE(SUM(k.result = 'unreachable'), 0) AS unreachable_checks, "
+        "(SELECT k2.result FROM radio_checks k2 WHERE k2.channel_id = c.id "
+        "ORDER BY k2.checked_at DESC, k2.id DESC LIMIT 1) AS last_result, "
+        "(SELECT MAX(k3.checked_at) FROM radio_checks k3 "
+        "WHERE k3.channel_id = c.id) AS last_checked_at, "
+        "(SELECT COUNT(*) FROM radio_log l WHERE l.channel_id = c.id "
+        "AND l.kind = 'emergency') AS emergency_messages "
+        "FROM radio_channels c LEFT JOIN radio_checks k ON k.channel_id = c.id "
+        "WHERE c.status != 'retired' GROUP BY c.id ORDER BY c.code"
+    ).fetchall()
+    channels: list[dict[str, object]] = []
+    attention = 0
+    for row in rows:
+        last = row["last_checked_at"]
+        hours_since: int | None = None
+        if last:
+            checked_day = date.fromisoformat(str(last)[:10])
+            hours_since = (day - checked_day).days * 24
+        flagged = row["status"] == "active" and (
+            row["last_result"] == "unreachable" or hours_since is None or hours_since > stale
+        )
+        attention += 1 if flagged else 0
+        channels.append(
+            {
+                "channel_code": str(row["channel_code"]),
+                "purpose": str(row["purpose"]),
+                "status": str(row["status"]),
+                "checks": int(row["checks"]),
+                "clear_rate_pct_x100": oc.pct_x100(int(row["clear_checks"]), int(row["checks"])),
+                "weak_checks": int(row["weak_checks"]),
+                "unreachable_checks": int(row["unreachable_checks"]),
+                "last_result": row["last_result"],
+                "last_checked_at": last,
+                "emergency_messages": int(row["emergency_messages"]),
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "as_of": day.isoformat(),
+        "stale_hours": stale,
+        "channels": channels,
+        "attention": attention,
+    }

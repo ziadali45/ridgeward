@@ -147,3 +147,8 @@ cmd_k9_training_consistency = hc.read(
     fields=("as_of days",),
     negative=hc.key_negative("attention"),
 )
+cmd_radio_channel_health = hc.read(
+    ops_response_reports.radio_channel_health,
+    fields=("as_of stale_hours",),
+    negative=hc.key_negative("attention"),
+)

@@ -69,3 +69,80 @@ def test_k9_training_consistency_target(cli: Cli) -> None:
         },
     ]
     assert report["attention"] == 1
+
+
+def test_radio_channel_health_stale(cli: Cli) -> None:
+    member_id = seed.member(cli)
+    patrol = seed.put(
+        cli,
+        "radio_channels",
+        code="CH-01",
+        name="Patrol",
+        frequency="155.1",
+        purpose="patrol",
+        status="active",
+    )
+    summit = seed.put(
+        cli,
+        "radio_channels",
+        code="CH-02",
+        name="Summit",
+        frequency="155.2",
+        purpose="emergency",
+        status="active",
+    )
+    for channel, at, result in [
+        (patrol, "2026-02-01T07:00:00", "clear"),
+        (patrol, "2026-02-01T08:00:00", "weak"),
+        (summit, "2026-01-28T08:00:00", "unreachable"),
+    ]:
+        seed.put(
+            cli,
+            "radio_checks",
+            channel_id=channel,
+            member_id=member_id,
+            checked_at=at,
+            result=result,
+            location="Base",
+        )
+    seed.put(
+        cli,
+        "radio_log",
+        channel_id=summit,
+        logged_at="2026-01-28T09:00:00",
+        from_call="Base",
+        to_call="Summit",
+        kind="emergency",
+        message="Check summit repeater",
+    )
+    report = answer(cli, 1, "ops", "radio-channel-health", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["channels"] == [
+        {
+            "channel_code": "CH-01",
+            "purpose": "patrol",
+            "status": "active",
+            "checks": 2,
+            "clear_rate_pct_x100": 5000,
+            "weak_checks": 1,
+            "unreachable_checks": 0,
+            "last_result": "weak",
+            "last_checked_at": "2026-02-01T08:00:00",
+            "emergency_messages": 0,
+            "needs_attention": False,
+        },
+        {
+            "channel_code": "CH-02",
+            "purpose": "emergency",
+            "status": "active",
+            "checks": 1,
+            "clear_rate_pct_x100": 0,
+            "weak_checks": 0,
+            "unreachable_checks": 1,
+            "last_result": "unreachable",
+            "last_checked_at": "2026-01-28T08:00:00",
+            "emergency_messages": 1,
+            "needs_attention": True,
+        },
+    ]
+    assert report["attention"] == 1
