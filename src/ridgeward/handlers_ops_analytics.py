@@ -152,3 +152,8 @@ cmd_radio_channel_health = hc.read(
     fields=("as_of stale_hours",),
     negative=hc.key_negative("attention"),
 )
+cmd_volunteer_retention = hc.read(
+    ops_response_reports.volunteer_retention,
+    fields=("as_of quiet_days",),
+    negative=hc.key_negative("attention"),
+)

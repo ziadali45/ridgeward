@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops volunteer-retention`: hours, onboarding completeness,
+  and quiet attrition per volunteer; exits 1 on drifting
+  or incompletely onboarded active volunteers.
 - `ops radio-channel-health`: check quality and recency per
   channel; exits 1 when an active channel's latest check
   was unreachable or has gone stale.

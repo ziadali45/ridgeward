@@ -178,6 +178,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_radio_channel_health,
         "--as-of --stale-hours:int",
     ),
+    (
+        "volunteer-retention",
+        "hours, onboarding, quiet attrition; exits 1 on drift/gaps",
+        h.cmd_volunteer_retention,
+        "--as-of --quiet-days:int",
+    ),
 )
 
 
