@@ -122,3 +122,57 @@ def radio_channel_health(
         "channels": channels,
         "attention": attention,
     }
+
+
+def volunteer_retention(
+    conn: sqlite3.Connection, *, as_of: str | None = None, quiet_days: int | None = None
+) -> dict[str, object]:
+    """Volunteer hours, onboarding completeness, and quiet attrition.
+
+    An active volunteer with no hours in ``quiet_days`` is drifting
+    away; an active volunteer missing orientation or waiver is a
+    compliance gap. Both need attention, counted once each, with
+    median lifetime hours showing what a typical volunteer gives.
+    """
+    day = oc.as_of_day(as_of)
+    quiet = oc.bounded(quiet_days, "quiet_days", default=90, minimum=7, maximum=730)
+    rows = conn.execute(
+        "SELECT v.code AS volunteer_code, v.status, v.orientation_on, v.waiver_on, "
+        "(SELECT COALESCE(SUM(h.minutes), 0) FROM volunteer_hours h "
+        "WHERE h.volunteer_id = v.id) AS total_minutes, "
+        "(SELECT MAX(h.worked_on) FROM volunteer_hours h "
+        "WHERE h.volunteer_id = v.id) AS last_worked_on "
+        "FROM volunteers v ORDER BY v.code"
+    ).fetchall()
+    volunteers: list[dict[str, object]] = []
+    attention = 0
+    active_minutes: list[int] = []
+    for row in rows:
+        last = row["last_worked_on"]
+        quiet_for = (day - date.fromisoformat(str(last))).days if last else None
+        incomplete = row["orientation_on"] is None or row["waiver_on"] is None
+        flagged = row["status"] == "active" and (
+            incomplete or quiet_for is None or quiet_for >= quiet
+        )
+        attention += 1 if flagged else 0
+        if row["status"] == "active":
+            active_minutes.append(int(row["total_minutes"]))
+        volunteers.append(
+            {
+                "volunteer_code": str(row["volunteer_code"]),
+                "status": str(row["status"]),
+                "total_minutes": int(row["total_minutes"]),
+                "last_worked_on": last,
+                "quiet_days": quiet_for,
+                "onboarding_complete": not incomplete,
+                "needs_attention": flagged,
+            }
+        )
+    return {
+        "as_of": day.isoformat(),
+        "quiet_threshold_days": quiet,
+        "volunteers": volunteers,
+        "active_volunteers": len(active_minutes),
+        "median_active_minutes": int(median(active_minutes)) if active_minutes else None,
+        "attention": attention,
+    }

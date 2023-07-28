@@ -146,3 +146,88 @@ def test_radio_channel_health_stale(cli: Cli) -> None:
         },
     ]
     assert report["attention"] == 1
+
+
+def test_volunteer_retention_quiet(cli: Cli) -> None:
+    zone_id = seed.zone(cli)
+    steady = seed.put(
+        cli,
+        "volunteers",
+        code="VOL-01",
+        name="Steady",
+        status="active",
+        joined_on="2024-01-01",
+        orientation_on="2024-01-05",
+        waiver_on="2024-01-05",
+    )
+    drifting = seed.put(
+        cli,
+        "volunteers",
+        code="VOL-02",
+        name="Drifting",
+        status="active",
+        joined_on="2024-01-01",
+        orientation_on="2024-01-05",
+        waiver_on="2024-01-05",
+    )
+    seed.put(
+        cli,
+        "volunteers",
+        code="VOL-03",
+        name="New",
+        status="active",
+        joined_on="2026-01-15",
+        orientation_on=None,
+        waiver_on="2026-01-16",
+    )
+    seed.put(
+        cli,
+        "volunteer_hours",
+        volunteer_id=steady,
+        zone_id=zone_id,
+        worked_on="2026-01-30",
+        minutes=480,
+        activity="patrol_support",
+    )
+    seed.put(
+        cli,
+        "volunteer_hours",
+        volunteer_id=drifting,
+        zone_id=zone_id,
+        worked_on="2025-10-01",
+        minutes=240,
+        activity="events",
+    )
+    report = answer(cli, 1, "ops", "volunteer-retention", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["volunteers"] == [
+        {
+            "volunteer_code": "VOL-01",
+            "status": "active",
+            "total_minutes": 480,
+            "last_worked_on": "2026-01-30",
+            "quiet_days": 2,
+            "onboarding_complete": True,
+            "needs_attention": False,
+        },
+        {
+            "volunteer_code": "VOL-02",
+            "status": "active",
+            "total_minutes": 240,
+            "last_worked_on": "2025-10-01",
+            "quiet_days": 123,
+            "onboarding_complete": True,
+            "needs_attention": True,
+        },
+        {
+            "volunteer_code": "VOL-03",
+            "status": "active",
+            "total_minutes": 0,
+            "last_worked_on": None,
+            "quiet_days": None,
+            "onboarding_complete": False,
+            "needs_attention": True,
+        },
+    ]
+    assert report["median_active_minutes"] == 240
+    assert report["attention"] == 2
