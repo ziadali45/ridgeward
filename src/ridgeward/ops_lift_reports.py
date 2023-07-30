@@ -12,7 +12,10 @@ from datetime import date
 
 from ridgeward import ops_analytics_common as oc
 
-_HOLD_MINUTES = "(CAST(strftime('%s', h.ended_at) AS INTEGER) - CAST(strftime('%s', h.started_at) AS INTEGER)) / 60"
+_HOLD_MINUTES = (
+    "(CAST(strftime('%s', h.ended_at) AS INTEGER) "
+    "- CAST(strftime('%s', h.started_at) AS INTEGER)) / 60"
+)
 
 
 def lift_downtime_pareto(
@@ -53,13 +56,13 @@ def lift_downtime_pareto(
             }
         )
     top_share = reasons[0]["share_pct_x100"] if reasons else None
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "total_downtime_minutes": total,
-        "reasons": reasons,
-        "attention": 1 if isinstance(top_share, int) and top_share >= 5000 else 0,
-    }
+    return oc.windowed(
+        start,
+        end,
+        1 if isinstance(top_share, int) and top_share >= 5000 else 0,
+        total_downtime_minutes=total,
+        reasons=reasons,
+    )
 
 
 def lift_defect_aging(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
@@ -88,15 +91,15 @@ def lift_defect_aging(conn: sqlite3.Connection, *, as_of: str | None = None) -> 
         oldest = max(oldest, age)
         label = "0-7" if age <= 7 else "8-30" if age <= 30 else "31-90" if age <= 90 else "91+"
         buckets[label] += 1
-    return {
-        "as_of": day.isoformat(),
-        "open_defects": sum(buckets.values()),
-        "buckets": buckets,
-        "by_severity": dict(sorted(by_severity.items())),
-        "oldest_age_days": oldest if rows and sum(buckets.values()) else None,
-        "future_dated": future,
-        "attention": buckets["31-90"] + buckets["91+"],
-    }
+    return oc.dated(
+        day,
+        buckets["31-90"] + buckets["91+"],
+        open_defects=sum(buckets.values()),
+        buckets=buckets,
+        by_severity=dict(sorted(by_severity.items())),
+        oldest_age_days=oldest if rows and sum(buckets.values()) else None,
+        future_dated=future,
+    )
 
 
 def lift_check_reliability(
@@ -145,12 +148,7 @@ def lift_check_reliability(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "lifts": lifts,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, lifts=lifts)
 
 
 def lift_inspection_forecast(
@@ -193,17 +191,7 @@ def lift_inspection_forecast(
                 continue
             due = date.fromisoformat(str(latest["next_due_on"]))
             days = (due - day).days
-            state = (
-                "overdue"
-                if days < 0
-                else "due_7"
-                if days <= 7
-                else "due_30"
-                if days <= 30
-                else "due_90"
-                if days <= 90
-                else "beyond"
-            )
+            state = oc.due_state(days)
             if days > horizon and state != "overdue":
                 continue
             if state == "overdue" or latest["result"] == "fail":
@@ -218,20 +206,8 @@ def lift_inspection_forecast(
                     "last_result": str(latest["result"]),
                 }
             )
-    entries.sort(
-        key=lambda e: (
-            e["days_until_due"] is None,
-            int(str(e["days_until_due"])) if e["days_until_due"] is not None else 0,
-            str(e["lift_code"]),
-            str(e["kind"]),
-        )
-    )
-    return {
-        "as_of": day.isoformat(),
-        "within_days": horizon,
-        "entries": entries,
-        "attention": attention,
-    }
+    oc.sort_due(entries, "lift_code", "kind")
+    return oc.dated(day, attention, within_days=horizon, entries=entries)
 
 
 def lift_capacity_exposure(
@@ -283,9 +259,4 @@ def lift_capacity_exposure(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "lifts": lifts,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, lifts=lifts)

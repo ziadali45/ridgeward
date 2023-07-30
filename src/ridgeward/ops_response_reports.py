@@ -116,12 +116,7 @@ def radio_channel_health(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "as_of": day.isoformat(),
-        "stale_hours": stale,
-        "channels": channels,
-        "attention": attention,
-    }
+    return oc.dated(day, attention, stale_hours=stale, channels=channels)
 
 
 def volunteer_retention(
@@ -168,14 +163,14 @@ def volunteer_retention(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "as_of": day.isoformat(),
-        "quiet_threshold_days": quiet,
-        "volunteers": volunteers,
-        "active_volunteers": len(active_minutes),
-        "median_active_minutes": int(median(active_minutes)) if active_minutes else None,
-        "attention": attention,
-    }
+    return oc.dated(
+        day,
+        attention,
+        quiet_threshold_days=quiet,
+        volunteers=volunteers,
+        active_volunteers=len(active_minutes),
+        median_active_minutes=int(median(active_minutes)) if active_minutes else None,
+    )
 
 
 def mutual_aid_lead_times(
@@ -300,9 +295,4 @@ def evacuation_performance(
                 "capacity_places": int(row["chair_count"]) * int(row["seats_per_chair"]),
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "events": events,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, events=events)

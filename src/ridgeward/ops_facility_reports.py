@@ -54,13 +54,13 @@ def facility_backlog_value(
         if name == "urgent":
             attention += int(str(entry["overdue"]))
         priorities.append(entry)
-    return {
-        "as_of": day.isoformat(),
-        "priorities": priorities,
-        "open_orders": sum(int(str(p["orders"])) for p in priorities),
-        "estimated_cents": sum(int(str(p["estimated_cents"])) for p in priorities),
-        "attention": attention,
-    }
+    return oc.dated(
+        day,
+        attention,
+        priorities=priorities,
+        open_orders=sum(int(str(p["orders"])) for p in priorities),
+        estimated_cents=sum(int(str(p["estimated_cents"])) for p in priorities),
+    )
 
 
 def facility_cost_variance(
@@ -101,12 +101,7 @@ def facility_cost_variance(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "categories": categories,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, categories=categories)
 
 
 def facility_inspection_forecast(
@@ -154,15 +149,7 @@ def facility_inspection_forecast(
             days = (due - day).days
             if days > horizon:
                 continue
-            state = (
-                "overdue"
-                if days < 0
-                else "due_7"
-                if days <= 7
-                else "due_30"
-                if days <= 30
-                else "due_90"
-            )
+            state = oc.due_state(days)
             if state == "overdue" or latest["result"] == "fail":
                 attention += 1
             entries.append(
@@ -176,20 +163,8 @@ def facility_inspection_forecast(
                     "findings_count": int(latest["findings_count"]),
                 }
             )
-    entries.sort(
-        key=lambda e: (
-            e["days_until_due"] is None,
-            int(str(e["days_until_due"])) if e["days_until_due"] is not None else 0,
-            str(e["facility_code"]),
-            str(e["kind"]),
-        )
-    )
-    return {
-        "as_of": day.isoformat(),
-        "within_days": horizon,
-        "entries": entries,
-        "attention": attention,
-    }
+    oc.sort_due(entries, "facility_code", "kind")
+    return oc.dated(day, attention, within_days=horizon, entries=entries)
 
 
 def _add_months(day: date, months: int) -> date:
@@ -239,13 +214,13 @@ def asset_warranty_horizon(
             }
         )
     assets.sort(key=lambda a: (int(str(a["days_until_expiry"])), str(a["asset_code"])))
-    return {
-        "as_of": day.isoformat(),
-        "within_days": horizon,
-        "assets": assets,
-        "value_at_risk_cents": sum(int(str(a["purchase_cost_cents"])) for a in assets),
-        "attention": attention,
-    }
+    return oc.dated(
+        day,
+        attention,
+        within_days=horizon,
+        assets=assets,
+        value_at_risk_cents=sum(int(str(a["purchase_cost_cents"])) for a in assets),
+    )
 
 
 def procurement_vendor_scorecard(

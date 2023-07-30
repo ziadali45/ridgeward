@@ -77,13 +77,13 @@ def cert_expiry_forecast(
         entry["sole_holder_risk"] = risk
         sole_risks += 1 if risk else 0
     expiring.sort(key=lambda e: (int(str(e["days_until_expiry"])), str(e["member_code"])))
-    return {
-        "as_of": day.isoformat(),
-        "within_days": horizon,
-        "kinds": [kinds[name] for name in sorted(kinds)],
-        "expiring": expiring,
-        "attention": expired + sole_risks,
-    }
+    return oc.dated(
+        day,
+        expired + sole_risks,
+        within_days=horizon,
+        kinds=[kinds[name] for name in sorted(kinds)],
+        expiring=expiring,
+    )
 
 
 def shift_fill_rate(
@@ -132,12 +132,7 @@ def shift_fill_rate(
         entry["fill_rate_pct_x100"] = oc.pct_x100(
             int(str(entry["assigned"])), int(str(entry["min_staff"]))
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "zones": [zones[name] for name in sorted(zones)],
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, zones=[zones[name] for name in sorted(zones)])
 
 
 def member_hours_equity(
@@ -192,14 +187,9 @@ def member_hours_equity(
         if (top_share is not None and top_share > 4000) or (ratio is not None and ratio >= 300)
         else 0
     )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "total_minutes": total,
-        "members": members,
-        "max_min_ratio_x100": ratio,
-        "attention": attention,
-    }
+    return oc.windowed(
+        start, end, attention, total_minutes=total, members=members, max_min_ratio_x100=ratio
+    )
 
 
 def training_throughput(
@@ -256,12 +246,7 @@ def training_throughput(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "kinds": kinds,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, kinds=kinds)
 
 
 def schedule_plan_risk(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
@@ -314,9 +299,9 @@ def schedule_plan_risk(conn: sqlite3.Connection, *, as_of: str | None = None) ->
             int(str(role["unfilled"])),
             int(str(role["filled"])) + int(str(role["unfilled"])),
         )
-    return {
-        "as_of": day.isoformat(),
-        "plans": [plans[name] for name in sorted(plans)],
-        "roles": [roles[name] for name in sorted(roles)],
-        "attention": attention,
-    }
+    return oc.dated(
+        day,
+        attention,
+        plans=[plans[name] for name in sorted(plans)],
+        roles=[roles[name] for name in sorted(roles)],
+    )

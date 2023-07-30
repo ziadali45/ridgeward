@@ -65,13 +65,7 @@ def snow_gun_efficiency(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "max_litres_per_cm": ceiling,
-        "guns": guns,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, max_litres_per_cm=ceiling, guns=guns)
 
 
 def snow_source_endurance(
@@ -124,12 +118,7 @@ def snow_source_endurance(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "as_of": day.isoformat(),
-        "lookback_days": lookback,
-        "sources": sources,
-        "attention": attention,
-    }
+    return oc.dated(day, attention, lookback_days=lookback, sources=sources)
 
 
 def snow_plan_adherence(
@@ -186,12 +175,7 @@ def snow_plan_adherence(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "guns": guns,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, guns=guns)
 
 
 def snow_wetbulb_bands(
@@ -249,12 +233,7 @@ def snow_wetbulb_bands(
     attention = 0
     if isinstance(cold, int) and isinstance(warm, int) and cold > 0 and warm * 2 >= cold * 3:
         attention = int(str(bands[3]["runs"]))
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "bands": bands,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, bands=bands)
 
 
 def snow_gun_idle(
@@ -294,9 +273,4 @@ def snow_gun_idle(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "as_of": day.isoformat(),
-        "idle_threshold_days": threshold,
-        "guns": guns,
-        "attention": attention,
-    }
+    return oc.dated(day, attention, idle_threshold_days=threshold, guns=guns)

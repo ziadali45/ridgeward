@@ -57,3 +57,37 @@ def pct_x100(part: int, whole: int) -> int | None:
 def stamp(day: date | None) -> str | None:
     """A window bound as stored text, keeping an open bound open."""
     return day.isoformat() if day is not None else None
+
+
+def windowed(
+    start: date | None, end: date | None, attention: int, **fields: object
+) -> dict[str, object]:
+    """A windowed report payload: bounds, fields, attention last."""
+    return {"from_on": stamp(start), "to_on": stamp(end), **fields, "attention": attention}
+
+
+def dated(day: date, attention: int, **fields: object) -> dict[str, object]:
+    """An as-of report payload: the day, fields, attention last."""
+    return {"as_of": day.isoformat(), **fields, "attention": attention}
+
+
+def due_state(days: int) -> str:
+    """Forecast bucket for a due date ``days`` from the report day."""
+    if days < 0:
+        return "overdue"
+    if days <= 7:
+        return "due_7"
+    if days <= 30:
+        return "due_30"
+    return "due_90" if days <= 90 else "beyond"
+
+
+def sort_due(entries: list[dict[str, object]], *tie_keys: str) -> None:
+    """Sort forecast entries by days until due, undated last."""
+    entries.sort(
+        key=lambda entry: (
+            entry["days_until_due"] is None,
+            int(str(entry["days_until_due"])) if entry["days_until_due"] is not None else 0,
+            *(str(entry[key]) for key in tie_keys),
+        )
+    )
