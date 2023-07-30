@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops mutual-aid-lead-times`: lead time and outcomes by
+  agency; exits 1 on open requests past their needed-by
+  time.
 - `ops volunteer-retention`: hours, onboarding completeness,
   and quiet attrition per volunteer; exits 1 on drifting
   or incompletely onboarded active volunteers.

@@ -1827,3 +1827,4 @@ Cross-area quality reports. Rates are exact integers scaled by
 | `ops k9-training-consistency [--as-of D] [--days N]` | Sessions, minutes versus the 180-minute weekly pro-rata target, pass rate, and recency per dog; exits 1 when an operational dog is under target |
 | `ops radio-channel-health [--as-of D] [--stale-hours N]` | Clear rate, weak/unreachable checks, latest result, and emergency traffic per channel; exits 1 when an active channel is unreachable or stale |
 | `ops volunteer-retention [--as-of D] [--quiet-days N]` | Lifetime minutes, last worked, quiet days, and onboarding completeness per volunteer with median active minutes; exits 1 on quiet or incompletely onboarded active volunteers |
+| `ops mutual-aid-lead-times [--as-of D]` | Requests, people, average lead minutes (x100), completed/declined/open, and overdue-open by agency; exits 1 on open requests past needed-by |

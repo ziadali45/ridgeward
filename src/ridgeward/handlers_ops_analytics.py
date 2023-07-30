@@ -157,3 +157,8 @@ cmd_volunteer_retention = hc.read(
     fields=("as_of quiet_days",),
     negative=hc.key_negative("attention"),
 )
+cmd_mutual_aid_lead_times = hc.read(
+    ops_response_reports.mutual_aid_lead_times,
+    fields=("as_of",),
+    negative=hc.key_negative("attention"),
+)
