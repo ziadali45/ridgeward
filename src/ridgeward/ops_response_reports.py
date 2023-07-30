@@ -245,3 +245,64 @@ def mutual_aid_lead_times(
         )
         result.append(entry)
     return {"as_of": day.isoformat(), "agencies": result, "attention": attention}
+
+
+def evacuation_performance(
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
+) -> dict[str, object]:
+    """Evacuation pace: minutes per chair and evacuees per chair.
+
+    Completed events price the drill: duration over chairs cleared
+    and evacuees lowered per chair. An event still in progress
+    from before the window's end is named, and ``attention``
+    counts in-progress events older than a day at ``to_on``.
+    """
+    start, end = oc.window(from_on, to_on)
+    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    rows = conn.execute(
+        "SELECT e.code AS event_code, e.status, e.started_at, e.completed_at, "
+        "e.chairs_cleared, e.evacuees_lowered, p.chair_count, p.seats_per_chair, "
+        "(SELECT COUNT(*) FROM evacuation_batches b WHERE b.event_id = e.id) "
+        "AS batches FROM evacuation_events e "
+        "JOIN evacuation_plans p ON p.id = e.plan_id "
+        "WHERE (? IS NULL OR date(e.started_at) >= ?) "
+        "AND (? IS NULL OR date(e.started_at) <= ?) ORDER BY e.started_at, e.code",
+        bounds,
+    ).fetchall()
+    events: list[dict[str, object]] = []
+    attention = 0
+    horizon = end or date.today()
+    for row in rows:
+        started = datetime.fromisoformat(str(row["started_at"]))
+        duration: int | None = None
+        if row["completed_at"]:
+            duration = int(
+                (datetime.fromisoformat(str(row["completed_at"])) - started).total_seconds() // 60
+            )
+        elif row["status"] == "in_progress" and (horizon - started.date()).days >= 1:
+            attention += 1
+        chairs = int(row["chairs_cleared"] or 0)
+        events.append(
+            {
+                "event_code": str(row["event_code"]),
+                "status": str(row["status"]),
+                "duration_minutes": duration,
+                "chairs_cleared": chairs,
+                "chair_count": int(row["chair_count"]),
+                "evacuees_lowered": int(row["evacuees_lowered"] or 0),
+                "batches": int(row["batches"]),
+                "minutes_per_chair_x100": oc.scaled_x100(duration or 0, chairs)
+                if duration is not None
+                else None,
+                "evacuees_per_chair_x100": oc.scaled_x100(
+                    int(row["evacuees_lowered"] or 0), chairs
+                ),
+                "capacity_places": int(row["chair_count"]) * int(row["seats_per_chair"]),
+            }
+        )
+    return {
+        "from_on": oc.stamp(start),
+        "to_on": oc.stamp(end),
+        "events": events,
+        "attention": attention,
+    }
