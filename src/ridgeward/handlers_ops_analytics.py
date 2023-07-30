@@ -162,3 +162,8 @@ cmd_mutual_aid_lead_times = hc.read(
     fields=("as_of",),
     negative=hc.key_negative("attention"),
 )
+cmd_evacuation_performance = hc.read(
+    ops_response_reports.evacuation_performance,
+    fields=("from_on to_on",),
+    negative=hc.key_negative("attention"),
+)

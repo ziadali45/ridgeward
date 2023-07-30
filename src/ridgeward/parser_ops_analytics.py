@@ -190,6 +190,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_mutual_aid_lead_times,
         "--as-of",
     ),
+    (
+        "evacuation-performance",
+        "evacuation pace per chair and stale events; exits 1 on stale",
+        h.cmd_evacuation_performance,
+        "--from-on --to-on",
+    ),
 )
 
 

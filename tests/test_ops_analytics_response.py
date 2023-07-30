@@ -286,3 +286,82 @@ def test_mutual_aid_lead_times_agencies(cli: Cli) -> None:
         },
     ]
     assert report["attention"] == 1
+
+
+def test_evacuation_performance_pace(cli: Cli) -> None:
+    zone_id = seed.zone(cli, kind="lift")
+    lead = seed.member(cli)
+    plan = seed.put(
+        cli,
+        "evacuation_plans",
+        code="EVP-01",
+        zone_id=zone_id,
+        name="Summit plan",
+        chair_count=40,
+        seats_per_chair=4,
+        status="active",
+    )
+    done = seed.put(
+        cli,
+        "evacuation_events",
+        code="EVE-01",
+        plan_id=plan,
+        lead_member_id=lead,
+        status="completed",
+        started_at="2026-01-20T10:00:00",
+        completed_at="2026-01-20T12:00:00",
+        chairs_cleared=40,
+        evacuees_lowered=120,
+    )
+    for chair in (1, 2):
+        seed.put(
+            cli,
+            "evacuation_batches",
+            event_id=done,
+            chair_number=chair,
+            evacuees=3,
+            lowered_at="2026-01-20T10:30:00",
+            recorded_by="M-01",
+        )
+    seed.put(
+        cli,
+        "evacuation_events",
+        code="EVE-02",
+        plan_id=plan,
+        lead_member_id=lead,
+        status="in_progress",
+        started_at="2026-01-30T10:00:00",
+        chairs_cleared=5,
+        evacuees_lowered=10,
+    )
+    report = answer(
+        cli, 1, "ops", "evacuation-performance", "--from-on", "2026-01-01", "--to-on", "2026-02-01"
+    )
+    assert isinstance(report, dict)
+    assert report["events"] == [
+        {
+            "event_code": "EVE-01",
+            "status": "completed",
+            "duration_minutes": 120,
+            "chairs_cleared": 40,
+            "chair_count": 40,
+            "evacuees_lowered": 120,
+            "batches": 2,
+            "minutes_per_chair_x100": 300,
+            "evacuees_per_chair_x100": 300,
+            "capacity_places": 160,
+        },
+        {
+            "event_code": "EVE-02",
+            "status": "in_progress",
+            "duration_minutes": None,
+            "chairs_cleared": 5,
+            "chair_count": 40,
+            "evacuees_lowered": 10,
+            "batches": 0,
+            "minutes_per_chair_x100": None,
+            "evacuees_per_chair_x100": 200,
+            "capacity_places": 160,
+        },
+    ]
+    assert report["attention"] == 1

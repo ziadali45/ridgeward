@@ -7,6 +7,9 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ### Added
 
+- `ops evacuation-performance`: minutes and evacuees per
+  chair per event; exits 1 on in-progress evacuations a
+  day old or more.
 - `ops mutual-aid-lead-times`: lead time and outcomes by
   agency; exits 1 on open requests past their needed-by
   time.
