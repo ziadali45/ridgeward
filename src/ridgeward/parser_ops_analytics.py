@@ -184,6 +184,12 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
         h.cmd_volunteer_retention,
         "--as-of --quiet-days:int",
     ),
+    (
+        "mutual-aid-lead-times",
+        "aid lead time and outcomes by agency; exits 1 on overdue need",
+        h.cmd_mutual_aid_lead_times,
+        "--as-of",
+    ),
 )
 
 

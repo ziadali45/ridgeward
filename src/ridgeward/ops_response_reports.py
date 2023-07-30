@@ -176,3 +176,72 @@ def volunteer_retention(
         "median_active_minutes": int(median(active_minutes)) if active_minutes else None,
         "attention": attention,
     }
+
+
+def mutual_aid_lead_times(
+    conn: sqlite3.Connection, *, as_of: str | None = None
+) -> dict[str, object]:
+    """Mutual-aid requests by agency: lead time, outcomes, overdue need.
+
+    Lead time is needed-by minus requested-at in exact minutes --
+    how much warning the agency got. A request still open past its
+    needed-by time is overdue, and ``attention`` counts those.
+    """
+    day = oc.as_of_day(as_of)
+    rows = conn.execute(
+        "SELECT agency, kind, status, requested_count, requested_at, needed_by "
+        "FROM mutual_aid_requests ORDER BY agency, requested_at"
+    ).fetchall()
+    agencies: dict[str, dict[str, object]] = {}
+    attention = 0
+    for row in rows:
+        entry = agencies.setdefault(
+            str(row["agency"]),
+            {
+                "agency": str(row["agency"]),
+                "requests": 0,
+                "requested_people": 0,
+                "lead_minutes_total": 0,
+                "lead_samples": 0,
+                "avg_lead_minutes_x100": None,
+                "completed": 0,
+                "declined": 0,
+                "open": 0,
+                "overdue_open": 0,
+            },
+        )
+        entry["requests"] = int(str(entry["requests"])) + 1
+        entry["requested_people"] = int(str(entry["requested_people"])) + int(
+            row["requested_count"] or 0
+        )
+        if row["needed_by"]:
+            lead = int(
+                (
+                    datetime.fromisoformat(str(row["needed_by"]))
+                    - datetime.fromisoformat(str(row["requested_at"]))
+                ).total_seconds()
+                // 60
+            )
+            entry["lead_minutes_total"] = int(str(entry["lead_minutes_total"])) + lead
+            entry["lead_samples"] = int(str(entry["lead_samples"])) + 1
+            if (
+                row["status"] in ("requested", "approved")
+                and str(row["needed_by"])[:10] < day.isoformat()
+            ):
+                entry["overdue_open"] = int(str(entry["overdue_open"])) + 1
+                attention += 1
+        if row["status"] == "completed":
+            entry["completed"] = int(str(entry["completed"])) + 1
+        elif row["status"] == "declined":
+            entry["declined"] = int(str(entry["declined"])) + 1
+        elif row["status"] in ("requested", "approved", "arrived"):
+            entry["open"] = int(str(entry["open"])) + 1
+    result: list[dict[str, object]] = []
+    for name in sorted(agencies):
+        entry = agencies[name]
+        entry["avg_lead_minutes_x100"] = oc.scaled_x100(
+            int(str(entry.pop("lead_minutes_total"))),
+            int(str(entry.pop("lead_samples"))),
+        )
+        result.append(entry)
+    return {"as_of": day.isoformat(), "agencies": result, "attention": attention}

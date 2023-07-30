@@ -231,3 +231,58 @@ def test_volunteer_retention_quiet(cli: Cli) -> None:
     ]
     assert report["median_active_minutes"] == 240
     assert report["attention"] == 2
+
+
+def test_mutual_aid_lead_times_agencies(cli: Cli) -> None:
+    seed.put(
+        cli,
+        "incidents",
+        code="INC-01",
+        title="Slide",
+        severity="high",
+        status="on_scene",
+        reported_at="2026-01-20T08:00:00",
+    )
+    cases = [
+        ("MA-01", "County SAR", 6, "completed", "2026-01-20T09:00:00", "2026-01-20T11:00:00"),
+        ("MA-02", "County SAR", 4, "requested", "2026-01-25T09:00:00", "2026-01-25T12:00:00"),
+        ("MA-03", "Air Rescue", 2, "declined", "2026-01-26T09:00:00", "2026-01-26T10:00:00"),
+    ]
+    for code, agency, count, status, requested, needed in cases:
+        seed.put(
+            cli,
+            "mutual_aid_requests",
+            code=code,
+            incident_id=1,
+            agency=agency,
+            kind="personnel",
+            requested_count=count,
+            status=status,
+            requested_at=requested,
+            needed_by=needed,
+        )
+    report = answer(cli, 1, "ops", "mutual-aid-lead-times", "--as-of", "2026-02-01")
+    assert isinstance(report, dict)
+    assert report["agencies"] == [
+        {
+            "agency": "Air Rescue",
+            "requests": 1,
+            "requested_people": 2,
+            "avg_lead_minutes_x100": 6000,
+            "completed": 0,
+            "declined": 1,
+            "open": 0,
+            "overdue_open": 0,
+        },
+        {
+            "agency": "County SAR",
+            "requests": 2,
+            "requested_people": 10,
+            "avg_lead_minutes_x100": 15000,
+            "completed": 1,
+            "declined": 0,
+            "open": 1,
+            "overdue_open": 1,
+        },
+    ]
+    assert report["attention"] == 1
