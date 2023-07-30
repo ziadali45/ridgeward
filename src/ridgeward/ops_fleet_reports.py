@@ -72,12 +72,7 @@ def fleet_cost_per_hour_trend(
         )
         if rate is not None:
             previous = rate
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "months": months,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, months=months)
 
 
 def fleet_fuel_anomalies(
@@ -133,12 +128,7 @@ def fleet_fuel_anomalies(
         segment["median_litres_per_100km_x100"] = middle
         segment["anomaly"] = rate * 2 > middle * 3
         attention += 1 if segment["anomaly"] else 0
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "segments": segments,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, segments=segments)
 
 
 def fleet_work_backlog(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
@@ -178,12 +168,7 @@ def fleet_work_backlog(conn: sqlite3.Connection, *, as_of: str | None = None) ->
         elif row["priority"] == "critical" and age > 7:
             attention += 1
     priorities = [stats[name] for name in order if name in stats]
-    return {
-        "as_of": day.isoformat(),
-        "priorities": priorities,
-        "open_orders": len(rows),
-        "attention": attention,
-    }
+    return oc.dated(day, attention, priorities=priorities, open_orders=len(rows))
 
 
 def fleet_parts_labour_mix(
@@ -235,12 +220,7 @@ def fleet_parts_labour_mix(
                 "needs_attention": flagged,
             }
         )
-    return {
-        "from_on": oc.stamp(start),
-        "to_on": oc.stamp(end),
-        "vehicles": vehicles,
-        "attention": attention,
-    }
+    return oc.windowed(start, end, attention, vehicles=vehicles)
 
 
 def fleet_maintenance_forecast(
@@ -291,9 +271,4 @@ def fleet_maintenance_forecast(
             str(e["vehicle_code"]),
         )
     )
-    return {
-        "as_of": day.isoformat(),
-        "within_days": horizon,
-        "entries": entries,
-        "attention": attention,
-    }
+    return oc.dated(day, attention, within_days=horizon, entries=entries)

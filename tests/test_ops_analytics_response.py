@@ -22,14 +22,12 @@ def test_k9_training_consistency_target(cli: Cli) -> None:
     handler = seed.member(cli)
     sharp = _dog(cli, "DOG-01", handler)
     rusty = _dog(cli, "DOG-02", handler)
-    for index, (dog, minutes, result, on) in enumerate(
-        [
-            (sharp, 240, "pass", "2026-01-20"),
-            (sharp, 240, "pass", "2026-01-27"),
-            (sharp, 240, "partial", "2026-02-01"),
-            (rusty, 120, "pass", "2026-01-10"),
-        ]
-    ):
+    for dog, minutes, result, on in [
+        (sharp, 240, "pass", "2026-01-20"),
+        (sharp, 240, "pass", "2026-01-27"),
+        (sharp, 240, "partial", "2026-02-01"),
+        (rusty, 120, "pass", "2026-01-10"),
+    ]:
         seed.put(
             cli,
             "k9_training_sessions",
