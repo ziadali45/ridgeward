@@ -17,153 +17,69 @@ from ridgeward import (
     ops_snow_reports,
 )
 
-cmd_lift_downtime_pareto = hc.read(
-    ops_lift_reports.lift_downtime_pareto,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_lift_downtime_pareto = hc.attention_read(ops_lift_reports.lift_downtime_pareto, "from_on to_on")
+cmd_lift_defect_aging = hc.attention_read(ops_lift_reports.lift_defect_aging, "as_of")
+cmd_lift_check_reliability = hc.attention_read(
+    ops_lift_reports.lift_check_reliability, "from_on to_on"
 )
-cmd_lift_defect_aging = hc.read(
-    ops_lift_reports.lift_defect_aging,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
+cmd_lift_inspection_forecast = hc.attention_read(
+    ops_lift_reports.lift_inspection_forecast, "as_of within_days"
 )
-cmd_lift_check_reliability = hc.read(
-    ops_lift_reports.lift_check_reliability,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_lift_capacity_exposure = hc.attention_read(
+    ops_lift_reports.lift_capacity_exposure, "from_on to_on"
 )
-cmd_lift_inspection_forecast = hc.read(
-    ops_lift_reports.lift_inspection_forecast,
-    fields=("as_of within_days",),
-    negative=hc.key_negative("attention"),
+cmd_snow_gun_efficiency = hc.attention_read(
+    ops_snow_reports.snow_gun_efficiency, "from_on to_on max_litres_per_cm"
 )
-cmd_lift_capacity_exposure = hc.read(
-    ops_lift_reports.lift_capacity_exposure,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_snow_source_endurance = hc.attention_read(
+    ops_snow_reports.snow_source_endurance, "as_of lookback_days"
 )
-cmd_snow_gun_efficiency = hc.read(
-    ops_snow_reports.snow_gun_efficiency,
-    fields=("from_on to_on max_litres_per_cm",),
-    negative=hc.key_negative("attention"),
+cmd_snow_plan_adherence = hc.attention_read(ops_snow_reports.snow_plan_adherence, "from_on to_on")
+cmd_snow_wetbulb_bands = hc.attention_read(ops_snow_reports.snow_wetbulb_bands, "from_on to_on")
+cmd_snow_gun_idle = hc.attention_read(ops_snow_reports.snow_gun_idle, "as_of idle_days")
+cmd_facility_backlog_value = hc.attention_read(ops_facility_reports.facility_backlog_value, "as_of")
+cmd_facility_cost_variance = hc.attention_read(
+    ops_facility_reports.facility_cost_variance, "from_on to_on"
 )
-cmd_snow_source_endurance = hc.read(
-    ops_snow_reports.snow_source_endurance,
-    fields=("as_of lookback_days",),
-    negative=hc.key_negative("attention"),
+cmd_facility_inspection_forecast = hc.attention_read(
+    ops_facility_reports.facility_inspection_forecast, "as_of within_days"
 )
-cmd_snow_plan_adherence = hc.read(
-    ops_snow_reports.snow_plan_adherence,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_asset_warranty_horizon = hc.attention_read(
+    ops_facility_reports.asset_warranty_horizon, "as_of within_days"
 )
-cmd_snow_wetbulb_bands = hc.read(
-    ops_snow_reports.snow_wetbulb_bands,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_procurement_vendor_scorecard = hc.attention_read(
+    ops_facility_reports.procurement_vendor_scorecard, "as_of"
 )
-cmd_snow_gun_idle = hc.read(
-    ops_snow_reports.snow_gun_idle,
-    fields=("as_of idle_days",),
-    negative=hc.key_negative("attention"),
+cmd_fleet_cost_per_hour_trend = hc.attention_read(
+    ops_fleet_reports.fleet_cost_per_hour_trend, "from_on to_on"
 )
-cmd_facility_backlog_value = hc.read(
-    ops_facility_reports.facility_backlog_value,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
+cmd_fleet_fuel_anomalies = hc.attention_read(
+    ops_fleet_reports.fleet_fuel_anomalies, "from_on to_on"
 )
-cmd_facility_cost_variance = hc.read(
-    ops_facility_reports.facility_cost_variance,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_fleet_work_backlog = hc.attention_read(ops_fleet_reports.fleet_work_backlog, "as_of")
+cmd_fleet_parts_labour_mix = hc.attention_read(
+    ops_fleet_reports.fleet_parts_labour_mix, "from_on to_on"
 )
-cmd_facility_inspection_forecast = hc.read(
-    ops_facility_reports.facility_inspection_forecast,
-    fields=("as_of within_days",),
-    negative=hc.key_negative("attention"),
+cmd_fleet_maintenance_forecast = hc.attention_read(
+    ops_fleet_reports.fleet_maintenance_forecast, "as_of within_days"
 )
-cmd_asset_warranty_horizon = hc.read(
-    ops_facility_reports.asset_warranty_horizon,
-    fields=("as_of within_days",),
-    negative=hc.key_negative("attention"),
+cmd_cert_expiry_forecast = hc.attention_read(
+    ops_people_reports.cert_expiry_forecast, "as_of within_days"
 )
-cmd_procurement_vendor_scorecard = hc.read(
-    ops_facility_reports.procurement_vendor_scorecard,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
+cmd_shift_fill_rate = hc.attention_read(ops_people_reports.shift_fill_rate, "from_on to_on")
+cmd_member_hours_equity = hc.attention_read(ops_people_reports.member_hours_equity, "from_on to_on")
+cmd_training_throughput = hc.attention_read(ops_people_reports.training_throughput, "from_on to_on")
+cmd_schedule_plan_risk = hc.attention_read(ops_people_reports.schedule_plan_risk, "as_of")
+cmd_k9_training_consistency = hc.attention_read(
+    ops_response_reports.k9_training_consistency, "as_of days"
 )
-cmd_fleet_cost_per_hour_trend = hc.read(
-    ops_fleet_reports.fleet_cost_per_hour_trend,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_radio_channel_health = hc.attention_read(
+    ops_response_reports.radio_channel_health, "as_of stale_hours"
 )
-cmd_fleet_fuel_anomalies = hc.read(
-    ops_fleet_reports.fleet_fuel_anomalies,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_volunteer_retention = hc.attention_read(
+    ops_response_reports.volunteer_retention, "as_of quiet_days"
 )
-cmd_fleet_work_backlog = hc.read(
-    ops_fleet_reports.fleet_work_backlog,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
-)
-cmd_fleet_parts_labour_mix = hc.read(
-    ops_fleet_reports.fleet_parts_labour_mix,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-cmd_fleet_maintenance_forecast = hc.read(
-    ops_fleet_reports.fleet_maintenance_forecast,
-    fields=("as_of within_days",),
-    negative=hc.key_negative("attention"),
-)
-cmd_cert_expiry_forecast = hc.read(
-    ops_people_reports.cert_expiry_forecast,
-    fields=("as_of within_days",),
-    negative=hc.key_negative("attention"),
-)
-cmd_shift_fill_rate = hc.read(
-    ops_people_reports.shift_fill_rate,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-cmd_member_hours_equity = hc.read(
-    ops_people_reports.member_hours_equity,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-cmd_training_throughput = hc.read(
-    ops_people_reports.training_throughput,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-cmd_schedule_plan_risk = hc.read(
-    ops_people_reports.schedule_plan_risk,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
-)
-cmd_k9_training_consistency = hc.read(
-    ops_response_reports.k9_training_consistency,
-    fields=("as_of days",),
-    negative=hc.key_negative("attention"),
-)
-cmd_radio_channel_health = hc.read(
-    ops_response_reports.radio_channel_health,
-    fields=("as_of stale_hours",),
-    negative=hc.key_negative("attention"),
-)
-cmd_volunteer_retention = hc.read(
-    ops_response_reports.volunteer_retention,
-    fields=("as_of quiet_days",),
-    negative=hc.key_negative("attention"),
-)
-cmd_mutual_aid_lead_times = hc.read(
-    ops_response_reports.mutual_aid_lead_times,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
-)
-cmd_evacuation_performance = hc.read(
-    ops_response_reports.evacuation_performance,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
+cmd_mutual_aid_lead_times = hc.attention_read(ops_response_reports.mutual_aid_lead_times, "as_of")
+cmd_evacuation_performance = hc.attention_read(
+    ops_response_reports.evacuation_performance, "from_on to_on"
 )
