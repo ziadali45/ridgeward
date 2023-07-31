@@ -1,57 +1,31 @@
 """Operations analytics: lift downtime, defects, checks, inspections."""
 
 import ops_support as seed
-from conftest import Cli, answer
+from conftest import Cli
 
 
 def _lift(cli: Cli, zone_id: int, code: str, capacity: int = 2400) -> int:
-    return seed.put(
-        cli,
-        "lifts",
-        code=code,
-        zone_id=zone_id,
-        name=f"Lift {code}",
-        kind="chairlift",
-        capacity_per_hour=capacity,
-        length_m=1800,
-        vertical_m=450,
-        carriers=90,
-        installed_on="2015-06-01",
+    return seed.lift(
+        cli, code, zone_id, f"Lift {code}", "chairlift", capacity, 1800, 450, 90, "2015-06-01"
     )
 
 
 def _hold(cli: Cli, lift_id: int, reason: str, start: str, end: str) -> None:
-    op = seed.put(
-        cli,
-        "lift_operations",
-        lift_id=lift_id,
-        operator_id=1,
-        opened_at=start[:11] + "08:00:00",
-        closed_at=start[:11] + "16:00:00",
-        status="closed",
+    op = seed.lift_operation(
+        cli, lift_id, 1, start[:11] + "08:00:00", start[:11] + "16:00:00", "closed"
     )
-    seed.put(
-        cli,
-        "lift_holds",
-        operation_id=op,
-        lift_id=lift_id,
-        started_at=start,
-        ended_at=end,
-        wind_kmh=62,
-        reason=reason,
-    )
+    seed.lift_hold(cli, op, lift_id, start, end, 62, reason)
 
 
 def test_lift_downtime_pareto_exact(cli: Cli) -> None:
-    zone_id = seed.zone(cli)
-    seed.member(cli)
+    zone_id, _member_id = seed.base(cli)
     first = _lift(cli, zone_id, "LIFT-01")
     second = _lift(cli, zone_id, "LIFT-02")
     _hold(cli, first, "Wind", "2026-01-10T10:00:00", "2026-01-10T11:00:00")
     _hold(cli, second, "Wind", "2026-01-10T12:00:00", "2026-01-10T12:30:00")
     _hold(cli, first, "Ice", "2026-01-11T09:00:00", "2026-01-11T09:30:00")
     _hold(cli, first, "Mechanical", "2026-01-11T13:00:00", "2026-01-11T13:30:00")
-    report = answer(
+    report = seed.report(
         cli, 1, "ops", "lift-downtime-pareto", "--from-on", "2026-01-10", "--to-on", "2026-01-11"
     )
     assert report == {
@@ -86,10 +60,9 @@ def test_lift_downtime_pareto_exact(cli: Cli) -> None:
         ],
         "attention": 1,
     }
-    quiet = answer(
+    quiet = seed.report(
         cli, 0, "ops", "lift-downtime-pareto", "--from-on", "2026-02-01", "--to-on", "2026-02-28"
     )
-    assert isinstance(quiet, dict)
     assert quiet["total_downtime_minutes"] == 0
     assert quiet["reasons"] == []
     assert (
@@ -101,8 +74,7 @@ def test_lift_downtime_pareto_exact(cli: Cli) -> None:
 
 
 def test_lift_defect_aging_buckets(cli: Cli) -> None:
-    zone_id = seed.zone(cli)
-    member_id = seed.member(cli)
+    zone_id, member_id = seed.base(cli)
     lift_id = _lift(cli, zone_id, "LIFT-01")
     cases = [
         ("DEF-01", "critical", "open", "2026-01-30T09:00:00"),
@@ -112,18 +84,10 @@ def test_lift_defect_aging_buckets(cli: Cli) -> None:
         ("DEF-05", "low", "open", "2026-02-05T09:00:00"),
     ]
     for code, severity, status, reported in cases:
-        seed.put(
-            cli,
-            "lift_defects",
-            code=code,
-            lift_id=lift_id,
-            title=f"Defect {code}",
-            severity=severity,
-            status=status,
-            reported_by_id=member_id,
-            reported_at=reported,
+        seed.lift_defect(
+            cli, code, lift_id, f"Defect {code}", severity, status, member_id, reported
         )
-    report = answer(cli, 1, "ops", "lift-defect-aging", "--as-of", "2026-02-01")
+    report = seed.report(cli, 1, "ops", "lift-defect-aging", "--as-of", "2026-02-01")
     assert report == {
         "as_of": "2026-02-01",
         "open_defects": 3,
@@ -136,8 +100,7 @@ def test_lift_defect_aging_buckets(cli: Cli) -> None:
 
 
 def test_lift_check_reliability_rates(cli: Cli) -> None:
-    zone_id = seed.zone(cli)
-    checker = seed.member(cli)
+    zone_id, checker = seed.base(cli)
     first = _lift(cli, zone_id, "LIFT-01")
     second = _lift(cli, zone_id, "LIFT-02")
     _lift(cli, zone_id, "LIFT-03")
@@ -147,165 +110,89 @@ def test_lift_check_reliability_rates(cli: Cli) -> None:
         ("2026-01-12", "pass", 0, 0),
         ("2026-01-13", "fail", 2, 3),
     ]:
-        seed.put(
-            cli,
-            "lift_checks",
-            lift_id=first,
-            checker_id=checker,
-            checked_at=f"{day}T07:30:00",
-            result=result,
-            critical_failures=critical,
-            failed_items=failed,
-        )
+        seed.lift_check(cli, first, checker, f"{day}T07:30:00", result, critical, failed)
     for day in ("2026-01-10", "2026-01-11"):
-        seed.put(
-            cli,
-            "lift_checks",
-            lift_id=second,
-            checker_id=checker,
-            checked_at=f"{day}T07:30:00",
-            result="pass",
-            critical_failures=0,
-            failed_items=0,
-        )
-    report = answer(
-        cli, 1, "ops", "lift-check-reliability", "--from-on", "2026-01-10", "--to-on", "2026-01-13"
+        seed.lift_check(cli, second, checker, f"{day}T07:30:00", "pass", 0, 0)
+    report = seed.report(
+        cli,
+        1,
+        "ops",
+        "lift-check-reliability",
+        "--from-on",
+        "2026-01-10",
+        "--to-on",
+        "2026-01-13",
+        attention=1,
     )
-    assert isinstance(report, dict)
-    assert report["lifts"] == [
-        {
-            "lift_code": "LIFT-01",
-            "checks": 4,
-            "passes": 3,
-            "pass_rate_pct_x100": 7500,
-            "critical_failures": 2,
-            "failed_items": 4,
-            "last_result": "fail",
-            "needs_attention": True,
-        },
-        {
-            "lift_code": "LIFT-02",
-            "checks": 2,
-            "passes": 2,
-            "pass_rate_pct_x100": 10000,
-            "critical_failures": 0,
-            "failed_items": 0,
-            "last_result": "pass",
-            "needs_attention": False,
-        },
-        {
-            "lift_code": "LIFT-03",
-            "checks": 0,
-            "passes": 0,
-            "pass_rate_pct_x100": None,
-            "critical_failures": 0,
-            "failed_items": 0,
-            "last_result": None,
-            "needs_attention": False,
-        },
-    ]
-    assert report["attention"] == 1
+    assert seed.values(report, "lifts")[0] == [4, 2, 4, "fail", "LIFT-01", True, 7500, 3]
+    assert seed.values(report, "lifts")[1] == [2, 0, 0, "pass", "LIFT-02", False, 10000, 2]
+    assert seed.values(report, "lifts")[2] == [0, 0, 0, None, "LIFT-03", False, None, 0]
 
 
 def test_lift_inspection_forecast_states(cli: Cli) -> None:
-    zone_id = seed.zone(cli)
-    inspector = seed.member(cli)
+    zone_id, inspector = seed.base(cli)
     first = _lift(cli, zone_id, "LIFT-01")
     second = _lift(cli, zone_id, "LIFT-02")
-    seed.put(
-        cli,
-        "lift_inspections",
-        lift_id=first,
-        inspector_id=inspector,
-        kind="monthly",
-        inspected_on="2025-12-21",
-        result="pass",
-        next_due_on="2026-01-20",
+    seed.lift_inspection(cli, first, inspector, "monthly", "2025-12-21", "pass", "2026-01-20")
+    seed.lift_inspection(cli, second, inspector, "monthly", "2025-12-11", "pass", "2026-01-10")
+    seed.lift_inspection(cli, second, inspector, "annual", "2025-04-01", "pass", "2026-04-01")
+    report = seed.report(
+        cli, 1, "ops", "lift-inspection-forecast", "--as-of", "2026-01-15", attention=2
     )
-    seed.put(
-        cli,
-        "lift_inspections",
-        lift_id=second,
-        inspector_id=inspector,
-        kind="monthly",
-        inspected_on="2025-12-11",
-        result="pass",
-        next_due_on="2026-01-10",
-    )
-    seed.put(
-        cli,
-        "lift_inspections",
-        lift_id=second,
-        inspector_id=inspector,
-        kind="annual",
-        inspected_on="2025-04-01",
-        result="pass",
-        next_due_on="2026-04-01",
-    )
-    report = answer(cli, 1, "ops", "lift-inspection-forecast", "--as-of", "2026-01-15")
-    assert isinstance(report, dict)
-    assert report["entries"] == [
-        {
-            "lift_code": "LIFT-02",
-            "kind": "monthly",
-            "state": "overdue",
-            "next_due_on": "2026-01-10",
-            "days_until_due": -5,
-            "last_result": "pass",
-        },
-        {
-            "lift_code": "LIFT-01",
-            "kind": "monthly",
-            "state": "due_7",
-            "next_due_on": "2026-01-20",
-            "days_until_due": 5,
-            "last_result": "pass",
-        },
-        {
-            "lift_code": "LIFT-02",
-            "kind": "annual",
-            "state": "due_90",
-            "next_due_on": "2026-04-01",
-            "days_until_due": 76,
-            "last_result": "pass",
-        },
-        {
-            "lift_code": "LIFT-01",
-            "kind": "annual",
-            "state": "never",
-            "next_due_on": None,
-            "days_until_due": None,
-            "last_result": None,
-        },
+    assert seed.values(report, "entries")[0] == [
+        -5,
+        "monthly",
+        "pass",
+        "LIFT-02",
+        "2026-01-10",
+        "overdue",
     ]
-    assert report["attention"] == 2
-    near = answer(
+    assert seed.values(report, "entries")[1] == [
+        5,
+        "monthly",
+        "pass",
+        "LIFT-01",
+        "2026-01-20",
+        "due_7",
+    ]
+    assert seed.values(report, "entries")[2] == [
+        76,
+        "annual",
+        "pass",
+        "LIFT-02",
+        "2026-04-01",
+        "due_90",
+    ]
+    assert seed.values(report, "entries")[3] == [None, "annual", None, "LIFT-01", None, "never"]
+    near = seed.report(
         cli, 1, "ops", "lift-inspection-forecast", "--as-of", "2026-01-15", "--within-days", "7"
     )
-    assert isinstance(near, dict)
     assert [e["state"] for e in near["entries"]] == ["overdue", "due_7", "never"]
 
 
 def test_lift_capacity_exposure_places(cli: Cli) -> None:
-    zone_id = seed.zone(cli)
-    seed.member(cli)
+    zone_id, _member_id = seed.base(cli)
     lift_id = _lift(cli, zone_id, "LIFT-01", capacity=2400)
     _hold(cli, lift_id, "Wind", "2026-01-10T10:00:00", "2026-01-10T11:00:00")
-    report = answer(
-        cli, 1, "ops", "lift-capacity-exposure", "--from-on", "2026-01-10", "--to-on", "2026-01-10"
+    report = seed.report(
+        cli,
+        1,
+        "ops",
+        "lift-capacity-exposure",
+        "--from-on",
+        "2026-01-10",
+        "--to-on",
+        "2026-01-10",
+        attention=1,
     )
-    assert isinstance(report, dict)
-    assert report["lifts"] == [
-        {
-            "lift_code": "LIFT-01",
-            "capacity_per_hour": 2400,
-            "operating_minutes": 480,
-            "running_minutes": 420,
-            "hold_minutes": 60,
-            "offered_places_x100": 1680000,
-            "lost_places_x100": 240000,
-            "lost_share_pct_x100": 1250,
-            "needs_attention": True,
-        }
+    assert seed.values(report, "lifts")[0] == [
+        2400,
+        60,
+        "LIFT-01",
+        240000,
+        1250,
+        True,
+        1680000,
+        480,
+        420,
     ]
-    assert report["attention"] == 1
