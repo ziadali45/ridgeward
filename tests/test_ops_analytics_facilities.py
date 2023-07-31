@@ -1,20 +1,11 @@
 """Operations analytics: facilities, assets, procurement."""
 
 import ops_support as seed
-from conftest import Cli, answer
+from conftest import Cli
 
 
 def _facility(cli: Cli, code: str = "FAC-01") -> int:
-    return seed.put(
-        cli,
-        "facilities",
-        code=code,
-        name=f"Facility {code}",
-        kind="lodge",
-        status="open",
-        capacity=100,
-        opened_on="2020-01-01",
-    )
+    return seed.facility(cli, code, f"Facility {code}", "lodge", "open", 100, "2020-01-01")
 
 
 def _work(cli: Cli, code: str, facility_id: int, **over: object) -> int:
@@ -71,45 +62,15 @@ def test_facility_backlog_value_by_priority(cli: Cli) -> None:
         completed_on="2026-01-15",
         completion_note="Done",
     )
-    report = answer(cli, 1, "ops", "facility-backlog-value", "--as-of", "2026-02-01")
-    assert isinstance(report, dict)
-    assert report["priorities"] == [
-        {
-            "priority": "urgent",
-            "orders": 2,
-            "estimated_cents": 80000,
-            "blocked": 1,
-            "overdue": 1,
-            "unassigned": 1,
-        },
-        {
-            "priority": "high",
-            "orders": 0,
-            "estimated_cents": 0,
-            "blocked": 0,
-            "overdue": 0,
-            "unassigned": 0,
-        },
-        {
-            "priority": "normal",
-            "orders": 1,
-            "estimated_cents": 10000,
-            "blocked": 0,
-            "overdue": 1,
-            "unassigned": 0,
-        },
-        {
-            "priority": "low",
-            "orders": 0,
-            "estimated_cents": 0,
-            "blocked": 0,
-            "overdue": 0,
-            "unassigned": 0,
-        },
-    ]
+    report = seed.report(
+        cli, 1, "ops", "facility-backlog-value", "--as-of", "2026-02-01", attention=2
+    )
+    assert seed.values(report, "priorities")[0] == [1, 80000, 2, 1, "urgent", 1]
+    assert seed.values(report, "priorities")[1] == [0, 0, 0, 0, "high", 0]
+    assert seed.values(report, "priorities")[2] == [0, 10000, 1, 1, "normal", 0]
+    assert seed.values(report, "priorities")[3] == [0, 0, 0, 0, "low", 0]
     assert report["open_orders"] == 3
     assert report["estimated_cents"] == 90000
-    assert report["attention"] == 2
 
 
 def test_facility_cost_variance_categories(cli: Cli) -> None:
@@ -148,31 +109,19 @@ def test_facility_cost_variance_categories(cli: Cli) -> None:
         completed_on="2026-01-18",
         completion_note="Done",
     )
-    report = answer(
-        cli, 0, "ops", "facility-cost-variance", "--from-on", "2026-01-01", "--to-on", "2026-01-31"
+    report = seed.report(
+        cli,
+        0,
+        "ops",
+        "facility-cost-variance",
+        "--from-on",
+        "2026-01-01",
+        "--to-on",
+        "2026-01-31",
+        attention=0,
     )
-    assert isinstance(report, dict)
-    assert report["categories"] == [
-        {
-            "category": "cleaning",
-            "orders": 1,
-            "estimated_cents": 5000,
-            "actual_cents": 4500,
-            "variance_cents": -500,
-            "variance_pct_x100": -1000,
-            "needs_attention": False,
-        },
-        {
-            "category": "repair",
-            "orders": 2,
-            "estimated_cents": 30000,
-            "actual_cents": 36000,
-            "variance_cents": 6000,
-            "variance_pct_x100": 2000,
-            "needs_attention": False,
-        },
-    ]
-    assert report["attention"] == 0
+    assert seed.values(report, "categories")[0] == [4500, "cleaning", 5000, False, 1, -500, -1000]
+    assert seed.values(report, "categories")[1] == [36000, "repair", 30000, False, 2, 6000, 2000]
     _work(
         cli,
         "WO-04",
@@ -184,90 +133,59 @@ def test_facility_cost_variance_categories(cli: Cli) -> None:
         completed_on="2026-01-22",
         completion_note="Done",
     )
-    flagged = answer(cli, 1, "ops", "facility-cost-variance")
-    assert isinstance(flagged, dict)
-    assert flagged["attention"] == 1
+    seed.report(cli, 1, "ops", "facility-cost-variance", attention=1)
 
 
 def test_facility_inspection_forecast_states(cli: Cli) -> None:
     inspector = seed.member(cli)
     lodge = _facility(cli, "FAC-01")
     _facility(cli, "FAC-02")
-    seed.put(
-        cli,
-        "facility_inspections",
-        code="INS-01",
-        facility_id=lodge,
-        inspector_id=inspector,
-        on_date="2025-07-20",
-        kind="fire",
-        result="pass",
-        findings_count=2,
-        next_due_on="2026-01-20",
+    seed.facility_inspection(
+        cli, "INS-01", lodge, inspector, "2025-07-20", "fire", "pass", 2, "2026-01-20"
     )
-    seed.put(
-        cli,
-        "facility_inspections",
-        code="INS-02",
-        facility_id=lodge,
-        inspector_id=inspector,
-        on_date="2025-12-01",
-        kind="general",
-        result="fail",
-        findings_count=5,
-        next_due_on="2026-03-01",
+    seed.facility_inspection(
+        cli, "INS-02", lodge, inspector, "2025-12-01", "general", "fail", 5, "2026-03-01"
     )
-    report = answer(cli, 1, "ops", "facility-inspection-forecast", "--as-of", "2026-01-15")
-    assert isinstance(report, dict)
-    assert report["entries"] == [
-        {
-            "facility_code": "FAC-01",
-            "kind": "fire",
-            "state": "due_7",
-            "next_due_on": "2026-01-20",
-            "days_until_due": 5,
-            "last_result": "pass",
-            "findings_count": 2,
-        },
-        {
-            "facility_code": "FAC-01",
-            "kind": "general",
-            "state": "due_90",
-            "next_due_on": "2026-03-01",
-            "days_until_due": 45,
-            "last_result": "fail",
-            "findings_count": 5,
-        },
-        {
-            "facility_code": "FAC-02",
-            "kind": "all",
-            "state": "never",
-            "next_due_on": None,
-            "days_until_due": None,
-            "last_result": None,
-            "findings_count": None,
-        },
+    report = seed.report(
+        cli, 1, "ops", "facility-inspection-forecast", "--as-of", "2026-01-15", attention=2
+    )
+    assert seed.values(report, "entries")[0] == [
+        5,
+        "FAC-01",
+        2,
+        "fire",
+        "pass",
+        "2026-01-20",
+        "due_7",
     ]
-    assert report["attention"] == 2
+    assert seed.values(report, "entries")[1] == [
+        45,
+        "FAC-01",
+        5,
+        "general",
+        "fail",
+        "2026-03-01",
+        "due_90",
+    ]
+    assert seed.values(report, "entries")[2] == [None, "FAC-02", None, "all", None, None, "never"]
 
 
 def _asset(cli: Cli, code: str, acquired: str, months: int, cost: int) -> int:
-    return seed.put(
+    return seed.asset(
         cli,
-        "assets",
-        code=code,
-        name=f"Asset {code}",
-        kind="vehicle",
-        manufacturer="Acme",
-        model="X1",
-        serial_number=f"SN-{code}",
-        acquired_on=acquired,
-        purchase_cost_cents=cost,
-        salvage_cents=0,
-        useful_life_months=60,
-        depreciation_method="straight_line",
-        warranty_months=months,
-        status="in_service",
+        code,
+        f"Asset {code}",
+        "vehicle",
+        "Acme",
+        "X1",
+        f"SN-{code}",
+        acquired,
+        cost,
+        0,
+        60,
+        "straight_line",
+        months,
+        "in_service",
     )
 
 
@@ -275,117 +193,61 @@ def test_asset_warranty_horizon_value(cli: Cli) -> None:
     _asset(cli, "AST-01", "2024-01-31", 24, 100000)
     _asset(cli, "AST-02", "2025-08-15", 6, 50000)
     _asset(cli, "AST-03", "2025-01-01", 36, 90000)
-    report = answer(cli, 1, "ops", "asset-warranty-horizon", "--as-of", "2026-02-01")
-    assert isinstance(report, dict)
-    assert report["assets"] == [
-        {
-            "asset_code": "AST-01",
-            "name": "Asset AST-01",
-            "status": "in_service",
-            "warranty_ends_on": "2026-01-31",
-            "days_until_expiry": -1,
-            "state": "expired",
-            "purchase_cost_cents": 100000,
-        },
-        {
-            "asset_code": "AST-02",
-            "name": "Asset AST-02",
-            "status": "in_service",
-            "warranty_ends_on": "2026-02-15",
-            "days_until_expiry": 14,
-            "state": "due_30",
-            "purchase_cost_cents": 50000,
-        },
+    report = seed.report(
+        cli, 1, "ops", "asset-warranty-horizon", "--as-of", "2026-02-01", attention=1
+    )
+    assert seed.values(report, "assets")[0] == [
+        "AST-01",
+        -1,
+        "Asset AST-01",
+        100000,
+        "expired",
+        "in_service",
+        "2026-01-31",
+    ]
+    assert seed.values(report, "assets")[1] == [
+        "AST-02",
+        14,
+        "Asset AST-02",
+        50000,
+        "due_30",
+        "in_service",
+        "2026-02-15",
     ]
     assert report["value_at_risk_cents"] == 150000
-    assert report["attention"] == 1
 
 
 def test_procurement_vendor_scorecard_exact(cli: Cli) -> None:
-    first = seed.put(
+    first = seed.purchase_order(
         cli,
-        "purchase_orders",
-        code="PO-01",
-        vendor="Alpine Supply",
-        ordered_on="2026-01-01",
-        expected_on="2026-01-15",
-        status="partially_received",
-        sent_on="2026-01-02",
+        "PO-01",
+        "Alpine Supply",
+        "2026-01-01",
+        "2026-01-15",
+        "partially_received",
+        "2026-01-02",
     )
-    seed.put(
-        cli,
-        "purchase_order_lines",
-        order_id=first,
-        description="Cable",
-        kind="equipment",
-        quantity=10,
-        unit_cost_cents=1000,
-        received_quantity=6,
+    seed.purchase_order_line(cli, first, "Cable", "equipment", 10, 1000, 6)
+    second = seed.purchase_order(
+        cli, "PO-02", "Alpine Supply", "2026-01-05", "2026-01-25", "received", "2026-01-06"
     )
-    second = seed.put(
-        cli,
-        "purchase_orders",
-        code="PO-02",
-        vendor="Alpine Supply",
-        ordered_on="2026-01-05",
-        expected_on="2026-01-25",
-        status="received",
-        sent_on="2026-01-06",
+    seed.purchase_order_line(cli, second, "Grips", "equipment", 10, 2000, 10)
+    third = seed.purchase_order(
+        cli, "PO-03", "Nordic Parts", "2026-01-10", "2026-02-09", "sent", "2026-01-11"
     )
-    seed.put(
-        cli,
-        "purchase_order_lines",
-        order_id=second,
-        description="Grips",
-        kind="equipment",
-        quantity=10,
-        unit_cost_cents=2000,
-        received_quantity=10,
+    seed.purchase_order_line(cli, third, "Motor", "equipment", 2, 50000, 0)
+    report = seed.report(
+        cli, 1, "ops", "procurement-vendor-scorecard", "--as-of", "2026-02-01", attention=1
     )
-    third = seed.put(
-        cli,
-        "purchase_orders",
-        code="PO-03",
-        vendor="Nordic Parts",
-        ordered_on="2026-01-10",
-        expected_on="2026-02-09",
-        status="sent",
-        sent_on="2026-01-11",
-    )
-    seed.put(
-        cli,
-        "purchase_order_lines",
-        order_id=third,
-        description="Motor",
-        kind="equipment",
-        quantity=2,
-        unit_cost_cents=50000,
-        received_quantity=0,
-    )
-    report = answer(cli, 1, "ops", "procurement-vendor-scorecard", "--as-of", "2026-02-01")
-    assert isinstance(report, dict)
-    assert report["vendors"] == [
-        {
-            "vendor": "Alpine Supply",
-            "orders": 2,
-            "avg_promised_lead_days_x100": 1700,
-            "ordered_units": 20,
-            "received_units": 16,
-            "fill_rate_pct_x100": 8000,
-            "ordered_cents": 30000,
-            "overdue_orders": 1,
-            "max_days_late": 17,
-        },
-        {
-            "vendor": "Nordic Parts",
-            "orders": 1,
-            "avg_promised_lead_days_x100": 3000,
-            "ordered_units": 2,
-            "received_units": 0,
-            "fill_rate_pct_x100": 0,
-            "ordered_cents": 100000,
-            "overdue_orders": 0,
-            "max_days_late": None,
-        },
+    assert seed.values(report, "vendors")[0] == [
+        1700,
+        8000,
+        17,
+        30000,
+        20,
+        2,
+        1,
+        16,
+        "Alpine Supply",
     ]
-    assert report["attention"] == 1
+    assert seed.values(report, "vendors")[1] == [3000, 0, None, 100000, 2, 1, 0, 0, "Nordic Parts"]
