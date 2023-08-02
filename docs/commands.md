@@ -1964,3 +1964,41 @@ to service.
 Commerce summary defaults its window to the anchor month
 and rolls reconciliation, ageing, exposure, unused value,
 loyalty liability, and pipeline attention into one answer.
+## Operations analytics
+
+Cross-area quality reports. Rates are exact integers scaled by
+100 (`*_x100`, so 9063 means 90.63); a report exits 1 when its
+`attention` count is non-zero.
+
+| Command | Purpose |
+|---|---|
+| `ops lift-downtime-pareto [--from-on D] [--to-on D]` | Ended-hold minutes by reason, ranked, with share and cumulative share; exits 1 when one reason owns at least half the downtime |
+| `ops lift-defect-aging [--as-of D]` | Open defects in 0-7/8-30/31-90/91+ day buckets by severity, future-dated named apart; exits 1 when any open defect is older than 30 days |
+| `ops lift-check-reliability [--from-on D] [--to-on D]` | Check pass rate, critical failures, and latest result per lift; exits 1 when a latest check failed or a pass rate is under 90% |
+| `ops lift-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection due forecast per lift and kind (overdue/due_7/due_30/due_90/never); exits 1 on overdue, never-inspected, or latest-failed |
+| `ops lift-capacity-exposure [--from-on D] [--to-on D]` | Offered and lost rider places (x100) from rated capacity over running/hold minutes; exits 1 when a lift loses at least 10% of scheduled places |
+| `ops snow-gun-efficiency [--from-on D] [--to-on D] [--max-litres-per-cm N]` | Litres and kWh per centimetre of snow per gun (x100); exits 1 when a gun exceeds the litres-per-cm ceiling (default 10000) |
+| `ops snow-source-endurance [--as-of D] [--lookback-days N]` | Days remaining per source at recent completed-run draw net of refill (x10); exits 1 under three days or below the low-level mark |
+| `ops snow-plan-adherence [--from-on D] [--to-on D]` | Average start delay and duration variance (minutes x100) plus water variance per gun; exits 1 when water variance exceeds 25% of plan |
+| `ops snow-wetbulb-bands [--from-on D] [--to-on D]` | Runs, water, energy, depth, and litres per cm by wet-bulb band; exits 1 when the warmest band costs at least 1.5x the coldest per cm |
+| `ops snow-gun-idle [--as-of D] [--idle-days N]` | Days since each gun's last completed run; exits 1 when a non-maintenance gun is idle at least N days (default 14) or never ran |
+| `ops facility-backlog-value [--as-of D]` | Open work orders by priority with estimated cents, blocked, overdue, and unassigned counts; exits 1 on blocked work or overdue urgent work |
+| `ops facility-cost-variance [--from-on D] [--to-on D]` | Completed-work estimate versus actual cents and signed variance by category; exits 1 when a category lands over 20% over estimate |
+| `ops facility-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection forecast per facility and kind, uninspected facilities named `never`; exits 1 on overdue, never, or latest-failed |
+| `ops asset-warranty-horizon [--as-of D] [--within-days N]` | Warranty expiry forecast (calendar months, clamped) with purchase value at risk; exits 1 when a live asset's warranty already expired |
+| `ops procurement-vendor-scorecard [--as-of D]` | Per-vendor promised lead days (x100), fill rate, ordered cents, and overdue orders with max days late; exits 1 on overdue outstanding orders |
+| `ops fleet-cost-per-hour-trend [--from-on D] [--to-on D]` | Monthly fuel plus labour cents per engine-hour span (x100) with change versus the previous month; exits 1 on a rise over 25% |
+| `ops fleet-fuel-anomalies [--from-on D] [--to-on D]` | Fill-to-fill litres per 100 km (x100) against each vehicle's median segment; exits 1 on segments over 1.5x the median |
+| `ops fleet-work-backlog [--as-of D]` | Open fleet work orders by priority with oldest age and over-30-day counts; exits 1 on critical orders over a week or any over thirty days |
+| `ops fleet-parts-labour-mix [--from-on D] [--to-on D]` | Parts and labour cents, labour share, and implied labour rate per vehicle; exits 1 when labour is at least 85% of a vehicle's spend |
+| `ops fleet-maintenance-forecast [--as-of D] [--within-days N]` | Scheduled maintenance forecast by due date and remaining kilometres; exits 1 when any record is overdue by either measure |
+| `ops cert-expiry-forecast [--as-of D] [--within-days N]` | Latest credential per member/kind forecast with valid holders and sole-holder risk per kind; exits 1 on expired credentials or sole-holder risks |
+| `ops shift-fill-rate [--from-on D] [--to-on D]` | Assigned seats versus summed minimum staff by zone with fill rate; exits 1 when any live shift starts below minimum |
+| `ops member-hours-equity [--from-on D] [--to-on D]` | Confirmed/completed shift minutes and share per active member with max/min ratio; exits 1 when one member carries over 40% or the ratio reaches 3:1 |
+| `ops training-throughput [--from-on D] [--to-on D]` | Sessions, capacity, enrolled/attended/absent, attendance rate, seat use, and average score by certification kind; exits 1 under 70% attendance |
+| `ops schedule-plan-risk [--as-of D]` | Filled/unfilled seats by plan and role, force-approved plans named; exits 1 on unfilled seats in approved or starting-within-7-days plans |
+| `ops k9-training-consistency [--as-of D] [--days N]` | Sessions, minutes versus the 180-minute weekly pro-rata target, pass rate, and recency per dog; exits 1 when an operational dog is under target |
+| `ops radio-channel-health [--as-of D] [--stale-hours N]` | Clear rate, weak/unreachable checks, latest result, and emergency traffic per channel; exits 1 when an active channel is unreachable or stale |
+| `ops volunteer-retention [--as-of D] [--quiet-days N]` | Lifetime minutes, last worked, quiet days, and onboarding completeness per volunteer with median active minutes; exits 1 on quiet or incompletely onboarded active volunteers |
+| `ops mutual-aid-lead-times [--as-of D]` | Requests, people, average lead minutes (x100), completed/declined/open, and overdue-open by agency; exits 1 on open requests past needed-by |
+| `ops evacuation-performance [--from-on D] [--to-on D]` | Duration, minutes per chair, and evacuees per chair (x100) per event with plan capacity; exits 1 on in-progress events a day old or more |

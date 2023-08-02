@@ -127,6 +127,96 @@ Keep a Changelog, and versions follow semantic versioning.
 - Commerce summary: window net and open obligations in one
   answer, exiting 1 whenever any part would.
 
+- `ops evacuation-performance`: minutes and evacuees per
+  chair per event; exits 1 on in-progress evacuations a
+  day old or more.
+- `ops mutual-aid-lead-times`: lead time and outcomes by
+  agency; exits 1 on open requests past their needed-by
+  time.
+- `ops volunteer-retention`: hours, onboarding completeness,
+  and quiet attrition per volunteer; exits 1 on drifting
+  or incompletely onboarded active volunteers.
+- `ops radio-channel-health`: check quality and recency per
+  channel; exits 1 when an active channel's latest check
+  was unreachable or has gone stale.
+- `ops k9-training-consistency`: training minutes versus
+  the weekly pro-rata target per dog; exits 1 when an
+  operational dog falls under target.
+- `ops schedule-plan-risk`: unfilled seats by plan and role
+  with force-approved plans named; exits 1 on gaps in
+  approved or imminent plans.
+- `ops training-throughput`: sessions, seat use, attendance,
+  and scores by certification kind; exits 1 when attendance
+  falls under seventy percent.
+- `ops member-hours-equity`: assigned minutes and share per
+  active member with the max/min spread; exits 1 when the
+  load concentrates on one member.
+- `ops shift-fill-rate`: assigned seats versus minimum
+  staffing by zone; exits 1 when a live shift starts
+  below its minimum.
+- `ops cert-expiry-forecast`: certification expiry forecast
+  with sole-holder risk per kind; exits 1 on expired
+  credentials or a capability resting on one person.
+- `ops fleet-maintenance-forecast`: scheduled maintenance
+  by due date and remaining kilometres; exits 1 when any
+  record is overdue by either measure.
+- `ops fleet-parts-labour-mix`: parts versus labour spend
+  per vehicle with the implied labour rate; exits 1 on
+  labour-heavy vehicles.
+- `ops fleet-work-backlog`: open workshop orders aged by
+  priority; exits 1 on critical work over a week old or
+  any order open longer than thirty days.
+- `ops fleet-fuel-anomalies`: fill-to-fill consumption
+  segments against each vehicle's median; exits 1 on
+  segments above one and a half times the median.
+- `ops fleet-cost-per-hour-trend`: monthly fuel and labour
+  cost per engine hour with month-on-month change; exits 1
+  when the rate rises more than a quarter.
+- `ops procurement-vendor-scorecard`: promised lead time,
+  fill rate, and overdue orders per vendor; exits 1 on
+  orders past expected date with units outstanding.
+- `ops asset-warranty-horizon`: warranty expiry forecast
+  with purchase value at risk; exits 1 when a live asset's
+  warranty has already expired.
+- `ops facility-inspection-forecast`: inspection due
+  forecast per facility and kind, with uninspected
+  facilities named; exits 1 on overdue or latest-failed.
+- `ops facility-cost-variance`: estimate accuracy on
+  completed facility work by category; exits 1 when a
+  category lands more than a fifth over estimate.
+- `ops facility-backlog-value`: open facility work valued by
+  priority with blocked, overdue, and unassigned counts;
+  exits 1 on blocked or overdue urgent orders.
+- `ops snow-gun-idle`: days since each gun's last completed
+  run; exits 1 on ready guns idle past the threshold or
+  that have never completed a run.
+- `ops snow-wetbulb-bands`: efficiency split by wet-bulb
+  band; exits 1 when warm-band snow costs at least half
+  again the cold-band rate per centimetre.
+- `ops snow-plan-adherence`: planned versus actual start,
+  duration, and water per gun; exits 1 when water variance
+  exceeds a quarter of plan.
+- `ops snow-source-endurance`: days of water remaining per
+  source at its recent draw net of refill; exits 1 under
+  three days or below the low-level mark.
+- `ops snow-gun-efficiency`: water and energy per centimetre
+  of snow per gun; exits 1 when a gun exceeds the stated
+  litres-per-centimetre ceiling.
+- `ops lift-capacity-exposure`: rider places offered and lost
+  to holds from rated capacity and exact minutes; exits 1
+  when a lift loses a tenth of its scheduled places.
+- `ops lift-inspection-forecast`: due-date forecast per lift
+  and inspection kind, with never-inspected kinds named;
+  exits 1 on overdue or latest-failed inspections.
+- `ops lift-check-reliability`: per-lift pre-operation check
+  pass rates with critical-failure totals; exits 1 on a failed
+  latest check or a pass rate under ninety percent.
+- `ops lift-defect-aging`: open lift defects aged into buckets
+  by severity, with future-dated reports named separately;
+  exits 1 on defects open longer than thirty days.
+- `ops lift-downtime-pareto`: hold downtime by reason with exact
+  minutes, share, and cumulative share; exits 1 when a single
+  reason owns at least half of the window's downtime.
 ## [0.12.0] - 2023-12-25
 
 ### Added
