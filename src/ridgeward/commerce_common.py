@@ -130,6 +130,27 @@ def area_choice(area: str | None) -> str | None:
     return validation.require_choice(area, "area", AREAS)
 
 
+def window_payload(
+    rows: list[dict[str, object]],
+    totals: object,
+    attention: int,
+    **head: object,
+) -> dict[str, object]:
+    """The commerce report envelope: stated head fields, then rows.
+
+    Each leaf declares only what heads its report -- the window,
+    a grouping, a threshold -- in the order it has always stated
+    them; rows, totals, and the attention count close every
+    payload in that order, so two leaves cannot drift apart.
+    """
+    return {**head, "rows": rows, "totals": totals, "attention": attention}
+
+
+def attention_over(rows: list[dict[str, object]], field: str, limit: int) -> int:
+    """Rows whose exact figure passes a stated limit, counted."""
+    return sum(1 for row in rows if num(row, field) > limit)
+
+
 def day_text(day: date) -> str:
     """A date as the stored ISO text every query binds."""
     return timeutil.format_date(day)
