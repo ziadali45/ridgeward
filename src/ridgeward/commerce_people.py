@@ -84,15 +84,9 @@ def school_yield(
     totals["net_per_teaching_hour_cents"] = cc.per_unit(
         totals["net_cents"] * 60, totals["teaching_minutes"]
     )
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
+    return cc.window_payload(rows, totals, sum(
             1 for row in rows if cc.num(row, "students") > cc.num(row, "places")
-        ),
-    }
+        ), from_on=start, to_on=end)
 
 
 def rental_yield(
@@ -177,14 +171,10 @@ def rental_yield(
     totals["net_per_item_day_cents"] = cc.per_unit(
         totals["total_cents"], totals["item_days"]
     )
-    return {
-        "from_on": cc.day_text(first),
-        "to_on": cc.day_text(last),
-        "days": days,
-        "rows": rows,
-        "totals": totals,
-        "attention": totals["overdue_out"],
-    }
+    return cc.window_payload(
+        rows, totals, totals["overdue_out"],
+        from_on=cc.day_text(first), to_on=cc.day_text(last), days=days
+    )
 
 
 def guest_impact(
