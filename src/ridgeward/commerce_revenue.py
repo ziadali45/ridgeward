@@ -225,13 +225,10 @@ def reconciliation(
         for field in ("transactions", "stated_cents", "refund_cents", "other_cents", "net_cents")
     }
     totals["refund_bps"] = cc.bps(totals["refund_cents"], totals["stated_cents"])
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(1 for row in rows if cc.num(row, "net_cents") < 0),
-    }
+    return cc.window_payload(
+        rows, totals, sum(1 for row in rows if cc.num(row, "net_cents") < 0),
+        from_on=start, to_on=end
+    )
 
 
 # Refund events per area: area, the date the refund was paid
