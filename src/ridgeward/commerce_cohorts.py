@@ -177,14 +177,10 @@ def cancellation(
     totals["fee_recovery_bps"] = cc.bps(
         totals["fee_cents"], totals["fee_cents"] + totals["refund_cents"]
     )
-    return {
-        "from_on": start,
-        "to_on": end,
-        "threshold_bps": threshold,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(1 for row in rows if row["over_threshold"]),
-    }
+    attention = sum(1 for row in rows if row["over_threshold"])
+    return cc.window_payload(
+        rows, totals, attention, from_on=start, to_on=end, threshold_bps=threshold
+    )
 
 
 # Payment ledgers: the four areas that record how money
@@ -423,21 +419,17 @@ def daily_series(
     total_net = weekend_net + weekday_net
     best = max(rows, key=lambda row: cc.num(row, "net_cents"), default=None)
     worst = min(rows, key=lambda row: cc.num(row, "net_cents"), default=None)
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": {
-            "days": len(rows),
-            "net_cents": total_net,
-            "average_day_cents": cc.per_unit(total_net, len(rows)),
-            "weekend_net_cents": weekend_net,
-            "weekday_net_cents": weekday_net,
-            "weekend_bps": cc.bps(weekend_net, total_net),
-            "best_day": best["date"] if best else None,
-            "best_day_cents": cc.num(best, "net_cents") if best else 0,
-            "worst_day": worst["date"] if worst else None,
-            "worst_day_cents": cc.num(worst, "net_cents") if worst else 0,
-        },
-        "attention": sum(1 for row in rows if cc.num(row, "net_cents") < 0),
+    totals = {
+        "days": len(rows),
+        "net_cents": total_net,
+        "average_day_cents": cc.per_unit(total_net, len(rows)),
+        "weekend_net_cents": weekend_net,
+        "weekday_net_cents": weekday_net,
+        "weekend_bps": cc.bps(weekend_net, total_net),
+        "best_day": best["date"] if best else None,
+        "best_day_cents": cc.num(best, "net_cents") if best else 0,
+        "worst_day": worst["date"] if worst else None,
+        "worst_day_cents": cc.num(worst, "net_cents") if worst else 0,
     }
+    attention = sum(1 for row in rows if cc.num(row, "net_cents") < 0)
+    return cc.window_payload(rows, totals, attention, from_on=start, to_on=end)
