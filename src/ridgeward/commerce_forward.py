@@ -244,18 +244,14 @@ def lead_time(
                 ],
             }
         )
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": {
-            "bookings": sum(cc.num(row, "bookings") for row in rows),
-            "areas_with_bookings": sum(1 for row in rows if cc.num(row, "bookings")),
-        },
-        "attention": sum(
-            1 for row in rows if cc.num(row, "bookings") and cc.num(row, "min_lead_days") < 0
-        ),
+    totals = {
+        "bookings": sum(cc.num(row, "bookings") for row in rows),
+        "areas_with_bookings": sum(1 for row in rows if cc.num(row, "bookings")),
     }
+    attention = sum(
+        1 for row in rows if cc.num(row, "bookings") and cc.num(row, "min_lead_days") < 0
+    )
+    return cc.window_payload(rows, totals, attention, from_on=start, to_on=end)
 
 
 def summary(
