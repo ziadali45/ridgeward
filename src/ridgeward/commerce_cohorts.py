@@ -13,21 +13,9 @@ import sqlite3
 from collections.abc import Callable
 from datetime import timedelta
 
+from ridgeward import commerce_areas as areas
 from ridgeward import commerce_common as cc
-from ridgeward import (
-    dining_reports,
-    event_reports,
-    kids_reports,
-    lodge_reports,
-    parking_reports,
-    retail_reports,
-    school_reports,
-    spa_reports,
-    ticket_reports,
-    timeutil,
-    tour_reports,
-    validation,
-)
+from ridgeward import timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.vocab_commerce import AREAS
 
@@ -300,52 +288,52 @@ _DAILY_ASKS: tuple[
 ] = (
     (
         "ticketing",
-        lambda conn, a, b: ticket_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.ticket_reports.revenue(conn, by="day", from_on=a, to_on=b),
         "net_cents",
     ),
     (
         "retail",
-        lambda conn, a, b: retail_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.retail_reports.revenue(conn, by="day", from_on=a, to_on=b),
         "net_total_cents",
     ),
     (
         "dining",
-        lambda conn, a, b: dining_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.dining_reports.revenue(conn, by="day", from_on=a, to_on=b),
         "total_cents",
     ),
     (
         "lodge",
-        lambda conn, a, b: lodge_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.lodge_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
         "net_cents",
     ),
     (
         "spa",
-        lambda conn, a, b: spa_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.spa_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
         "net_cents",
     ),
     (
         "school",
-        lambda conn, a, b: school_reports.revenue(conn, group_by="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.school_reports.revenue(conn, group_by="day", from_on=a, to_on=b),
         "net_cents",
     ),
     (
         "tours",
-        lambda conn, a, b: tour_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.tour_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
         "net_cents",
     ),
     (
         "parking",
-        lambda conn, a, b: parking_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.parking_reports.revenue(conn, by="day", from_on=a, to_on=b),
         "net_cents",
     ),
     (
         "events",
-        lambda conn, a, b: event_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.event_reports.revenue(conn, by="day", from_on=a, to_on=b),
         "net_cents",
     ),
     (
         "kids",
-        lambda conn, a, b: kids_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        lambda conn, a, b: areas.kids_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
         "net_cents",
     ),
 )
