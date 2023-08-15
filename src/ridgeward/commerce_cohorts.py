@@ -288,52 +288,52 @@ _DAILY_ASKS: tuple[
 ] = (
     (
         "ticketing",
-        lambda conn, a, b: areas.ticket_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.ticket_reports, by="day"),
         "net_cents",
     ),
     (
         "retail",
-        lambda conn, a, b: areas.retail_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.retail_reports, by="day"),
         "net_total_cents",
     ),
     (
         "dining",
-        lambda conn, a, b: areas.dining_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.dining_reports, by="day"),
         "total_cents",
     ),
     (
         "lodge",
-        lambda conn, a, b: areas.lodge_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.lodge_reports, grouping="day"),
         "net_cents",
     ),
     (
         "spa",
-        lambda conn, a, b: areas.spa_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.spa_reports, grouping="day"),
         "net_cents",
     ),
     (
         "school",
-        lambda conn, a, b: areas.school_reports.revenue(conn, group_by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.school_reports, group_by="day"),
         "net_cents",
     ),
     (
         "tours",
-        lambda conn, a, b: areas.tour_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.tour_reports, grouping="day"),
         "net_cents",
     ),
     (
         "parking",
-        lambda conn, a, b: areas.parking_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.parking_reports, by="day"),
         "net_cents",
     ),
     (
         "events",
-        lambda conn, a, b: areas.event_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.event_reports, by="day"),
         "net_cents",
     ),
     (
         "kids",
-        lambda conn, a, b: areas.kids_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.kids_reports, grouping="day"),
         "net_cents",
     ),
 )
