@@ -16,22 +16,9 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable
 
-from ridgeward import (
-    banquet_reports,
-    dining_reports,
-    event_reports,
-    kids_reports,
-    lodge_reports,
-    parking_reports,
-    retail_reports,
-    school_reports,
-    spa_reports,
-    ticket_reports,
-    timeutil,
-    tour_reports,
-    validation,
-)
+from ridgeward import commerce_areas as areas
 from ridgeward import commerce_common as cc
+from ridgeward import timeutil, validation
 from ridgeward.vocab_commerce import AGE_BUCKETS
 
 # One row of the reconciliation spec: area, the window basis in
@@ -53,7 +40,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "ticketing",
         "sold_on",
-        lambda conn, a, b: ticket_reports.revenue(conn, by="product", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.ticket_reports, by="product"),
         ("paid_cents",),
         "refund_cents",
         "net_cents",
@@ -62,7 +49,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "retail",
         "completed_day",
-        lambda conn, a, b: retail_reports.revenue(conn, by="shop", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.retail_reports, by="shop"),
         ("total_cents",),
         "refunds_cents",
         "net_total_cents",
@@ -71,7 +58,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "dining",
         "closed_day",
-        lambda conn, a, b: dining_reports.revenue(conn, by="venue", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.dining_reports, by="venue"),
         ("total_cents",),
         None,
         "total_cents",
@@ -80,7 +67,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "lodge",
         "check_in_on",
-        lambda conn, a, b: lodge_reports.revenue(conn, grouping="property", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.lodge_reports, grouping="property"),
         ("room_cents", "charges_cents", "fee_cents"),
         "refund_cents",
         "net_cents",
@@ -89,7 +76,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "banquet",
         "starts_at",
-        lambda conn, a, b: banquet_reports.revenue(conn, grouping="space", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.banquet_reports, grouping="space"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
@@ -98,7 +85,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "spa",
         "starts_at",
-        lambda conn, a, b: spa_reports.revenue(conn, grouping="treatment", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.spa_reports, grouping="treatment"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
@@ -107,7 +94,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "school",
         "starts_at",
-        lambda conn, a, b: school_reports.revenue(conn, group_by="product", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.school_reports, group_by="product"),
         ("gross_cents", "cancel_fees_cents"),
         "refunds_cents",
         "net_cents",
@@ -116,7 +103,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "tours",
         "departure_day",
-        lambda conn, a, b: tour_reports.revenue(conn, grouping="product", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.tour_reports, grouping="product"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
@@ -125,7 +112,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "parking",
         "sold_exit_tow_day",
-        lambda conn, a, b: parking_reports.revenue(conn, by="lot", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.parking_reports, by="lot"),
         ("permit_cents", "base_cents", "overstay_cents", "lost_ticket_cents", "tow_fee_cents"),
         "refund_cents",
         "net_cents",
@@ -134,7 +121,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "events",
         "entered_on",
-        lambda conn, a, b: event_reports.revenue(conn, by="event", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.event_reports, by="event"),
         ("gross_cents",),
         "refunded_cents",
         "net_cents",
@@ -143,7 +130,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "kids",
         "session_date",
-        lambda conn, a, b: kids_reports.revenue(conn, grouping="programme", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.kids_reports, grouping="programme"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
@@ -182,7 +169,7 @@ def _rental_row(
     beside lesson money; the reconciliation splits it out so
     equipment hire is not hidden inside teaching revenue.
     """
-    payload = school_reports.revenue(conn, group_by="product", from_on=start, to_on=end)
+    payload = areas.school_reports.revenue(conn, group_by="product", from_on=start, to_on=end)
     total = cc.num(payload, "rental_total_cents")
     return {
         "area": "rentals",
