@@ -8,6 +8,7 @@ audited shape instead of a copy per register.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from typing import NamedTuple
 
 from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
@@ -48,6 +49,17 @@ def audit_status(
     store.audit(actor, "status", entity, int(str(record["id"])), detail)
 
 
+class StemMechanics(NamedTuple):
+    """The register mechanics one area common re-exports by name."""
+
+    register: Callable[..., None]
+    move_status: Callable[..., None]
+    apply_register_update: Callable[..., None]
+    apply_inline_update: Callable[..., None]
+    creator: Callable[..., Callable[..., dict[str, object]]]
+    updater: Callable[..., Callable[..., dict[str, object]]]
+
+
 class StemRegisters:
     """Register mechanics for one area, bound to its naming shape.
 
@@ -75,6 +87,17 @@ class StemRegisters:
         self._prefix = prefix
         self._duplicate = duplicate
         self._stems = stems
+
+    def mechanics(self) -> StemMechanics:
+        """Every mechanic, in the order area commons state them."""
+        return StemMechanics(
+            self.register,
+            self.move_status,
+            self.apply_register_update,
+            self.apply_inline_update,
+            self.creator,
+            self.updater,
+        )
 
     def _names(self, stem: str) -> tuple[str, str, str]:
         if self._stems is not None:
