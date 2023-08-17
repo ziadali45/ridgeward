@@ -119,26 +119,13 @@ def _check_slot(
         )
     if room["kind"] == POOL_ROOM_KIND:
         require_pool_ready(conn, room, timeutil.format_date(starts.date()))
-    tour_common.require_no_overlap(
+    tour_common.require_no_overlaps(
         conn,
+        (
+            ("therapist_id", records.record_id(therapist), f"therapist {therapist['code']}"),
+            ("room_id", records.record_id(room), f"room {room['code']}"),
+        ),
         table="spa_bookings",
-        column="therapist_id",
-        owner_pk=records.record_id(therapist),
-        owner_label=f"therapist {therapist['code']}",
-        starts_at=starts,
-        ends_at=ends,
-        occupying=BOOKING_OCCUPYING_STATUSES,
-        error_code="spa_overlap",
-        buffered=True,
-        turnaround_minutes=buffer,
-        exclude_booking_pk=exclude_booking_pk,
-    )
-    tour_common.require_no_overlap(
-        conn,
-        table="spa_bookings",
-        column="room_id",
-        owner_pk=records.record_id(room),
-        owner_label=f"room {room['code']}",
         starts_at=starts,
         ends_at=ends,
         occupying=BOOKING_OCCUPYING_STATUSES,
