@@ -218,6 +218,26 @@ def require_no_overlap(
             )
 
 
+def require_no_overlaps(
+    conn: records.Connection,
+    owners: tuple[tuple[str, int, str], ...],
+    **shared: object,
+) -> None:
+    """Refuse double-booking any of several owners for one slot.
+
+    A booking holds more than one owner at once -- a therapist
+    and a room, a space and a coordinator. The owners are data
+    (column, key, label); the slot, table, occupying statuses,
+    and error code are stated once and shared by every owner,
+    checked in the order stated so the first clash reported is
+    the one the area has always reported first.
+    """
+    for column, owner_pk, owner_label in owners:
+        require_no_overlap(
+            conn, column=column, owner_pk=owner_pk, owner_label=owner_label, **shared  # type: ignore[arg-type]
+        )
+
+
 def loss_fee_cents(lost: dict[str, int]) -> int:
     """Exact-cent replacement fee for lost avalanche-kit units."""
     return sum(LOSS_FEE_CENTS[kind] * count for kind, count in lost.items())
