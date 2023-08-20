@@ -67,6 +67,17 @@ get_treatment = dc.mapped_getter(
 )
 
 
+# Duration, price, and qualification bounds creation and
+# correction share, declared once as field data.
+_SHARED_FIELDS = (
+    (
+        "duration_minutes",
+        validation.bounded("duration_minutes", MAX_DURATION_MINUTES, MIN_DURATION_MINUTES),
+    ),
+    ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
+    ("qualification", validation.choice("qualification", QUALIFICATIONS)),
+)
+
 create_treatment = creator(
     "treatment",
     get_treatment,
@@ -74,12 +85,7 @@ create_treatment = creator(
         ("code", validation.code_field("treatment code")),
         ("name", dc.clean_name),
         ("kind", validation.choice("kind", TREATMENT_KINDS)),
-        (
-            "duration_minutes",
-            validation.bounded("duration_minutes", MAX_DURATION_MINUTES, MIN_DURATION_MINUTES),
-        ),
-        ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
-        ("qualification", validation.choice("qualification", QUALIFICATIONS)),
+        *_SHARED_FIELDS,
         ("contraindications", CONTRAINDICATIONS, ()),
         ("notes", dc.clean_notes, ""),
     ),
@@ -105,12 +111,7 @@ update_treatment = updater(
     get_treatment,
     (
         ("name", dc.clean_name),
-        (
-            "duration_minutes",
-            validation.bounded("duration_minutes", MAX_DURATION_MINUTES, MIN_DURATION_MINUTES),
-        ),
-        ("price_cents", validation.bounded("price_cents", MAX_PRICE_CENTS)),
-        ("qualification", validation.choice("qualification", QUALIFICATIONS)),
+        *_SHARED_FIELDS,
         ("status", validation.choice("status", TREATMENT_STATUSES)),
         ("notes", dc.clean_notes),
     ),
