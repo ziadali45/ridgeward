@@ -8,9 +8,7 @@ cents chosen so exit arithmetic lands on whole values.
 """
 
 from cli_support import validation_error
-from conftest import Cli, area_helpers, coded_seed, flags, seed_member, seed_zone
-
-DAY = "2026-01-10"
+from conftest import DAY, Cli, area_helpers, coded_seed, flags, seed_member, seed_zone
 
 
 def _seed(

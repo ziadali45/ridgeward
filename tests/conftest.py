@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from cli_support import (
+    DAY,
     TEST_SECRET,
     Cli,
     answer,
@@ -50,6 +51,7 @@ from terrain_support import (
 )
 
 __all__ = [
+    "DAY",
     "TEST_SECRET",
     "Cli",
     "add_closure",

@@ -15,6 +15,9 @@ from ridgeward.cli import main
 
 ACTOR = "dispatch"
 
+# The shared seed day most area suites state their records on.
+DAY = "2026-01-10"
+
 
 class Cli:
     """Run the real entry point and capture exit code plus parsed JSON."""
