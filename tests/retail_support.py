@@ -112,5 +112,16 @@ def completed_sale(cli: Cli, code: str = "SALE-01", **overrides: str | None) -> 
     return pay(cli, code, 54375)
 
 
+seed_return = coded_seed(
+    "retail",
+    "return-add",
+    "RET-01",
+    sale="SALE-01",
+    product="GLOVE-01",
+    quantity="1",
+    reason="too small",
+    returned_at="2026-02-09T10:00",
+)
+
 leaf_ok, leaf_error, leaf_answer = leaf_helpers("retail")
 leaf_validation_error = validation_error(leaf_error)

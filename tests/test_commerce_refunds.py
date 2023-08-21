@@ -2,7 +2,7 @@
 
 from commerce_support import area_row, commerce
 from conftest import Cli
-from retail_support import leaf_ok, pay, ring, seed_retail_base, seed_sale
+from retail_support import pay, ring, seed_retail_base, seed_return, seed_sale
 from ticketing_support import seed_ticket_base, sell_pass
 
 
@@ -14,16 +14,7 @@ def test_refund_ageing_buckets_ticket_and_retail_refunds(cli: Cli) -> None:
     seed_sale(cli)
     ring(cli, "SALE-01", "GLOVE-01", 3)
     pay(cli, "SALE-01", 10874)
-    leaf_ok(
-        cli,
-        "return-add",
-        "RET-01",
-        sale="SALE-01",
-        product="GLOVE-01",
-        quantity="1",
-        reason="too small",
-        returned_at="2026-02-09T10:00",
-    )
+    seed_return(cli)
     report = commerce(cli, "refund-ageing", "--as-of", "2026-02-16", expected=0)
     ticket = area_row(report, "ticketing")
     assert ticket["refunds"] == 1
