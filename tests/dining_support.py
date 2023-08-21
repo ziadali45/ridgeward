@@ -8,10 +8,7 @@ steak 4200, salad 1500, cake 900.
 """
 
 from cli_support import validation_error
-from conftest import Cli, area_helpers, coded_seed, flag_seed, seed_member, seed_zone
-
-DAY = "2026-01-10"
-
+from conftest import DAY, Cli, area_helpers, coded_seed, flag_seed, seed_member, seed_zone
 
 seed_venue = coded_seed(
     "dining",

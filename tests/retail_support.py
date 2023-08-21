@@ -9,9 +9,7 @@ wax 1200 tax-free at cost 500.
 """
 
 from cli_support import validation_error
-from conftest import Cli, coded_seed, flags, leaf_helpers, seed_zone
-
-DAY = "2026-01-10"
+from conftest import DAY, Cli, coded_seed, flags, leaf_helpers, seed_zone
 
 
 def _seed(
