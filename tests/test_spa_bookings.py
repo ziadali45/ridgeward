@@ -1,6 +1,6 @@
 """Spa bookings: earned confirmation, buffer, money, settlement."""
 
-from conftest import Cli, as_dict, as_list, seed_member
+from conftest import Cli, as_dict, as_list, late_cancel_refused, seed_member
 from spa_support import (
     DAY,
     booking_error,
@@ -125,16 +125,9 @@ def test_cancellation_tiers_exact(spa_cli: Cli) -> None:
         4999,
     )
     seed_booking(spa_cli, "BK-04", guest="Dee Ray")
-    spa_error(
-        spa_cli,
-        "cancellation_after_start",
-        "booking-status",
-        "BK-04",
-        "cancelled",
-        "--reason",
-        "too late",
-        "--at",
-        f"{DAY}T09:00",
+    late_cancel_refused(
+        spa_error, spa_cli, "cancellation_after_start", "booking-status",
+        "BK-04", "cancelled", at=f"{DAY}T09:00",
     )
     spa_validation_error(
         spa_cli,

@@ -368,3 +368,25 @@ def briefing_payload(cli: Cli, expected: int, *args: str) -> dict[str, object]:
 
 
 SeedMember = Callable[..., None]
+
+
+def late_cancel_refused(
+    error: Callable[..., object],
+    cli: Cli,
+    expected: str,
+    leaf: str,
+    code: str,
+    *status: str,
+    at: str | None = None,
+) -> None:
+    """A cancellation stated too late, refused with its exact code.
+
+    Every booking area refuses the same late cancellation the
+    same way; suites state only the area error wrapper, the
+    leaf, the record, and whether the leaf takes a status word
+    and a moment.
+    """
+    args = [leaf, code, *status, "--reason", "too late"]
+    if at is not None:
+        args += ["--at", at]
+    error(cli, expected, *args)
