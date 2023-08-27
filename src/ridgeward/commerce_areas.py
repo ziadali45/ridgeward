@@ -47,12 +47,12 @@ class _RevenueLeaf(Protocol):
     """An area reports module: revenue over an optional window."""
 
     def revenue(
-        self, conn: sqlite3.Connection, **options: object
+        self, conn: sqlite3.Connection, **options: str | None
     ) -> dict[str, object]: ...
 
 
 def revenue_leaf(
-    module: _RevenueLeaf, **options: object
+    module: _RevenueLeaf, **options: str
 ) -> Callable[[sqlite3.Connection, str | None, str | None], dict[str, object]]:
     """One area's revenue leaf bound to its grouping, as data.
 
