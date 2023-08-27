@@ -1,8 +1,7 @@
 """Dining venues, menus, items, reservations, and roster shifts."""
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import DAY, Cli, flags, seed_member, seed_zone
 from dining_support import (
-    DAY,
     dining_error,
     dining_ok,
     dining_validation_error,
