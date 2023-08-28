@@ -288,52 +288,52 @@ _DAILY_ASKS: tuple[
 ] = (
     (
         "ticketing",
-        areas.revenue_leaf(areas.ticket_reports, by="day"),
+        areas.revenue_leaf(areas.ticket_reports.revenue, by="day"),
         "net_cents",
     ),
     (
         "retail",
-        areas.revenue_leaf(areas.retail_reports, by="day"),
+        areas.revenue_leaf(areas.retail_reports.revenue, by="day"),
         "net_total_cents",
     ),
     (
         "dining",
-        areas.revenue_leaf(areas.dining_reports, by="day"),
+        areas.revenue_leaf(areas.dining_reports.revenue, by="day"),
         "total_cents",
     ),
     (
         "lodge",
-        areas.revenue_leaf(areas.lodge_reports, grouping="day"),
+        areas.revenue_leaf(areas.lodge_reports.revenue, grouping="day"),
         "net_cents",
     ),
     (
         "spa",
-        areas.revenue_leaf(areas.spa_reports, grouping="day"),
+        areas.revenue_leaf(areas.spa_reports.revenue, grouping="day"),
         "net_cents",
     ),
     (
         "school",
-        areas.revenue_leaf(areas.school_reports, group_by="day"),
+        areas.revenue_leaf(areas.school_reports.revenue, group_by="day"),
         "net_cents",
     ),
     (
         "tours",
-        areas.revenue_leaf(areas.tour_reports, grouping="day"),
+        areas.revenue_leaf(areas.tour_reports.revenue, grouping="day"),
         "net_cents",
     ),
     (
         "parking",
-        areas.revenue_leaf(areas.parking_reports, by="day"),
+        areas.revenue_leaf(areas.parking_reports.revenue, by="day"),
         "net_cents",
     ),
     (
         "events",
-        areas.revenue_leaf(areas.event_reports, by="day"),
+        areas.revenue_leaf(areas.event_reports.revenue, by="day"),
         "net_cents",
     ),
     (
         "kids",
-        areas.revenue_leaf(areas.kids_reports, grouping="day"),
+        areas.revenue_leaf(areas.kids_reports.revenue, grouping="day"),
         "net_cents",
     ),
 )

@@ -40,7 +40,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "ticketing",
         "sold_on",
-        areas.revenue_leaf(areas.ticket_reports, by="product"),
+        areas.revenue_leaf(areas.ticket_reports.revenue, by="product"),
         ("paid_cents",),
         "refund_cents",
         "net_cents",
@@ -49,7 +49,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "retail",
         "completed_day",
-        areas.revenue_leaf(areas.retail_reports, by="shop"),
+        areas.revenue_leaf(areas.retail_reports.revenue, by="shop"),
         ("total_cents",),
         "refunds_cents",
         "net_total_cents",
@@ -58,7 +58,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "dining",
         "closed_day",
-        areas.revenue_leaf(areas.dining_reports, by="venue"),
+        areas.revenue_leaf(areas.dining_reports.revenue, by="venue"),
         ("total_cents",),
         None,
         "total_cents",
@@ -67,7 +67,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "lodge",
         "check_in_on",
-        areas.revenue_leaf(areas.lodge_reports, grouping="property"),
+        areas.revenue_leaf(areas.lodge_reports.revenue, grouping="property"),
         ("room_cents", "charges_cents", "fee_cents"),
         "refund_cents",
         "net_cents",
@@ -76,7 +76,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "banquet",
         "starts_at",
-        areas.revenue_leaf(areas.banquet_reports, grouping="space"),
+        areas.revenue_leaf(areas.banquet_reports.revenue, grouping="space"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
@@ -85,7 +85,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "spa",
         "starts_at",
-        areas.revenue_leaf(areas.spa_reports, grouping="treatment"),
+        areas.revenue_leaf(areas.spa_reports.revenue, grouping="treatment"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
@@ -94,7 +94,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "school",
         "starts_at",
-        areas.revenue_leaf(areas.school_reports, group_by="product"),
+        areas.revenue_leaf(areas.school_reports.revenue, group_by="product"),
         ("gross_cents", "cancel_fees_cents"),
         "refunds_cents",
         "net_cents",
@@ -103,7 +103,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "tours",
         "departure_day",
-        areas.revenue_leaf(areas.tour_reports, grouping="product"),
+        areas.revenue_leaf(areas.tour_reports.revenue, grouping="product"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
@@ -112,7 +112,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "parking",
         "sold_exit_tow_day",
-        areas.revenue_leaf(areas.parking_reports, by="lot"),
+        areas.revenue_leaf(areas.parking_reports.revenue, by="lot"),
         ("permit_cents", "base_cents", "overstay_cents", "lost_ticket_cents", "tow_fee_cents"),
         "refund_cents",
         "net_cents",
@@ -121,7 +121,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "events",
         "entered_on",
-        areas.revenue_leaf(areas.event_reports, by="event"),
+        areas.revenue_leaf(areas.event_reports.revenue, by="event"),
         ("gross_cents",),
         "refunded_cents",
         "net_cents",
@@ -130,7 +130,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "kids",
         "session_date",
-        areas.revenue_leaf(areas.kids_reports, grouping="programme"),
+        areas.revenue_leaf(areas.kids_reports.revenue, grouping="programme"),
         ("total_cents",),
         "refund_cents",
         "net_cents",

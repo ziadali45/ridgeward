@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
-from typing import Protocol
 
 from ridgeward import (
     banquet_reports,
@@ -43,21 +42,13 @@ __all__ = [
 ]
 
 
-class _RevenueLeaf(Protocol):
-    """An area reports module: revenue over an optional window."""
-
-    def revenue(
-        self, conn: sqlite3.Connection, **options: str | None
-    ) -> dict[str, object]: ...
-
-
 def revenue_leaf(
-    module: _RevenueLeaf, **options: str
+    leaf: Callable[..., dict[str, object]], **options: str
 ) -> Callable[[sqlite3.Connection, str | None, str | None], dict[str, object]]:
     """One area's revenue leaf bound to its grouping, as data.
 
-    The reconciliation and daily specs state only the area and
-    the grouping its definition is read by; the window binding
-    every spec repeats lives here once.
+    The reconciliation and daily specs state only the area
+    leaf and the grouping its definition is read by; the
+    window binding every spec repeats lives here once.
     """
-    return lambda conn, a, b: module.revenue(conn, **options, from_on=a, to_on=b)
+    return lambda conn, a, b: leaf(conn, **options, from_on=a, to_on=b)
