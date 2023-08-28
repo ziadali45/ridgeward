@@ -98,16 +98,9 @@ def lodge_yield(
     totals["occupancy_bps"] = cc.bps(totals["sold_nights"], totals["available_nights"])
     totals["adr_cents"] = cc.per_unit(totals["room_cents"], totals["sold_nights"])
     totals["revpar_cents"] = cc.per_unit(totals["room_cents"], totals["available_nights"])
-    return {
-        "from_on": cc.day_text(first),
-        "to_on": cc.day_text(last),
-        "days": days,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
+    return cc.window_payload(rows, totals, sum(
             1 for row in rows if cc.num(row, "sold_nights") > cc.num(row, "available_nights")
-        ),
-    }
+        ), from_on=cc.day_text(first), to_on=cc.day_text(last), days=days)
 
 
 def _prorate(total_cents: int, clipped_nights: int, booked_nights: int) -> int:
@@ -204,14 +197,10 @@ def banquet_conversion(
         totals["converted"], totals["converted"] + totals["cancelled"]
     )
     totals["deposit_coverage_bps"] = cc.bps(totals["live_paid_cents"], totals["live_total_cents"])
-    return {
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(1 for row in rows if cc.num(row, "enquiry_bps") > 5000),
-    }
+    return cc.window_payload(
+        rows, totals, cc.attention_over(rows, "enquiry_bps", 5000),
+        by=grouping, from_on=start, to_on=end
+    )
 
 
 def spa_yield(
@@ -287,15 +276,9 @@ def spa_yield(
     totals["net_per_shift_hour_cents"] = cc.per_unit(
         totals["net_cents"] * 60, totals["shift_minutes"]
     )
-    return {
-        "from_on": cc.day_text(first),
-        "to_on": cc.day_text(last),
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
+    return cc.window_payload(rows, totals, sum(
             1 for row in rows if cc.num(row, "booked_minutes") > cc.num(row, "shift_minutes")
-        ),
-    }
+        ), from_on=cc.day_text(first), to_on=cc.day_text(last))
 
 
 def tour_yield(
@@ -365,15 +348,9 @@ def tour_yield(
     }
     totals["load_bps"] = cc.bps(totals["live_guests"], totals["capacity_seats"])
     totals["net_per_seat_cents"] = cc.per_unit(totals["net_cents"], totals["capacity_seats"])
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
+    return cc.window_payload(rows, totals, sum(
             1 for row in rows if cc.num(row, "live_guests") > cc.num(row, "capacity_seats")
-        ),
-    }
+        ), from_on=start, to_on=end)
 
 
 def parking_yield(
@@ -469,11 +446,7 @@ def parking_yield(
         for field in ("capacity", "space_days", "exits", "overstays", "net_cents")
     }
     totals["net_per_space_day_cents"] = cc.per_unit(totals["net_cents"], totals["space_days"])
-    return {
-        "from_on": cc.day_text(first),
-        "to_on": cc.day_text(last),
-        "days": days,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(1 for row in rows if cc.num(row, "net_cents") < 0),
-    }
+    return cc.window_payload(
+        rows, totals, sum(1 for row in rows if cc.num(row, "net_cents") < 0),
+        from_on=cc.day_text(first), to_on=cc.day_text(last), days=days
+    )

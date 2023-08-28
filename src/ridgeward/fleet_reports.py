@@ -29,6 +29,18 @@ def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | N
     return start, end
 
 
+def _window_and_vehicle(
+    conn: sqlite3.Connection,
+    vehicle_code: str | None,
+    from_on: str | None,
+    to_on: str | None,
+) -> tuple[str | None, str | None, int | None]:
+    """The validated window and optional vehicle both reports share."""
+    start, end = _window(from_on, to_on)
+    vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
+    return start, end, vehicle_pk
+
+
 def _window_payload(
     start: str | None,
     end: str | None,
@@ -50,8 +62,7 @@ def fuel_report(
     to_on: str | None = None,
 ) -> dict[str, object]:
     """Per-vehicle fuel totals and exact consumption over a window."""
-    start, end = _window(from_on, to_on)
-    vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
+    start, end, vehicle_pk = _window_and_vehicle(conn, vehicle_code, from_on, to_on)
     rows = conn.execute(
         "SELECT f.*, v.code AS vehicle_code FROM fuel_logs f "
         "JOIN vehicles v ON v.id = f.vehicle_id "
@@ -179,8 +190,7 @@ def cost_report(
     separately as committed, never mixed into settled spend), and
     fuel on its logged day. Every figure is exact cents.
     """
-    start, end = _window(from_on, to_on)
-    vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
+    start, end, vehicle_pk = _window_and_vehicle(conn, vehicle_code, from_on, to_on)
     rows = conn.execute(
         "SELECT v.code AS vehicle_code, "
         "(SELECT COALESCE(SUM(cost_cents), 0) FROM fleet_service_completions c "

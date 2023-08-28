@@ -13,21 +13,9 @@ import sqlite3
 from collections.abc import Callable
 from datetime import timedelta
 
+from ridgeward import commerce_areas as areas
 from ridgeward import commerce_common as cc
-from ridgeward import (
-    dining_reports,
-    event_reports,
-    kids_reports,
-    lodge_reports,
-    parking_reports,
-    retail_reports,
-    school_reports,
-    spa_reports,
-    ticket_reports,
-    timeutil,
-    tour_reports,
-    validation,
-)
+from ridgeward import timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.vocab_commerce import AREAS
 
@@ -177,14 +165,10 @@ def cancellation(
     totals["fee_recovery_bps"] = cc.bps(
         totals["fee_cents"], totals["fee_cents"] + totals["refund_cents"]
     )
-    return {
-        "from_on": start,
-        "to_on": end,
-        "threshold_bps": threshold,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(1 for row in rows if row["over_threshold"]),
-    }
+    attention = sum(1 for row in rows if row["over_threshold"])
+    return cc.window_payload(
+        rows, totals, attention, from_on=start, to_on=end, threshold_bps=threshold
+    )
 
 
 # Payment ledgers: the four areas that record how money
@@ -304,52 +288,52 @@ _DAILY_ASKS: tuple[
 ] = (
     (
         "ticketing",
-        lambda conn, a, b: ticket_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.ticket_reports.revenue, by="day"),
         "net_cents",
     ),
     (
         "retail",
-        lambda conn, a, b: retail_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.retail_reports.revenue, by="day"),
         "net_total_cents",
     ),
     (
         "dining",
-        lambda conn, a, b: dining_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.dining_reports.revenue, by="day"),
         "total_cents",
     ),
     (
         "lodge",
-        lambda conn, a, b: lodge_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.lodge_reports.revenue, grouping="day"),
         "net_cents",
     ),
     (
         "spa",
-        lambda conn, a, b: spa_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.spa_reports.revenue, grouping="day"),
         "net_cents",
     ),
     (
         "school",
-        lambda conn, a, b: school_reports.revenue(conn, group_by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.school_reports.revenue, group_by="day"),
         "net_cents",
     ),
     (
         "tours",
-        lambda conn, a, b: tour_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.tour_reports.revenue, grouping="day"),
         "net_cents",
     ),
     (
         "parking",
-        lambda conn, a, b: parking_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.parking_reports.revenue, by="day"),
         "net_cents",
     ),
     (
         "events",
-        lambda conn, a, b: event_reports.revenue(conn, by="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.event_reports.revenue, by="day"),
         "net_cents",
     ),
     (
         "kids",
-        lambda conn, a, b: kids_reports.revenue(conn, grouping="day", from_on=a, to_on=b),
+        areas.revenue_leaf(areas.kids_reports.revenue, grouping="day"),
         "net_cents",
     ),
 )
@@ -423,21 +407,17 @@ def daily_series(
     total_net = weekend_net + weekday_net
     best = max(rows, key=lambda row: cc.num(row, "net_cents"), default=None)
     worst = min(rows, key=lambda row: cc.num(row, "net_cents"), default=None)
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": {
-            "days": len(rows),
-            "net_cents": total_net,
-            "average_day_cents": cc.per_unit(total_net, len(rows)),
-            "weekend_net_cents": weekend_net,
-            "weekday_net_cents": weekday_net,
-            "weekend_bps": cc.bps(weekend_net, total_net),
-            "best_day": best["date"] if best else None,
-            "best_day_cents": cc.num(best, "net_cents") if best else 0,
-            "worst_day": worst["date"] if worst else None,
-            "worst_day_cents": cc.num(worst, "net_cents") if worst else 0,
-        },
-        "attention": sum(1 for row in rows if cc.num(row, "net_cents") < 0),
+    totals = {
+        "days": len(rows),
+        "net_cents": total_net,
+        "average_day_cents": cc.per_unit(total_net, len(rows)),
+        "weekend_net_cents": weekend_net,
+        "weekday_net_cents": weekday_net,
+        "weekend_bps": cc.bps(weekend_net, total_net),
+        "best_day": best["date"] if best else None,
+        "best_day_cents": cc.num(best, "net_cents") if best else 0,
+        "worst_day": worst["date"] if worst else None,
+        "worst_day_cents": cc.num(worst, "net_cents") if worst else 0,
     }
+    attention = sum(1 for row in rows if cc.num(row, "net_cents") < 0)
+    return cc.window_payload(rows, totals, attention, from_on=start, to_on=end)

@@ -10,9 +10,8 @@ checkable cents.
 """
 
 from cli_support import flag_error_factory, refused_factory, validation_error
-from conftest import Cli, area_helpers, coded_seed, flags, seed_member
+from conftest import DAY, Cli, area_helpers, coded_seed, flags, seed_member
 
-DAY = "2026-01-10"
 __all__ = ["DAY"]
 
 seed_room = coded_seed(

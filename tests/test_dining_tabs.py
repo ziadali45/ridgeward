@@ -1,8 +1,7 @@
 """Dining tabs: ordering, exact money, comps, voids, splits, payment."""
 
-from conftest import Cli, flags
+from conftest import DAY, Cli, flags
 from dining_support import (
-    DAY,
     dining_error,
     dining_ok,
     dining_validation_error,

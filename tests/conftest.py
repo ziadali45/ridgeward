@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from cli_support import (
+    DAY,
     TEST_SECRET,
     Cli,
     answer,
@@ -26,6 +27,7 @@ from cli_support import (
     flag_seed,
     flag_values,
     flags,
+    late_cancel_refused,
     leaf_helpers,
     seed_member,
     seed_open_incident,
@@ -50,6 +52,7 @@ from terrain_support import (
 )
 
 __all__ = [
+    "DAY",
     "TEST_SECRET",
     "Cli",
     "add_closure",
@@ -69,6 +72,7 @@ __all__ = [
     "flag_values",
     "flags",
     "inspect_feature",
+    "late_cancel_refused",
     "leaf_helpers",
     "seed_boundary",
     "seed_feature",

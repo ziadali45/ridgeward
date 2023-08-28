@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from ridgeward import records, terrain_common, ticketing_common, timeutil
+from ridgeward import terrain_common, ticketing_common, timeutil
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
@@ -82,15 +82,9 @@ def transition(
     this is only the write-and-audit tail they all share. Runs
     inside the caller's write transaction.
     """
-    assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.execute_audited(
-        actor,
-        action,
-        entity,
-        records.record_id(record),
-        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), record["id"]),
-        detail,
+    terrain_common.audited_update(
+        store, actor, table=table, entity=entity, record=record,
+        updates=updates, detail=detail, action=action,
     )
 
 

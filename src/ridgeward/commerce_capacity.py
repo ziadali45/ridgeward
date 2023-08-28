@@ -87,14 +87,10 @@ def dining_yield(
         totals["total_cents"], totals["seat_days"]
     )
     totals["revenue_per_cover_cents"] = cc.per_unit(totals["total_cents"], totals["covers"])
-    return {
-        "from_on": cc.day_text(first),
-        "to_on": cc.day_text(last),
-        "days": days,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(1 for row in rows if cc.num(row, "no_show_bps") > 2000),
-    }
+    return cc.window_payload(
+        rows, totals, cc.attention_over(rows, "no_show_bps", 2000),
+        from_on=cc.day_text(first), to_on=cc.day_text(last), days=days,
+    )
 
 
 def retail_stock_cover(
@@ -180,16 +176,10 @@ def retail_stock_cover(
         for field in ("stock_units", "stock_cost_cents", "units_sold",
                       "net_total_cents", "dead_cost_cents", "low_stock_products")
     }
-    return {
-        "from_on": cc.day_text(first),
-        "to_on": cc.day_text(last),
-        "days": days,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
-            1 for row in rows if cc.num(row, "weeks_cover_x10") > 520
-        ),
-    }
+    return cc.window_payload(
+        rows, totals, cc.attention_over(rows, "weeks_cover_x10", 520),
+        from_on=cc.day_text(first), to_on=cc.day_text(last), days=days,
+    )
 
 
 def ticket_yield(
@@ -263,14 +253,9 @@ def ticket_yield(
     totals["points_deducted"] = int(scans["points_deducted"])
     totals["acceptance_bps"] = cc.bps(int(scans["accepted"]), scan_total)
     totals["net_per_scan_cents"] = cc.per_unit(totals["net_cents"], int(scans["accepted"]))
-    return {
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": totals,
-        "attention": int(scans["refused"]),
-    }
+    return cc.window_payload(
+        rows, totals, int(scans["refused"]), by=grouping, from_on=start, to_on=end
+    )
 
 
 def event_fill(
@@ -347,18 +332,13 @@ def event_fill(
     }
     totals["fill_bps"] = cc.bps(totals["confirmed"], totals["capacity"])
     totals["collection_bps"] = cc.bps(totals["fee_paid_cents"], totals["fee_due_cents"])
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
-            1
-            for row in rows
-            if cc.num(row, "confirmed") > cc.num(row, "capacity")
-            or (cc.num(row, "waitlisted") > 0 and cc.num(row, "seats_left") > 0)
-        ),
-    }
+    attention = sum(
+        1
+        for row in rows
+        if cc.num(row, "confirmed") > cc.num(row, "capacity")
+        or (cc.num(row, "waitlisted") > 0 and cc.num(row, "seats_left") > 0)
+    )
+    return cc.window_payload(rows, totals, attention, from_on=start, to_on=end)
 
 
 def kids_yield(
@@ -437,12 +417,7 @@ def kids_yield(
         for field in ("enrolments", "live", "cancelled", "capacity_places", "net_cents")
     }
     totals["fill_bps"] = cc.bps(totals["live"], totals["capacity_places"])
-    return {
-        "from_on": start,
-        "to_on": end,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
-            1 for row in rows if cc.num(row, "live") > cc.num(row, "capacity_places")
-        ),
-    }
+    attention = sum(
+        1 for row in rows if cc.num(row, "live") > cc.num(row, "capacity_places")
+    )
+    return cc.window_payload(rows, totals, attention, from_on=start, to_on=end)

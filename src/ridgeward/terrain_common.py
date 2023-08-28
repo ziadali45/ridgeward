@@ -59,13 +59,39 @@ def apply_updates(
         raise ValidationError(
             f"{entity} {record['code']} already has those values", code="no_changes"
         )
+    audited_update(
+        store, actor, table=table, entity=entity, record=record, updates=updates,
+        detail={"code": record["code"], "fields": sorted(updates)},
+    )
+
+
+def audited_update(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    updates: dict[str, object],
+    detail: dict[str, object],
+    action: str = "update",
+) -> None:
+    """One audited field update that always lands.
+
+    Unlike ``apply_updates`` there is no no-op refusal: the
+    caller has already earned the change (a repriced booking, a
+    completed milestone, a guest transition), and the audit
+    detail states the figures that matter beside the field
+    list. Column names come only from the caller's fixed update
+    dict, never from user input; values stay bound parameters.
+    """
     assignments = ", ".join(f"{key} = ?" for key in updates)
     store.execute_audited(
         actor,
-        "update",
+        action,
         entity,
         records.record_id(record),
         f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), record["id"]),
-        {"code": record["code"], "fields": sorted(updates)},
+        (*updates.values(), timeutil.now_stamp(), records.record_id(record)),
+        detail,
     )

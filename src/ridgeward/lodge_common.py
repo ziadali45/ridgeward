@@ -67,12 +67,9 @@ _STEMS: dict[str, tuple[str, str, str]] = {
 
 
 _stem = StemRegisters("lodge", stems=_STEMS)
-register = _stem.register
-move_status = _stem.move_status
-apply_register_update = _stem.apply_register_update
-apply_inline_update = _stem.apply_inline_update
-creator = _stem.creator
-updater = _stem.updater
+register, move_status, apply_register_update, apply_inline_update, creator, updater = (
+    _stem.mechanics()
+)
 
 
 def nightly_rates(

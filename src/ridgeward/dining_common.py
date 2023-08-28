@@ -25,6 +25,7 @@ date_range = snowmaking_common.date_range
 window_bounds = snowmaking_common.window_bounds
 pct_x10 = snowmaking_common.pct_x10
 apply_updates = terrain_common.apply_updates
+audited_update = terrain_common.audited_update
 as_of_date = terrain_common.as_of_date
 
 
@@ -429,35 +430,6 @@ def window_span(start: str | None, end: str | None) -> tuple[date, date]:
     if end and not start:
         first = last
     return first, last
-
-
-def audited_update(
-    store: Store,
-    actor: str,
-    *,
-    table: str,
-    entity: str,
-    record: dict[str, object],
-    updates: dict[str, object],
-    detail: dict[str, object],
-) -> None:
-    """One audited field update that always lands.
-
-    Unlike ``apply_updates`` there is no no-op refusal: the
-    caller has already earned the change (a repriced booking, a
-    completed milestone), and the audit detail states the
-    figures that matter beside the field list.
-    """
-    assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.execute_audited(
-        actor,
-        "update",
-        entity,
-        records.record_id(record),
-        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), records.record_id(record)),
-        detail,
-    )
 
 
 def booking_status_prologue(
