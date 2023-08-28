@@ -126,14 +126,9 @@ def deposit_exposure(
         for field in ("bookings", "total_cents", "paid_cents", "balance_cents",
                       "deposit_shortfall_cents")
     }
-    return {
-        "as_of": day,
-        "rows": rows,
-        "totals": totals,
-        "attention": sum(
-            1 for row in rows if cc.num(row, "deposit_shortfall_cents") > 0
-        ),
-    }
+    return cc.window_payload(
+        rows, totals, cc.attention_over(rows, "deposit_shortfall_cents", 0), as_of=day
+    )
 
 
 def _exposure_row(
@@ -408,11 +403,6 @@ def unused_value(
         field: sum(cc.num(row, field) for row in rows)
         for field in ("units", "value_cents", "expiring_units", "expiring_value_cents")
     }
-    return {
-        "as_of": day,
-        "point_value_cents": value,
-        "rows": rows,
-        "totals": totals,
-        "attention": 1 if totals["expiring_value_cents"] > 0 else 0,
-    }
+    attention = 1 if totals["expiring_value_cents"] > 0 else 0
+    return cc.window_payload(rows, totals, attention, as_of=day, point_value_cents=value)
 

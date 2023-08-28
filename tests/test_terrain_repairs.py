@@ -1,9 +1,8 @@
 """Boundary repairs, terrain summary, and zone readiness."""
 
-from conftest import (
-    Cli,
-    answer,
-    flags,
+from conftest import Cli, answer, flags
+from terrain_support import check_segment as check
+from terrain_support import (
     inspect_feature,
     seed_feature,
     seed_repair,
@@ -12,7 +11,6 @@ from conftest import (
     terrain_error,
     terrain_validation_error,
 )
-from conftest import check_segment as check
 
 
 def _done_refused(cli: Cli) -> None:

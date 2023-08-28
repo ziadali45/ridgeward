@@ -9,9 +9,7 @@ wax 1200 tax-free at cost 500.
 """
 
 from cli_support import validation_error
-from conftest import Cli, coded_seed, flags, leaf_helpers, seed_zone
-
-DAY = "2026-01-10"
+from conftest import DAY, Cli, coded_seed, flags, leaf_helpers, seed_zone
 
 
 def _seed(
@@ -111,6 +109,17 @@ def completed_sale(cli: Cli, code: str = "SALE-01", **overrides: str | None) -> 
     ring(cli, code, "SKI-01")
     return pay(cli, code, 54375)
 
+
+seed_return = coded_seed(
+    "retail",
+    "return-add",
+    "RET-01",
+    sale="SALE-01",
+    product="GLOVE-01",
+    quantity="1",
+    reason="too small",
+    returned_at="2026-02-09T10:00",
+)
 
 leaf_ok, leaf_error, leaf_answer = leaf_helpers("retail")
 leaf_validation_error = validation_error(leaf_error)
