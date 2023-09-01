@@ -6,6 +6,7 @@ import sqlite3
 from datetime import timedelta
 
 from ridgeward import timeutil, validation
+from ridgeward.dashboard_mountain import MOUNTAIN_COUNTS
 from ridgeward.dashboard_patrol import PATROL_COUNTS
 from ridgeward.errors import ValidationError
 
@@ -275,100 +276,11 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     """
     today = timeutil.format_date(timeutil.today_utc())
     moment = timeutil.now_stamp()
-    # Shared fragments keep the three forecast counts and the two
-    # latest-draft counts reading from one definition each; every
-    # value still arrives as a bound parameter.
-    live_bulletin = (
-        "EXISTS (SELECT 1 FROM forecast_bulletins b WHERE b.region_id = r.id "
-        "AND b.status = 'published' AND b.valid_from <= :moment AND b.valid_until > :moment)"
-    )
-    danger_bulletin = (
-        "EXISTS (SELECT 1 FROM forecast_bulletins b "
-        "JOIN forecast_ratings fr ON fr.bulletin_id = b.id "
-        "WHERE b.region_id = r.id AND b.status = 'published' "
-        "AND b.valid_from <= :moment AND b.valid_until > :moment AND fr.level >= 3)"
-    )
-    active_regions = "(SELECT COUNT(*) FROM forecast_regions r WHERE r.status = 'active' AND "
-    latest_draft = (
-        "(SELECT id FROM schedule_plans WHERE status = 'draft' "
-        "ORDER BY created_at DESC, id DESC LIMIT 1)"
-    )
-    draft_seats = "(SELECT COUNT(*) FROM plan_assignments a WHERE a.status = 'unfilled' "
     params = {"today": today, "moment": moment}
     board = _count_group(conn, PATROL_COUNTS, params)
+    board.update(_count_group(conn, MOUNTAIN_COUNTS, params))
     row = conn.execute(
         "SELECT "
-        f"{active_regions}{live_bulletin}) AS forecast_current_regions, "
-        f"{active_regions}{danger_bulletin}) AS forecast_danger_regions, "
-        f"{active_regions}NOT {live_bulletin}) AS forecast_stale_regions, "
-        f"{draft_seats}AND a.plan_id = {latest_draft}) "
-        "  AS schedule_latest_draft_unfilled_seats, "
-        f"{draft_seats}AND a.priority IN ('high', 'critical') "
-        f"AND a.plan_id = {latest_draft}) AS schedule_latest_draft_blocking_unfilled, "
-        "(SELECT COUNT(*) FROM assets WHERE status = 'quarantined') AS assets_quarantined, "
-        "(SELECT COUNT(*) FROM recall_notices WHERE status = 'open') AS recalls_open, "
-        "(SELECT COUNT(*) FROM purchase_orders "
-        "  WHERE status IN ('sent', 'partially_received') "
-        "  AND expected_on IS NOT NULL AND expected_on < :today) AS purchase_orders_overdue, "
-        "(SELECT COUNT(*) FROM boundary_segments WHERE status = 'needs_repair') "
-        "  AS segments_needs_repair, "
-        "(SELECT COUNT(*) FROM boundary_segments "
-        "  WHERE status != 'closed' AND next_due_on < :today) AS segment_checks_overdue, "
-        "(SELECT COUNT(*) FROM boundary_repairs "
-        "  WHERE status IN ('open', 'in_progress') AND due_on < :today) "
-        "  AS boundary_repairs_overdue, "
-        "(SELECT COUNT(*) FROM terrain_features WHERE status = 'closed') "
-        "  AS features_closed, "
-        "(SELECT COUNT(*) FROM terrain_features WHERE status = 'maintenance') "
-        "  AS features_maintenance, "
-        "(SELECT COUNT(*) FROM debriefs WHERE status = 'scheduled' "
-        "  AND scheduled_at < :moment) AS debriefs_overdue, "
-        "(SELECT COUNT(*) FROM debrief_actions "
-        "  WHERE status IN ('open', 'in_progress') AND due_on < :today) "
-        "  AS debrief_actions_overdue, "
-        "(SELECT COUNT(*) FROM stand_downs WHERE status = 'active' "
-        "  AND starts_on <= :today AND ends_on >= :today) AS standdowns_active, "
-        "(SELECT COUNT(*) FROM wellness_checkins c WHERE c.on_date = :today "
-        "  AND (c.fatigue >= 4 OR c.sleep_minutes < 360 OR c.illness = 1)) "
-        "  AS wellness_flags_today, "
-        "(SELECT COUNT(*) FROM error_events WHERE at >= date(:today, '-7 days')) "
-        "  AS error_events_7d, "
-        "(SELECT COUNT(*) FROM snow_guns WHERE status = 'running') AS snow_guns_running, "
-        "(SELECT COUNT(*) FROM snow_guns WHERE status = 'maintenance') "
-        "  AS snow_guns_maintenance, "
-        "(SELECT COUNT(*) FROM snow_sources "
-        "  WHERE level_litres * 100 <= capacity_litres * low_level_pct) "
-        "  AS snow_sources_low, "
-        "(SELECT COUNT(*) FROM snow_service_tasks "
-        "  WHERE status IN ('open', 'in_progress') AND due_on < :today) "
-        "  AS snow_service_overdue, "
-        "(SELECT COUNT(*) FROM facilities WHERE status = 'restricted') "
-        "  AS facilities_restricted, "
-        "(SELECT COUNT(*) FROM facilities WHERE status = 'closed') AS facilities_closed, "
-        "(SELECT COUNT(*) FROM work_orders "
-        "  WHERE status IN ('open', 'in_progress', 'blocked') AND due_on < :today) "
-        "  AS work_orders_overdue, "
-        "(SELECT COUNT(*) FROM contractors WHERE status = 'active' "
-        "  AND insurance_expires_on < :today) AS contractors_insurance_expired, "
-        "(SELECT COUNT(*) FROM k9_dogs WHERE status = 'operational') AS dogs_operational, "
-        "(SELECT COUNT(*) FROM k9_deployments WHERE returned_at IS NULL) "
-        "  AS k9_deployments_open, "
-        "(SELECT COUNT(*) FROM lifts WHERE status = 'operating') AS lifts_operating, "
-        "(SELECT COUNT(*) FROM lifts WHERE status = 'maintenance') "
-        "  AS lifts_maintenance, "
-        "(SELECT COUNT(*) FROM lifts WHERE status = 'closed') AS lifts_closed, "
-        "(SELECT COUNT(*) FROM lift_defects WHERE severity = 'critical' "
-        "  AND status IN ('open', 'in_progress')) AS lift_defects_critical_open, "
-        "(SELECT COUNT(*) FROM school_instructors i JOIN members m ON m.id = i.member_id "
-        "  WHERE i.status = 'active' AND m.status = 'active') AS instructors_active, "
-        "(SELECT COUNT(*) FROM lesson_bookings WHERE date(starts_at) = :today "
-        "  AND status != 'cancelled') AS bookings_today, "
-        "(SELECT COUNT(*) FROM rentals WHERE status = 'out' AND due_at < :moment) "
-        "  AS rentals_overdue, "
-        "(SELECT COUNT(*) FROM ticket_passes WHERE status = 'active' "
-        "  AND valid_from <= :today AND valid_until >= :today) AS passes_active, "
-        "(SELECT COUNT(*) FROM ticket_scans WHERE result = 'refused' "
-        "  AND date(scanned_at) = :today) AS scans_refused_today, "
         "(SELECT COUNT(*) FROM events WHERE status = 'open') AS events_open, "
         "(SELECT COUNT(*) FROM events WHERE status = 'running') AS events_running, "
         "(SELECT COUNT(*) FROM dining_venues WHERE status = 'open') AS venues_open, "
