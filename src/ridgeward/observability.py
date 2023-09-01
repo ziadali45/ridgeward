@@ -17,6 +17,12 @@ from pathlib import Path
 
 from ridgeward import __version__, timeutil
 from ridgeward.config import LOG_LEVELS
+from ridgeward.dashboard_visitor import (
+    FLEET_SERVICE_OVERDUE_SQL,
+    FLEET_WORK_OPEN_SQL,
+    KIDS_UNNOTIFIED_TODAY_SQL,
+    SPA_POOLS_WITHOUT_CHECK_SQL,
+)
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
 from ridgeward.records import (
@@ -31,13 +37,9 @@ from ridgeward.records import (
 )
 from ridgeward.reports import (
     BANQUET_MILESTONES_OVERDUE_SQL,
-    FLEET_SERVICE_OVERDUE_SQL,
-    FLEET_WORK_OPEN_SQL,
-    KIDS_UNNOTIFIED_TODAY_SQL,
     LODGE_HOUSEKEEPING_OVERDUE_SQL,
     LOYALTY_POINTS_EXPIRING_SOON_SQL,
     LOYALTY_SUSPENDED_BALANCE_SQL,
-    SPA_POOLS_WITHOUT_CHECK_SQL,
 )
 
 # Tables counted by the metrics command. A closed allowlist: table names
