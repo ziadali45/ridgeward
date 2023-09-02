@@ -8,6 +8,7 @@ from datetime import timedelta
 from ridgeward import timeutil, validation
 from ridgeward.dashboard_mountain import MOUNTAIN_COUNTS
 from ridgeward.dashboard_patrol import PATROL_COUNTS
+from ridgeward.dashboard_stay import STAY_COUNTS
 from ridgeward.dashboard_visitor import VISITOR_COUNTS
 from ridgeward.errors import ValidationError
 
@@ -162,42 +163,6 @@ def zone_status_summary(conn: sqlite3.Connection) -> list[dict[str, object]]:
     return [dict(row) for row in rows]
 
 
-LODGE_HOUSEKEEPING_OVERDUE_SQL = (
-    "(SELECT COUNT(*) FROM lodge_housekeeping_tasks WHERE due_on < :today "
-    "AND status IN ('pending', 'in_progress', 'cleaned')) "
-    "AS lodge_housekeeping_overdue"
-)
-BANQUET_MILESTONES_OVERDUE_SQL = (
-    "(SELECT COUNT(*) FROM banquet_milestones ms "
-    "JOIN banquet_bookings b ON b.id = ms.booking_id "
-    "WHERE ms.completed_at IS NULL AND ms.due_on < :today "
-    "AND b.status IN ('enquiry', 'confirmed')) AS banquet_milestones_overdue"
-)
-# A loyalty lot's remaining points: posted points minus completed
-# redemption allocations redeemed by today, the account-state rule.
-_LOYALTY_REMAINING_SQL = (
-    "e.points - COALESCE((SELECT SUM(a.points) "
-    "FROM loyalty_redemption_allocations a "
-    "JOIN loyalty_redemptions r ON r.id = a.redemption_id "
-    "WHERE a.earn_id = e.id AND r.status = 'completed' "
-    "AND r.redeemed_on <= :today), 0)"
-)
-LOYALTY_POINTS_EXPIRING_SOON_SQL = (
-    f"(SELECT COALESCE(SUM({_LOYALTY_REMAINING_SQL}), 0) FROM loyalty_earns e "
-    "WHERE e.status = 'posted' AND e.earned_on <= :today "
-    "AND e.expires_on >= :today "
-    "AND e.expires_on <= date(:today, '+30 days')) "
-    "AS loyalty_points_expiring_soon"
-)
-LOYALTY_SUSPENDED_BALANCE_SQL = (
-    f"(SELECT COALESCE(SUM({_LOYALTY_REMAINING_SQL}), 0) FROM loyalty_earns e "
-    "JOIN loyalty_members m ON m.id = e.member_id "
-    "WHERE e.status = 'posted' AND e.earned_on <= :today "
-    "AND e.expires_on >= :today AND m.status = 'suspended') "
-    "AS loyalty_suspended_balance_points"
-)
-
-
 def _count_group(
     conn: sqlite3.Connection, fragments: tuple[str, ...], params: dict[str, str]
 ) -> dict[str, object]:
@@ -209,77 +174,16 @@ def _count_group(
 def dashboard(conn: sqlite3.Connection) -> dict[str, object]:
     """One-screen operational snapshot for the morning briefing.
 
-    Forecast counts cover active regions only: current means a live
-    published bulletin, danger means that bulletin rates at least one
-    band considerable (level 3) or worse, and stale means no live
-    bulletin. Schedule counts read the most recently created draft
-    plan, so an old discarded draft never masks the plan being built.
-    Instructors count only while both the instructor and their member
-    record are active (the teachable rule), bookings today exclude
-    cancelled lessons, and passes count only inside their validity
-    window, so a stale active pass never inflates the morning count.
-    Round-09 counts read their registers exactly: an open event is
-    taking entries (a full one is not), unclaimed lost property is
-    still stored with no claim standing, an open complaint is
-    unclosed, and an overdue SLA is any unclosed feedback past its
-    response or resolution deadline, as the guest SLA report reads.
-    Round-10 counts likewise: a full lot holds as many vehicles
-    inside as its capacity (the occupancy report's rule, whatever
-    the lot status), low stock is an active product at or below
-    its reorder point, an overdue order is unreceived past its
-    expected date, and tour counts read departures starting today
-    with their live unsigned bookings, as the tour summary does.
-    Round-11 counts read the kids, spa, and fleet registers the
-    same way: enrolled and present children are today's sessions
-    as the kids summary counts them, an open kids room without a
-    lead has no present lead carer today, spa bookings today are
-    the live (booked or confirmed) bookings starting today, an
-    open pool without a check lacks an in-range latest water
-    check today, and fleet service overdue is an active schedule
-    at or past its meter interval, as service-due reads it.
-    Round-12 counts read lodge, banquet, and loyalty the same
-    way: confirmed arrivals today, live housekeeping and
-    milestones overdue, live bookings today, and loyalty points
-    posted and unexpired net of completed redemptions.
+    The counts live as data beside their areas -- patrol, mountain,
+    visitor, stay -- each module stating the rules its counts read
+    by. Groups run in that order and merge, preserving the key
+    order the single statement produced.
     """
-    today = timeutil.format_date(timeutil.today_utc())
-    moment = timeutil.now_stamp()
-    params = {"today": today, "moment": moment}
-    board = _count_group(conn, PATROL_COUNTS, params)
-    board.update(_count_group(conn, MOUNTAIN_COUNTS, params))
-    board.update(_count_group(conn, VISITOR_COUNTS, params))
-    row = conn.execute(
-        "SELECT "
-        "(SELECT COUNT(*) FROM lodge_properties WHERE status = 'open') "
-        "  AS lodge_properties_open, "
-        "(SELECT COUNT(*) FROM lodge_rooms WHERE status = 'ready') AS lodge_rooms_ready, "
-        "(SELECT COUNT(*) FROM lodge_rooms WHERE status = 'occupied') "
-        "  AS lodge_rooms_occupied, "
-        "(SELECT COUNT(*) FROM lodge_reservations WHERE check_in_on = :today "
-        "  AND status = 'confirmed') AS lodge_arrivals_today, "
-        f"{LODGE_HOUSEKEEPING_OVERDUE_SQL}, "
-        "(SELECT COUNT(*) FROM lodge_rooms "
-        "  WHERE status IN ('maintenance', 'out_of_service')) "
-        "  AS lodge_rooms_out_of_service, "
-        "(SELECT COUNT(*) FROM banquet_spaces WHERE status = 'open') "
-        "  AS banquet_spaces_open, "
-        "(SELECT COUNT(*) FROM banquet_bookings WHERE date(starts_at) = :today "
-        "  AND status IN ('enquiry', 'confirmed')) AS banquet_bookings_today, "
-        "(SELECT COUNT(*) FROM banquet_bookings WHERE status = 'enquiry' "
-        "  AND coordinator_id IS NULL) AS banquet_enquiries_without_coordinator, "
-        f"{BANQUET_MILESTONES_OVERDUE_SQL}, "
-        "(SELECT COUNT(*) FROM banquet_spaces WHERE status = 'maintenance') "
-        "  AS banquet_spaces_maintenance, "
-        "(SELECT COUNT(*) FROM loyalty_members WHERE status = 'active') "
-        "  AS loyalty_members_active, "
-        "(SELECT COUNT(*) FROM loyalty_campaigns WHERE status = 'active' "
-        "  AND starts_on <= :today AND ends_on >= :today) AS loyalty_campaigns_live, "
-        f"(SELECT COALESCE(SUM({_LOYALTY_REMAINING_SQL}), 0) FROM loyalty_earns e "
-        "  WHERE e.status = 'posted' AND e.earned_on <= :today "
-        "  AND e.expires_on >= :today) AS loyalty_points_outstanding, "
-        f"{LOYALTY_POINTS_EXPIRING_SOON_SQL}, "
-        f"{LOYALTY_SUSPENDED_BALANCE_SQL}",
-        params,
-    ).fetchone()
-    board.update(dict(row))
+    params = {
+        "today": timeutil.format_date(timeutil.today_utc()),
+        "moment": timeutil.now_stamp(),
+    }
+    board: dict[str, object] = {}
+    for fragments in (PATROL_COUNTS, MOUNTAIN_COUNTS, VISITOR_COUNTS, STAY_COUNTS):
+        board.update(_count_group(conn, fragments, params))
     return board
