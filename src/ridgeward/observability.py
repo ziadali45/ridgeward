@@ -17,6 +17,12 @@ from pathlib import Path
 
 from ridgeward import __version__, timeutil
 from ridgeward.config import LOG_LEVELS
+from ridgeward.dashboard_stay import (
+    BANQUET_MILESTONES_OVERDUE_SQL,
+    LODGE_HOUSEKEEPING_OVERDUE_SQL,
+    LOYALTY_POINTS_EXPIRING_SOON_SQL,
+    LOYALTY_SUSPENDED_BALANCE_SQL,
+)
 from ridgeward.dashboard_visitor import (
     FLEET_SERVICE_OVERDUE_SQL,
     FLEET_WORK_OPEN_SQL,
@@ -34,12 +40,6 @@ from ridgeward.records import (
     LOYALTY_CODE_TABLES,
     SPA_CODE_TABLES,
     TOUR_CODE_TABLES,
-)
-from ridgeward.reports import (
-    BANQUET_MILESTONES_OVERDUE_SQL,
-    LODGE_HOUSEKEEPING_OVERDUE_SQL,
-    LOYALTY_POINTS_EXPIRING_SOON_SQL,
-    LOYALTY_SUSPENDED_BALANCE_SQL,
 )
 
 # Tables counted by the metrics command. A closed allowlist: table names
