@@ -145,8 +145,9 @@ cmd_report_incidents = hc.read(reports.incident_summary, fields=("from_at to_at"
 
 
 def cmd_report_equipment(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = reports.equipment_due(store.conn, within_days=args.within_days, as_of=args.as_of)
-    overdue = any(int(str(row["days_left"])) < 0 for row in rows)
+    rows, overdue = reports.equipment_due(
+        store.conn, within_days=args.within_days, as_of=args.as_of
+    )
     return rows, 1 if overdue else 0
 
 
