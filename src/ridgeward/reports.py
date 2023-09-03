@@ -121,7 +121,13 @@ def incident_summary(
 
 def equipment_due(
     conn: sqlite3.Connection, *, within_days: int = 14, as_of: str | None = None
-) -> list[dict[str, object]]:
+) -> tuple[list[dict[str, object]], bool]:
+    """Equipment due within the window, and whether any is overdue.
+
+    The overdue derivation lives here with the report, not in the
+    handler: handlers map arguments and choose the exit code from
+    the domain answer.
+    """
     clean_days = validation.require_int(within_days, "within_days", minimum=0, maximum=3650)
     base = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     horizon = base + timedelta(days=clean_days)
@@ -133,7 +139,8 @@ def equipment_due(
         "AND e.next_due_on <= ? ORDER BY e.next_due_on, e.code",
         (timeutil.format_date(base), timeutil.format_date(horizon)),
     ).fetchall()
-    return [dict(row) for row in rows]
+    due = [dict(row) for row in rows]
+    return due, any(int(str(row["days_left"])) < 0 for row in due)
 
 
 def member_workload(
