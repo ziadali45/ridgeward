@@ -32,9 +32,24 @@ if TYPE_CHECKING:
 Connection = sqlite3.Connection
 Row = sqlite3.Row
 
-# Column identifiers interpolated into filtered_rows SQL must be plain
-# (optionally table-qualified) names from literal call sites.
+# Identifiers interpolated into SQL must be plain (optionally
+# table-qualified) names from literal call sites; values are always
+# bound parameters. Every helper that splices a table or column
+# name into SQL text checks it through require_identifier first.
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
+
+
+def require_identifier(value: str, label: str = "column") -> str:
+    """A plain SQL identifier, or a loud refusal before SQL is built.
+
+    Table and column names cannot be bound parameters, so only
+    literal call-site identifiers of the plain-name shape may enter
+    SQL text; punctuation, quotes, or whitespace are refused.
+    """
+    if not _IDENTIFIER.fullmatch(value):
+        code = "invalid_table" if label == "table" else "invalid_field"
+        raise ValidationError(f"invalid {label} identifier {value!r}", code=code)
+    return value
 
 
 def row_dict(row: sqlite3.Row, fields: tuple[str, ...]) -> dict[str, object]:
@@ -156,8 +171,7 @@ def filtered_rows(
     stay bound parameters.
     """
     for column in [name for name, _ in equals] + list(search_columns):
-        if not _IDENTIFIER.fullmatch(column):
-            raise ValidationError(f"invalid column identifier {column!r}", code="invalid_field")
+        require_identifier(column)
     for term in order_by.split(","):
         parts = term.strip().split()
         if (
@@ -215,11 +229,20 @@ def dict_list(value: object, label: str) -> list[dict[str, object]]:
     return value
 
 
-def int_dict(value: object, label: str) -> dict[str, int]:
-    """A nested string-to-int mapping, checked instead of asserted."""
+def dict_value(value: object, label: str) -> dict[str, object]:
+    """A nested record mapping, checked instead of asserted.
+
+    Same rule as dict_list; the mapping itself is returned, so
+    callers mutating it still mutate the record they read it from.
+    """
     if not isinstance(value, dict):
         raise EnvironmentError_(f"internal record shape broken: {label} is not a mapping")
-    return {str(key): int(str(item)) for key, item in value.items()}
+    return value
+
+
+def int_dict(value: object, label: str) -> dict[str, int]:
+    """A nested string-to-int mapping, checked instead of asserted."""
+    return {str(key): int(str(item)) for key, item in dict_value(value, label).items()}
 
 
 def require_status_change(record: Mapping[str, object], status: str, label: str) -> None:
@@ -249,8 +272,7 @@ def apply_status(
     already wrote: code, from, and to. Runs inside the caller's
     write transaction.
     """
-    if not _IDENTIFIER.fullmatch(table):
-        raise ValidationError(f"invalid table identifier {table!r}", code="invalid_table")
+    require_identifier(table, "table")
     store.execute_audited(
         actor,
         "status",
