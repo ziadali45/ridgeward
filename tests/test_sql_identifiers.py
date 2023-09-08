@@ -66,3 +66,22 @@ def test_overlap_guard_binds_occupying_statuses() -> None:
         occupying=("booked' OR '1'='1",),
         error_code="owner_overlap",
     )
+
+
+def test_stem_audit_status_refuses_bad_table_before_writing() -> None:
+    from typing import cast
+
+    from ridgeward import stem_registers
+    from ridgeward.store import Store
+
+    with pytest.raises(ValidationError) as caught:
+        stem_registers.audit_status(
+            cast(Store, object()),
+            "dispatch",
+            record={"id": 1, "code": "D-01", "status": "planned"},
+            table="tour_departures; DROP TABLE members",
+            entity="tour_departure",
+            status="cancelled",
+            reason="storm",
+        )
+    assert caught.value.code == "invalid_table"
