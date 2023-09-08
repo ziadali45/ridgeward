@@ -30,10 +30,12 @@ def audit_status(
     """Move one coded row's status and reason, audited with actor.
 
     The table name comes only from literal call sites in the tour
-    modules; every value travels as a bound parameter. Runs inside
-    the caller's write transaction, so a departure cancellation
-    and the booking refunds it cascades into commit together.
+    modules and is identifier-checked; every value travels as a
+    bound parameter. Runs inside the caller's write transaction,
+    so a departure cancellation and the booking refunds it
+    cascades into commit together.
     """
+    records.require_identifier(table, "table")
     store.conn.execute(
         f"UPDATE {table} SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
         (status, reason, timeutil.now_stamp(), record["id"]),
@@ -279,6 +281,7 @@ def unique_member(
     table: str, label: str, error_code: str, duplicate_code: str, role: str
 ) -> Callable[[Store, dict[str, object]], None]:
     """Prepare step linking one active member, once per register."""
+    records.require_identifier(table, "table")
 
     def prepare(store: Store, cleaned: dict[str, object]) -> None:
         member = members.active_member(
