@@ -167,6 +167,8 @@ def create_coded(
     """
     records.ensure_code_available(store.conn, table, code, label, duplicate_code)
     names = columns.split()
+    for name in names:
+        records.require_identifier(name)
     fixed = literals or {}
     bound = iter(values)
     params = tuple(fixed[name] if name in fixed else next(bound) for name in names)
@@ -446,8 +448,12 @@ def audited_update(
     Unlike ``apply_updates`` there is no no-op refusal: the
     caller has already earned the change (a repriced booking, a
     completed milestone), and the audit detail states the
-    figures that matter beside the field list.
+    figures that matter beside the field list. Table and column
+    names are identifier-checked; values stay bound.
     """
+    records.require_identifier(table, "table")
+    for key in updates:
+        records.require_identifier(key)
     assignments = ", ".join(f"{key} = ?" for key in updates)
     store.execute_audited(
         actor,
