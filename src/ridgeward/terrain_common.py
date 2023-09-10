@@ -51,8 +51,12 @@ def apply_updates(
     """Apply a validated field update with audit, refusing no-ops.
 
     Column names come only from the caller's fixed update dict, never
-    from user input; values stay bound parameters.
+    from user input, and are identifier-checked with the table
+    name; values stay bound parameters.
     """
+    records.require_identifier(table, "table")
+    for key in updates:
+        records.require_identifier(key)
     if not updates:
         raise ValidationError("nothing to update", code="no_changes")
     if all(record[key] == value for key, value in updates.items()):
