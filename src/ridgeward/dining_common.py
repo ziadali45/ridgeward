@@ -15,7 +15,7 @@ from datetime import date, datetime
 
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
-from ridgeward.errors import ValidationError
+from ridgeward.errors import EnvironmentError_, ValidationError
 from ridgeward.store import Store
 
 num = _ticketing.num
@@ -255,7 +255,8 @@ def required_status_reason(
         required_for=required_for,
         action=action,
     )
-    assert clean_status is not None
+    if clean_status is None:
+        raise EnvironmentError_("internal record shape broken: status move lost its status")
     return clean_status, clean_reason
 
 
