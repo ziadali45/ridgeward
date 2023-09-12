@@ -20,6 +20,7 @@ from ridgeward import (
     kids_reports,
     lodge_reports,
     parking_reports,
+    records,
     retail_reports,
     school_reports,
     spa_reports,
@@ -390,10 +391,7 @@ def daily_series(
     per_day: dict[str, dict[str, int]] = {}
     for area, ask, net_field in _DAILY_ASKS:
         payload = ask(conn, start, end)
-        found_rows = payload["rows"]
-        assert isinstance(found_rows, list)
-        for entry in found_rows:
-            assert isinstance(entry, dict)
+        for entry in records.dict_list(payload["rows"], "rows"):
             day = str(entry.get("group") or entry.get("day"))
             per_day.setdefault(day, dict.fromkeys(AREAS, 0))[area] += cc.num(entry, net_field)
     for area, sql in _DAILY_SQL:
