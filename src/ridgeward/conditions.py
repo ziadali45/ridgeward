@@ -367,8 +367,7 @@ def closure_history(
         entry[str(row["status"])] = int(str(entry[str(row["status"])])) + 1
         entry["closed_minutes"] = int(str(entry["closed_minutes"])) + minutes
         entry["longest_closure_minutes"] = max(int(str(entry["longest_closure_minutes"])), minutes)
-        reasons = entry["reasons"]
-        assert isinstance(reasons, dict)
+        reasons = records.dict_value(entry["reasons"], "reasons")
         reasons[str(row["reason"])] = int(reasons.get(str(row["reason"]), 0)) + 1
         reason_entry = by_reason.setdefault(
             str(row["reason"]), {"closures": 0, "closed_minutes": 0}
