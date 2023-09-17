@@ -240,6 +240,13 @@ def dict_value(value: object, label: str) -> dict[str, object]:
     return value
 
 
+def set_value(value: object, label: str) -> set[object]:
+    """A nested set, checked instead of asserted, like dict_value."""
+    if not isinstance(value, set):
+        raise EnvironmentError_(f"internal record shape broken: {label} is not a set")
+    return value
+
+
 def int_dict(value: object, label: str) -> dict[str, int]:
     """A nested string-to-int mapping, checked instead of asserted."""
     return {str(key): int(str(item)) for key, item in dict_value(value, label).items()}
