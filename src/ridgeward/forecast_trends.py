@@ -13,7 +13,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 
-from ridgeward import forecast_regions, timeutil, validation, vocab
+from ridgeward import forecast_regions, records, timeutil, validation, vocab
 
 _PUBLISHED = "('published', 'expired', 'superseded')"
 
@@ -77,17 +77,14 @@ def problem_trends(
             else "second_half"
         )
         entry[half] = int(str(entry[half])) + 1
-        regions = entry["regions"]
-        assert isinstance(regions, set)
-        regions.add(int(row["region_id"]))
+        records.set_value(entry["regions"], "regions").add(int(row["region_id"]))
         entry["max_destructive_size"] = max(
             int(str(entry["max_destructive_size"])), int(row["destructive_size"])
         )
         likelihoods[str(row["likelihood"])] += 1
     trends: list[dict[str, object]] = []
     for entry in by_type.values():
-        regions = entry.pop("regions")
-        assert isinstance(regions, set)
+        regions = records.set_value(entry.pop("regions"), "regions")
         trends.append(
             {
                 **entry,
