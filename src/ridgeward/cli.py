@@ -138,6 +138,43 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _journal_best_effort(
+    store: Store | None,
+    logger: logging.Logger,
+    *,
+    code: str,
+    exit_code: int,
+    command: str,
+    actor: str,
+    message: str,
+) -> None:
+    """Record one error event, never masking the original error.
+
+    The journal is best-effort evidence: if the write itself fails
+    -- a locked or damaged database is exactly when errors matter
+    -- the failure is logged by exception type only and the
+    original error still renders with its own code and exit.
+    """
+    if store is None:
+        return
+    try:
+        error_journal.record(
+            store.conn,
+            code=code,
+            exit_code=exit_code,
+            command=command,
+            actor=actor,
+            message=message,
+        )
+    except Exception as journal_exc:
+        log_event(
+            logger,
+            logging.WARNING,
+            "error_journal_failed",
+            error=type(journal_exc).__name__,
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -167,25 +204,15 @@ def main(argv: list[str] | None = None) -> int:
         payload, exit_code = handler(store, settings, args)
     except RidgewardError as exc:
         log_event(logger, logging.INFO, "command_failed", command=args.command, error=exc.code)
-        if store is not None:
-            # The journal is best-effort evidence: a failed write is
-            # logged, never allowed to mask the original error.
-            try:
-                error_journal.record(
-                    store.conn,
-                    code=exc.code,
-                    exit_code=exc.exit_code,
-                    command=str(args.command or ""),
-                    actor=settings.actor or "",
-                    message=exc.message,
-                )
-            except Exception as journal_exc:
-                log_event(
-                    logger,
-                    logging.WARNING,
-                    "error_journal_failed",
-                    error=type(journal_exc).__name__,
-                )
+        _journal_best_effort(
+            store,
+            logger,
+            code=exc.code,
+            exit_code=exc.exit_code,
+            command=str(args.command or ""),
+            actor=settings.actor or "",
+            message=exc.message,
+        )
         if settings.json_output:
             print(render(exc.to_dict(), json_output=True), file=sys.stderr)
         else:
