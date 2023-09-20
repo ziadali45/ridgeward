@@ -218,6 +218,40 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"error [{exc.code}]: {exc.message}", file=sys.stderr)
         return exc.exit_code
+    except Exception as exc:
+        # An unexpected failure is still tracked, not a traceback:
+        # the journal and the structured log carry the exception
+        # type, the operator gets a stable code and a generic
+        # message (the exception text may carry record contents),
+        # and the exit-code contract holds. KeyboardInterrupt and
+        # SystemExit are BaseExceptions and still propagate.
+        log_event(
+            logger,
+            logging.ERROR,
+            "command_internal_error",
+            command=args.command,
+            error=type(exc).__name__,
+        )
+        _journal_best_effort(
+            store,
+            logger,
+            code="internal_error",
+            exit_code=2,
+            command=str(args.command or ""),
+            actor=settings.actor or "",
+            message=f"internal error: {type(exc).__name__}",
+        )
+        if settings.json_output:
+            print(
+                render(
+                    {"error": "internal_error", "message": "internal error"},
+                    json_output=True,
+                ),
+                file=sys.stderr,
+            )
+        else:
+            print("error [internal_error]: internal error", file=sys.stderr)
+        return 2
     finally:
         if store is not None:
             store.close()
