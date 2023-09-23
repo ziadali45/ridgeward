@@ -37,9 +37,8 @@ def _move_room(
         "status",
         "lodge_room",
         records.record_id(room),
-        f"UPDATE lodge_rooms SET status = '{status}', status_reason = ?, "
-        "updated_at = ? WHERE id = ?",
-        (reason, timeutil.now_stamp(), room["id"]),
+        "UPDATE lodge_rooms SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
+        (status, reason, timeutil.now_stamp(), room["id"]),
         {"code": room["code"], "from": room["status"], "to": status, "reservation": reservation},
     )
 

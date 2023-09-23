@@ -22,6 +22,7 @@ from ridgeward.errors import (
     StateTransitionError,
     ValidationError,
 )
+from ridgeward.records_tables import CODE_TABLES
 
 if TYPE_CHECKING:
     from ridgeward.store import Store
@@ -31,178 +32,24 @@ if TYPE_CHECKING:
 Connection = sqlite3.Connection
 Row = sqlite3.Row
 
-# Column identifiers interpolated into filtered_rows SQL must be plain
-# (optionally table-qualified) names from literal call sites.
+# Identifiers interpolated into SQL must be plain (optionally
+# table-qualified) names from literal call sites; values are always
+# bound parameters. Every helper that splices a table or column
+# name into SQL text checks it through require_identifier first.
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
 
-# Coded tables of the newest areas, named once: the metrics
-# allowlist in observability splices these same tuples instead of
-# restating every table name a second time.
-DINING_CODE_TABLES = (
-    "dining_venues",
-    "dining_menus",
-    "dining_items",
-    "dining_reservations",
-    "dining_tabs",
-    "dining_ingredients",
-)
-TOUR_CODE_TABLES = (
-    "tour_products",
-    "tour_departures",
-    "tour_bookings",
-    "tour_incidents",
-)
-KIDS_CODE_TABLES = (
-    "kids_rooms",
-    "kids_programmes",
-    "kids_enrolments",
-    "kids_incidents",
-)
-SPA_CODE_TABLES = (
-    "spa_rooms",
-    "spa_treatments",
-    "spa_therapists",
-    "spa_shifts",
-    "spa_packages",
-    "spa_bookings",
-)
-LODGE_CODE_TABLES = (
-    "lodge_properties",
-    "lodge_room_types",
-    "lodge_rooms",
-    "lodge_rate_seasons",
-    "lodge_reservations",
-    "lodge_housekeeping_tasks",
-)
-BANQUET_CODE_TABLES = (
-    "banquet_spaces",
-    "banquet_packages",
-    "banquet_coordinators",
-    "banquet_bookings",
-    "banquet_milestones",
-)
-LOYALTY_CODE_TABLES = (
-    "loyalty_tiers",
-    "loyalty_members",
-    "loyalty_rewards",
-    "loyalty_campaigns",
-    "loyalty_earns",
-    "loyalty_redemptions",
-)
-FLEET_CODE_TABLES = (
-    "fleet_service_schedules",
-    "fleet_work_orders",
-    "fleet_inspections",
-    "fleet_licences",
-    "fleet_operator_assignments",
-)
 
-# Tables whose rows carry a unique human code. Identifiers cannot be bound
-# parameters, so the table name is checked against this closed allowlist.
-CODE_TABLES = frozenset(
-    {
-        "members",
-        "zones",
-        "shifts",
-        "incidents",
-        "equipment",
-        "teams",
-        "dispatch_assignments",
-        "mutual_aid_requests",
-        "patients",
-        "control_paths",
-        "control_missions",
-        "material_stock",
-        "evacuation_plans",
-        "evacuation_events",
-        "search_operations",
-        "search_areas",
-        "courses",
-        "course_sessions",
-        "weather_stations",
-        "snow_pits",
-        "grooming_runs",
-        "vehicles",
-        "radio_channels",
-        "rate_cards",
-        "invoices",
-        "volunteers",
-        "safety_campaigns",
-        "signs",
-        "command_posts",
-        "resource_orders",
-        "landing_zones",
-        "flight_requests",
-        "trailheads",
-        "backcountry_permits",
-        "forecast_regions",
-        "forecast_bulletins",
-        "coverage_requirements",
-        "schedule_plans",
-        "assets",
-        "purchase_orders",
-        "recall_notices",
-        "warranty_claims",
-        "boundary_segments",
-        "boundary_repairs",
-        "terrain_features",
-        "feature_closures",
-        "debriefs",
-        "debrief_actions",
-        "stand_downs",
-        "snow_guns",
-        "snow_sources",
-        "snow_windows",
-        "snow_runs",
-        "snow_service_tasks",
-        "facilities",
-        "building_systems",
-        "contractors",
-        "work_orders",
-        "facility_inspections",
-        "k9_dogs",
-        "k9_deployments",
-        "ticket_products",
-        "ticket_gates",
-        "ticket_passes",
-        "lifts",
-        "lift_defects",
-        "school_instructors",
-        "lesson_products",
-        "lesson_bookings",
-        "rental_items",
-        "rentals",
-        "events",
-        "event_entries",
-        "event_protests",
-        "guest_lost_items",
-        "guest_feedback",
-        "guest_access_requests",
-        "guest_groups",
-        "parking_lots",
-        "parking_permits",
-        "parking_entries",
-        "shuttle_routes",
-        "shuttle_stops",
-        "shuttle_schedules",
-        "shuttle_runs",
-        "parking_incidents",
-        "retail_shops",
-        "retail_products",
-        "retail_sales",
-        "retail_returns",
-        "retail_suppliers",
-        "retail_purchase_orders",
-        *DINING_CODE_TABLES,
-        *TOUR_CODE_TABLES,
-        *KIDS_CODE_TABLES,
-        *SPA_CODE_TABLES,
-        *FLEET_CODE_TABLES,
-        *LODGE_CODE_TABLES,
-        *BANQUET_CODE_TABLES,
-        *LOYALTY_CODE_TABLES,
-    }
-)
+def require_identifier(value: str, label: str = "column") -> str:
+    """A plain SQL identifier, or a loud refusal before SQL is built.
+
+    Table and column names cannot be bound parameters, so only
+    literal call-site identifiers of the plain-name shape may enter
+    SQL text; punctuation, quotes, or whitespace are refused.
+    """
+    if not _IDENTIFIER.fullmatch(value):
+        code = "invalid_table" if label == "table" else "invalid_field"
+        raise ValidationError(f"invalid {label} identifier {value!r}", code=code)
+    return value
 
 
 def row_dict(row: sqlite3.Row, fields: tuple[str, ...]) -> dict[str, object]:
@@ -324,8 +171,7 @@ def filtered_rows(
     stay bound parameters.
     """
     for column in [name for name, _ in equals] + list(search_columns):
-        if not _IDENTIFIER.fullmatch(column):
-            raise ValidationError(f"invalid column identifier {column!r}", code="invalid_field")
+        require_identifier(column)
     for term in order_by.split(","):
         parts = term.strip().split()
         if (
@@ -383,11 +229,27 @@ def dict_list(value: object, label: str) -> list[dict[str, object]]:
     return value
 
 
-def int_dict(value: object, label: str) -> dict[str, int]:
-    """A nested string-to-int mapping, checked instead of asserted."""
+def dict_value(value: object, label: str) -> dict[str, object]:
+    """A nested record mapping, checked instead of asserted.
+
+    Same rule as dict_list; the mapping itself is returned, so
+    callers mutating it still mutate the record they read it from.
+    """
     if not isinstance(value, dict):
         raise EnvironmentError_(f"internal record shape broken: {label} is not a mapping")
-    return {str(key): int(str(item)) for key, item in value.items()}
+    return value
+
+
+def set_value(value: object, label: str) -> set[object]:
+    """A nested set, checked instead of asserted, like dict_value."""
+    if not isinstance(value, set):
+        raise EnvironmentError_(f"internal record shape broken: {label} is not a set")
+    return value
+
+
+def int_dict(value: object, label: str) -> dict[str, int]:
+    """A nested string-to-int mapping, checked instead of asserted."""
+    return {str(key): int(str(item)) for key, item in dict_value(value, label).items()}
 
 
 def require_status_change(record: Mapping[str, object], status: str, label: str) -> None:
@@ -417,8 +279,7 @@ def apply_status(
     already wrote: code, from, and to. Runs inside the caller's
     write transaction.
     """
-    if not _IDENTIFIER.fullmatch(table):
-        raise ValidationError(f"invalid table identifier {table!r}", code="invalid_table")
+    require_identifier(table, "table")
     store.execute_audited(
         actor,
         "status",

@@ -134,10 +134,12 @@ def settle_status(
 ) -> None:
     """Settle a cancelled or no-show booking, audited with money.
 
-    Table and entity come only from literal call sites; every
-    value stays bound. Extra columns land between the refund
-    and the settled stamp, extra detail after the money.
+    Table and entity come only from literal call sites; the table
+    and column names are identifier-checked and every value stays
+    bound. Extra columns land between the refund and the settled
+    stamp, extra detail after the money.
     """
+    records.require_identifier(table, "table")
     columns: dict[str, object] = {
         "status": status,
         "status_reason": reason,
@@ -147,6 +149,8 @@ def settle_status(
         "settled_at": at_text,
         "updated_at": timeutil.now_stamp(),
     }
+    for column in columns:
+        records.require_identifier(column)
     assignments = ", ".join(f"{column} = ?" for column in columns)
     store.execute_audited(
         actor,
@@ -190,16 +194,19 @@ def require_no_overlap(
     plus its buffer, so a start exactly at the previous
     held-until is fine and one minute earlier is refused, in
     either direction. Table and column come only from literal
-    call sites; values stay bound.
+    call sites and are identifier-checked; the occupying statuses
+    are values, so they travel as bound parameters like the rest.
     """
+    records.require_identifier(table, "table")
+    records.require_identifier(column)
     new_free = ends_at + timedelta(minutes=turnaround_minutes)
-    statuses = ", ".join(f"'{status}'" for status in occupying)
+    placeholders = ", ".join("?" for _ in occupying)
     buffer_column = ", turnaround_minutes" if buffered else ""
     rows = conn.execute(
         f"SELECT id, code, starts_at, ends_at{buffer_column} FROM {table} "
-        f"WHERE {column} = ? AND status IN ({statuses}) "
+        f"WHERE {column} = ? AND status IN ({placeholders}) "
         "AND starts_at < ? ORDER BY starts_at",
-        (owner_pk, timeutil.format_datetime(new_free)),
+        (owner_pk, *occupying, timeutil.format_datetime(new_free)),
     ).fetchall()
     for row in rows:
         if exclude_booking_pk is not None and int(row["id"]) == exclude_booking_pk:
@@ -346,8 +353,11 @@ def booking_status_setter(
     Confirming is earned through the area confirm check,
     completing stamps the settled moment, cancelling before
     the start settles through the area terms, and any other
-    terminal status settles through its own callback.
+    terminal status settles through its own callback. The table
+    name is identifier-checked when the setter is built, before
+    any command can reach the settled-stamp update.
     """
+    records.require_identifier(table, "table")
 
     def set_booking_status(
         store: Store,

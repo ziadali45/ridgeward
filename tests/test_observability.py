@@ -66,6 +66,10 @@ def test_metrics_counts_and_gauges(zone_cli: Cli) -> None:
         "spa_pools_open_without_check": 0,
         "fleet_work_orders_open": 0,
         "fleet_service_overdue": 0,
+        "lodge_housekeeping_overdue": 0,
+        "banquet_milestones_overdue": 0,
+        "loyalty_points_expiring_soon": 0,
+        "loyalty_suspended_balance_points": 0,
     }
 
 
