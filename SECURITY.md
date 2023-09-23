@@ -11,8 +11,10 @@ operational records.
 
 ## File permissions
 
-The database and every backup are created with `0600` permissions
-(readable and writable only by the owner). On filesystems that cannot
+The database, every backup, and every export file are created with
+`0600` permissions (readable and writable only by the owner); an
+export over an existing file tightens it to `0600` before the
+contents land. On filesystems that cannot
 store POSIX modes this tightening is best-effort; keep the database on a
 filesystem and account you control.
 
@@ -41,6 +43,11 @@ Mutations require an authenticated actor, fail closed:
   can read every record in it, including patient and pay records;
   anyone who can write the file can bypass the CLI entirely.
   Authentication governs mutations through the tool, not the disk.
+  Export and backup are reads under the same boundary: they need
+  no credential and create `0600` copies of the same records, so
+  anyone who can run the tool as the database owner can copy the
+  data out -- which is why the operating-system account, not the
+  actor secret, is the read boundary.
   Protect the file with operating-system accounts and permissions
   (the tool creates it `0600`), keep it off shared drives, and treat
   backups the same way. This boundary is pinned by
