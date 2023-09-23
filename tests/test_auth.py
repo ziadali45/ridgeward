@@ -228,3 +228,8 @@ def test_reads_are_open_local_trust_model(cli: Cli, monkeypatch: pytest.MonkeyPa
     monkeypatch.delenv("RIDGEWARD_ACTOR", raising=False)
     assert "open_incidents" in cli.ok("dashboard")
     assert cli.ok("auth", "whoami")["authenticated"] is False
+    # Export is a read under the same boundary: it copies records
+    # out, so SECURITY.md names it beside the other reads.
+    code, out, _ = cli.run("export", "members")
+    assert code == 0
+    assert '"kind": "members"' in out

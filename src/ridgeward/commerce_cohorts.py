@@ -15,7 +15,11 @@ from datetime import timedelta
 
 from ridgeward import commerce_areas as areas
 from ridgeward import commerce_common as cc
-from ridgeward import timeutil, validation
+from ridgeward import (
+    records,
+    timeutil,
+    validation,
+)
 from ridgeward.errors import ValidationError
 from ridgeward.vocab_commerce import AREAS
 
@@ -374,10 +378,7 @@ def daily_series(
     per_day: dict[str, dict[str, int]] = {}
     for area, ask, net_field in _DAILY_ASKS:
         payload = ask(conn, start, end)
-        found_rows = payload["rows"]
-        assert isinstance(found_rows, list)
-        for entry in found_rows:
-            assert isinstance(entry, dict)
+        for entry in records.dict_list(payload["rows"], "rows"):
             day = str(entry.get("group") or entry.get("day"))
             per_day.setdefault(day, dict.fromkeys(AREAS, 0))[area] += cc.num(entry, net_field)
     for area, sql in _DAILY_SQL:

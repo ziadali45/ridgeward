@@ -12,6 +12,7 @@ from datetime import date
 from statistics import median
 
 from ridgeward import ops_analytics_common as oc
+from ridgeward.errors import EnvironmentError_
 
 
 def fleet_cost_per_hour_trend(
@@ -106,7 +107,10 @@ def fleet_fuel_anomalies(
             distance = odo - previous[code][0]
             if distance > 0:
                 rate = oc.scaled_x100(int(row["litres_tenths"]) * 10, distance)
-                assert rate is not None
+                if rate is None:
+                    raise EnvironmentError_(
+                        "internal record shape broken: fuel rate lost its distance"
+                    )
                 rates.setdefault(code, []).append(rate)
                 segments.append(
                     {

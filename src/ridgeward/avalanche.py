@@ -320,13 +320,11 @@ def path_history(
         status = str(row["mission_status"])
         if status in ("completed", "aborted", "planned"):
             entry[status] = int(str(entry[status])) + 1
-        methods = entry["methods"]
-        assert isinstance(methods, dict)
-        methods[str(row["method"])] = int(methods.get(str(row["method"]), 0)) + 1
+        methods = records.dict_value(entry["methods"], "methods")
+        methods[str(row["method"])] = int(str(methods.get(str(row["method"]), 0))) + 1
         if row["result"]:
-            results = entry["results"]
-            assert isinstance(results, dict)
-            results[str(row["result"])] = int(results[str(row["result"])]) + 1
+            results = records.dict_value(entry["results"], "results")
+            results[str(row["result"])] = int(str(results[str(row["result"])])) + 1
             if row["result"] in ("small_release", "large_release", "partial_release"):
                 entry["releases"] = int(str(entry["releases"])) + 1
         for key, column in (

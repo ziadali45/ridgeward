@@ -13,8 +13,8 @@ import sqlite3
 from datetime import date
 
 from ridgeward import dining_common as dc
-from ridgeward import timeutil, validation
-from ridgeward.errors import ValidationError
+from ridgeward import records, timeutil, validation
+from ridgeward.errors import EnvironmentError_, ValidationError
 from ridgeward.vocab_commerce import AGE_BUCKETS, AREAS, LEAD_BUCKETS
 
 
@@ -35,7 +35,8 @@ def required_window(from_on: str | None, to_on: str | None) -> tuple[date, date]
             "this report needs both --from-on and --to-on", code="window_required"
         )
     first, last = dc.date_range(from_on, to_on)
-    assert first is not None and last is not None
+    if first is None or last is None:
+        raise EnvironmentError_("internal record shape broken: stated window lost an end")
     return first, last
 
 
@@ -118,9 +119,7 @@ def num(payload: dict[str, object], field: str) -> int:
 
 def totals_of(payload: dict[str, object]) -> dict[str, object]:
     """The totals block of an area revenue payload."""
-    totals = payload["totals"]
-    assert isinstance(totals, dict)
-    return totals
+    return records.dict_value(payload["totals"], "totals")
 
 
 def area_choice(area: str | None) -> str | None:
@@ -156,9 +155,7 @@ def day_text(day: date) -> str:
     return timeutil.format_date(day)
 
 
-def query(
-    conn: sqlite3.Connection, sql: str, values: tuple[object, ...] = ()
-) -> list[sqlite3.Row]:
+def query(conn: sqlite3.Connection, sql: str, values: tuple[object, ...] = ()) -> list[sqlite3.Row]:
     """Run one aggregate query; commerce never writes."""
     return conn.execute(sql, values).fetchall()
 
@@ -171,10 +168,4 @@ def scalar(conn: sqlite3.Connection, sql: str, values: tuple[object, ...] = ()) 
 
 def rows_of(payload: dict[str, object]) -> list[dict[str, object]]:
     """The row list of an area report payload, narrowed once."""
-    rows = payload["rows"]
-    assert isinstance(rows, list)
-    narrowed: list[dict[str, object]] = []
-    for row in rows:
-        assert isinstance(row, dict)
-        narrowed.append(row)
-    return narrowed
+    return records.dict_list(payload["rows"], "rows")
