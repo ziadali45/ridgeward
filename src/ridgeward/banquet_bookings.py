@@ -127,8 +127,7 @@ def check_holds(
     owners = [("space_id", records.record_id(space), f"space {space['code']}")]
     if coordinator is not None:
         owners.append(
-            ("coordinator_id", records.record_id(coordinator),
-             f"coordinator {coordinator['code']}")
+            ("coordinator_id", records.record_id(coordinator), f"coordinator {coordinator['code']}")
         )
     tour_common.require_no_overlaps(
         conn,

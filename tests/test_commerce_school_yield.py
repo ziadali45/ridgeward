@@ -8,9 +8,7 @@ from school_support import seed_booking, seed_school_base
 def test_school_yield_four_students_six_places(cli: Cli) -> None:
     seed_school_base(cli)
     seed_booking(cli)
-    report = commerce(
-        cli, "school-yield", "--from-on", "2026-01-01", "--to-on", "2026-01-31"
-    )
+    report = commerce(cli, "school-yield", "--from-on", "2026-01-01", "--to-on", "2026-01-31")
     instructor = group_row(report, "INS-01")
     assert instructor["bookings"] == 1
     assert instructor["students"] == 4

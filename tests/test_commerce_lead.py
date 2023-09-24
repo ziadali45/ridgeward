@@ -11,9 +11,7 @@ from ticketing_support import seed_ticket_base, sell_pass
 def test_lead_time_ticket_sale_to_validity(cli: Cli) -> None:
     seed_ticket_base(cli)
     sell_pass(cli)
-    report = commerce(
-        cli, "lead-time", "--from-on", "2026-01-01", "--to-on", "2026-01-31"
-    )
+    report = commerce(cli, "lead-time", "--from-on", "2026-01-01", "--to-on", "2026-01-31")
     ticket = area_row(report, "ticketing")
     assert ticket["bookings"] == 1
     assert ticket["average_lead_days_x10"] == 50
@@ -32,13 +30,9 @@ def test_lead_time_ticket_sale_to_validity(cli: Cli) -> None:
 
 def test_lead_time_banquet_from_creation(cli: Cli) -> None:
     seed_banquet_base(cli)
-    seed_booking(
-        cli, starts_at="2027-09-12T16:00", ends_at="2027-09-12T23:00"
-    )
+    seed_booking(cli, starts_at="2027-09-12T16:00", ends_at="2027-09-12T23:00")
     expected = (date(2027, 9, 12) - datetime.now(UTC).date()).days
-    report = commerce(
-        cli, "lead-time", "--from-on", "2027-09-01", "--to-on", "2027-09-30"
-    )
+    report = commerce(cli, "lead-time", "--from-on", "2027-09-01", "--to-on", "2027-09-30")
     banquet = area_row(report, "banquet")
     assert banquet["bookings"] == 1
     assert banquet["min_lead_days"] == expected

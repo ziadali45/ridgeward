@@ -129,9 +129,7 @@ def pipeline(
             "paid_cents": sum(cc.num(row, "paid_cents") for row in rows),
             "balance_cents": sum(cc.num(row, "balance_cents") for row in rows),
         },
-        "attention": sum(
-            1 for entry in month_totals if cc.num(entry, "total_cents") == 0
-        ),
+        "attention": sum(1 for entry in month_totals if cc.num(entry, "total_cents") == 0),
     }
 
 
@@ -147,18 +145,15 @@ _LEAD_SOURCES: tuple[tuple[str, str], ...] = (
     ),
     (
         "dining",
-        "SELECT date(created_at) AS booked, date(starts_at) AS service "
-        "FROM dining_reservations",
+        "SELECT date(created_at) AS booked, date(starts_at) AS service FROM dining_reservations",
     ),
     (
         "lodge",
-        "SELECT date(created_at) AS booked, check_in_on AS service "
-        "FROM lodge_reservations",
+        "SELECT date(created_at) AS booked, check_in_on AS service FROM lodge_reservations",
     ),
     (
         "banquet",
-        "SELECT date(created_at) AS booked, date(starts_at) AS service "
-        "FROM banquet_bookings",
+        "SELECT date(created_at) AS booked, date(starts_at) AS service FROM banquet_bookings",
     ),
     (
         "spa",
@@ -166,8 +161,7 @@ _LEAD_SOURCES: tuple[tuple[str, str], ...] = (
     ),
     (
         "school",
-        "SELECT date(created_at) AS booked, date(starts_at) AS service "
-        "FROM lesson_bookings",
+        "SELECT date(created_at) AS booked, date(starts_at) AS service FROM lesson_bookings",
     ),
     (
         "tours",
@@ -181,8 +175,7 @@ _LEAD_SOURCES: tuple[tuple[str, str], ...] = (
     ),
     (
         "kids",
-        "SELECT date(created_at) AS booked, session_date AS service "
-        "FROM kids_enrolments",
+        "SELECT date(created_at) AS booked, session_date AS service FROM kids_enrolments",
     ),
 )
 
@@ -235,9 +228,7 @@ def lead_time(
                 "median_lead_days_x10": median_x10,
                 "min_lead_days": min(leads) if leads else 0,
                 "max_lead_days": max(leads) if leads else 0,
-                "same_day_bps": cc.bps(
-                    sum(1 for lead in leads if lead <= 0), len(leads)
-                ),
+                "same_day_bps": cc.bps(sum(1 for lead in leads if lead <= 0), len(leads)),
                 "buckets": [
                     {"bucket": label, "count": figures["count"]}
                     for label, figures in buckets.items()
@@ -288,9 +279,9 @@ def summary(
     receivables = commerce_exposure.receivables_ageing(conn, as_of=day)
     unused = commerce_exposure.unused_value(conn, as_of=day)
     booked = pipeline(conn, as_of=day, months=6)
-    loyalty = commerce_loyalty.loyalty_movement(
-        conn, from_on=start, to_on=end
-    ) if start and end else {}
+    loyalty = (
+        commerce_loyalty.loyalty_movement(conn, from_on=start, to_on=end) if start and end else {}
+    )
     parts = {
         "reconciliation_attention": cc.num(reconciled, "attention"),
         "refund_ageing_attention": cc.num(refunds, "attention"),
@@ -308,15 +299,11 @@ def summary(
         "stated_cents": cc.num(cc.totals_of(reconciled), "stated_cents"),
         "refund_cents": cc.num(cc.totals_of(reconciled), "refund_cents"),
         "areas": reconciled["rows"],
-        "deposit_shortfall_cents": cc.num(
-            cc.totals_of(deposits), "deposit_shortfall_cents"
-        ),
+        "deposit_shortfall_cents": cc.num(cc.totals_of(deposits), "deposit_shortfall_cents"),
         "receivables_cents": cc.num(cc.totals_of(receivables), "balance_cents"),
         "unused_value_cents": cc.num(cc.totals_of(unused), "value_cents"),
         "expiring_value_cents": cc.num(cc.totals_of(unused), "expiring_value_cents"),
-        "loyalty_liability_cents": (
-            cc.num(loyalty, "closing_liability_cents") if loyalty else 0
-        ),
+        "loyalty_liability_cents": (cc.num(loyalty, "closing_liability_cents") if loyalty else 0),
         "pipeline_total_cents": cc.num(cc.totals_of(booked), "total_cents"),
         "pipeline_balance_cents": cc.num(cc.totals_of(booked), "balance_cents"),
         **parts,

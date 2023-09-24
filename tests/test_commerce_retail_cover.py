@@ -9,7 +9,12 @@ def test_retail_stock_cover_after_one_ski_sale(cli: Cli) -> None:
     seed_retail_base(cli)
     completed_sale(cli)
     report = commerce(
-        cli, "retail-stock-cover", "--from-on", "2026-01-01", "--to-on", "2026-01-31",
+        cli,
+        "retail-stock-cover",
+        "--from-on",
+        "2026-01-01",
+        "--to-on",
+        "2026-01-31",
         expected=1,
     )
     shop = group_row(report, "SUMMIT-SHOP")

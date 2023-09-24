@@ -10,7 +10,9 @@ def test_dining_yield_one_steak_tab_forty_seats(cli: Cli) -> None:
     seed_tab(cli)
     dining_ok(cli, "tab-item-add", *flags(tab="TAB-01", item="STEAK"))
     dining_ok(
-        cli, "tab-pay", "TAB-01",
+        cli,
+        "tab-pay",
+        "TAB-01",
         *flags(amount_cents="4568", method="card", paid_at=f"{DAY}T20:10"),
     )
     report = commerce(cli, "dining-yield", "--from-on", "2026-01-10", "--to-on", "2026-01-11")

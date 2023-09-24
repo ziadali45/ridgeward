@@ -9,9 +9,7 @@ def test_event_fill_two_of_three_places(cli: Cli) -> None:
     seed_event_base(cli)
     open_event(cli)
     enter_seniors(cli, 2)
-    report = commerce(
-        cli, "event-fill", "--from-on", "2026-02-01", "--to-on", "2026-02-28"
-    )
+    report = commerce(cli, "event-fill", "--from-on", "2026-02-01", "--to-on", "2026-02-28")
     race = group_row(report, "RACE-01")
     assert race["capacity"] == 3
     assert race["entries"] == 2

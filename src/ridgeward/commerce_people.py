@@ -84,9 +84,13 @@ def school_yield(
     totals["net_per_teaching_hour_cents"] = cc.per_unit(
         totals["net_cents"] * 60, totals["teaching_minutes"]
     )
-    return cc.window_payload(rows, totals, sum(
-            1 for row in rows if cc.num(row, "students") > cc.num(row, "places")
-        ), from_on=start, to_on=end)
+    return cc.window_payload(
+        rows,
+        totals,
+        sum(1 for row in rows if cc.num(row, "students") > cc.num(row, "places")),
+        from_on=start,
+        to_on=end,
+    )
 
 
 def rental_yield(
@@ -156,24 +160,30 @@ def rental_yield(
                 "total_cents": total,
                 "utilisation_bps": cc.bps(periods, items * days),
                 "net_per_item_day_cents": cc.per_unit(total, items * days),
-                "damage_bps": cc.bps(
-                    int(money["damage_cents"]) if money else 0, total
-                ),
+                "damage_bps": cc.bps(int(money["damage_cents"]) if money else 0, total),
                 "overdue_out": overdue_by_kind.get(kind, 0),
             }
         )
     totals = {
         field: sum(cc.num(row, field) for row in rows)
-        for field in ("items", "item_days", "rentals_returned", "periods",
-                      "total_cents", "overdue_out")
+        for field in (
+            "items",
+            "item_days",
+            "rentals_returned",
+            "periods",
+            "total_cents",
+            "overdue_out",
+        )
     }
     totals["utilisation_bps"] = cc.bps(totals["periods"], totals["item_days"])
-    totals["net_per_item_day_cents"] = cc.per_unit(
-        totals["total_cents"], totals["item_days"]
-    )
+    totals["net_per_item_day_cents"] = cc.per_unit(totals["total_cents"], totals["item_days"])
     return cc.window_payload(
-        rows, totals, totals["overdue_out"],
-        from_on=cc.day_text(first), to_on=cc.day_text(last), days=days
+        rows,
+        totals,
+        totals["overdue_out"],
+        from_on=cc.day_text(first),
+        to_on=cc.day_text(last),
+        days=days,
     )
 
 
@@ -225,8 +235,7 @@ def guest_impact(
                 "escalation_bps": cc.bps(int(entry["escalated"]), feedback),
                 "scored": scored,
                 "satisfaction_x100": (
-                    cc.per_unit(int(entry["satisfaction_total"]) * 100, scored)
-                    if scored else 0
+                    cc.per_unit(int(entry["satisfaction_total"]) * 100, scored) if scored else 0
                 ),
                 "response_breaches": int(entry["response_breaches"]),
                 "resolution_breaches": int(entry["resolution_breaches"]),
@@ -279,9 +288,7 @@ def guest_impact(
             "headcount": int(groups["headcount"]),
             "total_cents": int(groups["total_cents"]),
             "discount_cents": int(groups["discount_cents"]),
-            "per_head_cents": cc.per_unit(
-                int(groups["total_cents"]), int(groups["headcount"])
-            ),
+            "per_head_cents": cc.per_unit(int(groups["total_cents"]), int(groups["headcount"])),
         },
         "attention": breaches,
     }

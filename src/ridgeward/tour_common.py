@@ -241,7 +241,11 @@ def require_no_overlaps(
     """
     for column, owner_pk, owner_label in owners:
         require_no_overlap(
-            conn, column=column, owner_pk=owner_pk, owner_label=owner_label, **shared  # type: ignore[arg-type]
+            conn,
+            column=column,
+            owner_pk=owner_pk,
+            owner_label=owner_label,
+            **shared,  # type: ignore[arg-type]
         )
 
 

@@ -160,9 +160,7 @@ def _area_row(
     }
 
 
-def _rental_row(
-    conn: sqlite3.Connection, start: str | None, end: str | None
-) -> dict[str, object]:
+def _rental_row(conn: sqlite3.Connection, start: str | None, end: str | None) -> dict[str, object]:
     """Rentals ride beside lessons: returned rentals, stated whole.
 
     The school revenue payload carries returned-rental money
@@ -213,8 +211,11 @@ def reconciliation(
     }
     totals["refund_bps"] = cc.bps(totals["refund_cents"], totals["stated_cents"])
     return cc.window_payload(
-        rows, totals, sum(1 for row in rows if cc.num(row, "net_cents") < 0),
-        from_on=start, to_on=end
+        rows,
+        totals,
+        sum(1 for row in rows if cc.num(row, "net_cents") < 0),
+        from_on=start,
+        to_on=end,
     )
 
 
@@ -432,4 +433,3 @@ def discount_leakage(
         },
         "attention": sum(1 for row in rows if row["over_threshold"]),
     }
-

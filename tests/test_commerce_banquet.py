@@ -11,9 +11,7 @@ def test_banquet_conversion_one_confirmed_one_enquiry(cli: Cli) -> None:
     seed_banquet_base(cli)
     ready_booking(cli)
     confirm_booking(cli)
-    seed_booking(
-        cli, "BK-02", starts_at="2026-09-19T16:00", ends_at="2026-09-19T23:00"
-    )
+    seed_booking(cli, "BK-02", starts_at="2026-09-19T16:00", ends_at="2026-09-19T23:00")
     report = commerce(cli, "banquet-conversion", *SEPT)
     wedding = group_row(report, "wedding")
     assert wedding["bookings"] == 2

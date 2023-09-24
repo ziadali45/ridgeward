@@ -144,8 +144,13 @@ def test_cancellation_tiers_settle_against_deposit(cli: Cli) -> None:
     # On the check-in date cancellation is refused outright.
     seed_reservation(cli, "RES-04")
     late_cancel_refused(
-        lodge_error, cli, "cancellation_after_checkin", "reservation-status",
-        "RES-04", "cancelled", at=f"{DAY}T09:00",
+        lodge_error,
+        cli,
+        "cancellation_after_checkin",
+        "reservation-status",
+        "RES-04",
+        "cancelled",
+        at=f"{DAY}T09:00",
     )
 
 

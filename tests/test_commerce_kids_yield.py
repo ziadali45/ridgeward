@@ -9,9 +9,7 @@ def test_kids_yield_two_siblings_sixteen_places(cli: Cli) -> None:
     seed_kids_base(cli)
     seed_enrolment(cli)
     seed_enrolment(cli, "ENR-02", child="Leo Rey")
-    report = commerce(
-        cli, "kids-yield", "--from-on", "2026-01-01", "--to-on", "2026-01-31"
-    )
+    report = commerce(cli, "kids-yield", "--from-on", "2026-01-01", "--to-on", "2026-01-31")
     full = group_row(report, "FULL")
     assert full["enrolments"] == 2
     assert full["live"] == 2
