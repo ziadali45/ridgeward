@@ -1,5 +1,6 @@
 """Reporting aggregations with exact expected values."""
 
+from cli_support import SNOW_FACILITIES_K9_KEYS
 from conftest import Cli, flags, seed_member, seed_zone
 
 
@@ -213,16 +214,7 @@ def test_dashboard_shape_and_empty_state(cli: Cli) -> None:
             "standdowns_active",
             "wellness_flags_today",
             "error_events_7d",
-            "snow_guns_running",
-            "snow_guns_maintenance",
-            "snow_sources_low",
-            "snow_service_overdue",
-            "facilities_restricted",
-            "facilities_closed",
-            "work_orders_overdue",
-            "contractors_insurance_expired",
-            "dogs_operational",
-            "k9_deployments_open",
+            *SNOW_FACILITIES_K9_KEYS,
             "lifts_operating",
             "lifts_maintenance",
             "lifts_closed",
