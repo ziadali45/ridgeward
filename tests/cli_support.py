@@ -18,6 +18,22 @@ ACTOR = "dispatch"
 # The shared seed day most area suites state their records on.
 DAY = "2026-01-10"
 
+# Dashboard counts for the snowmaking, facilities, and K9 areas,
+# stated once: the dashboard shape pin splices these into its full
+# key list and the round-07 suite checks each one on an empty hill.
+SNOW_FACILITIES_K9_KEYS = (
+    "snow_guns_running",
+    "snow_guns_maintenance",
+    "snow_sources_low",
+    "snow_service_overdue",
+    "facilities_restricted",
+    "facilities_closed",
+    "work_orders_overdue",
+    "contractors_insurance_expired",
+    "dogs_operational",
+    "k9_deployments_open",
+)
+
 
 class Cli:
     """Run the real entry point and capture exit code plus parsed JSON."""
