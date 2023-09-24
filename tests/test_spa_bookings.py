@@ -126,8 +126,13 @@ def test_cancellation_tiers_exact(spa_cli: Cli) -> None:
     )
     seed_booking(spa_cli, "BK-04", guest="Dee Ray")
     late_cancel_refused(
-        spa_error, spa_cli, "cancellation_after_start", "booking-status",
-        "BK-04", "cancelled", at=f"{DAY}T09:00",
+        spa_error,
+        spa_cli,
+        "cancellation_after_start",
+        "booking-status",
+        "BK-04",
+        "cancelled",
+        at=f"{DAY}T09:00",
     )
     spa_validation_error(
         spa_cli,

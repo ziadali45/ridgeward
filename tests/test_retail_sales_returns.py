@@ -140,7 +140,10 @@ def test_returns_refund_exact_cumulative_shares(retail_cli: Cli) -> None:
     assert first["net_cents"] == 3625 and first["days_since_sale"] == 30
     assert first["window_days_remaining"] == 0 and first["stock_units"] == 3
     second = seed_return(
-        retail_cli, "RET-02", condition="damaged", reason="torn seam",
+        retail_cli,
+        "RET-02",
+        condition="damaged",
+        reason="torn seam",
         returned_at="2026-02-09T11:00",
     )
     assert isinstance(second, dict)

@@ -9,9 +9,7 @@ def test_parking_yield_one_exit_ten_spaces(cli: Cli) -> None:
     seed_parking_base(cli)
     seed_entry(cli)
     exit_at(cli, "ENT-01", f"{DAY}T10:10")
-    report = commerce(
-        cli, "parking-yield", "--from-on", "2026-01-10", "--to-on", "2026-01-11"
-    )
+    report = commerce(cli, "parking-yield", "--from-on", "2026-01-10", "--to-on", "2026-01-11")
     lot = group_row(report, "LOT-A")
     assert lot["capacity"] == 10
     assert lot["space_days"] == 20

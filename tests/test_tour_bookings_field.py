@@ -101,8 +101,12 @@ def test_cancellation_tiers_exact(tour_cli: Cli) -> None:
     assert (half["hours_before"], half["fee_pct"]) == (1, 50)
     assert (half["cancellation_fee_cents"], half["refund_cents"]) == (12500, 12500)
     late_cancel_refused(
-        tour_error, tour_cli, "cancellation_after_start", "booking-cancel",
-        "BK-D", at=f"{DAY}T09:00",
+        tour_error,
+        tour_cli,
+        "cancellation_after_start",
+        "booking-cancel",
+        "BK-D",
+        at=f"{DAY}T09:00",
     )
     tour_validation_error(tour_cli, "reason_required", "booking-cancel", "BK-D")
 

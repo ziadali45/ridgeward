@@ -10,12 +10,25 @@ def test_loyalty_movement_earn_and_redeem(cli: Cli) -> None:
     seed_reward(cli)
     earn_points(cli, "EARN-01", "1000", "2026-01-10")
     loyalty_ok(
-        cli, "redeem-add", "RED-01", "--member", "ANA", "--reward", "DAY-PASS",
-        "--redeemed-on", "2026-02-01",
+        cli,
+        "redeem-add",
+        "RED-01",
+        "--member",
+        "ANA",
+        "--reward",
+        "DAY-PASS",
+        "--redeemed-on",
+        "2026-02-01",
     )
     report = commerce(
-        cli, "loyalty-movement", "--from-on", "2026-01-01", "--to-on", "2026-02-28",
-        "--point-value-cents", "2",
+        cli,
+        "loyalty-movement",
+        "--from-on",
+        "2026-01-01",
+        "--to-on",
+        "2026-02-28",
+        "--point-value-cents",
+        "2",
     )
     assert report["opening_points"] == 0
     assert report["earned_points"] == 1000
@@ -36,9 +49,7 @@ def test_loyalty_movement_earn_and_redeem(cli: Cli) -> None:
 def test_loyalty_movement_expiry_is_breakage(cli: Cli) -> None:
     seed_programme(cli)
     earn_points(cli, "EARN-01", "500", "2026-01-10", expiry_months="1")
-    report = commerce(
-        cli, "loyalty-movement", "--from-on", "2026-02-01", "--to-on", "2026-02-28"
-    )
+    report = commerce(cli, "loyalty-movement", "--from-on", "2026-02-01", "--to-on", "2026-02-28")
     assert report["opening_points"] == 500
     assert report["expired_points"] == 500
     assert report["closing_points"] == 0

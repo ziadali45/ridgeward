@@ -11,9 +11,7 @@ def test_daily_series_january_ticket_and_retail(cli: Cli) -> None:
     sell_pass(cli)
     seed_retail_base(cli)
     completed_sale(cli)
-    report = commerce(
-        cli, "daily-series", "--from-on", "2026-01-01", "--to-on", "2026-01-31"
-    )
+    report = commerce(cli, "daily-series", "--from-on", "2026-01-01", "--to-on", "2026-01-31")
     rows = report["rows"]
     assert isinstance(rows, list) and len(rows) == 31
     by_date = {row["date"]: row for row in rows if isinstance(row, dict)}

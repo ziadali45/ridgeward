@@ -84,8 +84,14 @@ def transition(
     inside the caller's write transaction.
     """
     terrain_common.audited_update(
-        store, actor, table=table, entity=entity, record=record,
-        updates=updates, detail=detail, action=action,
+        store,
+        actor,
+        table=table,
+        entity=entity,
+        record=record,
+        updates=updates,
+        detail=detail,
+        action=action,
     )
 
 

@@ -64,7 +64,12 @@ def apply_updates(
             f"{entity} {record['code']} already has those values", code="no_changes"
         )
     audited_update(
-        store, actor, table=table, entity=entity, record=record, updates=updates,
+        store,
+        actor,
+        table=table,
+        entity=entity,
+        record=record,
+        updates=updates,
         detail={"code": record["code"], "fields": sorted(updates)},
     )
 

@@ -49,8 +49,11 @@ def deposit_exposure(
     )[0]
     rows.append(
         _exposure_row(
-            "lodge", "deposit_ledger", int(lodge["bookings"]),
-            int(lodge["total_cents"]), int(lodge["paid_cents"]),
+            "lodge",
+            "deposit_ledger",
+            int(lodge["bookings"]),
+            int(lodge["total_cents"]),
+            int(lodge["paid_cents"]),
             int(lodge["shortfall_cents"]),
         )
     )
@@ -75,7 +78,9 @@ def deposit_exposure(
         banquet_shortfall += max(0, first_tranche - int(booking["paid_cents"]))
     rows.append(
         _exposure_row(
-            "banquet", "deposit_ledger", len(banquet_rows),
+            "banquet",
+            "deposit_ledger",
+            len(banquet_rows),
             sum(int(row["total_cents"]) for row in banquet_rows),
             sum(int(row["paid_cents"]) for row in banquet_rows),
             banquet_shortfall,
@@ -117,14 +122,23 @@ def deposit_exposure(
         found = cc.query(conn, sql, (day,))[0]
         rows.append(
             _exposure_row(
-                area, "no_payment_ledger", int(found["bookings"]),
-                int(found["total_cents"]), 0, 0,
+                area,
+                "no_payment_ledger",
+                int(found["bookings"]),
+                int(found["total_cents"]),
+                0,
+                0,
             )
         )
     totals = {
         field: sum(cc.num(row, field) for row in rows)
-        for field in ("bookings", "total_cents", "paid_cents", "balance_cents",
-                      "deposit_shortfall_cents")
+        for field in (
+            "bookings",
+            "total_cents",
+            "paid_cents",
+            "balance_cents",
+            "deposit_shortfall_cents",
+        )
     }
     return cc.window_payload(
         rows, totals, cc.attention_over(rows, "deposit_shortfall_cents", 0), as_of=day
@@ -147,9 +161,7 @@ def _exposure_row(
     }
 
 
-def _receivable_items(
-    conn: sqlite3.Connection, anchor_day: str
-) -> list[tuple[str, str, str, int]]:
+def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[str, str, str, int]]:
     """Open balances as (area, code, service_day, balance_cents).
 
     Only areas with a payment ledger can state a receivable:
@@ -192,13 +204,14 @@ def _receivable_items(
         "WHERE t.status = 'open' ORDER BY t.code",
     ):
         money = dc.tab_money(
-            int(tab["subtotal"]), int(tab["comp"]), int(tab["tax_bps"]),
-            int(tab["tip_cents"]), int(tab["paid"]),
+            int(tab["subtotal"]),
+            int(tab["comp"]),
+            int(tab["tax_bps"]),
+            int(tab["tip_cents"]),
+            int(tab["paid"]),
         )
         if money["balance_cents"] > 0:
-            items.append(
-                ("dining", str(tab["code"]), str(tab["day"]), money["balance_cents"])
-            )
+            items.append(("dining", str(tab["code"]), str(tab["day"]), money["balance_cents"]))
     for sale in cc.query(
         conn,
         "SELECT v.id, v.code, date(v.opened_at) AS day, v.discount_pct, "
@@ -214,14 +227,14 @@ def _receivable_items(
             (int(sale["id"]),),
         ):
             total += line_money(
-                int(line["quantity"]), int(line["unit_price_cents"]),
-                int(line["unit_cost_cents"]), int(sale["discount_pct"]),
+                int(line["quantity"]),
+                int(line["unit_price_cents"]),
+                int(line["unit_cost_cents"]),
+                int(sale["discount_pct"]),
                 int(line["tax_bps"]),
             )["total_cents"]
         if total - int(sale["paid"]) > 0:
-            items.append(
-                ("retail", str(sale["code"]), str(sale["day"]), total - int(sale["paid"]))
-            )
+            items.append(("retail", str(sale["code"]), str(sale["day"]), total - int(sale["paid"])))
     for entry in cc.query(
         conn,
         "SELECT code, entered_on, fee_due_cents - fee_paid_cents AS balance "
@@ -356,9 +369,7 @@ def unused_value(
         remaining = int(package["sessions_total"]) - int(package["sessions_used"])
         if remaining <= 0:
             continue
-        worth = cc.per_unit(
-            int(package["price_cents"]) * remaining, int(package["sessions_total"])
-        )
+        worth = cc.per_unit(int(package["price_cents"]) * remaining, int(package["sessions_total"]))
         spa_units += remaining
         spa_value += worth
         if str(package["expires_on"]) <= horizon:
@@ -405,4 +416,3 @@ def unused_value(
     }
     attention = 1 if totals["expiring_value_cents"] > 0 else 0
     return cc.window_payload(rows, totals, attention, as_of=day, point_value_cents=value)
-

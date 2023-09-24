@@ -80,16 +80,25 @@ def dining_yield(
         )
     totals = {
         field: sum(cc.num(row, field) for row in rows)
-        for field in ("seats", "seat_days", "tabs", "covers", "total_cents",
-                      "reservations", "no_shows")
+        for field in (
+            "seats",
+            "seat_days",
+            "tabs",
+            "covers",
+            "total_cents",
+            "reservations",
+            "no_shows",
+        )
     }
-    totals["revenue_per_seat_day_cents"] = cc.per_unit(
-        totals["total_cents"], totals["seat_days"]
-    )
+    totals["revenue_per_seat_day_cents"] = cc.per_unit(totals["total_cents"], totals["seat_days"])
     totals["revenue_per_cover_cents"] = cc.per_unit(totals["total_cents"], totals["covers"])
     return cc.window_payload(
-        rows, totals, cc.attention_over(rows, "no_show_bps", 2000),
-        from_on=cc.day_text(first), to_on=cc.day_text(last), days=days,
+        rows,
+        totals,
+        cc.attention_over(rows, "no_show_bps", 2000),
+        from_on=cc.day_text(first),
+        to_on=cc.day_text(last),
+        days=days,
     )
 
 
@@ -173,12 +182,22 @@ def retail_stock_cover(
         )
     totals = {
         field: sum(cc.num(row, field) for row in rows)
-        for field in ("stock_units", "stock_cost_cents", "units_sold",
-                      "net_total_cents", "dead_cost_cents", "low_stock_products")
+        for field in (
+            "stock_units",
+            "stock_cost_cents",
+            "units_sold",
+            "net_total_cents",
+            "dead_cost_cents",
+            "low_stock_products",
+        )
     }
     return cc.window_payload(
-        rows, totals, cc.attention_over(rows, "weeks_cover_x10", 520),
-        from_on=cc.day_text(first), to_on=cc.day_text(last), days=days,
+        rows,
+        totals,
+        cc.attention_over(rows, "weeks_cover_x10", 520),
+        from_on=cc.day_text(first),
+        to_on=cc.day_text(last),
+        days=days,
     )
 
 
@@ -219,16 +238,12 @@ def ticket_yield(
                     cc.num(entry, "commission_cents"), cc.num(entry, "paid_cents")
                 ),
                 "refund_cents": cc.num(entry, "refund_cents"),
-                "refund_bps": cc.bps(
-                    cc.num(entry, "refund_cents"), cc.num(entry, "paid_cents")
-                ),
+                "refund_bps": cc.bps(cc.num(entry, "refund_cents"), cc.num(entry, "paid_cents")),
                 "net_cents": cc.num(entry, "net_cents"),
                 "net_per_sale_cents": cc.per_unit(
                     cc.num(entry, "net_cents"), cc.num(entry, "sales")
                 ),
-                "yield_bps": cc.bps(
-                    cc.num(entry, "net_cents"), cc.num(entry, "list_price_cents")
-                ),
+                "yield_bps": cc.bps(cc.num(entry, "net_cents"), cc.num(entry, "list_price_cents")),
             }
         )
     scans = cc.query(
@@ -327,8 +342,17 @@ def event_fill(
         )
     totals = {
         field: sum(cc.num(row, field) for row in rows)
-        for field in ("capacity", "entries", "confirmed", "checked_in", "waitlisted",
-                      "fee_due_cents", "fee_paid_cents", "fee_refunded_cents", "net_cents")
+        for field in (
+            "capacity",
+            "entries",
+            "confirmed",
+            "checked_in",
+            "waitlisted",
+            "fee_due_cents",
+            "fee_paid_cents",
+            "fee_refunded_cents",
+            "net_cents",
+        )
     }
     totals["fill_bps"] = cc.bps(totals["confirmed"], totals["capacity"])
     totals["collection_bps"] = cc.bps(totals["fee_paid_cents"], totals["fee_due_cents"])
@@ -375,8 +399,15 @@ def kids_yield(
         figures = figures_by.setdefault(
             code,
             dict.fromkeys(
-                ("enrolments", "live", "cancelled", "price_cents",
-                 "discount_cents", "net_cents", "late_fee_cents"),
+                (
+                    "enrolments",
+                    "live",
+                    "cancelled",
+                    "price_cents",
+                    "discount_cents",
+                    "net_cents",
+                    "late_fee_cents",
+                ),
                 0,
             ),
         )
@@ -387,12 +418,11 @@ def kids_yield(
         for field in ("price_cents", "discount_cents", "late_fee_cents"):
             figures[field] += int(entry[field])
         figures["net_cents"] += (
-            int(entry["total_cents"]) - int(entry["refund_cents"])
-            + int(entry["late_fee_cents"])
+            int(entry["total_cents"]) - int(entry["refund_cents"]) + int(entry["late_fee_cents"])
         )
-        room_days_by.setdefault(code, {})[
-            (str(entry["room"]), str(entry["session_date"]))
-        ] = int(entry["capacity"])
+        room_days_by.setdefault(code, {})[(str(entry["room"]), str(entry["session_date"]))] = int(
+            entry["capacity"]
+        )
     rows: list[dict[str, object]] = []
     for code in sorted(figures_by):
         figures = figures_by[code]
@@ -407,9 +437,7 @@ def kids_yield(
                 "fill_bps": cc.bps(figures["live"], capacity),
                 "discount_bps": cc.bps(figures["discount_cents"], figures["price_cents"]),
                 "net_per_place_cents": cc.per_unit(figures["net_cents"], capacity),
-                "net_per_enrolment_cents": cc.per_unit(
-                    figures["net_cents"], figures["enrolments"]
-                ),
+                "net_per_enrolment_cents": cc.per_unit(figures["net_cents"], figures["enrolments"]),
             }
         )
     totals = {
@@ -417,7 +445,5 @@ def kids_yield(
         for field in ("enrolments", "live", "cancelled", "capacity_places", "net_cents")
     }
     totals["fill_bps"] = cc.bps(totals["live"], totals["capacity_places"])
-    attention = sum(
-        1 for row in rows if cc.num(row, "live") > cc.num(row, "capacity_places")
-    )
+    attention = sum(1 for row in rows if cc.num(row, "live") > cc.num(row, "capacity_places"))
     return cc.window_payload(rows, totals, attention, from_on=start, to_on=end)

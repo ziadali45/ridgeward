@@ -9,9 +9,7 @@ def test_rental_yield_late_ski_return(cli: Cli) -> None:
     seed_school_base(cli)
     seed_rental(cli)
     cli.ok("school", "rental-in", "RNT-01", "--in-at", "2026-01-16T09:00")
-    report = commerce(
-        cli, "rental-yield", "--from-on", "2026-01-15", "--to-on", "2026-01-16"
-    )
+    report = commerce(cli, "rental-yield", "--from-on", "2026-01-15", "--to-on", "2026-01-16")
     skis = group_row(report, "skis")
     assert skis["items"] == 1
     assert skis["item_days"] == 2

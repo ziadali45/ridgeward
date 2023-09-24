@@ -55,9 +55,7 @@ def test_reconciliation_area_filter_and_empty_window(cli: Cli) -> None:
     only_rows = only["rows"]
     assert isinstance(only_rows, list) and len(only_rows) == 1
     assert only["totals"]["net_cents"] == 8000  # type: ignore[index]
-    february = commerce(
-        cli, "reconciliation", "--from-on", "2026-02-01", "--to-on", "2026-02-28"
-    )
+    february = commerce(cli, "reconciliation", "--from-on", "2026-02-01", "--to-on", "2026-02-28")
     assert february["totals"]["net_cents"] == 0  # type: ignore[index]
     assert area_row(february, "ticketing")["share_bps"] == 0
 

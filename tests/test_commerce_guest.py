@@ -19,9 +19,7 @@ def test_guest_impact_feedback_lost_and_group(cli: Cli) -> None:
     close_scored(cli, "FB-01", "2026-01-11T08:00", "4")
     seed_lost(cli)
     seed_group(cli)
-    january = commerce(
-        cli, "guest-impact", "--from-on", "2026-01-01", "--to-on", "2026-01-31"
-    )
+    january = commerce(cli, "guest-impact", "--from-on", "2026-01-01", "--to-on", "2026-01-31")
     lifts = group_row(january, "lifts")
     assert lifts["feedback"] == 1
     assert lifts["closed"] == 1
@@ -33,9 +31,7 @@ def test_guest_impact_feedback_lost_and_group(cli: Cli) -> None:
     assert lost["found"] == 1
     assert lost["recovered"] == 0
     assert january["attention"] == 0
-    visits = commerce(
-        cli, "guest-impact", "--from-on", "2027-01-01", "--to-on", "2027-01-31"
-    )
+    visits = commerce(cli, "guest-impact", "--from-on", "2027-01-01", "--to-on", "2027-01-31")
     group = visits["group_visits"]
     assert isinstance(group, dict)
     assert group["visits"] == 1

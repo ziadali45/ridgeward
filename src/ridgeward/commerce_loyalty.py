@@ -66,9 +66,7 @@ def loyalty_movement(
         if first <= earned_on <= last:
             if lot["status"] == "posted":
                 earned += points
-                bucket = by_source.setdefault(
-                    str(lot["source_kind"]), {"lots": 0, "points": 0}
-                )
+                bucket = by_source.setdefault(str(lot["source_kind"]), {"lots": 0, "points": 0})
                 bucket["lots"] += 1
                 bucket["points"] += points
             else:
