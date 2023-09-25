@@ -375,6 +375,41 @@ def flag_seed(area: str, leaf: str, **defaults: str | bool | None) -> Callable[.
     return seed
 
 
+# The exact morning-briefing header contract, stated once beside
+# the payload helper so suites pin the shape without restating it.
+BRIEFING_HEADER_KEYS = frozenset(
+    {
+        "active_members",
+        "bookings_today",
+        "closed_zones",
+        "debrief_actions_overdue",
+        "dogs_operational",
+        "equipment_overdue",
+        "expired_certifications",
+        "facilities_closed",
+        "forecast_stale_regions",
+        "instructors_active",
+        "k9_deployments_open",
+        "lift_defects_critical_open",
+        "lifts_closed",
+        "lifts_maintenance",
+        "lifts_operating",
+        "open_incidents",
+        "open_zones",
+        "passes_active",
+        "rentals_overdue",
+        "scans_refused_today",
+        "segment_checks_overdue",
+        "segments_needs_repair",
+        "snow_guns_running",
+        "snow_sources_low",
+        "standdowns_active",
+        "wellness_flags_today",
+        "work_orders_overdue",
+    }
+)
+
+
 def briefing_payload(cli: Cli, expected: int, *args: str) -> dict[str, object]:
     """The morning briefing payload, asserting its quiet/not exit code."""
     code, payload, err = cli.json("report", "briefing", *args)
