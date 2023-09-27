@@ -2,24 +2,14 @@
 
 from commerce_support import commerce
 from conftest import Cli
-from loyalty_support import earn_points, loyalty_ok, seed_programme, seed_reward
+from loyalty_support import earn_points, seed_programme, seed_redemption, seed_reward
 
 
 def test_loyalty_movement_earn_and_redeem(cli: Cli) -> None:
     seed_programme(cli)
     seed_reward(cli)
     earn_points(cli, "EARN-01", "1000", "2026-01-10")
-    loyalty_ok(
-        cli,
-        "redeem-add",
-        "RED-01",
-        "--member",
-        "ANA",
-        "--reward",
-        "DAY-PASS",
-        "--redeemed-on",
-        "2026-02-01",
-    )
+    seed_redemption(cli)
     report = commerce(
         cli,
         "loyalty-movement",

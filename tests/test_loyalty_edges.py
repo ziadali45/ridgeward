@@ -80,17 +80,7 @@ def test_statement_shows_void_and_cancel_at_zero(cli: Cli) -> None:
     earn_points(cli, "EARN-01", "200", "2026-01-10")
     earn_points(cli, "EARN-02", "50", "2026-01-11")
     loyalty_ok(cli, "earn-void", "EARN-02", "--reason", "till error")
-    loyalty_ok(
-        cli,
-        "redeem-add",
-        "RED-01",
-        "--member",
-        "ANA",
-        "--reward",
-        "DAY-PASS",
-        "--redeemed-on",
-        "2026-02-01",
-    )
+    seed_redemption(cli)
     loyalty_ok(cli, "redeem-cancel", "RED-01", "--reason", "guest changed mind")
     statement = as_dict(
         loyalty_ok(cli, "statement", "ANA", "--from-on", "2026-01-01", "--to-on", "2026-03-01")
