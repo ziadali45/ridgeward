@@ -1,20 +1,12 @@
 """Commerce dining yield: seat-days and covers as denominators."""
 
 from commerce_support import commerce, group_row
-from conftest import Cli, flags
-from dining_support import DAY, dining_ok, seed_dining_base, seed_tab
+from conftest import Cli
+from dining_support import paid_steak_tab
 
 
 def test_dining_yield_one_steak_tab_forty_seats(cli: Cli) -> None:
-    seed_dining_base(cli)
-    seed_tab(cli)
-    dining_ok(cli, "tab-item-add", *flags(tab="TAB-01", item="STEAK"))
-    dining_ok(
-        cli,
-        "tab-pay",
-        "TAB-01",
-        *flags(amount_cents="4568", method="card", paid_at=f"{DAY}T20:10"),
-    )
+    paid_steak_tab(cli, "card")
     report = commerce(cli, "dining-yield", "--from-on", "2026-01-10", "--to-on", "2026-01-11")
     venue = group_row(report, "SUMMIT")
     assert venue["seats"] == 40

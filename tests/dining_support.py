@@ -7,7 +7,7 @@ cents chosen so tab arithmetic lands on whole figures: soup 1200,
 steak 4200, salad 1500, cake 900.
 """
 
-from cli_support import validation_error
+from cli_support import flags, validation_error
 from conftest import DAY, Cli, area_helpers, coded_seed, flag_seed, seed_member, seed_zone
 
 seed_venue = coded_seed(
@@ -129,3 +129,20 @@ seed_roster_shift = flag_seed(
     starts_at=f"{DAY}T17:00",
     ends_at=f"{DAY}T22:30",
 )
+
+
+def paid_steak_tab(cli: Cli, method: str) -> None:
+    """Summit House open, one steak tab opened and paid in full.
+
+    The commerce suites state only the payment method; the tab,
+    item, exact total with tax, and payment moment live here.
+    """
+    seed_dining_base(cli)
+    seed_tab(cli)
+    dining_ok(cli, "tab-item-add", *flags(tab="TAB-01", item="STEAK"))
+    dining_ok(
+        cli,
+        "tab-pay",
+        "TAB-01",
+        *flags(amount_cents="4568", method=method, paid_at=f"{DAY}T20:10"),
+    )
