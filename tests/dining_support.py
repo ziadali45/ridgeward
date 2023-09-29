@@ -46,6 +46,16 @@ def seed_dining_base(cli: Cli) -> None:
     """Zone, member, Summit House open with four dinner items."""
     seed_zone(cli, "BASE-01", kind="building")
     seed_member(cli)
+    seed_summit_house(cli)
+
+
+def seed_summit_house(cli: Cli) -> None:
+    """Summit House open with four dinner items, zone already seeded.
+
+    Split from the base so a suite that already seeded BASE-01 for
+    another area (retail, in the payment-mix suite) can add the
+    restaurant without restating the zone.
+    """
     seed_venue(cli, name="Summit House")
     seed_menu(cli, name="Summit Dinner")
     seed_item(cli, name="Tomato Soup", allergens="dairy", dietary="vegetarian", prep_minutes="10")
@@ -131,13 +141,17 @@ seed_roster_shift = flag_seed(
 )
 
 
-def paid_steak_tab(cli: Cli, method: str) -> None:
+def paid_steak_tab(cli: Cli, method: str, *, base: bool = True) -> None:
     """Summit House open, one steak tab opened and paid in full.
 
     The commerce suites state only the payment method; the tab,
     item, exact total with tax, and payment moment live here.
+    ``base=False`` when another area base already seeded BASE-01.
     """
-    seed_dining_base(cli)
+    if base:
+        seed_dining_base(cli)
+    else:
+        seed_summit_house(cli)
     seed_tab(cli)
     dining_ok(cli, "tab-item-add", *flags(tab="TAB-01", item="STEAK"))
     dining_ok(
