@@ -11,7 +11,7 @@ JAN = ("--from-on", "2026-01-01", "--to-on", "2026-01-31")
 def test_payment_mix_card_and_cash_shares(cli: Cli) -> None:
     seed_retail_base(cli)
     completed_sale(cli)
-    paid_steak_tab(cli, "cash")
+    paid_steak_tab(cli, "cash", base=False)
     report = commerce(cli, "payment-mix", *JAN)
     assert report["coverage"] == ["retail", "dining", "lodge", "banquet"]
     methods = report["methods"]
