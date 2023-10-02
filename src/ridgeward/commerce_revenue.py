@@ -36,6 +36,15 @@ _Spec = tuple[
     str,
 ]
 
+# Banquet, spa, and tours state revenue the same way: one stated
+# total, refunds, the net, and a booking count.
+_BOOKING_MONEY: tuple[tuple[str, ...], str, str, str] = (
+    ("total_cents",),
+    "refund_cents",
+    "net_cents",
+    "bookings",
+)
+
 _SPECS: tuple[_Spec, ...] = (
     (
         "ticketing",
@@ -77,19 +86,13 @@ _SPECS: tuple[_Spec, ...] = (
         "banquet",
         "starts_at",
         areas.revenue_leaf(areas.banquet_reports.revenue, grouping="space"),
-        ("total_cents",),
-        "refund_cents",
-        "net_cents",
-        "bookings",
+        *_BOOKING_MONEY,
     ),
     (
         "spa",
         "starts_at",
         areas.revenue_leaf(areas.spa_reports.revenue, grouping="treatment"),
-        ("total_cents",),
-        "refund_cents",
-        "net_cents",
-        "bookings",
+        *_BOOKING_MONEY,
     ),
     (
         "school",
@@ -104,10 +107,7 @@ _SPECS: tuple[_Spec, ...] = (
         "tours",
         "departure_day",
         areas.revenue_leaf(areas.tour_reports.revenue, grouping="product"),
-        ("total_cents",),
-        "refund_cents",
-        "net_cents",
-        "bookings",
+        *_BOOKING_MONEY,
     ),
     (
         "parking",
