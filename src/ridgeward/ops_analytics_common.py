@@ -59,6 +59,18 @@ def stamp(day: date | None) -> str | None:
     return day.isoformat() if day is not None else None
 
 
+def bounds(
+    start: date | None, end: date | None
+) -> tuple[str | None, str | None, str | None, str | None]:
+    """Window bounds bound twice, for the ``(? IS NULL OR col >= ?)`` idiom.
+
+    Every ops report binds each end twice -- once for the null
+    check, once for the comparison -- so the quadruple is stated
+    here instead of at every query site.
+    """
+    return stamp(start), stamp(start), stamp(end), stamp(end)
+
+
 def windowed(
     start: date | None, end: date | None, attention: int, **fields: object
 ) -> dict[str, object]:

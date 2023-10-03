@@ -73,7 +73,7 @@ def facility_cost_variance(
     landing more than a fifth over estimate -- the budgeting leak.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT category, COUNT(*) AS orders, "
         "COALESCE(SUM(estimated_cost_cents), 0) AS estimated_cents, "
