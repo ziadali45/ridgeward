@@ -59,7 +59,14 @@ class Cli:
         if actor is not None:
             argv += ["--actor", actor]
         argv += list(args)
-        code = main(argv)
+        try:
+            code = main(argv)
+        except BaseException:
+            # Argparse prints usage and raises SystemExit before the
+            # capture below can run; drain it so the usage text does
+            # not pollute the next command's captured stderr.
+            self._capsys.readouterr()
+            raise
         captured = self._capsys.readouterr()
         return code, captured.out, captured.err
 
