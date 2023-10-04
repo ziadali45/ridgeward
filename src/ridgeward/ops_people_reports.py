@@ -97,7 +97,7 @@ def shift_fill_rate(
     that start below their minimum.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT z.code AS zone_code, s.id, s.min_staff, "
         "(SELECT COUNT(*) FROM assignments a WHERE a.shift_id = s.id "
@@ -147,7 +147,7 @@ def member_hours_equity(
     of all minutes or the ratio reaches three to one.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.role, "
         f"(SELECT COALESCE(SUM({_SHIFT_MINUTES}), 0) FROM assignments a "
@@ -203,7 +203,7 @@ def training_throughput(
     attendance rate falls under seventy percent.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT c.certification_kind AS kind, COUNT(DISTINCT s.id) AS sessions, "
         "(SELECT COALESCE(SUM(s2.capacity), 0) FROM course_sessions s2 "
