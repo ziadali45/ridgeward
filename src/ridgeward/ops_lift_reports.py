@@ -37,7 +37,7 @@ def lift_downtime_pareto(
         "AND (? IS NULL OR date(h.started_at) >= ?) "
         "AND (? IS NULL OR date(h.started_at) <= ?) "
         "GROUP BY h.reason ORDER BY minutes DESC, h.reason",
-        (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end)),
+        oc.bounds(start, end),
     ).fetchall()
     total = sum(int(row["minutes"]) for row in rows)
     reasons: list[dict[str, object]] = []
@@ -113,7 +113,7 @@ def lift_check_reliability(
     a flattering hundred.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT l.code AS lift_code, COUNT(c.id) AS checks, "
         "COALESCE(SUM(c.result = 'pass'), 0) AS passes, "
@@ -222,7 +222,7 @@ def lift_capacity_exposure(
     their scheduled places to holds.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT l.code AS lift_code, l.capacity_per_hour AS capacity, "
         "(SELECT COALESCE(SUM((CAST(strftime('%s', o.closed_at) AS INTEGER) "
