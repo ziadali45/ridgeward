@@ -253,7 +253,7 @@ def evacuation_performance(
     counts in-progress events older than a day at ``to_on``.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT e.code AS event_code, e.status, e.started_at, e.completed_at, "
         "e.chairs_cleared, e.evacuees_lowered, p.chair_count, p.seats_per_chair, "
