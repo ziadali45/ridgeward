@@ -27,7 +27,7 @@ def fleet_cost_per_hour_trend(
     whose rate rose more than a quarter over the previous month.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     fuel = conn.execute(
         "SELECT substr(logged_at, 1, 7) AS month, SUM(cost_cents) AS fuel_cents, "
         "MAX(engine_hours) - MIN(engine_hours) AS hour_span FROM fuel_logs "
@@ -88,7 +88,7 @@ def fleet_fuel_anomalies(
     week -- and ``attention`` counts them.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT v.code AS vehicle_code, f.logged_at, f.litres_tenths, f.odometer_km "
         "FROM fuel_logs f JOIN vehicles v ON v.id = f.vehicle_id "
@@ -186,7 +186,7 @@ def fleet_parts_labour_mix(
     diagnosis problem, not a parts problem, and needs attention.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT v.code AS vehicle_code, "
         "(SELECT COALESCE(SUM(p.total_cents), 0) FROM fleet_work_parts p "
