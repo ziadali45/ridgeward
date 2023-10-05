@@ -33,7 +33,7 @@ def snow_gun_efficiency(
     ceiling = oc.bounded(
         max_litres_per_cm, "max_litres_per_cm", default=10000, minimum=1, maximum=1000000
     )
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT g.code AS gun_code, g.status AS gun_status, COUNT(r.id) AS runs, "
         "COALESCE(SUM(r.water_litres), 0) AS water_litres, "
@@ -132,7 +132,7 @@ def snow_plan_adherence(
     water variance exceeds a quarter of plan in either direction.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT g.code AS gun_code, COUNT(r.id) AS runs, "
         "SUM((CAST(strftime('%s', r.actual_started_at) AS INTEGER) "
@@ -188,7 +188,7 @@ def snow_wetbulb_bands(
     per centimetre run at least half again the coldest band's.
     """
     start, end = oc.window(from_on, to_on)
-    bounds = (oc.stamp(start), oc.stamp(start), oc.stamp(end), oc.stamp(end))
+    bounds = oc.bounds(start, end)
     rows = conn.execute(
         "SELECT r.wet_bulb_c_x10 AS wet_bulb, r.water_litres, "
         "r.energy_kwh_x10, r.snow_depth_cm FROM snow_runs r "
