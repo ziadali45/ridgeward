@@ -54,80 +54,28 @@ cmd_parking_yield = hc.attention_read(commerce_yield.parking_yield, "from_on to_
 
 cmd_dining_yield = hc.attention_read(commerce_capacity.dining_yield, "from_on to_on")
 
-cmd_retail_stock_cover = hc.read(
-    commerce_capacity.retail_stock_cover,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_retail_stock_cover = hc.attention_read(commerce_capacity.retail_stock_cover, "from_on to_on")
 
-cmd_ticket_yield = hc.read(
-    commerce_capacity.ticket_yield,
-    fields=("by from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_ticket_yield = hc.attention_read(commerce_capacity.ticket_yield, "by from_on to_on")
 
-cmd_event_fill = hc.read(
-    commerce_capacity.event_fill,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_event_fill = hc.attention_read(commerce_capacity.event_fill, "from_on to_on")
 
-cmd_kids_yield = hc.read(
-    commerce_capacity.kids_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_kids_yield = hc.attention_read(commerce_capacity.kids_yield, "from_on to_on")
 
-cmd_school_yield = hc.read(
-    commerce_people.school_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_school_yield = hc.attention_read(commerce_people.school_yield, "from_on to_on")
 
-cmd_rental_yield = hc.read(
-    commerce_people.rental_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_rental_yield = hc.attention_read(commerce_people.rental_yield, "from_on to_on")
 
-cmd_guest_impact = hc.read(
-    commerce_people.guest_impact,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_guest_impact = hc.attention_read(commerce_people.guest_impact, "from_on to_on")
 
-cmd_deposit_exposure = hc.read(
-    commerce_exposure.deposit_exposure,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
-)
+cmd_deposit_exposure = hc.attention_read(commerce_exposure.deposit_exposure, "as_of")
 
-cmd_receivables_ageing = hc.read(
-    commerce_exposure.receivables_ageing,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
-)
+cmd_receivables_ageing = hc.attention_read(commerce_exposure.receivables_ageing, "as_of")
 
-cmd_unused_value = hc.read(
-    commerce_exposure.unused_value,
-    fields=("as_of point_value_cents",),
-    negative=hc.key_negative("attention"),
-)
+cmd_unused_value = hc.attention_read(commerce_exposure.unused_value, "as_of point_value_cents")
 
-cmd_pipeline = hc.read(
-    commerce_forward.pipeline,
-    fields=("as_of months",),
-    negative=hc.key_negative("attention"),
-)
+cmd_pipeline = hc.attention_read(commerce_forward.pipeline, "as_of months")
 
-cmd_lead_time = hc.read(
-    commerce_forward.lead_time,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_lead_time = hc.attention_read(commerce_forward.lead_time, "from_on to_on")
 
-cmd_summary = hc.read(
-    commerce_forward.summary,
-    fields=("as_of from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_summary = hc.attention_read(commerce_forward.summary, "as_of from_on to_on")
