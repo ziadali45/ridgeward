@@ -22,83 +22,37 @@ from ridgeward import (
 )
 from ridgeward import handlers_common as hc
 
-cmd_reconciliation = hc.read(
-    commerce_revenue.reconciliation,
-    fields=("from_on to_on area",),
-    negative=hc.key_negative("attention"),
+cmd_reconciliation = hc.attention_read(commerce_revenue.reconciliation, "from_on to_on area")
+
+cmd_refund_ageing = hc.attention_read(commerce_revenue.refund_ageing, "as_of area")
+
+cmd_discount_leakage = hc.attention_read(
+    commerce_revenue.discount_leakage, "from_on to_on threshold_bps"
 )
 
-cmd_refund_ageing = hc.read(
-    commerce_revenue.refund_ageing,
-    fields=("as_of area",),
-    negative=hc.key_negative("attention"),
+cmd_cancellation = hc.attention_read(commerce_cohorts.cancellation, "from_on to_on threshold_bps")
+
+cmd_payment_mix = hc.attention_read(
+    commerce_cohorts.payment_mix, "from_on to_on cash_threshold_bps"
 )
 
-cmd_discount_leakage = hc.read(
-    commerce_revenue.discount_leakage,
-    fields=("from_on to_on threshold_bps",),
-    negative=hc.key_negative("attention"),
+cmd_daily_series = hc.attention_read(commerce_cohorts.daily_series, "from_on to_on")
+
+cmd_lodge_yield = hc.attention_read(commerce_yield.lodge_yield, "from_on to_on")
+
+cmd_banquet_conversion = hc.attention_read(commerce_yield.banquet_conversion, "by from_on to_on")
+
+cmd_loyalty_movement = hc.attention_read(
+    commerce_loyalty.loyalty_movement, "from_on to_on point_value_cents"
 )
 
-cmd_cancellation = hc.read(
-    commerce_cohorts.cancellation,
-    fields=("from_on to_on threshold_bps",),
-    negative=hc.key_negative("attention"),
-)
+cmd_spa_yield = hc.attention_read(commerce_yield.spa_yield, "from_on to_on")
 
-cmd_payment_mix = hc.read(
-    commerce_cohorts.payment_mix,
-    fields=("from_on to_on cash_threshold_bps",),
-    negative=hc.key_negative("attention"),
-)
+cmd_tour_yield = hc.attention_read(commerce_yield.tour_yield, "from_on to_on")
 
-cmd_daily_series = hc.read(
-    commerce_cohorts.daily_series,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_parking_yield = hc.attention_read(commerce_yield.parking_yield, "from_on to_on")
 
-cmd_lodge_yield = hc.read(
-    commerce_yield.lodge_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-
-cmd_banquet_conversion = hc.read(
-    commerce_yield.banquet_conversion,
-    fields=("by from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-
-cmd_loyalty_movement = hc.read(
-    commerce_loyalty.loyalty_movement,
-    fields=("from_on to_on point_value_cents",),
-    negative=hc.key_negative("attention"),
-)
-
-cmd_spa_yield = hc.read(
-    commerce_yield.spa_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-
-cmd_tour_yield = hc.read(
-    commerce_yield.tour_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-
-cmd_parking_yield = hc.read(
-    commerce_yield.parking_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
-
-cmd_dining_yield = hc.read(
-    commerce_capacity.dining_yield,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_dining_yield = hc.attention_read(commerce_capacity.dining_yield, "from_on to_on")
 
 cmd_retail_stock_cover = hc.read(
     commerce_capacity.retail_stock_cover,
