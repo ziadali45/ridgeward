@@ -97,9 +97,7 @@ cmd_protest_decide = hc.write(
     fields=("decision outcome finish_time_ms at decision_notes",),
 )
 cmd_protest_list = hc.read(event_protests.list_protests, fields=(("event_code", "event"), "status"))
-cmd_summary = hc.read(
-    event_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(event_reports.summary, "as_of")
 cmd_entries_report = hc.read(
     event_reports.entries_report,
     fields=(("event_code", "event"),),

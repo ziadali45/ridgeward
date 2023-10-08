@@ -159,17 +159,13 @@ cmd_staffing_set = hc.write(
     fields=(("booking_code", "booking"), "servers bartenders chefs", hc.NOTES),
 )
 cmd_invoice_settle = hc.write(banquet_invoice.settle_invoice, positional="code", fields=("at",))
-cmd_summary = hc.read(
-    banquet_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(banquet_reports.summary, "as_of")
 cmd_revenue = hc.read(
     banquet_reports.revenue,
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_pipeline = hc.read(
-    banquet_reports.pipeline, fields=("from_on to_on as_of",), negative=hc.key_negative("attention")
-)
+cmd_pipeline = hc.attention_read(banquet_reports.pipeline, "from_on to_on as_of")
 
 
 cmd_booking_show = hc.detail(
