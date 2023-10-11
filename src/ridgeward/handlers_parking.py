@@ -141,9 +141,7 @@ cmd_incident_resolve = hc.write(
     positional="code",
     fields=("outcome resolution resolved_at tow_company tow_fee_cents",),
 )
-cmd_summary = hc.read(
-    parking_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(parking_reports.summary, "as_of")
 cmd_occupancy = hc.read(
     parking_reports.occupancy,
     fields=(("lot_code", "lot"),),

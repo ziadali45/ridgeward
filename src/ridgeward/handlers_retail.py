@@ -113,9 +113,7 @@ cmd_po_receive = hc.write(
     positional="code",
     fields=(("product_code", "product"), "quantity actual_unit_cost_cents at"),
 )
-cmd_summary = hc.read(
-    retail_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(retail_reports.summary, "as_of")
 cmd_revenue = hc.read(retail_reports.revenue, fields=("by from_on to_on",))
 cmd_shrinkage = hc.read(
     retail_reports.shrinkage_report,
