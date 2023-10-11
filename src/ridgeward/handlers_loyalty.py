@@ -155,21 +155,7 @@ cmd_redeem_cancel = hc.write(
 )
 
 cmd_statement = hc.read(loyalty_reports.statement, positional="code", fields=("from_on to_on",))
-cmd_summary = hc.read(
-    loyalty_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
-cmd_tier_report = hc.read(
-    loyalty_reports.tier_report,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
-)
-cmd_liability = hc.read(
-    loyalty_reports.liability,
-    fields=("as_of point_value_cents",),
-    negative=hc.key_negative("attention"),
-)
-cmd_expiry_report = hc.read(
-    loyalty_reports.expiry_report,
-    fields=("as_of within_days",),
-    negative=hc.key_negative("attention"),
-)
+cmd_summary = hc.attention_read(loyalty_reports.summary, "as_of")
+cmd_tier_report = hc.attention_read(loyalty_reports.tier_report, "as_of")
+cmd_liability = hc.attention_read(loyalty_reports.liability, "as_of point_value_cents")
+cmd_expiry_report = hc.attention_read(loyalty_reports.expiry_report, "as_of within_days")
