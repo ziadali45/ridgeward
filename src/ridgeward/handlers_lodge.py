@@ -155,22 +155,14 @@ cmd_payment_add = hc.write(
         hc.NOTES,
     ),
 )
-cmd_summary = hc.read(
-    lodge_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
-cmd_occupancy = hc.read(
-    lodge_reports.occupancy, fields=("from_on to_on",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(lodge_reports.summary, "as_of")
+cmd_occupancy = hc.attention_read(lodge_reports.occupancy, "from_on to_on")
 cmd_revenue = hc.read(
     lodge_reports.revenue,
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_housekeeping_report = hc.read(
-    lodge_reports.housekeeping,
-    fields=("from_on to_on as_of",),
-    negative=hc.key_negative("attention"),
-)
+cmd_housekeeping_report = hc.attention_read(lodge_reports.housekeeping, "from_on to_on as_of")
 
 
 cmd_reservation_show = hc.detail(
