@@ -107,9 +107,7 @@ cmd_scan_list = hc.read(
         "result reason from_on to_on",
     ),
 )
-cmd_summary = hc.read(
-    ticket_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(ticket_reports.summary, "as_of")
 cmd_revenue = hc.read(ticket_reports.revenue, fields=("by from_on to_on",))
 cmd_gate_report = hc.read(
     ticket_reports.gate_report,

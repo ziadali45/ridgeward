@@ -150,12 +150,8 @@ cmd_revenue = hc.read(
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_utilisation = hc.read(
-    spa_reports.utilisation, fields=("from_on to_on",), negative=hc.key_negative("attention")
-)
-cmd_quality = hc.read(
-    spa_reports.quality, fields=("from_on to_on",), negative=hc.key_negative("attention")
-)
+cmd_utilisation = hc.attention_read(spa_reports.utilisation, "from_on to_on")
+cmd_quality = hc.attention_read(spa_reports.quality, "from_on to_on")
 
 
 cmd_booking_show = hc.detail(
