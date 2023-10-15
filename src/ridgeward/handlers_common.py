@@ -76,9 +76,9 @@ def key_negative(key: str) -> Negative:
     return check
 
 
-def attention_read(call: Callable[..., object], fields: str) -> Handler:
+def attention_read(call: Callable[..., object], *fields: Field) -> Handler:
     """A problem report: exits 1 when its attention count is non-zero."""
-    return read(call, fields=(fields,), negative=key_negative("attention"))
+    return read(call, fields=fields, negative=key_negative("attention"))
 
 
 def keys_negative(*keys: str) -> Negative:
