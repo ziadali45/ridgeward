@@ -41,7 +41,7 @@ For development:
 ```bash
 pip install -e '.[dev]'
 uv run python -m pytest
-flake8 src tests scripts
+ruff check src tests scripts
 mypy
 uv run python scripts/check_duplication.py
 ```

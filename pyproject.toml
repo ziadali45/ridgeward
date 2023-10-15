@@ -28,7 +28,7 @@ dev = [
     "mypy>=0.991",
     "pip-audit>=2.0",
     "pytest>=7.2",
-    "flake8>=6.0",
+    "ruff>=0.1",
 ]
 
 [project.scripts]
@@ -41,12 +41,12 @@ packages = ["src/ridgeward"]
 testpaths = ["tests"]
 addopts = "-q"
 
-[tool.flake8]
+[tool.ruff]
 line-length = 100
 target-version = "py311"
 src = ["src", "tests"]
 
-[tool.flake8.lint]
+[tool.ruff]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PIE", "RET", "PTH", "ERA", "PLR1714", "DTZ"]
 ignore = ["DTZ001", "DTZ003", "DTZ005", "DTZ011", "DTZ007"]
 

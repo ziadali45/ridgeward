@@ -10,7 +10,7 @@ This is the same locked environment CI and the Dockerfile use; do not
 install the dev extra with pip, which would drift from `uv.lock`.
 
 The only runtime dependency is `sentry-sdk`, used solely for opt-in
-error tracking; the dev extra pins pytest, flake8, mypy, and coverage.
+error tracking; the dev extra pins pytest, ruff, mypy, and coverage.
 Editors should honour `.editorconfig`; a guard test enforces its
 whitespace contract on the tracked tree.
 
@@ -19,8 +19,8 @@ whitespace contract on the tracked tree.
 All of these must pass before a change lands:
 
 ```bash
-flake8 src tests scripts
-flake8 --statistics src tests scripts
+ruff check src tests scripts
+ruff format --check src tests scripts
 mypy
 coverage run -m pytest && coverage report
 ```

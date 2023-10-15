@@ -20,7 +20,7 @@ FORBIDDEN_NAMES = {
     ".DS_Store",
 }
 FORBIDDEN_SUFFIXES = (".log", ".db", ".sqlite", ".sqlite3", ".swp", ".swo", "~")
-FORBIDDEN_PARTS = {"__pycache__", ".pytest_cache", ".flake8_cache", ".mypy_cache", "htmlcov"}
+FORBIDDEN_PARTS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", "htmlcov"}
 
 
 def _tracked_files() -> list[str]:
