@@ -98,16 +98,8 @@ cmd_protest_decide = hc.write(
 )
 cmd_protest_list = hc.read(event_protests.list_protests, fields=(("event_code", "event"), "status"))
 cmd_summary = hc.attention_read(event_reports.summary, "as_of")
-cmd_entries_report = hc.read(
-    event_reports.entries_report,
-    fields=(("event_code", "event"),),
-    negative=hc.key_negative("attention"),
-)
-cmd_results_report = hc.read(
-    event_reports.results_report,
-    fields=(("event_code", "event"),),
-    negative=hc.key_negative("attention"),
-)
+cmd_entries_report = hc.attention_read(event_reports.entries_report, ("event_code", "event"))
+cmd_results_report = hc.attention_read(event_reports.results_report, ("event_code", "event"))
 cmd_revenue = hc.read(event_reports.revenue, fields=("by from_on to_on",))
 
 
