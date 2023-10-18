@@ -6,7 +6,6 @@ from datetime import date, datetime
 
 from ridgeward import records, timeutil
 from ridgeward.errors import ValidationError
-from ridgeward.store import Store
 
 
 def past_date(value: str | None, field: str) -> date:
@@ -40,67 +39,8 @@ def event_datetime(value: str | None, field: str) -> datetime:
     return when
 
 
-def apply_updates(
-    store: Store,
-    actor: str,
-    table: str,
-    entity: str,
-    record: dict[str, object],
-    updates: dict[str, object],
-) -> None:
-    """Apply a validated field update with audit, refusing no-ops.
-
-    Column names come only from the caller's fixed update dict, never
-    from user input, and are identifier-checked with the table
-    name; values stay bound parameters.
-    """
-    records.require_identifier(table, "table")
-    for key in updates:
-        records.require_identifier(key)
-    if not updates:
-        raise ValidationError("nothing to update", code="no_changes")
-    if all(record[key] == value for key, value in updates.items()):
-        raise ValidationError(
-            f"{entity} {record['code']} already has those values", code="no_changes"
-        )
-    audited_update(
-        store,
-        actor,
-        table=table,
-        entity=entity,
-        record=record,
-        updates=updates,
-        detail={"code": record["code"], "fields": sorted(updates)},
-    )
-
-
-def audited_update(
-    store: Store,
-    actor: str,
-    *,
-    table: str,
-    entity: str,
-    record: dict[str, object],
-    updates: dict[str, object],
-    detail: dict[str, object],
-    action: str = "update",
-) -> None:
-    """One audited field update that always lands.
-
-    Unlike ``apply_updates`` there is no no-op refusal: the
-    caller has already earned the change (a repriced booking, a
-    completed milestone, a guest transition), and the audit
-    detail states the figures that matter beside the field
-    list. Column names come only from the caller's fixed update
-    dict, never from user input; values stay bound parameters.
-    """
-    assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.execute_audited(
-        actor,
-        action,
-        entity,
-        records.record_id(record),
-        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), records.record_id(record)),
-        detail,
-    )
+# The audited-update tail lives in ``records`` now: every area
+# uses it, not only terrain. These aliases keep terrain call
+# sites reading the same until they move over.
+apply_updates = records.apply_updates
+audited_update = records.audited_update
