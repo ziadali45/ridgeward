@@ -125,6 +125,9 @@ def _prorate(total_cents: int, clipped_nights: int, booked_nights: int) -> int:
 
 
 _BANQUET_GROUPS = {"kind": "b.kind", "space": "s.code", "package": "p.code"}
+# The banquet conversion money tail, shared by the per-group
+# figures and the totals that foot them.
+_BANQUET_MONEY_FIELDS = ("guests", "total_cents", "live_total_cents", "live_paid_cents")
 
 
 def banquet_conversion(
@@ -179,10 +182,7 @@ def banquet_conversion(
                 "confirmed",
                 "completed",
                 "cancelled",
-                "guests",
-                "total_cents",
-                "live_total_cents",
-                "live_paid_cents",
+                *_BANQUET_MONEY_FIELDS,
             )
         }
         converted = figures["confirmed"] + figures["completed"]
@@ -209,10 +209,7 @@ def banquet_conversion(
             "enquiries",
             "converted",
             "cancelled",
-            "guests",
-            "total_cents",
-            "live_total_cents",
-            "live_paid_cents",
+            *_BANQUET_MONEY_FIELDS,
         )
     }
     totals["conversion_bps"] = cc.bps(
