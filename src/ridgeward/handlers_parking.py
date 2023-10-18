@@ -144,10 +144,8 @@ cmd_incident_resolve = hc.write(
 cmd_summary = hc.attention_read(parking_reports.summary, "as_of")
 cmd_occupancy = hc.attention_read(parking_reports.occupancy, ("lot_code", "lot"))
 cmd_revenue = hc.read(parking_reports.revenue, fields=("by from_on to_on",))
-cmd_shuttle_report = hc.read(
-    parking_reports.shuttle_report,
-    fields=(("route_code", "route"), "from_on to_on"),
-    negative=hc.key_negative("attention"),
+cmd_shuttle_report = hc.attention_read(
+    parking_reports.shuttle_report, ("route_code", "route"), "from_on to_on"
 )
 
 
