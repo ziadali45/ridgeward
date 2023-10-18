@@ -337,3 +337,69 @@ def status_setter(
         return getter(store.conn, code)
 
     return set_status
+
+
+def apply_updates(
+    store: Store,
+    actor: str,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    updates: dict[str, object],
+) -> None:
+    """Apply a validated field update with audit, refusing no-ops.
+
+    Column names come only from the caller's fixed update dict, never
+    from user input, and are identifier-checked with the table
+    name; values stay bound parameters.
+    """
+    require_identifier(table, "table")
+    for key in updates:
+        require_identifier(key)
+    if not updates:
+        raise ValidationError("nothing to update", code="no_changes")
+    if all(record[key] == value for key, value in updates.items()):
+        raise ValidationError(
+            f"{entity} {record['code']} already has those values", code="no_changes"
+        )
+    audited_update(
+        store,
+        actor,
+        table=table,
+        entity=entity,
+        record=record,
+        updates=updates,
+        detail={"code": record["code"], "fields": sorted(updates)},
+    )
+
+
+def audited_update(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    entity: str,
+    record: dict[str, object],
+    updates: dict[str, object],
+    detail: dict[str, object],
+    action: str = "update",
+) -> None:
+    """One audited field update that always lands.
+
+    Unlike ``apply_updates`` there is no no-op refusal: the
+    caller has already earned the change (a repriced booking, a
+    completed milestone, a guest transition), and the audit
+    detail states the figures that matter beside the field
+    list. Column names come only from the caller's fixed update
+    dict, never from user input; values stay bound parameters.
+    """
+    assignments = ", ".join(f"{key} = ?" for key in updates)
+    store.execute_audited(
+        actor,
+        action,
+        entity,
+        record_id(record),
+        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
+        (*updates.values(), timeutil.now_stamp(), record_id(record)),
+        detail,
+    )
