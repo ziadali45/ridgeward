@@ -24,8 +24,8 @@ ratio_round = snowmaking_common.ratio_round
 date_range = snowmaking_common.date_range
 window_bounds = snowmaking_common.window_bounds
 pct_x10 = snowmaking_common.pct_x10
-apply_updates = terrain_common.apply_updates
-audited_update = terrain_common.audited_update
+apply_updates = records.apply_updates
+audited_update = records.audited_update
 as_of_date = terrain_common.as_of_date
 
 
