@@ -21,7 +21,7 @@ from ridgeward.store import Store
 past_date = terrain_common.past_date
 as_of_date = terrain_common.as_of_date
 event_datetime = terrain_common.event_datetime
-apply_updates = terrain_common.apply_updates
+apply_updates = records.apply_updates
 date_range = snowmaking_common.date_range
 ratio_round = snowmaking_common.ratio_round
 

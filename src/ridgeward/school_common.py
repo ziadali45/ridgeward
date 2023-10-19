@@ -2,8 +2,8 @@
 
 Exact integer money arithmetic, comma-list vocabularies (languages,
 disciplines), and the rental period count. Date ranges and audited
-field updates are reused from the snowmaking/terrain commons rather
-than copied: they are the same rules under a second name.
+field updates are reused from the snowmaking commons and
+``records`` rather than copied: they are the same rules under a second name.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from datetime import date, datetime, time, timedelta
 
 from ridgeward import (
     dining_common,
+    records,
     snowmaking_common,
     terrain_common,
     timeutil,
@@ -20,7 +21,7 @@ from ridgeward import (
 )
 from ridgeward.errors import ValidationError
 
-apply_updates = terrain_common.apply_updates
+apply_updates = records.apply_updates
 grouped_counts = terrain_common.grouped_counts
 date_range = snowmaking_common.date_range
 ratio_round = snowmaking_common.ratio_round
