@@ -277,7 +277,7 @@ def update_event(
                     "confirmed entries already holding spots",
                     code="capacity_below_entries",
                 )
-        terrain_common.apply_updates(
+        records.apply_updates(
             store, actor, table="events", entity="event", record=event, updates=updates
         )
         sync_capacity_status(store, actor, get_event(store.conn, code))
@@ -302,7 +302,7 @@ def set_course(
                 f"the course locks once event {event['code']} opens (now {event['status']})",
                 code="course_locked",
             )
-        terrain_common.apply_updates(
+        records.apply_updates(
             store,
             actor,
             table="events",
