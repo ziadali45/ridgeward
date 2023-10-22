@@ -39,8 +39,3 @@ def event_datetime(value: str | None, field: str) -> datetime:
     return when
 
 
-# The audited-update tail lives in ``records`` now: every area
-# uses it, not only terrain. These aliases keep terrain call
-# sites reading the same until they move over.
-apply_updates = records.apply_updates
-audited_update = records.audited_update

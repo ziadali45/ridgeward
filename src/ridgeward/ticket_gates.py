@@ -139,7 +139,7 @@ def update_gate(
     )
     with store.write_transaction():
         gate = get_gate(store.conn, code)
-        terrain_common.apply_updates(
+        records.apply_updates(
             store, actor, table="ticket_gates", entity="ticket_gate", record=gate, updates=updates
         )
     return get_gate(store.conn, code)
