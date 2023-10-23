@@ -1,22 +1,22 @@
 """Asset register: registration, depreciation, retirement, and search."""
 
-from conftest import Cli, flags
+from conftest import Cli, flag_values, flags
 
 
 def seed_asset(cli: Cli, code: str = "A-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "name": f"Asset {code}",
-        "kind": "aed",
-        "manufacturer": "CardioPeak",
-        "model": "CP-9",
-        "serial_number": f"SN-{code}",
-        "acquired_on": "2025-01-15",
-        "purchase_cost_cents": "120000",
-        "salvage_cents": "20000",
-        "useful_life_months": "10",
-        "warranty_months": "24",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        name=f"Asset {code}",
+        kind="aed",
+        manufacturer="CardioPeak",
+        model="CP-9",
+        serial_number=f"SN-{code}",
+        acquired_on="2025-01-15",
+        purchase_cost_cents="120000",
+        salvage_cents="20000",
+        useful_life_months="10",
+        warranty_months="24",
+    )
     return cli.ok("asset", "add", code, *flags(**values))
 
 
@@ -34,17 +34,17 @@ def seed_radio(cli: Cli) -> object:
 
 
 def _add_values(**overrides: str | None) -> dict[str, str | bool | None]:
-    values: dict[str, str | bool | None] = {
-        "name": "Spare AED",
-        "kind": "aed",
-        "manufacturer": "CardioPeak",
-        "serial_number": "SN-X",
-        "acquired_on": "2025-01-15",
-        "purchase_cost_cents": "120000",
-        "salvage_cents": "20000",
-        "useful_life_months": "10",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        name="Spare AED",
+        kind="aed",
+        manufacturer="CardioPeak",
+        serial_number="SN-X",
+        acquired_on="2025-01-15",
+        purchase_cost_cents="120000",
+        salvage_cents="20000",
+        useful_life_months="10",
+    )
     return values
 
 
