@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import records, terrain_common, timeutil, validation, zones
+from ridgeward import records, timeutil, validation, zones
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, ValidationError

@@ -37,5 +37,3 @@ def event_datetime(value: str | None, field: str) -> datetime:
     if when > timeutil.now_utc():
         raise ValidationError(f"{field} must not be in the future", code="date_in_future")
     return when
-
-
