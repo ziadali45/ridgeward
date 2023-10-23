@@ -8,7 +8,7 @@ until it is reopened; closing a gate never rewrites past scans.
 
 from __future__ import annotations
 
-from ridgeward import records, terrain_common, timeutil, validation, zones
+from ridgeward import records, timeutil, validation, zones
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.store import Store
 
