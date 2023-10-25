@@ -1,6 +1,6 @@
 """Helicopter operations: landing zones, minima, legs, load limits."""
 
-from conftest import Cli, answer, flags, seed_open_incident, seed_zone
+from conftest import Cli, answer, flag_values, flags, seed_open_incident, seed_zone
 
 
 def seed_landing_zones(cli: Cli) -> None:
@@ -145,21 +145,20 @@ def test_medevac_needs_a_patient(cli: Cli) -> None:
 
 
 def _landing_zone(cli: Cli, code: str = "LZ-01", **overrides: str) -> object:
-    values = {"name": f"Pad {code}", "max_weight_kg": "5000"}
-    values.update(overrides)
+    values = flag_values(overrides, name=f"Pad {code}", max_weight_kg="5000")
     return cli.ok("heli", "lz-add", code, *flags(**values))
 
 
 def _flight(cli: Cli, code: str = "FL-01", **overrides: str) -> object:
-    values: dict[str, str | bool | None] = {
-        "kind": "rescue",
-        "pickup_lz": "LZ-01",
-        "aircraft_weight_kg": "4500",
-        "wind_kph": "10",
-        "visibility_m": "9000",
-        "ceiling_m": "1200",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        kind="rescue",
+        pickup_lz="LZ-01",
+        aircraft_weight_kg="4500",
+        wind_kph="10",
+        visibility_m="9000",
+        ceiling_m="1200",
+    )
     return cli.ok("heli", "flight-add", code, *flags(**values))
 
 
@@ -171,8 +170,7 @@ def _launched(cli: Cli, code: str = "FL-01") -> None:
 
 
 def _leg_refusal(cli: Cli, **overrides: str) -> str:
-    values = {"flight": "FL-01", "kind": "hoist", "started_at": "2026-01-10T10:00:00"}
-    values.update(overrides)
+    values = flag_values(overrides, flight="FL-01", kind="hoist", started_at="2026-01-10T10:00:00")
     return cli.validation_error("heli", "leg-add", *flags(**values))
 
 
