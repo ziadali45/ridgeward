@@ -1,6 +1,6 @@
 """Asset procurement: purchase orders and receiving."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 from test_asset_register import seed_asset
 
 
@@ -213,11 +213,9 @@ def test_order_expected_date_and_overdue(cli: Cli) -> None:
     cli.ok("asset", "order-advance", "PO-01", "sent", "--on", "2025-10-02")
     sent = cli.ok("asset", "order-show", "PO-01")
     assert sent["overdue"] is True
-    code, late, _ = cli.json("asset", "order-list", "--overdue-only")
-    assert code == 1
+    late = answer(cli, 1, "asset", "order-list", "--overdue-only")
     assert [row["code"] for row in late] == ["PO-01"]
     cli.ok(*receive_args(quantity="1", received_on="2025-10-20"))
     assert cli.ok("asset", "order-show", "PO-01")["overdue"] is False
-    code, late, _ = cli.json("asset", "order-list", "--overdue-only")
-    assert code == 0
+    late = answer(cli, 0, "asset", "order-list", "--overdue-only")
     assert late == []
