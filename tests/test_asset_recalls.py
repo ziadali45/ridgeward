@@ -1,6 +1,6 @@
 """Asset recalls: quarantine, clearing, and mutation audit."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 from test_asset_register import _add_values, seed_asset, seed_recall_fleet
 
 
@@ -35,12 +35,10 @@ def test_recall_prefix_quarantines_matches(cli: Cli) -> None:
     assert cli.ok("asset", "show", "A-04")["status"] == "in_service"  # other maker
     shown = cli.ok("asset", "show", "A-02")
     assert shown["open_recalls"] == ["RC-01"]
-    code, affected, _ = cli.json("asset", "recall-affected", "RC-01")
-    assert code == 1
+    affected = answer(cli, 1, "asset", "recall-affected", "RC-01")
     assert [row["asset_code"] for row in affected] == ["A-01", "A-02"]
     assert affected[0]["serial_number"] == "CP-100"
-    code, summary, _ = cli.json("asset", "portfolio", "--as-of", "2025-06-01")
-    assert code == 1
+    summary = answer(cli, 1, "asset", "portfolio", "--as-of", "2025-06-01")
     assert summary["quarantined"] == ["A-01", "A-02"]
     listed = cli.ok("asset", "recall-list", "--status", "open")
     assert listed[0]["affected_count"] == 2
@@ -50,8 +48,7 @@ def test_recall_prefix_quarantines_matches(cli: Cli) -> None:
 def test_recall_range_matching_skips_retired(cli: Cli) -> None:
     seed_recall_fleet(cli)
     cli.ok("asset", "retire", "A-02", "--reason", "Dropped", "--retired-on", "2025-03-01")
-    code, notice, _ = cli.json(*recall_args("RC-02", serial_from="CP-100", serial_to="CP-199"))
-    assert code == 1
+    notice = answer(cli, 1, *recall_args("RC-02", serial_from="CP-100", serial_to="CP-199"))
     # A-02 is retired and A-03's serial sits above the range.
     assert notice["affected_assets"] == ["A-01"]
     assert notice["quarantined_assets"] == ["A-01"]
@@ -134,8 +131,7 @@ def test_quarantine_blocks_retire_and_return_until_cleared(cli: Cli) -> None:
     code, affected, _ = cli.json("asset", "recall-affected")
     assert code == 1  # A-02 cleared but not yet returned to service
     cli.ok("asset", "return", "A-02")
-    code, affected, _ = cli.json("asset", "recall-affected")
-    assert code == 0
+    affected = answer(cli, 0, "asset", "recall-affected")
     assert [row["inspection_note"] for row in affected] == [
         "Connector replaced",
         "Batch inspected",
