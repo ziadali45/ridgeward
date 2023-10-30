@@ -1,6 +1,6 @@
 """Avalanche control missions and the materials stock ledger."""
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, answer, flags, seed_member, seed_zone
 
 
 def seed_mission(cli: Cli) -> None:
@@ -125,9 +125,7 @@ def test_materials_ledger_arithmetic(cli: Cli) -> None:
     assert [row["balance_after"] for row in movements] == [20, 17, 18, 5]
 
     # At the threshold the item is low stock and the report exits 1.
-    code, rows, _ = cli.json("avalanche", "material-list", "--low-only")
-    assert code == 1
+    rows = answer(cli, 1, "avalanche", "material-list", "--low-only")
     assert [row["code"] for row in rows] == ["MAT-01"]
-    code, summary, _ = cli.json("avalanche", "summary")
-    assert code == 1
+    summary = answer(cli, 1, "avalanche", "summary")
     assert summary["low_stock"][0]["quantity_on_hand"] == 5
