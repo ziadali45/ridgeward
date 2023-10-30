@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import TEST_SECRET, Cli
+from conftest import TEST_SECRET, Cli, answer
 from ridgeward import auth, zones
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
@@ -40,17 +40,16 @@ def _restore_without_secret_refused(
 ) -> None:
     """Restore with no secret in the environment is refused, exit 2."""
     monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET")
-    code, _, err = cli.json("restore", str(backup_path), "--force")
-    assert code == 2
-    assert json.loads(err)["error"] == "authentication_required"
+    assert cli.error("restore", str(backup_path), "--force", exit_code=2) == (
+        "authentication_required"
+    )
 
 
 def test_mutations_refused_before_bootstrap(fresh: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("RIDGEWARD_ACTOR_SECRET", raising=False)
     assert _refused(_zone_add(fresh)) == "authentication_required"
     # Reads stay open in bootstrap mode.
-    code, payload, _ = fresh.json("zone", "list")
-    assert code == 0
+    payload = answer(fresh, 0, "zone", "list")
     assert payload == []
     whoami = fresh.ok("auth", "whoami")
     assert whoami == {
@@ -131,9 +130,7 @@ def test_disable_enable_and_last_admin(cli: Cli, monkeypatch: pytest.MonkeyPatch
     assert all("secret" not in row and "hash" not in row for row in listing)
     # Disabling the last enabled admin is refused.
     cli.ok("auth", "disable", "deputy")
-    code, _, err = cli.json("auth", "disable", "dispatch")
-    assert code == 1
-    assert json.loads(err)["error"] == "last_admin"
+    assert cli.error("auth", "disable", "dispatch") == "last_admin"
 
 
 def test_rotate_secret(cli: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
