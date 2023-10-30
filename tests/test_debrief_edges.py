@@ -16,8 +16,7 @@ def test_mutations_require_actor_reads_do_not(resolved: Cli) -> None:
         actor=None,
     )
     assert refused == "actor_required"
-    code, payload, _ = resolved.json("debrief", "list", actor=None)
-    assert code == 0
+    payload = answer(resolved, 0, "debrief", "list", actor=None)
     assert payload == []
 
 
