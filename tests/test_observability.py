@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, flags, seed_member
+from conftest import Cli, answer, flags, seed_member
 from ridgeward.config import resolve_settings
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
@@ -14,8 +14,7 @@ REPO_ROOT = Path(__file__).parent.parent
 
 
 def test_health_reports_ok_with_evidence(zone_cli: Cli) -> None:
-    code, payload, _ = zone_cli.json("health")
-    assert code == 0
+    payload = answer(zone_cli, 0, "health")
     assert payload["status"] == "ok"
     assert payload["schema_version"] == SCHEMA_VERSION
     assert payload["supported_schema_version"] == SCHEMA_VERSION
