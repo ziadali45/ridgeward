@@ -1,6 +1,6 @@
 """Loyalty integration: audit, actor, metrics, schema."""
 
-from conftest import Cli, as_dict, as_list
+from conftest import Cli, answer, as_dict, as_list
 from loyalty_support import seed_programme, seed_redeemed_account
 
 
@@ -34,8 +34,7 @@ def test_mutation_requires_actor_reads_do_not(cli: Cli) -> None:
         )
         == "actor_required"
     )
-    code, payload, _ = cli.json("loyalty", "tier-list", actor=None)
-    assert code == 0
+    payload = answer(cli, 0, "loyalty", "tier-list", actor=None)
     assert len(as_list(payload)) == 3
 
 
