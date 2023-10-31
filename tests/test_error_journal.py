@@ -1,6 +1,6 @@
 """Error journal: refusals recorded, summarised, and pruned."""
 
-from conftest import Cli, flags, seed_zone_and_member
+from conftest import Cli, answer, flags, seed_zone_and_member
 
 
 def _fail_twice(cli: Cli) -> None:
@@ -40,8 +40,7 @@ def test_journal_filters_and_summary(cli: Cli) -> None:
 
 
 def test_empty_journal_summary_is_success(cli: Cli) -> None:
-    code, summary, _ = cli.json("errors", "summary")
-    assert code == 0
+    summary = answer(cli, 0, "errors", "summary")
     assert isinstance(summary, dict) and summary["total"] == 0
 
 

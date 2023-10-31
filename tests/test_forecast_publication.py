@@ -1,6 +1,6 @@
 """Avalanche forecast publication: publish gates, supersede, and expiry."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 from test_forecast_bulletins import (
     AT,
     WINDOW,
@@ -183,9 +183,8 @@ def test_expire_published_bulletin(forecast_cli: Cli) -> None:
     published_bulletin(forecast_cli)
     expired = forecast_cli.ok("forecast", "advance", "B-01", "expired")
     assert expired["status"] == "expired"
-    code, answer, _ = forecast_cli.json("forecast", "current", "--region", "FR-01", "--at", AT)
-    assert code == 1
-    assert answer["last_published"] == {
+    current = answer(forecast_cli, 1, "forecast", "current", "--region", "FR-01", "--at", AT)
+    assert current["last_published"] == {
         "code": "B-01",
         "status": "expired",
         "valid_from": WINDOW["valid_from"],
