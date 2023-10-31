@@ -6,7 +6,7 @@ dashboard counts live danger alongside the rest of the open work.
 
 from datetime import UTC, datetime, timedelta
 
-from conftest import Cli, flags, seed_member
+from conftest import Cli, answer, flags, seed_member
 
 
 def _stamp(moment: datetime) -> str:
@@ -146,8 +146,7 @@ def test_dashboard_forecast_counts_when_nothing_published(cli: Cli) -> None:
 
 def test_dashboard_exit_code_stays_zero_with_open_work(cli: Cli) -> None:
     _forecast_scenario(cli)
-    code, payload, err = cli.json("dashboard")
-    assert code == 0, err
+    payload = answer(cli, 0, "dashboard")
     assert payload["forecast_stale_regions"] == 1
     assert payload["forecast_danger_regions"] == 1
 
