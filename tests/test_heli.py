@@ -128,8 +128,7 @@ def test_flight_legs_and_completion_rule(cli: Cli) -> None:
     assert [leg["kind"] for leg in legs] == ["hoist", "landing"]
     completed = cli.ok("heli", "flight-advance", "FL-01", "completed")
     assert completed["completed_at"] is not None
-    code, payload, _ = cli.json("heli", "summary")
-    assert code == 0
+    payload = answer(cli, 0, "heli", "summary")
     assert payload["flights_by_status"] == {"completed": 1}
     assert payload["legs_by_kind"]["hoist"] == {"count": 1, "load_kg": 180}
     assert cli.ok("heli", "flight-show", "FL-01")["status"] == "completed"

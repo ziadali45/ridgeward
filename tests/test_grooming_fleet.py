@@ -106,8 +106,7 @@ def test_maintenance_due_and_completion(cli: Cli) -> None:
         *flags(vehicle="CAT-01", kind="safety_check", due_odometer_km="12000"),
     )
     assert isinstance(record, dict)
-    code, due, _ = cli.json("fleet", "maintenance-due", "--within-days", "0")
-    assert code == 1
+    due = answer(cli, 1, "fleet", "maintenance-due", "--within-days", "0")
     assert isinstance(due, list) and due[0]["overdue"] is True
     done = cli.ok(
         "fleet",
