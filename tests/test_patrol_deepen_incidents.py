@@ -1,6 +1,6 @@
 """Patrol-core deepening: incident timeline and ageing reports."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 
 
 def _incident(cli: Cli, code: str, reported: str, severity: str = "serious") -> None:
@@ -71,8 +71,7 @@ def test_incident_ageing_buckets_stale_and_leadless(zone_member_cli: Cli) -> Non
     zone_member_cli.ok(
         "incident", "advance", "INC-DONE", "cancelled", "--at", "2026-01-09T11:00:00"
     )
-    code, payload, _ = zone_member_cli.json("incident", "ageing", "--as-of", "2026-01-10T12:00:00")
-    assert code == 1
+    payload = answer(zone_member_cli, 1, "incident", "ageing", "--as-of", "2026-01-10T12:00:00")
     assert payload["open_count"] == 3
     assert payload["stale_count"] == 2
     assert payload["without_lead_count"] == 1

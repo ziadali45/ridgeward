@@ -1,6 +1,6 @@
 """Patrol-core deepening: debrief action ageing and lesson linkage."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 from debrief_support import add_action
 
 
@@ -65,8 +65,7 @@ def test_lesson_linkage_flags_unlinked_serious(held: Cli) -> None:
     )
     add_lesson(held, category="communication", severity="info", text="Briefing ran long")
     add_action(held, "ACT-01", lesson_id=str(linked["id"]))
-    code, payload, _ = held.json("debrief", "lesson-linkage")
-    assert code == 1
+    payload = answer(held, 1, "debrief", "lesson-linkage")
     assert payload["lessons"] == 3
     assert payload["linked_lessons"] == 1
     assert payload["unlinked_lessons"] == 2
