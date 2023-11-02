@@ -1,6 +1,6 @@
 """Patrol-core deepening: patient outcome and follow-up reports."""
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, answer, flags, seed_member, seed_zone
 
 
 def seed_cases(cli: Cli) -> None:
@@ -100,8 +100,7 @@ def test_patient_followups_stale_and_never_assessed(cli: Cli) -> None:
         "PAT-02",
         *flags(kind="splint", treated_at="2026-01-10T11:00:00", provider="M-01"),
     )
-    code, payload, _ = cli.json("patient", "follow-ups", "--as-of", "2026-01-10T13:00:00")
-    assert code == 1
+    payload = answer(cli, 1, "patient", "follow-ups", "--as-of", "2026-01-10T13:00:00")
     assert payload["open_patients"] == 1  # PAT-09 not yet reported
     assert payload["stale_count"] == 1
     assert payload["never_assessed_count"] == 0

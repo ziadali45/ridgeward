@@ -1,6 +1,6 @@
 """Patrol-core deepening: search gaps report."""
 
-from conftest import Cli, seed_member, seed_zone
+from conftest import Cli, answer, seed_member, seed_zone
 
 
 def test_search_gaps_rank_remaining_probability(cli: Cli) -> None:
@@ -44,8 +44,7 @@ def test_search_gaps_rank_remaining_probability(cli: Cli) -> None:
         "--found-at",
         "2026-01-10T09:00:00",
     )
-    code, payload, _ = cli.json("search", "gaps", "SRCH-01")
-    assert code == 1
+    payload = answer(cli, 1, "search", "gaps", "SRCH-01")
     assert payload["probability_allocated_percent"] == 85
     assert payload["probability_unallocated_percent"] == 15
     assert payload["remaining_probability_x100"] == 3000 + 2500
