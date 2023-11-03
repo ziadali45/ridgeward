@@ -1,7 +1,7 @@
 """Reporting aggregations with exact expected values."""
 
 from cli_support import SNOW_FACILITIES_K9_KEYS
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, answer, flags, seed_member, seed_zone
 
 
 def _roster(cli: Cli) -> None:
@@ -67,15 +67,13 @@ def test_certification_reports(cli: Cli) -> None:
     seed_member(cli, "M-01", expires_on="2026-02-01")
     seed_member(cli, "M-02", role="patroller", certs=("patrol",), expires_on="2025-12-01")
 
-    code, rows, _ = cli.json("report", "certs", "--within-days", "30", "--as-of", "2026-01-15")
-    assert code == 1
+    rows = answer(cli, 1, "report", "certs", "--within-days", "30", "--as-of", "2026-01-15")
     assert [(row["member_code"], row["kind"], row["days_left"]) for row in rows] == [
         ("M-01", "first_aid", 17),
         ("M-01", "patrol", 17),
     ]
 
-    code, rows, _ = cli.json("report", "expired-certs", "--as-of", "2026-01-15")
-    assert code == 1
+    rows = answer(cli, 1, "report", "expired-certs", "--as-of", "2026-01-15")
     assert [(row["member_code"], row["kind"]) for row in rows] == [("M-02", "patrol")]
 
     # A renewal removes the member from the expired list.
@@ -84,8 +82,7 @@ def test_certification_reports(cli: Cli) -> None:
         "add",
         *flags(member="M-02", kind="patrol", issued_on="2026-01-16", expires_on="2028-01-16"),
     )
-    code, rows, _ = cli.json("report", "expired-certs", "--as-of", "2026-01-20")
-    assert code == 0
+    rows = answer(cli, 0, "report", "expired-certs", "--as-of", "2026-01-20")
     assert rows == []
 
 
