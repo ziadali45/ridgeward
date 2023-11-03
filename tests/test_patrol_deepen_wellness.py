@@ -1,6 +1,6 @@
 """Patrol-core deepening: wellness sleep debt."""
 
-from conftest import Cli, flags, seed_member
+from conftest import Cli, answer, flags, seed_member
 
 
 def _checkin(cli: Cli, member: str, on: str, sleep: int, **extra: str) -> None:
@@ -30,8 +30,7 @@ def test_sleep_debt_flags_heavy_debt(cli: Cli) -> None:
     # M-02 sleeps 9 hours: no debt, and surplus never offsets.
     _checkin(cli, "M-02", "2026-01-10", 540)
     _checkin(cli, "M-02", "2026-01-11", 540)
-    code, payload, _ = cli.json("wellness", "sleep-debt", "--on-date", "2026-01-11", "--days", "7")
-    assert code == 1
+    payload = answer(cli, 1, "wellness", "sleep-debt", "--on-date", "2026-01-11", "--days", "7")
     assert payload["from_on"] == "2026-01-05"
     assert payload["flagged_count"] == 1
     assert payload["members_without_checkins"] == 1
