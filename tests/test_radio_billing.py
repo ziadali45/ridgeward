@@ -88,8 +88,7 @@ def test_emergency_traffic_and_radio_checks(zone_member_cli: Cli) -> None:
     )
     assert code == 1
     assert isinstance(check, dict) and check["result"] == "unreachable"
-    code, summary, _ = zone_member_cli.json("radio", "summary")
-    assert code == 1
+    summary = answer(zone_member_cli, 1, "radio", "summary")
     assert isinstance(summary, dict)
     assert summary["traffic_by_kind"] == {"emergency": 1}
     assert summary["unreachable_members"][0]["member_code"] == "M-01"
