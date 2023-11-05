@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from cli_support import BRIEFING_HEADER_KEYS
-from conftest import Cli, day_offset, flags, seed_member, seed_zone, write_json
+from conftest import Cli, answer, day_offset, flags, seed_member, seed_zone, write_json
 
 
 def _resolve_incident(cli: Cli, code: str, title: str, severity: str) -> None:
@@ -249,8 +249,7 @@ def test_morning_briefing_collects_attention(cli: Cli) -> None:
 
 
 def test_morning_briefing_quiet_on_empty_database(cli: Cli) -> None:
-    code, briefing, _ = cli.json("report", "briefing")
-    assert code == 0
+    briefing = answer(cli, 0, "report", "briefing")
     assert isinstance(briefing, dict)
     assert briefing["quiet"] is True
     assert briefing["attention"] == []
@@ -296,8 +295,7 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
             }
         ],
     )
-    code, result, _ = cli.json("import", "standdowns", str(standdown_file))
-    assert code == 1
+    result = answer(cli, 1, "import", "standdowns", str(standdown_file))
     assert isinstance(result, dict)
     failures = result["failures"]
     assert isinstance(failures, list)
@@ -333,8 +331,7 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
             },
         ],
     )
-    code, result, _ = cli.json("import", "actions", str(action_file))
-    assert code == 1
+    result = answer(cli, 1, "import", "actions", str(action_file))
     assert isinstance(result, dict)
     assert result["imported"] == ["ACT-02"]
     failures = result["failures"]
@@ -447,8 +444,7 @@ def test_segment_export_csv_headers(cli: Cli) -> None:
 
 def test_briefing_header_shape_and_explicit_date(cli: Cli) -> None:
     _seed(cli)
-    code, briefing, err = cli.json("report", "briefing", "--on-date", day_offset(0))
-    assert code == 1, err
+    briefing = answer(cli, 1, "report", "briefing", "--on-date", day_offset(0))
     assert isinstance(briefing, dict)
     assert briefing["on_date"] == day_offset(0)
     header = briefing["header"]
