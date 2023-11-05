@@ -1,6 +1,6 @@
 """Weather telemetry alerts and snowpack profile rules."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 
 
 def seed_station(cli: Cli, code: str = "WS-01") -> None:
@@ -31,8 +31,7 @@ def test_reading_raises_threshold_alerts_and_lifecycle(zone_cli: Cli) -> None:
         ("low_battery", "watch"),
         ("heavy_snowfall", "warning"),
     ]
-    code, alerts, _ = zone_cli.json("weather", "alert-list", "--status", "open")
-    assert code == 1
+    alerts = answer(zone_cli, 1, "weather", "alert-list", "--status", "open")
     assert isinstance(alerts, list) and len(alerts) == 4
     first = alerts[-1]["id"]
     acked = zone_cli.ok("weather", "alert-ack", str(first))
@@ -183,7 +182,6 @@ def test_stability_test_result_rules(cli: Cli) -> None:
     )
     assert code == 1
     assert isinstance(payload, dict) and payload["fracture_depth_cm"] == 55
-    code, summary, _ = cli.json("snowpack", "summary", "--pit", "PIT-02")
-    assert code == 1
+    summary = answer(cli, 1, "snowpack", "summary", "--pit", "PIT-02")
     assert isinstance(summary, dict) and summary["propagation_seen"] is True
     assert summary["worst_result"] == "propagation"

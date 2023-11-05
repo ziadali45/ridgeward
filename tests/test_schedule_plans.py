@@ -1,6 +1,6 @@
 """Patrol schedule plans: approval, discard, and plan listing."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 from test_schedule_inputs import FRI, THU, _generate, _patroller, _requirement, _scenario
 
 
@@ -115,8 +115,7 @@ def test_plan_list_status_filters(cli: Cli) -> None:
 def test_normal_priority_gap_approves_without_force(cli: Cli) -> None:
     plan = _scenario(cli, requirement={"min_count": "2", "priority": "normal"}, generate=True)
     assert (plan["filled"], plan["unfilled"], plan["blocking_unfilled"]) == (1, 1, 0)
-    code, approved, _ = cli.json("schedule", "plan-approve", "P-01")
-    assert code == 1
+    approved = answer(cli, 1, "schedule", "plan-approve", "P-01")
     assert approved["force_approved"] is False
     assert approved["shifts_created"] == ["P-01-R-01-1224"]
     shift = cli.ok("shift", "show", "P-01-R-01-1224")
