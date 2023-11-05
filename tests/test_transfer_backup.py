@@ -4,7 +4,7 @@ import json
 import stat
 from pathlib import Path
 
-from conftest import Cli, flags, seed_member
+from conftest import Cli, answer, flags, seed_member
 from ridgeward.migrations import SCHEMA_VERSION
 
 
@@ -22,8 +22,7 @@ def test_export_import_json_round_trip(cli: Cli, tmp_path: Path) -> None:
 
     other = Cli(tmp_path / "other.db", cli.capsys)
     other.init_and_bootstrap()
-    code, result, _ = other.json("import", "members", str(export_file))
-    assert code == 0
+    result = answer(other, 0, "import", "members", str(export_file))
     assert result["imported"] == ["M-01", "M-02"]
     assert result["failed_count"] == 0
     assert [row["code"] for row in other.ok("member", "list")] == ["M-01", "M-02"]
@@ -55,8 +54,7 @@ def test_import_csv_and_kind_mismatch(cli: Cli, tmp_path: Path) -> None:
         "code,name,role,joined_on\nM-01,Ana Ruiz,lead,2024-11-01\nM-02,Ben Cole,medic,2024-11-02\n",
         encoding="utf-8",
     )
-    code, result, _ = cli.json("import", "members", str(csv_file))
-    assert code == 0
+    result = answer(cli, 0, "import", "members", str(csv_file))
     assert result["imported_count"] == 2
 
     mismatch = tmp_path / "mismatch.json"
