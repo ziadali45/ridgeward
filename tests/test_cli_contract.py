@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, seed_member
+from conftest import Cli, answer, seed_member
 from ridgeward import __version__
 from ridgeward.cli import build_parser, main
 
@@ -21,8 +21,7 @@ def test_mutation_requires_actor(cli: Cli) -> None:
         == "actor_required"
     )
     # Reads do not require an actor.
-    code, payload, _ = cli.json("member", "list", actor=None)
-    assert code == 0
+    payload = answer(cli, 0, "member", "list", actor=None)
     assert payload == []
 
 
