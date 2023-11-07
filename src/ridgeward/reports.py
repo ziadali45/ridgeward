@@ -15,10 +15,7 @@ from ridgeward.errors import ValidationError
 
 def coverage_gaps(conn: sqlite3.Connection, *, from_at: str, to_at: str) -> list[dict[str, object]]:
     """Shifts in the window whose active roster is below minimum staffing."""
-    start = timeutil.parse_datetime(from_at, "from")
-    end = timeutil.parse_datetime(to_at, "to")
-    if end <= start:
-        raise ValidationError("--to must be after --from", code="shift_window_invalid")
+    start, end = timeutil.shift_window(from_at, to_at)
     rows = conn.execute(
         "SELECT s.code AS shift_code, z.code AS zone_code, s.starts_at, s.ends_at, "
         "s.min_staff, COUNT(a.id) AS assigned_count, "
@@ -146,10 +143,7 @@ def equipment_due(
 def member_workload(
     conn: sqlite3.Connection, *, from_at: str, to_at: str
 ) -> list[dict[str, object]]:
-    start = timeutil.parse_datetime(from_at, "from")
-    end = timeutil.parse_datetime(to_at, "to")
-    if end <= start:
-        raise ValidationError("--to must be after --from", code="shift_window_invalid")
+    start, end = timeutil.shift_window(from_at, to_at)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, COUNT(a.id) AS shifts, "
         "ROUND(SUM((julianday(s.ends_at) - julianday(s.starts_at)) * 24), 2) AS hours "

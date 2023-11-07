@@ -206,10 +206,7 @@ def payroll_summary(
     is the latest one effective on or before the window start; members
     without a rate are reported with null pay, never silently zero.
     """
-    start = timeutil.parse_datetime(from_at, "from")
-    end = timeutil.parse_datetime(to_at, "to")
-    if end <= start:
-        raise ValidationError("--to must be after --from", code="shift_window_invalid")
+    start, end = timeutil.shift_window(from_at, to_at)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, "
         "strftime('%Y-%W', s.starts_at) AS week, "
