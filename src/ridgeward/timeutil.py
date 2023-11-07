@@ -99,3 +99,12 @@ def window_bounds(from_at: str | None, to_at: str | None) -> tuple[str | None, s
         format_datetime(start) if start else None,
         format_datetime(finish) if finish else None,
     )
+
+
+def shift_window(from_at: str, to_at: str) -> tuple[datetime, datetime]:
+    """A required shift-report window, refused when empty or backwards."""
+    start = parse_datetime(from_at, "from")
+    end = parse_datetime(to_at, "to")
+    if end <= start:
+        raise ValidationError("--to must be after --from", code="shift_window_invalid")
+    return start, end
