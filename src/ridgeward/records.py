@@ -403,3 +403,16 @@ def audited_update(
         (*updates.values(), timeutil.now_stamp(), record_id(record)),
         detail,
     )
+
+
+def append_note(existing: object, note: str) -> str:
+    """A record's notes with one more line appended, if given.
+
+    Status moves on missions, evacuations, and searches all keep
+    a running note log on the record; the append rule -- newline
+    between, no leading blank on an empty log -- lives here.
+    """
+    current = str(existing or "")
+    if not note:
+        return current
+    return f"{current}\n{note}".strip() if current else note

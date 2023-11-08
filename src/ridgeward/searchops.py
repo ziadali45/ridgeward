@@ -137,9 +137,7 @@ def advance_operation(
             if clean_status in ("completed", "cancelled")
             else operation["ended_at"]
         )
-        notes = operation["notes"]
-        if clean_note:
-            notes = f"{notes}\n{clean_note}".strip() if notes else clean_note
+        notes = records.append_note(operation["notes"], clean_note)
         store.execute_audited(
             actor,
             "status",
