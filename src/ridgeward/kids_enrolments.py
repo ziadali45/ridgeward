@@ -23,6 +23,7 @@ from ridgeward.kids_common import (
     clean_person,
     enrolled_children,
     enrolment_money,
+    require_enrolled,
     window_rows,
 )
 from ridgeward.kids_programmes import get_programme, require_active_programme
@@ -237,11 +238,7 @@ def cancel_enrolment(
     cancelled_at = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
-        if enrolment["status"] != "enrolled":
-            raise ConflictError(
-                f"enrolment {enrolment['code']} is already {enrolment['status']}",
-                code="enrolment_not_live",
-            )
+        require_enrolled(enrolment, "already {status}")
         if enrolment["attendance_status"] is not None:
             raise ConflictError(
                 f"enrolment {enrolment['code']} has checked in and cannot cancel",
@@ -338,11 +335,7 @@ def add_pickup(
     clean_phone = validation.optional_text(phone, "phone", max_length=40)
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
-        if enrolment["status"] != "enrolled":
-            raise ConflictError(
-                f"enrolment {enrolment['code']} is {enrolment['status']}; pickups cannot change",
-                code="enrolment_not_live",
-            )
+        require_enrolled(enrolment, "{status}; pickups cannot change")
         if clean_name_pickup.lower() == str(enrolment["guardian_name"]).lower():
             raise ConflictError(
                 f"{clean_name_pickup} is the guardian and already authorised",

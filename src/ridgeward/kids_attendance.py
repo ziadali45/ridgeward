@@ -17,6 +17,7 @@ from ridgeward.kids_common import (
     clean_person,
     late_terms,
     present_children,
+    require_enrolled,
     require_ratio,
     window_rows,
 )
@@ -72,11 +73,7 @@ def check_in(
     checked_in = dc.moment(at, "at")
     with store.write_transaction():
         enrolment = get_enrolment(store.conn, enrolment_code)
-        if enrolment["status"] != "enrolled":
-            raise ConflictError(
-                f"enrolment {enrolment['code']} is {enrolment['status']} and cannot check in",
-                code="enrolment_not_live",
-            )
+        require_enrolled(enrolment, "{status} and cannot check in")
         if _attendance_for(store.conn, int(str(enrolment["id"]))) is not None:
             raise ConflictError(
                 f"enrolment {enrolment['code']} has already checked in",

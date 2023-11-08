@@ -32,6 +32,20 @@ from ridgeward.vocab_kids import (
 __all__ = ["audit_status", "window_rows"]
 
 
+def require_enrolled(enrolment: dict[str, object], refusal: str) -> None:
+    """Refuse a move on an enrolment that is no longer live.
+
+    The caller states the refusal after "is", with ``{status}``
+    for the enrolment's actual status; the error code is the
+    same everywhere.
+    """
+    if enrolment["status"] != "enrolled":
+        raise ConflictError(
+            f"enrolment {enrolment['code']} is {refusal.format(status=enrolment['status'])}",
+            code="enrolment_not_live",
+        )
+
+
 def age_months(birth: date, on: date) -> int:
     """Whole calendar months old on a date, exact at the edges.
 
