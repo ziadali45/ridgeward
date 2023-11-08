@@ -193,9 +193,7 @@ def advance_mission(
             if clean_status in ("completed", "aborted")
             else mission["completed_at"]
         )
-        notes = mission["notes"]
-        if clean_note:
-            notes = f"{notes}\n{clean_note}".strip() if notes else clean_note
+        notes = records.append_note(mission["notes"], clean_note)
         store.execute_audited(
             actor,
             "status",
