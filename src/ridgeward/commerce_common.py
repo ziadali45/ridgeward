@@ -117,6 +117,11 @@ def num(payload: dict[str, object], field: str) -> int:
     return dc.num(payload, field)
 
 
+def row_totals(rows: list[dict[str, object]], fields: tuple[str, ...]) -> dict[str, int]:
+    """Each named figure summed over the report rows, exactly."""
+    return {field: sum(num(row, field) for row in rows) for field in fields}
+
+
 def totals_of(payload: dict[str, object]) -> dict[str, object]:
     """The totals block of an area revenue payload."""
     return records.dict_value(payload["totals"], "totals")
