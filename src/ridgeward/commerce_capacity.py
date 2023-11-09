@@ -78,9 +78,9 @@ def dining_yield(
                 "no_show_bps": cc.bps(no_shows, booked),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in (
+    totals = cc.row_totals(
+        rows,
+        (
             "seats",
             "seat_days",
             "tabs",
@@ -88,8 +88,8 @@ def dining_yield(
             "total_cents",
             "reservations",
             "no_shows",
-        )
-    }
+        ),
+    )
     totals["revenue_per_seat_day_cents"] = cc.per_unit(totals["total_cents"], totals["seat_days"])
     totals["revenue_per_cover_cents"] = cc.per_unit(totals["total_cents"], totals["covers"])
     return cc.window_payload(
@@ -180,17 +180,17 @@ def retail_stock_cover(
                 "dead_cost_cents": int(buried["dead_cost_cents"]) if buried else 0,
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in (
+    totals = cc.row_totals(
+        rows,
+        (
             "stock_units",
             "stock_cost_cents",
             "units_sold",
             "net_total_cents",
             "dead_cost_cents",
             "low_stock_products",
-        )
-    }
+        ),
+    )
     return cc.window_payload(
         rows,
         totals,
@@ -256,10 +256,7 @@ def ticket_yield(
         (start, start, end, end),
     )[0]
     scan_total = int(scans["scans"])
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in ("sales", "list_price_cents", "paid_cents", "net_cents")
-    }
+    totals = cc.row_totals(rows, ("sales", "list_price_cents", "paid_cents", "net_cents"))
     totals["yield_bps"] = cc.bps(totals["net_cents"], totals["list_price_cents"])
     totals["scans"] = scan_total
     totals["accepted"] = int(scans["accepted"])
@@ -340,9 +337,9 @@ def event_fill(
                 "net_per_capacity_cents": cc.per_unit(paid - refunded, capacity),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in (
+    totals = cc.row_totals(
+        rows,
+        (
             "capacity",
             "entries",
             "confirmed",
@@ -352,8 +349,8 @@ def event_fill(
             "fee_paid_cents",
             "fee_refunded_cents",
             "net_cents",
-        )
-    }
+        ),
+    )
     totals["fill_bps"] = cc.bps(totals["confirmed"], totals["capacity"])
     totals["collection_bps"] = cc.bps(totals["fee_paid_cents"], totals["fee_due_cents"])
     attention = sum(
@@ -440,10 +437,9 @@ def kids_yield(
                 "net_per_enrolment_cents": cc.per_unit(figures["net_cents"], figures["enrolments"]),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in ("enrolments", "live", "cancelled", "capacity_places", "net_cents")
-    }
+    totals = cc.row_totals(
+        rows, ("enrolments", "live", "cancelled", "capacity_places", "net_cents")
+    )
     totals["fill_bps"] = cc.bps(totals["live"], totals["capacity_places"])
     attention = sum(1 for row in rows if cc.num(row, "live") > cc.num(row, "capacity_places"))
     return cc.window_payload(rows, totals, attention, from_on=start, to_on=end)
