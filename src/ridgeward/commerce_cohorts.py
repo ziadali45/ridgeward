@@ -161,10 +161,9 @@ def cancellation(
                 "over_threshold": cc.bps(lost, figures["bookings"]) > threshold,
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in ("bookings", "cancelled", "no_shows", "lost", "fee_cents", "refund_cents")
-    }
+    totals = cc.row_totals(
+        rows, ("bookings", "cancelled", "no_shows", "lost", "fee_cents", "refund_cents")
+    )
     totals["lost_bps"] = cc.bps(totals["lost"], totals["bookings"])
     totals["fee_recovery_bps"] = cc.bps(
         totals["fee_cents"], totals["fee_cents"] + totals["refund_cents"]
