@@ -205,10 +205,9 @@ def reconciliation(
     combined_net = sum(cc.num(row, "net_cents") for row in rows)
     for row in rows:
         row["share_bps"] = cc.bps(cc.num(row, "net_cents"), combined_net)
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in ("transactions", "stated_cents", "refund_cents", "other_cents", "net_cents")
-    }
+    totals = cc.row_totals(
+        rows, ("transactions", "stated_cents", "refund_cents", "other_cents", "net_cents")
+    )
     totals["refund_bps"] = cc.bps(totals["refund_cents"], totals["stated_cents"])
     return cc.window_payload(
         rows,
