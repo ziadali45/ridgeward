@@ -76,10 +76,9 @@ def school_yield(
                 ),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in ("bookings", "students", "places", "teaching_minutes", "net_cents")
-    }
+    totals = cc.row_totals(
+        rows, ("bookings", "students", "places", "teaching_minutes", "net_cents")
+    )
     totals["fill_bps"] = cc.bps(totals["students"], totals["places"])
     totals["net_per_teaching_hour_cents"] = cc.per_unit(
         totals["net_cents"] * 60, totals["teaching_minutes"]
@@ -164,17 +163,17 @@ def rental_yield(
                 "overdue_out": overdue_by_kind.get(kind, 0),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in (
+    totals = cc.row_totals(
+        rows,
+        (
             "items",
             "item_days",
             "rentals_returned",
             "periods",
             "total_cents",
             "overdue_out",
-        )
-    }
+        ),
+    )
     totals["utilisation_bps"] = cc.bps(totals["periods"], totals["item_days"])
     totals["net_per_item_day_cents"] = cc.per_unit(totals["total_cents"], totals["item_days"])
     return cc.window_payload(
