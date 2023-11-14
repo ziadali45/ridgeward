@@ -88,17 +88,17 @@ def lodge_yield(
                 "per_guest_night_cents": cc.per_unit(bucket["room_cents"], bucket["guest_nights"]),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in (
+    totals = cc.row_totals(
+        rows,
+        (
             "rooms",
             "available_nights",
             "reservations",
             "sold_nights",
             "guest_nights",
             "room_cents",
-        )
-    }
+        ),
+    )
     totals["occupancy_bps"] = cc.bps(totals["sold_nights"], totals["available_nights"])
     totals["adr_cents"] = cc.per_unit(totals["room_cents"], totals["sold_nights"])
     totals["revpar_cents"] = cc.per_unit(totals["room_cents"], totals["available_nights"])
@@ -295,10 +295,9 @@ def spa_yield(
                 "net_per_booked_hour_cents": cc.per_unit(net * 60, booked_minutes),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in ("shift_minutes", "booked_minutes", "bookings", "guests", "net_cents")
-    }
+    totals = cc.row_totals(
+        rows, ("shift_minutes", "booked_minutes", "bookings", "guests", "net_cents")
+    )
     totals["utilisation_bps"] = cc.bps(totals["booked_minutes"], totals["shift_minutes"])
     totals["net_per_shift_hour_cents"] = cc.per_unit(
         totals["net_cents"] * 60, totals["shift_minutes"]
@@ -372,9 +371,9 @@ def tour_yield(
                 "net_per_guest_cents": cc.per_unit(net, guests),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in (
+    totals = cc.row_totals(
+        rows,
+        (
             "departures",
             "capacity_seats",
             "live_guests",
@@ -382,8 +381,8 @@ def tour_yield(
             "net_cents",
             "empty_seats",
             "empty_seat_value_cents",
-        )
-    }
+        ),
+    )
     totals["load_bps"] = cc.bps(totals["live_guests"], totals["capacity_seats"])
     totals["net_per_seat_cents"] = cc.per_unit(totals["net_cents"], totals["capacity_seats"])
     return cc.window_payload(
@@ -481,10 +480,7 @@ def parking_yield(
                 "exits_per_space_day_x100": 0,
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in ("capacity", "space_days", "exits", "overstays", "net_cents")
-    }
+    totals = cc.row_totals(rows, ("capacity", "space_days", "exits", "overstays", "net_cents"))
     totals["net_per_space_day_cents"] = cc.per_unit(totals["net_cents"], totals["space_days"])
     return cc.window_payload(
         rows,
