@@ -23,10 +23,9 @@ _OBJECTIVE_FIELDS = ("id", "period_id", "text", "priority", "status")
 def add_period(
     store: Store, actor: str, *, post_code: str, starts_at: str, ends_at: str
 ) -> dict[str, object]:
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must follow starts_at", code="period_window_invalid")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must follow starts_at", code="period_window_invalid"
+    )
     if (ends - starts).total_seconds() > 24 * 3600:
         raise ValidationError("an operational period is at most 24 hours", code="period_too_long")
     stamp = timeutil.now_stamp()

@@ -98,10 +98,9 @@ def create_session(
     capacity: int = 20,
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "course session code")
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must be after starts_at", code="session_window_invalid")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must be after starts_at", code="session_window_invalid"
+    )
     clean_location = validation.optional_text(location, "location", max_length=120)
     clean_capacity = validation.require_int(capacity, "capacity", minimum=1, maximum=500)
     stamp = timeutil.now_stamp()

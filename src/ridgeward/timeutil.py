@@ -108,3 +108,18 @@ def shift_window(from_at: str, to_at: str) -> tuple[datetime, datetime]:
     if end <= start:
         raise ValidationError("--to must be after --from", code="shift_window_invalid")
     return start, end
+
+
+def event_window(
+    starts_at: str, ends_at: str, *, message: str, code: str
+) -> tuple[datetime, datetime]:
+    """A stated start/end pair, refused when the end is not after.
+
+    Each area keeps its own refusal wording and code; the parse
+    and the ordering rule are the same everywhere.
+    """
+    starts = parse_datetime(starts_at, "starts_at")
+    ends = parse_datetime(ends_at, "ends_at")
+    if ends <= starts:
+        raise ValidationError(message, code=code)
+    return starts, ends

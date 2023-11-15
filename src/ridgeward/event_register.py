@@ -127,13 +127,12 @@ def create_event(
     clean_code = validation.require_code(code, "event code")
     clean_name = validation.require_text(name, "name", max_length=160)
     clean_kind = validation.require_choice(kind, "kind", vocab.EVENT_KINDS)
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError(
-            f"ends_at {ends_at} must be after starts_at {starts_at}",
-            code="event_ends_before_start",
-        )
+    starts, ends = timeutil.event_window(
+        starts_at,
+        ends_at,
+        message=f"ends_at {ends_at} must be after starts_at {starts_at}",
+        code="event_ends_before_start",
+    )
     if ends - starts > timedelta(days=vocab.MAX_EVENT_DAYS):
         raise ValidationError(
             f"an event runs at most {vocab.MAX_EVENT_DAYS} days", code="event_too_long"
