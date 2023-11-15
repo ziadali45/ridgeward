@@ -205,9 +205,7 @@ create_facility = creator(
         ("zone_code", None, None),
     ),
     "code name kind zone_id status capacity opened_on notes",
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
-    ),
+    prepare=zones.zone_prepare,
     detail=lambda c: {"code": c["code"], "kind": c["kind"], "status": c["status"]},
 )
 

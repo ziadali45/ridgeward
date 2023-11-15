@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ridgeward import records, validation, vocab
 from ridgeward.declared_creates import creator
+
+if TYPE_CHECKING:
+    from ridgeward.store import Store
 
 ZONE_FIELDS = ("code", "name", "kind", "difficulty", "status", "elevation_m", "notes")
 
@@ -21,6 +26,16 @@ def get_zone(conn: records.Connection, code: str) -> dict[str, object]:
 
 def zone_id(conn: records.Connection, code: str) -> int:
     return int(str(get_zone(conn, code)["id"]))
+
+
+def zone_prepare(store: Store, cleaned: dict[str, object]) -> None:
+    """Resolve a declared creator's zone_code to its zone_id column.
+
+    An absent or empty zone_code leaves the column null, for the
+    registers whose zone is optional; a stated code must exist.
+    """
+    code = cleaned.get("zone_code")
+    cleaned["zone_id"] = zone_id(store.conn, str(code)) if code else None
 
 
 create_zone = creator(
