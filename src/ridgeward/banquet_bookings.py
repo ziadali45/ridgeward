@@ -103,10 +103,9 @@ get_booking = dc.mapped_getter(
 
 
 def _event_window(starts_at: str, ends_at: str) -> tuple[datetime, datetime]:
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must be after starts_at", code="invalid_window")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must be after starts_at", code="invalid_window"
+    )
     if ends - starts > timedelta(minutes=MAX_EVENT_MINUTES):
         raise ValidationError(
             f"an event runs at most {MAX_EVENT_MINUTES} minutes", code="event_too_long"

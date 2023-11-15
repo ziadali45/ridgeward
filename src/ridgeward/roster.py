@@ -9,7 +9,7 @@ forty in an ISO week paid at time-and-a-half.
 from __future__ import annotations
 
 from ridgeward import members, records, timeutil, validation, vocab
-from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.store import Store
 
 OVERTIME_WEEKLY_MINUTES = 40 * 60
@@ -26,10 +26,9 @@ def add_availability(
     reason: str = "",
 ) -> dict[str, object]:
     clean_kind = validation.require_choice(kind, "kind", vocab.AVAILABILITY_KINDS)
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must be after starts_at", code="shift_window_invalid")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must be after starts_at", code="shift_window_invalid"
+    )
     clean_reason = validation.optional_text(reason, "reason", max_length=500)
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)

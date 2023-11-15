@@ -68,10 +68,9 @@ def create_shift(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "shift code")
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must be after starts_at", code="shift_window_invalid")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must be after starts_at", code="shift_window_invalid"
+    )
     if ends - starts > timedelta(hours=MAX_SHIFT_HOURS):
         raise ValidationError(
             f"a shift may not exceed {MAX_SHIFT_HOURS} hours", code="shift_too_long"
