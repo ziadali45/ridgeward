@@ -40,9 +40,7 @@ create_trailhead = creator(
     ),
     "code zone_id name status capacity_parties notes",
     literals={"status": "open"},
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
-    ),
+    prepare=zones.zone_prepare,
 )
 
 

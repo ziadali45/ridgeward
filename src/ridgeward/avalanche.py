@@ -52,9 +52,7 @@ create_path = creator(
     ),
     "code zone_id name status aspect notes",
     literals={"status": "active"},
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
-    ),
+    prepare=zones.zone_prepare,
     detail=lambda c: {"code": c["code"], "zone": c["zone_code"]},
 )
 

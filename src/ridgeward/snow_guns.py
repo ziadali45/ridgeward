@@ -86,9 +86,7 @@ create_gun = creator(
     ),
     "code zone_id name kind status rated_flow_lpm installed_on notes",
     literals={"status": "ready"},
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
-    ),
+    prepare=zones.zone_prepare,
     detail=lambda c: {"code": c["code"], "zone": c["zone_code"], "kind": c["kind"]},
 )
 
