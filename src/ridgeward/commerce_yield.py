@@ -202,16 +202,9 @@ def banquet_conversion(
                 ),
             }
         )
-    totals = {
-        field: sum(cc.num(row, field) for row in rows)
-        for field in (
-            "bookings",
-            "enquiries",
-            "converted",
-            "cancelled",
-            *_BANQUET_MONEY_FIELDS,
-        )
-    }
+    totals = cc.row_totals(
+        rows, ("bookings", "enquiries", "converted", "cancelled", *_BANQUET_MONEY_FIELDS)
+    )
     totals["conversion_bps"] = cc.bps(
         totals["converted"], totals["converted"] + totals["cancelled"]
     )
