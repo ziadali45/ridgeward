@@ -40,8 +40,8 @@ from ridgeward.spa_common import (
 from ridgeward.spa_packages import require_redeemable, return_session, take_session
 from ridgeward.spa_rooms import get_room, require_open_room, room_capacity
 from ridgeward.spa_shifts import require_shift_cover
-from ridgeward.spa_therapists import require_bookable_therapist
-from ridgeward.spa_treatments import require_active_treatment
+from ridgeward.spa_therapists import get_therapist, require_bookable_therapist
+from ridgeward.spa_treatments import get_treatment, require_active_treatment
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
@@ -256,28 +256,16 @@ def create_booking(
     return booking
 
 
-def _therapist_filter(conn: records.Connection, value: object) -> object:
-    from ridgeward.spa_therapists import get_therapist
-
-    return records.record_id(get_therapist(conn, str(value))) if value else None
-
-
-def _treatment_filter(conn: records.Connection, value: object) -> object:
-    from ridgeward.spa_treatments import get_treatment
-
-    return records.record_id(get_treatment(conn, str(value))) if value else None
-
-
 list_bookings = window_listing(
     _BOOKING_SELECT,
     (
-        ("therapist_code", "b.therapist_id", _therapist_filter),
+        ("therapist_code", "b.therapist_id", records.id_filter(get_therapist)),
         (
             "room_code",
             "b.room_id",
-            lambda conn, v: records.record_id(get_room(conn, str(v))) if v else None,
+            records.id_filter(get_room),
         ),
-        ("treatment_code", "b.treatment_id", _treatment_filter),
+        ("treatment_code", "b.treatment_id", records.id_filter(get_treatment)),
         ("status", "b.status", BOOKING_STATUSES),
     ),
     date_column="b.starts_at",

@@ -216,6 +216,21 @@ def code_getter(
     return get
 
 
+def id_filter(
+    getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+) -> Callable[[sqlite3.Connection, object], object]:
+    """A list filter resolving an optional parent code to its id.
+
+    Listing specs state the parent getter once; an absent code
+    filters nothing, a stated code must exist.
+    """
+
+    def resolve(conn: sqlite3.Connection, value: object) -> object:
+        return record_id(getter(conn, str(value))) if value else None
+
+    return resolve
+
+
 def dict_list(value: object, label: str) -> list[dict[str, object]]:
     """A nested record list, checked instead of asserted.
 

@@ -216,7 +216,7 @@ list_maintenance = listing(
         (
             "vehicle_code",
             "m.vehicle_id",
-            lambda conn, v: records.record_id(get_vehicle(conn, str(v))) if v else None,
+            records.id_filter(get_vehicle),
         ),
         ("status", "m.status", vocab.MAINTENANCE_STATUSES),
     ),

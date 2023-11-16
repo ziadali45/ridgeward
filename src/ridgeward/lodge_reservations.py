@@ -198,12 +198,12 @@ list_reservations = window_listing(
         (
             "property_code",
             "v.property_id",
-            lambda conn, v: records.record_id(get_property(conn, str(v))) if v else None,
+            records.id_filter(get_property),
         ),
         (
             "room_type_code",
             "v.room_type_id",
-            lambda conn, v: records.record_id(get_room_type(conn, str(v))) if v else None,
+            records.id_filter(get_room_type),
         ),
         ("status", "v.status", RESERVATION_STATUSES),
     ),

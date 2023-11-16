@@ -146,7 +146,7 @@ list_menus = listing(
         (
             "venue_code",
             "m.venue_id",
-            lambda conn, v: records.record_id(get_venue(conn, str(v))) if v else None,
+            records.id_filter(get_venue),
         ),
     ),
     mapper=_menu_dict,
