@@ -155,7 +155,7 @@ list_room_types = listing(
         (
             "property_code",
             "t.property_id",
-            lambda conn, v: records.record_id(get_property(conn, str(v))) if v else None,
+            records.id_filter(get_property),
         ),
         ("bed_kind", "t.bed_kind", BED_KINDS),
         ("status", "t.status", ROOM_TYPE_STATUSES),

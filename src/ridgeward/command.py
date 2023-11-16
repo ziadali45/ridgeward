@@ -158,7 +158,7 @@ list_posts = listing(
         (
             "incident_code",
             "p.incident_id",
-            lambda conn, v: records.record_id(incidents.get_incident(conn, str(v))) if v else None,
+            records.id_filter(incidents.get_incident),
         ),
     ),
     search_columns=(),

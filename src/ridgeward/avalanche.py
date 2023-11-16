@@ -225,7 +225,7 @@ list_missions = listing(
         (
             "path_code",
             "m.path_id",
-            lambda conn, v: records.record_id(get_path(conn, str(v))) if v else None,
+            records.id_filter(get_path),
         ),
     ),
     search_columns=(),
