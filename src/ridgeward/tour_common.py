@@ -139,7 +139,6 @@ def settle_status(
     bound. Extra columns land between the refund and the settled
     stamp, extra detail after the money.
     """
-    records.require_identifier(table, "table")
     columns: dict[str, object] = {
         "status": status,
         "status_reason": reason,
@@ -147,19 +146,15 @@ def settle_status(
         "refund_cents": terms["refund_cents"],
         **(extra_columns or {}),
         "settled_at": at_text,
-        "updated_at": timeutil.now_stamp(),
     }
-    for column in columns:
-        records.require_identifier(column)
-    assignments = ", ".join(f"{column} = ?" for column in columns)
-    store.execute_audited(
+    records.audited_update(
+        store,
         actor,
-        "status",
-        entity,
-        records.record_id(record),
-        f"UPDATE {table} SET {assignments} WHERE id = ?",
-        (*columns.values(), records.record_id(record)),
-        {
+        table=table,
+        entity=entity,
+        record=record,
+        updates=columns,
+        detail={
             "code": record["code"],
             "from": record["status"],
             "to": status,
@@ -168,6 +163,7 @@ def settle_status(
             "refund_cents": terms["refund_cents"],
             **(extra_detail or {}),
         },
+        action="status",
     )
 
 
