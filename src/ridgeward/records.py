@@ -408,6 +408,9 @@ def audited_update(
     list. Column names come only from the caller's fixed update
     dict, never from user input; values stay bound parameters.
     """
+    require_identifier(table, "table")
+    for key in updates:
+        require_identifier(key)
     assignments = ", ".join(f"{key} = ?" for key in updates)
     store.execute_audited(
         actor,
