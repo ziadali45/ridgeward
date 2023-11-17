@@ -288,22 +288,21 @@ def set_task_status(
             }
         if assigned_to is not None and assigned_to.strip():
             extra["assigned_to"] = dc.clean_name(assigned_to, "assigned_to")
-        assignments = "".join(f"{field} = ?, " for field in extra)
-        store.execute_audited(
+        records.audited_update(
+            store,
             actor,
-            "status",
-            "lodge_housekeeping_task",
-            records.record_id(task),
-            f"UPDATE lodge_housekeeping_tasks SET {assignments}status = ?, "
-            "status_reason = ?, updated_at = ? WHERE id = ?",
-            (*extra.values(), clean_status, clean_reason, timeutil.now_stamp(), task["id"]),
-            {
+            table="lodge_housekeeping_tasks",
+            entity="lodge_housekeeping_task",
+            record=task,
+            updates={**extra, "status": clean_status, "status_reason": clean_reason},
+            detail={
                 "code": code,
                 "from": task["status"],
                 "to": clean_status,
                 "reason": clean_reason,
                 "room": task["room_code"],
             },
+            action="status",
         )
         room_ready = False
         if clean_status == "inspected":
