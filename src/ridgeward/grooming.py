@@ -143,30 +143,34 @@ def advance_run(
                         f"vehicle {vehicle['code']} is {vehicle['status']}, not in service",
                         code="vehicle_not_in_service",
                     )
-            store.conn.execute(
-                "UPDATE grooming_runs SET status = ?, started_at = ?, updated_at = ? WHERE id = ?",
-                (clean_status, timeutil.format_datetime(when), timeutil.now_stamp(), run["id"]),
-            )
+            updates: dict[str, object] = {
+                "status": clean_status,
+                "started_at": timeutil.format_datetime(when),
+            }
         elif clean_status == "completed":
             started = run["started_at"]
             if started and timeutil.format_datetime(when) <= str(started):
                 raise ValidationError(
                     "completion time must be after the run started", code="grooming_window_invalid"
                 )
-            store.conn.execute(
-                "UPDATE grooming_runs SET status = ?, ended_at = ?, pass_count = ?, "
-                "fuel_litres_tenths = ?, updated_at = ? WHERE id = ?",
-                (
-                    clean_status,
-                    timeutil.format_datetime(when),
-                    clean_passes,
-                    clean_fuel,
-                    timeutil.now_stamp(),
-                    run["id"],
-                ),
-            )
+            updates = {
+                "status": clean_status,
+                "ended_at": timeutil.format_datetime(when),
+                "pass_count": clean_passes,
+                "fuel_litres_tenths": clean_fuel,
+            }
         else:
-            records.apply_status(store, actor, "grooming_runs", "grooming_run", run, clean_status)
+            updates = {"status": clean_status}
+        records.audited_update(
+            store,
+            actor,
+            table="grooming_runs",
+            entity="grooming_run",
+            record=run,
+            updates=updates,
+            detail={"code": run["code"], "from": run["status"], "to": clean_status},
+            action="status",
+        )
     return get_run(store.conn, code)
 
 
