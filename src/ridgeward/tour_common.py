@@ -167,6 +167,43 @@ def settle_status(
     )
 
 
+def settled_canceller(
+    table: str,
+    entity: str,
+    terms: Callable[[dict[str, object], datetime, datetime], dict[str, int]],
+) -> Callable[[Store, str, dict[str, object], str, datetime, datetime], dict[str, object]]:
+    """A booking canceller settling through the area terms.
+
+    The area states only how its fee and refund derive from the
+    booking and the notice window; the settled write and the
+    terms echo back to the caller live here once.
+    """
+
+    def cancel(
+        store: Store,
+        actor: str,
+        booking: dict[str, object],
+        reason: str,
+        settled_at: datetime,
+        starts: datetime,
+    ) -> dict[str, object]:
+        settled_terms = terms(booking, starts, settled_at)
+        settle_status(
+            store,
+            actor,
+            table=table,
+            entity=entity,
+            record=booking,
+            status="cancelled",
+            reason=reason,
+            terms=settled_terms,
+            at_text=timeutil.format_datetime(settled_at),
+        )
+        return dict(settled_terms)
+
+    return cancel
+
+
 def require_no_overlap(
     conn: records.Connection,
     *,

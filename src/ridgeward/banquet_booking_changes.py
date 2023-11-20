@@ -230,31 +230,6 @@ def _complete_guard(booking: dict[str, object], settled_at: datetime, starts: da
         )
 
 
-def _cancel_booking(
-    store: Store,
-    actor: str,
-    booking: dict[str, object],
-    reason: str,
-    settled_at: datetime,
-    starts: datetime,
-) -> dict[str, object]:
-    terms = cancellation_terms(
-        num(booking, "total_cents"), num(booking, "paid_cents"), starts, settled_at
-    )
-    tour_common.settle_status(
-        store,
-        actor,
-        table="banquet_bookings",
-        entity="banquet_booking",
-        record=booking,
-        status="cancelled",
-        reason=reason,
-        terms=terms,
-        at_text=timeutil.format_datetime(settled_at),
-    )
-    return dict(terms)
-
-
 set_booking_status = tour_common.booking_status_setter(
     get_booking,
     BOOKING_STATUSES,
@@ -263,6 +238,12 @@ set_booking_status = tour_common.booking_status_setter(
     "banquet_bookings",
     move_status,
     confirm=_confirm,
-    cancel=_cancel_booking,
+    cancel=tour_common.settled_canceller(
+        "banquet_bookings",
+        "banquet_booking",
+        lambda booking, starts, settled_at: cancellation_terms(
+            num(booking, "total_cents"), num(booking, "paid_cents"), starts, settled_at
+        ),
+    ),
     complete_guard=_complete_guard,
 )
