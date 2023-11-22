@@ -24,21 +24,9 @@ MAX_SHIFT_HOURS = 16
 ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
 
 
-def _shift_dict(row: records.Row) -> dict[str, object]:
-    return records.row_dict(
-        row,
-        (
-            "id",
-            "code",
-            "zone_code",
-            "starts_at",
-            "ends_at",
-            "min_staff",
-            "status",
-            "notes",
-            "assigned_count",
-        ),
-    )
+_SHIFT_FIELDS_TEXT = "id code zone_code starts_at ends_at min_staff status notes assigned_count"
+_SHIFT_FIELDS: tuple[str, ...] = tuple(_SHIFT_FIELDS_TEXT.split())
+_shift_dict = records.row_mapper(_SHIFT_FIELDS)
 
 
 _SHIFT_SELECT = (
@@ -49,11 +37,9 @@ _SHIFT_SELECT = (
 )
 
 
-def get_shift(conn: records.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _SHIFT_SELECT + "WHERE s.code = ?", code, label="shift", error_code="shift_not_found"
-    )
-    return _shift_dict(row)
+get_shift = records.code_getter(
+    _SHIFT_SELECT + "WHERE s.code = ?", _SHIFT_FIELDS, "shift", "shift_not_found"
+)
 
 
 def create_shift(

@@ -15,31 +15,17 @@ _INCIDENT_SELECT = (
 )
 
 
-def _incident_dict(row: records.Row) -> dict[str, object]:
-    return records.row_dict(
-        row,
-        (
-            "id",
-            "code",
-            "zone_code",
-            "title",
-            "severity",
-            "status",
-            "mechanism",
-            "patient_count",
-            "lead_member_code",
-            "reported_at",
-            "resolved_at",
-            "description",
-        ),
-    )
+_INCIDENT_FIELDS_TEXT = (
+    "id code zone_code title severity status mechanism patient_count "
+    "lead_member_code reported_at resolved_at description"
+)
+_INCIDENT_FIELDS: tuple[str, ...] = tuple(_INCIDENT_FIELDS_TEXT.split())
+_incident_dict = records.row_mapper(_INCIDENT_FIELDS)
 
 
-def get_incident(conn: records.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _INCIDENT_SELECT + "WHERE i.code = ?", code, "incident", "incident_not_found"
-    )
-    return _incident_dict(row)
+get_incident = records.code_getter(
+    _INCIDENT_SELECT + "WHERE i.code = ?", _INCIDENT_FIELDS, "incident", "incident_not_found"
+)
 
 
 def require_open_incident(conn: records.Connection, code: str, takes: str) -> dict[str, object]:
