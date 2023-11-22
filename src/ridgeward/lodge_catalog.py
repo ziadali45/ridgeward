@@ -17,6 +17,7 @@ from datetime import timedelta
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
+from ridgeward.declared_creates import parent_prepare
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_common import creator, updater
 from ridgeward.register_lists import listing
@@ -125,11 +126,6 @@ get_room_type = dc.mapped_getter(
 )
 
 
-def _room_type_prepare(store: Store, cleaned: dict[str, object]) -> None:
-    prop = require_open_property(store.conn, str(cleaned["property_code"]))
-    cleaned["property_id"] = records.record_id(prop)
-
-
 create_room_type = creator(
     "room_type",
     get_room_type,
@@ -144,7 +140,7 @@ create_room_type = creator(
     ),
     "code property_id name capacity base_rate_cents bed_kind status notes",
     literals={"status": "active"},
-    prepare=_room_type_prepare,
+    prepare=parent_prepare(require_open_property, "property_code", "property_id"),
 )
 
 

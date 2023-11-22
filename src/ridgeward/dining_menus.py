@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.declared_creates import creator, updater
+from ridgeward.declared_creates import creator, parent_prepare, updater
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
@@ -113,10 +113,6 @@ def _menu_midcheck(cleaned: dict[str, object]) -> None:
     cleaned["ends_minute"] = end
 
 
-def _menu_prepare(store: Store, cleaned: dict[str, object]) -> None:
-    cleaned["venue_id"] = records.record_id(get_venue(store.conn, str(cleaned["venue_code"])))
-
-
 create_menu = creator(
     "dining_menus",
     "dining_menu",
@@ -134,7 +130,7 @@ create_menu = creator(
     ),
     "code venue_id name service starts_minute ends_minute notes",
     midcheck=("ends_minute", _menu_midcheck),
-    prepare=_menu_prepare,
+    prepare=parent_prepare(get_venue, "venue_code", "venue_id"),
 )
 
 

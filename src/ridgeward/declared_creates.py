@@ -12,6 +12,28 @@ from ridgeward.store import Store
 _REQUIRED = object()
 
 
+def parent_prepare(
+    getter: Callable[[sqlite3.Connection, str], dict[str, object]],
+    code_field: str,
+    id_field: str,
+    *,
+    optional: bool = False,
+) -> Callable[[Store, dict[str, object]], None]:
+    """Resolve one declared parent code to its id column.
+
+    A required parent must exist; an optional one leaves the
+    column null when no code was stated.
+    """
+
+    def prepare(store: Store, cleaned: dict[str, object]) -> None:
+        code = cleaned.get(code_field)
+        cleaned[id_field] = (
+            records.record_id(getter(store.conn, str(code))) if code or not optional else None
+        )
+
+    return prepare
+
+
 def declared_creator(
     getter: Callable[[sqlite3.Connection, str], dict[str, object]],
     fields: tuple[tuple[object, ...], ...],
