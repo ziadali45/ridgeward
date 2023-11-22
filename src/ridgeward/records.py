@@ -56,6 +56,15 @@ def row_dict(row: sqlite3.Row, fields: tuple[str, ...]) -> dict[str, object]:
     return {field: row[field] for field in fields}
 
 
+def row_mapper(fields: tuple[str, ...]) -> Callable[[sqlite3.Row], dict[str, object]]:
+    """A row-to-record mapper over one declared field list."""
+
+    def mapper(row: sqlite3.Row) -> dict[str, object]:
+        return row_dict(row, fields)
+
+    return mapper
+
+
 def record_id(record: Mapping[str, object]) -> int:
     """The integer id of a record dict, without stringly-typed call sites."""
     return int(str(record["id"]))
