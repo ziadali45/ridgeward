@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.declared_creates import creator, updater
+from ridgeward.declared_creates import creator, parent_prepare, updater
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -81,10 +81,6 @@ def _venue_midcheck(cleaned: dict[str, object]) -> None:
         )
 
 
-def _venue_prepare(store: Store, cleaned: dict[str, object]) -> None:
-    cleaned["zone_id"] = zones.zone_id(store.conn, str(cleaned["zone_code"]))
-
-
 create_venue = creator(
     "dining_venues",
     "dining_venue",
@@ -102,7 +98,7 @@ create_venue = creator(
     ),
     "code name kind zone_id seats status notes",
     midcheck=("status", _venue_midcheck),
-    prepare=_venue_prepare,
+    prepare=parent_prepare(zones.get_zone, "zone_code", "zone_id"),
 )
 
 

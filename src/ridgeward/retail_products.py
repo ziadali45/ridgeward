@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
-from ridgeward.declared_creates import creator, updater
+from ridgeward.declared_creates import creator, parent_prepare, updater
 from ridgeward.retail_common import margin_bps, refuse
 from ridgeward.retail_shops import get_shop
 from ridgeward.store import Store
@@ -69,10 +69,6 @@ def _money(value: int, field: str, ceiling: int) -> int:
     return validation.require_int(value, field, minimum=0, maximum=ceiling)
 
 
-def _product_prepare(store: Store, cleaned: dict[str, object]) -> None:
-    cleaned["shop_id"] = records.record_id(get_shop(store.conn, str(cleaned["shop_code"])))
-
-
 create_product = creator(
     "retail_products",
     "retail_product",
@@ -94,7 +90,7 @@ create_product = creator(
     ),
     "code shop_id name category price_cents cost_cents tax_bps stock_units "
     "reorder_point status notes",
-    prepare=_product_prepare,
+    prepare=parent_prepare(get_shop, "shop_code", "shop_id"),
 )
 
 
