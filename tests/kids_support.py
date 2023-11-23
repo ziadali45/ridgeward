@@ -10,9 +10,8 @@ bounds, with sibling and late arithmetic on round cents.
 """
 
 from cli_support import validation_error
-from conftest import Cli, flag_values, flags, leaf_helpers, seed_member
+from conftest import DAY, Cli, flag_values, flags, leaf_helpers, seed_member
 
-DAY = "2026-01-10"
 LEAD_CERTS = ("first_aid", "advanced_medical")
 ASSISTANT_CERTS = ("first_aid",)
 

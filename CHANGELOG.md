@@ -5,6 +5,220 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2023-12-25
+
+### Added
+
+- Patrol-core deepening: `incident timeline-summary` exports the
+  incident timeline with exact minute offsets and gaps, naming
+  quiet periods over a threshold; the reported and transition
+  events now stamp at their recorded times, not entry time.
+- `incident ageing` lists open incidents by exact age with
+  buckets, stale flags, and leadless count.
+- `patient outcomes` reports the triage-by-status matrix and
+  handover destination/transport mix for a report window.
+- `patient follow-ups` flags open patients whose care record
+  has gone quiet, including never-assessed patients.
+- `dispatch load` shows per-team load, idle teams, and the
+  spread a dispatcher balances against.
+- `dispatch response-times` measures response against a
+  target by severity, with nearest-rank p90 and breaches.
+- `search gaps` ranks where remaining probability sits and
+  flags unassigned high-priority areas and unverified clues.
+- `avalanche path-history` shows per-path control history,
+  release rates, and stale paths.
+- `forecast problem-trends` tracks the avalanche problem mix
+  over published bulletins with half-on-half deltas.
+- `forecast danger-trends` tracks per-band danger movement
+  and overall danger change over the same window.
+- `observation trends` summarises weather/avalanche/snowpack
+  observations and flags danger-4/5 days.
+- `closure history` totals closed minutes by zone and reason
+  and flags closures overdue to lift.
+- `terrain closure-history` totals feature closure days and
+  flags active closures past their window.
+- `debrief action-ageing` buckets open actions by priority
+  and overdue age, with on-time completion record.
+- `debrief lesson-linkage` shows whether lessons produced
+  actions and flags unlinked major/critical lessons.
+- `wellness sleep-debt` totals cumulative sleep debt per
+  member and flags heavy debt.
+- Commerce reconciliation: a read-only `commerce` group whose
+  first leaf states every trading area's stated, refunded,
+  other, and net cents over one window on each area's own
+  basis, footing exactly with share and refund basis points;
+  a negative-net area exits 1.
+
+- Commerce refund ageing: refunds per area bucketed by days
+  since paid back, with the oldest refund stated and
+  ninety-day-plus refunds exiting 1.
+
+- Commerce discount leakage: discounts and comps per area in
+  basis points of the undiscounted base, exiting 1 over a
+  stated threshold.
+
+- Commerce cancellation: lost bookings, fees kept, and
+  refunds per area by service cohort, with fee-recovery
+  basis points and a lost-rate threshold exit.
+
+- Commerce payment mix: recorded payments by method and
+  area with shares and averages, exiting 1 when the cash
+  share passes a stated threshold.
+
+- Commerce daily series: net cents per day per area with
+  weekend split, best and worst days, and negative-day exit.
+
+- Commerce lodge yield: occupancy, ADR, and RevPAR per
+  property with stays clipped to the window.
+
+- Commerce banquet conversion: pipeline conversion, enquiry
+  share, and deposit coverage by kind, space, or package.
+
+- Commerce loyalty movement: liability opening to closing
+  with breakage and redemption basis points, footing to
+  the point.
+
+- Commerce spa yield: therapist utilisation and net per
+  shift hour with turnaround counted as booked time.
+
+- Commerce tour yield: load, empty-seat value, and net per
+  capacity seat per product.
+
+- Commerce parking yield: net per space-day per lot with
+  overstay share and average stay.
+
+- Commerce dining yield: revenue per seat-day and per cover
+  with comp, waste, tip, and no-show basis points.
+
+- Commerce retail stock cover: weeks of cover and dead
+  stock at cost per shop, exiting 1 past a year of cover.
+
+- Commerce ticket yield: net per sale by channel or product
+  with scan acceptance in the totals.
+
+- Commerce event fill: capacity fill, fee collection, and
+  check-in rate per event.
+
+- Commerce kids yield: enrolment fill against room-day
+  capacity with net per place.
+
+- Commerce school yield: lesson fill and net per teaching
+  hour per instructor.
+
+- Commerce rental yield: fleet utilisation and net per
+  item-day per kind, exiting 1 on overdue items out.
+
+- Commerce guest impact: feedback SLA and satisfaction,
+  lost-property recovery, and group spend per head.
+
+- Commerce deposit exposure: live future bookings with
+  exact deposit shortfalls where a ledger exists.
+
+- Commerce receivables ageing: open ledger balances by age
+  bucket with each item stated.
+
+- Commerce unused value: points, sessions, and permits
+  guests hold unspent, with near-expiry value stated.
+
+- Commerce pipeline: booked future revenue by service
+  month and area over a stated horizon.
+
+- Commerce lead time: booking lead days per area with
+  buckets, mean, and median.
+
+- Commerce summary: window net and open obligations in one
+  answer, exiting 1 whenever any part would.
+
+- `ops evacuation-performance`: minutes and evacuees per
+  chair per event; exits 1 on in-progress evacuations a
+  day old or more.
+- `ops mutual-aid-lead-times`: lead time and outcomes by
+  agency; exits 1 on open requests past their needed-by
+  time.
+- `ops volunteer-retention`: hours, onboarding completeness,
+  and quiet attrition per volunteer; exits 1 on drifting
+  or incompletely onboarded active volunteers.
+- `ops radio-channel-health`: check quality and recency per
+  channel; exits 1 when an active channel's latest check
+  was unreachable or has gone stale.
+- `ops k9-training-consistency`: training minutes versus
+  the weekly pro-rata target per dog; exits 1 when an
+  operational dog falls under target.
+- `ops schedule-plan-risk`: unfilled seats by plan and role
+  with force-approved plans named; exits 1 on gaps in
+  approved or imminent plans.
+- `ops training-throughput`: sessions, seat use, attendance,
+  and scores by certification kind; exits 1 when attendance
+  falls under seventy percent.
+- `ops member-hours-equity`: assigned minutes and share per
+  active member with the max/min spread; exits 1 when the
+  load concentrates on one member.
+- `ops shift-fill-rate`: assigned seats versus minimum
+  staffing by zone; exits 1 when a live shift starts
+  below its minimum.
+- `ops cert-expiry-forecast`: certification expiry forecast
+  with sole-holder risk per kind; exits 1 on expired
+  credentials or a capability resting on one person.
+- `ops fleet-maintenance-forecast`: scheduled maintenance
+  by due date and remaining kilometres; exits 1 when any
+  record is overdue by either measure.
+- `ops fleet-parts-labour-mix`: parts versus labour spend
+  per vehicle with the implied labour rate; exits 1 on
+  labour-heavy vehicles.
+- `ops fleet-work-backlog`: open workshop orders aged by
+  priority; exits 1 on critical work over a week old or
+  any order open longer than thirty days.
+- `ops fleet-fuel-anomalies`: fill-to-fill consumption
+  segments against each vehicle's median; exits 1 on
+  segments above one and a half times the median.
+- `ops fleet-cost-per-hour-trend`: monthly fuel and labour
+  cost per engine hour with month-on-month change; exits 1
+  when the rate rises more than a quarter.
+- `ops procurement-vendor-scorecard`: promised lead time,
+  fill rate, and overdue orders per vendor; exits 1 on
+  orders past expected date with units outstanding.
+- `ops asset-warranty-horizon`: warranty expiry forecast
+  with purchase value at risk; exits 1 when a live asset's
+  warranty has already expired.
+- `ops facility-inspection-forecast`: inspection due
+  forecast per facility and kind, with uninspected
+  facilities named; exits 1 on overdue or latest-failed.
+- `ops facility-cost-variance`: estimate accuracy on
+  completed facility work by category; exits 1 when a
+  category lands more than a fifth over estimate.
+- `ops facility-backlog-value`: open facility work valued by
+  priority with blocked, overdue, and unassigned counts;
+  exits 1 on blocked or overdue urgent orders.
+- `ops snow-gun-idle`: days since each gun's last completed
+  run; exits 1 on ready guns idle past the threshold or
+  that have never completed a run.
+- `ops snow-wetbulb-bands`: efficiency split by wet-bulb
+  band; exits 1 when warm-band snow costs at least half
+  again the cold-band rate per centimetre.
+- `ops snow-plan-adherence`: planned versus actual start,
+  duration, and water per gun; exits 1 when water variance
+  exceeds a quarter of plan.
+- `ops snow-source-endurance`: days of water remaining per
+  source at its recent draw net of refill; exits 1 under
+  three days or below the low-level mark.
+- `ops snow-gun-efficiency`: water and energy per centimetre
+  of snow per gun; exits 1 when a gun exceeds the stated
+  litres-per-centimetre ceiling.
+- `ops lift-capacity-exposure`: rider places offered and lost
+  to holds from rated capacity and exact minutes; exits 1
+  when a lift loses a tenth of its scheduled places.
+- `ops lift-inspection-forecast`: due-date forecast per lift
+  and inspection kind, with never-inspected kinds named;
+  exits 1 on overdue or latest-failed inspections.
+- `ops lift-check-reliability`: per-lift pre-operation check
+  pass rates with critical-failure totals; exits 1 on a failed
+  latest check or a pass rate under ninety percent.
+- `ops lift-defect-aging`: open lift defects aged into buckets
+  by severity, with future-dated reports named separately;
+  exits 1 on defects open longer than thirty days.
+- `ops lift-downtime-pareto`: hold downtime by reason with exact
+  minutes, share, and cumulative share; exits 1 when a single
+  reason owns at least half of the window's downtime.
 ## [0.12.0] - 2023-12-25
 
 ### Added

@@ -54,11 +54,7 @@ cmd_window_add = hc.write(
     fields=("code starts_at ends_at wet_bulb_c_x10 wind_kmh", hc.NOTES),
 )
 cmd_window_list = hc.read(snow_windows.list_windows, fields=("verdict from_on to_on",))
-cmd_window_report = hc.read(
-    snow_windows.window_report,
-    fields=("as_of",),
-    negative=hc.key_negative("attention"),
-)
+cmd_window_report = hc.attention_read(snow_windows.window_report, "as_of")
 
 
 cmd_gun_show = hc.detail(
@@ -146,6 +142,4 @@ cmd_service_overdue = hc.read(
 cmd_production = hc.read(snow_reports.production, fields=("by from_on to_on",))
 cmd_season = hc.read(snow_reports.season, fields=("from_on to_on",))
 cmd_utilization = hc.read(snow_reports.utilization, fields=("from_on to_on",))
-cmd_summary = hc.read(
-    snow_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(snow_reports.summary, "as_of")

@@ -14,6 +14,7 @@ domain modules           members, zones, shifts, incidents, equipment,
                          competency, roster, reports, transfer, exports,
                          parking, retail, tour, kids, spa, fleet, lodge,
                          banquet, loyalty registers and reports,
+                         commerce cross-area reports (read-only),
                          command, heli, permits, trailheads, backup,
                          observability, records (shared record mechanics)
         |
@@ -56,6 +57,16 @@ vocab, timeutil, config  time parsing, settings
 - **Audit on every mutation.** Domain writes record actor, action,
   entity, and a small JSON detail in `audit_log` inside the same
   transaction as the change itself.
+- **Commerce reads, areas own.** The `commerce_*` modules are a
+  read-only lens over the trading areas: no tables, no writes, no
+  thirteenth revenue definition. Each leaf states the area basis it
+  used (sale day, closing day, check-in day, service cohort) and
+  reuses the owning area's totals or lot derivation where one
+  exists, so a commerce figure always traces back to an area
+  report. Rates are exact basis points; yield leaves state their
+  capacity denominator and require both window ends wherever days
+  divide. Problem leaves answer through an `attention` count and
+  exit 1, matching the area report contract.
 - **No environment reads in the domain.** `config.resolve_settings`
   runs once at the CLI boundary and injects a `Settings` value.
 

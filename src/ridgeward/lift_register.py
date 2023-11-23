@@ -73,9 +73,7 @@ create_lift = creator(
     "wind_limit_kmh installed_on notes",
     literals={"status": "standby"},
     midcheck=("wind_limit_kmh", _lift_midcheck),
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
-    ),
+    prepare=zones.zone_prepare,
 )
 
 

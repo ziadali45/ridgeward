@@ -8,6 +8,8 @@ call sites import this module directly as ``vocab_terrain``.
 
 from __future__ import annotations
 
+from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
+
 # Boundary segments: the rope lines, fences, signage, gates, and netting
 # that mark where patrolled terrain ends. A segment is ok, needs_repair
 # after a failed check, or closed (taken out of service); only a passing
@@ -49,13 +51,8 @@ REPAIR_OPEN_STATUSES = ("open", "in_progress")
 # feature never goes straight from the work crew back to the public.
 FEATURE_KINDS = ("jump", "rail", "box", "halfpipe", "quarterpipe", "wallride")
 FEATURE_DIFFICULTIES = ("small", "medium", "large", "extra_large")
-FEATURE_STATUSES = ("open", "closed", "maintenance", "retired")
-FEATURE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("closed", "maintenance", "retired"),
-    "closed": ("open", "maintenance", "retired"),
-    "maintenance": ("closed", "retired"),
-    "retired": (),
-}
+FEATURE_STATUSES = FACILITY_STATUSES
+FEATURE_TRANSITIONS = FACILITY_TRANSITIONS
 MAX_FEATURE_SIZE_M = 200
 
 # Inspection cadence per feature kind, in days. Air features (jumps,

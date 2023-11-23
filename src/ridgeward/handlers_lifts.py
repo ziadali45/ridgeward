@@ -117,9 +117,7 @@ cmd_log_list = hc.read(
     fields=(("lift_code", "lift"), "status from_on to_on"),
 )
 
-cmd_ops_summary = hc.read(
-    lift_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_ops_summary = hc.attention_read(lift_reports.summary, "as_of")
 
 
 def _downtime_negative(payload: object, _args: argparse.Namespace) -> bool:

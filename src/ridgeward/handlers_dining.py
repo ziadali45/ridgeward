@@ -146,9 +146,7 @@ cmd_roster_list = hc.read(
         "role from_on to_on",
     ),
 )
-cmd_summary = hc.read(
-    dining_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(dining_reports.summary, "as_of")
 cmd_revenue = hc.read(dining_reports.revenue, fields=("by from_on to_on",))
 cmd_waste_report = hc.read(
     dining_reports.waste_report,

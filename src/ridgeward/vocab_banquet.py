@@ -20,6 +20,8 @@ completed and payments equal the invoice total to the cent.
 
 from __future__ import annotations
 
+from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
+
 SPACE_KINDS = ("ballroom", "lodge", "terrace", "barn", "garden", "pavilion")
 LAYOUTS = ("seated", "standing", "theatre", "cabaret")
 # The capacity column each layout reads on a space record.
@@ -29,15 +31,8 @@ LAYOUT_CAPACITY_COLUMNS = {
     "theatre": "theatre_capacity",
     "cabaret": "cabaret_capacity",
 }
-SPACE_STATUSES = ("open", "closed", "maintenance", "retired")
-# Maintenance returns through ``closed`` so reopening is a
-# deliberate move; retiring is terminal.
-SPACE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("closed", "maintenance", "retired"),
-    "closed": ("open", "maintenance", "retired"),
-    "maintenance": ("closed", "retired"),
-    "retired": (),
-}
+SPACE_STATUSES = FACILITY_STATUSES
+SPACE_TRANSITIONS = FACILITY_TRANSITIONS
 MAX_SPACE_CAPACITY = 2_000
 MAX_RENTAL_CENTS = 10_000_000
 

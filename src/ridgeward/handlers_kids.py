@@ -151,14 +151,8 @@ cmd_incident_list = hc.read(
     negative=_incident_problems,
 )
 cmd_incident_notify = hc.write(kids_incidents.notify_parent, positional="code", fields=("at",))
-cmd_summary = hc.read(
-    kids_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
-cmd_attendance_report = hc.read(
-    kids_reports.attendance,
-    fields=("from_on to_on",),
-    negative=hc.key_negative("attention"),
-)
+cmd_summary = hc.attention_read(kids_reports.summary, "as_of")
+cmd_attendance_report = hc.attention_read(kids_reports.attendance, "from_on to_on")
 cmd_ratio_report = hc.read(
     kids_reports.ratio, fields=("as_of",), negative=hc.key_negative("breaches")
 )

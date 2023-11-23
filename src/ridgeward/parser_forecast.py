@@ -135,3 +135,15 @@ def add_forecast_commands(
     expire = g.add_parser("expire", help="sweep published bulletins past validity to expired")
     expire.add_argument("--at")
     expire.set_defaults(handler=handlers_forecast.cmd_forecast_expire)
+
+    trends = g.add_parser("problem-trends", help="problem mix trend over a window")
+    trends.add_argument("--at")
+    trends.add_argument("--days", type=int, default=30)
+    trends.add_argument("--region")
+    trends.set_defaults(handler=handlers_forecast.cmd_problem_trends)
+
+    danger = g.add_parser("danger-trends", help="danger movement per band")
+    danger.add_argument("--at")
+    danger.add_argument("--days", type=int, default=30)
+    danger.add_argument("--region")
+    danger.set_defaults(handler=handlers_forecast.cmd_danger_trends)

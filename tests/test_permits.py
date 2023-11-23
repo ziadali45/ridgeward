@@ -1,6 +1,6 @@
 """Backcountry permits: capacity, party accounting, overdue detection."""
 
-from conftest import Cli, flags, seed_zone
+from conftest import Cli, answer, flags, seed_zone
 
 
 def seed_trailhead(cli: Cli, capacity: int = 2) -> None:
@@ -133,17 +133,13 @@ def test_overdue_detection_and_sweep(cli: Cli) -> None:
     seed_trailhead(cli)
     issue(cli, "BP-01", party_size=3, starts="2020-01-01", expected="2020-01-01T18:00:00")
     cli.ok("permit", "advance", "BP-01", "active")
-    code, _, _ = cli.json("permit", "partial-return", "BP-01", "--members-returned", "1")
-    assert code == 1
-    code, payload, _ = cli.json("permit", "overdue")
-    assert code == 1
+    answer(cli, 1, "permit", "partial-return", "BP-01", "--members-returned", "1")
+    payload = answer(cli, 1, "permit", "overdue")
     assert [row["code"] for row in payload] == ["BP-01"]
-    code, summary, _ = cli.json("permit", "summary")
-    assert code == 1
+    summary = answer(cli, 1, "permit", "summary")
     assert summary["overdue_permits"] == ["BP-01"]
     assert summary["unaccounted_members"] == 2
-    code, marked, _ = cli.json("permit", "mark-overdue")
-    assert code == 1
+    marked = answer(cli, 1, "permit", "mark-overdue")
     assert marked == {"marked_overdue": ["BP-01"], "count": 1}
     assert cli.ok("permit", "show", "BP-01")["status"] == "overdue"
     # Trailhead cannot close with a party still out.

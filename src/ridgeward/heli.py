@@ -58,9 +58,7 @@ create_landing_zone = creator(
     ),
     "code zone_id name elevation_m surface status max_weight_kg notes",
     literals={"status": "active"},
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
-    ),
+    prepare=zones.zone_prepare,
 )
 
 

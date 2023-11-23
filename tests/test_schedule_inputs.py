@@ -1,6 +1,6 @@
 """Patrol scheduling inputs: requirements, availability, rest rules, shared builders."""
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, answer, flags, seed_member, seed_zone
 
 THU = "2026-12-24"
 FRI = "2026-12-25"
@@ -233,8 +233,7 @@ def test_mutations_require_actor(zone_cli: Cli) -> None:
         actor=None,
     )
     assert error == "actor_required"
-    code, payload, _ = zone_cli.json("schedule", "rest-list", actor=None)
-    assert code == 0
+    payload = answer(zone_cli, 0, "schedule", "rest-list", actor=None)
     assert payload[0]["role"] == "global"
 
 

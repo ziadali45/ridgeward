@@ -111,17 +111,13 @@ cmd_incident_list = hc.read(
     fields=(("departure_code", "departure"), "kind severity from_on to_on"),
     negative=_serious_incidents,
 )
-cmd_summary = hc.read(
-    tour_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(tour_reports.summary, "as_of")
 cmd_revenue = hc.read(
     tour_reports.revenue,
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_occupancy = hc.read(
-    tour_reports.occupancy, fields=("from_on to_on",), negative=hc.key_negative("attention")
-)
+cmd_occupancy = hc.attention_read(tour_reports.occupancy, "from_on to_on")
 cmd_guide_load = hc.read(
     tour_reports.guide_load, fields=("from_on to_on",), negative=hc.key_negative("overloaded")
 )

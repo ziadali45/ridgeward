@@ -7,11 +7,8 @@ cents chosen so tab arithmetic lands on whole figures: soup 1200,
 steak 4200, salad 1500, cake 900.
 """
 
-from cli_support import validation_error
-from conftest import Cli, area_helpers, coded_seed, flag_seed, seed_member, seed_zone
-
-DAY = "2026-01-10"
-
+from cli_support import flags, validation_error
+from conftest import DAY, Cli, area_helpers, coded_seed, flag_seed, seed_member, seed_zone
 
 seed_venue = coded_seed(
     "dining",
@@ -49,6 +46,16 @@ def seed_dining_base(cli: Cli) -> None:
     """Zone, member, Summit House open with four dinner items."""
     seed_zone(cli, "BASE-01", kind="building")
     seed_member(cli)
+    seed_summit_house(cli)
+
+
+def seed_summit_house(cli: Cli) -> None:
+    """Summit House open with four dinner items, zone already seeded.
+
+    Split from the base so a suite that already seeded BASE-01 for
+    another area (retail, in the payment-mix suite) can add the
+    restaurant without restating the zone.
+    """
     seed_venue(cli, name="Summit House")
     seed_menu(cli, name="Summit Dinner")
     seed_item(cli, name="Tomato Soup", allergens="dairy", dietary="vegetarian", prep_minutes="10")
@@ -132,3 +139,24 @@ seed_roster_shift = flag_seed(
     starts_at=f"{DAY}T17:00",
     ends_at=f"{DAY}T22:30",
 )
+
+
+def paid_steak_tab(cli: Cli, method: str, *, base: bool = True) -> None:
+    """Summit House open, one steak tab opened and paid in full.
+
+    The commerce suites state only the payment method; the tab,
+    item, exact total with tax, and payment moment live here.
+    ``base=False`` when another area base already seeded BASE-01.
+    """
+    if base:
+        seed_dining_base(cli)
+    else:
+        seed_summit_house(cli)
+    seed_tab(cli)
+    dining_ok(cli, "tab-item-add", *flags(tab="TAB-01", item="STEAK"))
+    dining_ok(
+        cli,
+        "tab-pay",
+        "TAB-01",
+        *flags(amount_cents="4568", method=method, paid_at=f"{DAY}T20:10"),
+    )

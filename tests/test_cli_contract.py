@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import Cli, seed_member
+from conftest import Cli, answer, seed_member
 from ridgeward import __version__
 from ridgeward.cli import build_parser, main
 
@@ -21,8 +21,7 @@ def test_mutation_requires_actor(cli: Cli) -> None:
         == "actor_required"
     )
     # Reads do not require an actor.
-    code, payload, _ = cli.json("member", "list", actor=None)
-    assert code == 0
+    payload = answer(cli, 0, "member", "list", actor=None)
     assert payload == []
 
 
@@ -93,7 +92,7 @@ def test_leaf_command_count() -> None:
                 walk(sub_parser, f"{prefix} {name}".strip())
 
     walk(parser, "")
-    assert len(leaves) == 825
+    assert len(leaves) == 897
     assert "shift assign" in leaves
     assert "report coverage" in leaves
     assert "terrain readiness" in leaves
@@ -117,6 +116,32 @@ def test_leaf_command_count() -> None:
     assert "lodge summary" in leaves
     assert "banquet summary" in leaves
     assert "loyalty summary" in leaves
+    assert "commerce reconciliation" in leaves
+    assert "commerce refund-ageing" in leaves
+    assert "commerce discount-leakage" in leaves
+    assert "commerce cancellation" in leaves
+    assert "commerce payment-mix" in leaves
+    assert "commerce daily-series" in leaves
+    assert "commerce lodge-yield" in leaves
+    assert "commerce banquet-conversion" in leaves
+    assert "commerce loyalty-movement" in leaves
+    assert "commerce spa-yield" in leaves
+    assert "commerce tour-yield" in leaves
+    assert "commerce parking-yield" in leaves
+    assert "commerce dining-yield" in leaves
+    assert "commerce retail-stock-cover" in leaves
+    assert "commerce ticket-yield" in leaves
+    assert "commerce event-fill" in leaves
+    assert "commerce kids-yield" in leaves
+    assert "commerce school-yield" in leaves
+    assert "commerce rental-yield" in leaves
+    assert "commerce guest-impact" in leaves
+    assert "commerce deposit-exposure" in leaves
+    assert "commerce receivables-ageing" in leaves
+    assert "commerce unused-value" in leaves
+    assert "commerce pipeline" in leaves
+    assert "commerce lead-time" in leaves
+    assert "commerce summary" in leaves
 
 
 def test_module_entry_point_subprocess(tmp_path: Path) -> None:

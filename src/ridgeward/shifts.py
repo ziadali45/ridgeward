@@ -24,21 +24,9 @@ MAX_SHIFT_HOURS = 16
 ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
 
 
-def _shift_dict(row: records.Row) -> dict[str, object]:
-    return records.row_dict(
-        row,
-        (
-            "id",
-            "code",
-            "zone_code",
-            "starts_at",
-            "ends_at",
-            "min_staff",
-            "status",
-            "notes",
-            "assigned_count",
-        ),
-    )
+_SHIFT_FIELDS_TEXT = "id code zone_code starts_at ends_at min_staff status notes assigned_count"
+_SHIFT_FIELDS: tuple[str, ...] = tuple(_SHIFT_FIELDS_TEXT.split())
+_shift_dict = records.row_mapper(_SHIFT_FIELDS)
 
 
 _SHIFT_SELECT = (
@@ -49,11 +37,9 @@ _SHIFT_SELECT = (
 )
 
 
-def get_shift(conn: records.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _SHIFT_SELECT + "WHERE s.code = ?", code, label="shift", error_code="shift_not_found"
-    )
-    return _shift_dict(row)
+get_shift = records.code_getter(
+    _SHIFT_SELECT + "WHERE s.code = ?", _SHIFT_FIELDS, "shift", "shift_not_found"
+)
 
 
 def create_shift(
@@ -68,10 +54,9 @@ def create_shift(
     notes: str = "",
 ) -> dict[str, object]:
     clean_code = validation.require_code(code, "shift code")
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must be after starts_at", code="shift_window_invalid")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must be after starts_at", code="shift_window_invalid"
+    )
     if ends - starts > timedelta(hours=MAX_SHIFT_HOURS):
         raise ValidationError(
             f"a shift may not exceed {MAX_SHIFT_HOURS} hours", code="shift_too_long"

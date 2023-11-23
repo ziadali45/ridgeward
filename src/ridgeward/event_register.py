@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import records, terrain_common, timeutil, validation, zones
+from ridgeward import records, timeutil, validation, zones
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, ValidationError
@@ -127,13 +127,12 @@ def create_event(
     clean_code = validation.require_code(code, "event code")
     clean_name = validation.require_text(name, "name", max_length=160)
     clean_kind = validation.require_choice(kind, "kind", vocab.EVENT_KINDS)
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError(
-            f"ends_at {ends_at} must be after starts_at {starts_at}",
-            code="event_ends_before_start",
-        )
+    starts, ends = timeutil.event_window(
+        starts_at,
+        ends_at,
+        message=f"ends_at {ends_at} must be after starts_at {starts_at}",
+        code="event_ends_before_start",
+    )
     if ends - starts > timedelta(days=vocab.MAX_EVENT_DAYS):
         raise ValidationError(
             f"an event runs at most {vocab.MAX_EVENT_DAYS} days", code="event_too_long"
@@ -277,7 +276,7 @@ def update_event(
                     "confirmed entries already holding spots",
                     code="capacity_below_entries",
                 )
-        terrain_common.apply_updates(
+        records.apply_updates(
             store, actor, table="events", entity="event", record=event, updates=updates
         )
         sync_capacity_status(store, actor, get_event(store.conn, code))
@@ -302,7 +301,7 @@ def set_course(
                 f"the course locks once event {event['code']} opens (now {event['status']})",
                 code="course_locked",
             )
-        terrain_common.apply_updates(
+        records.apply_updates(
             store,
             actor,
             table="events",

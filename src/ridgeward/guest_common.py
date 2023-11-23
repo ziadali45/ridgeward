@@ -77,20 +77,21 @@ def transition(
     """Apply one validated guest mutation with its audit entry.
 
     Column names come only from the caller's fixed update dict,
-    never from user input; values stay bound parameters. The caller
+    never from user input, and are identifier-checked with the
+    table name; values stay bound parameters. The caller
     has already earned the move (state checks, proof, ratio, SLA);
     this is only the write-and-audit tail they all share. Runs
     inside the caller's write transaction.
     """
-    assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.execute_audited(
+    records.audited_update(
+        store,
         actor,
-        action,
-        entity,
-        records.record_id(record),
-        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), record["id"]),
-        detail,
+        table=table,
+        entity=entity,
+        record=record,
+        updates=updates,
+        detail=detail,
+        action=action,
     )
 
 

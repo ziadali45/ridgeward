@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation, zones
-from ridgeward.declared_creates import creator, updater
+from ridgeward.declared_creates import creator, parent_prepare, updater
 from ridgeward.errors import ConflictError
 from ridgeward.kids_common import audit_status, enrolled_children, present_children, require_ratio
 from ridgeward.register_lists import listing
@@ -57,10 +57,6 @@ def _room_midcheck(cleaned: dict[str, object]) -> None:
     cleaned["capacity"] = _clean_capacity(int(str(cleaned["capacity"])), str(cleaned["age_band"]))
 
 
-def _room_prepare(store: Store, cleaned: dict[str, object]) -> None:
-    cleaned["zone_id"] = zones.get_zone(store.conn, str(cleaned["zone_code"]))["id"]
-
-
 create_room = creator(
     "kids_rooms",
     "kids_room",
@@ -78,7 +74,7 @@ create_room = creator(
     "code name zone_id age_band capacity status notes",
     literals={"status": "closed"},
     midcheck=("capacity", _room_midcheck),
-    prepare=_room_prepare,
+    prepare=parent_prepare(zones.get_zone, "zone_code", "zone_id"),
 )
 
 

@@ -9,9 +9,8 @@ lands on exact, checkable cents.
 """
 
 from cli_support import validation_error
-from conftest import Cli, area_helpers, flag_values, flags, seed_member
+from conftest import DAY, Cli, area_helpers, flag_values, flags, seed_member
 
-DAY = "2026-01-10"
 GUIDE_CERTS = ("patrol", "first_aid", "avalanche_level_1", "avalanche_level_2")
 
 

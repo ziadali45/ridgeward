@@ -1,6 +1,6 @@
 """Error journal: refusals recorded, summarised, and pruned."""
 
-from conftest import Cli, flags, seed_zone_and_member
+from conftest import Cli, answer, flags, seed_zone_and_member
 
 
 def _fail_twice(cli: Cli) -> None:
@@ -40,8 +40,7 @@ def test_journal_filters_and_summary(cli: Cli) -> None:
 
 
 def test_empty_journal_summary_is_success(cli: Cli) -> None:
-    code, summary, _ = cli.json("errors", "summary")
-    assert code == 0
+    summary = answer(cli, 0, "errors", "summary")
     assert isinstance(summary, dict) and summary["total"] == 0
 
 
@@ -58,3 +57,37 @@ def test_journal_validation_is_loud(cli: Cli) -> None:
     assert cli.validation_error("errors", "list", "--limit", "0") == "out_of_range"
     assert cli.validation_error("errors", "summary", "--days", "0") == "out_of_range"
     assert cli.validation_error("errors", "prune", "--older-than-days", "0") == "out_of_range"
+
+
+def test_unexpected_failure_is_journalled_as_internal_error(cli: Cli, monkeypatch: object) -> None:
+    """A bug is tracked, not a traceback, and leaks no exception text."""
+    import json
+
+    import pytest
+
+    from ridgeward import handlers_ops
+
+    def boom(store: object, settings: object, args: object) -> object:
+        raise RuntimeError("patient detail that must not render")
+
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    monkeypatch.setattr(handlers_ops, "cmd_dashboard", boom)
+    code, _, err = cli.json("dashboard")
+    assert code == 2
+    lines = err.strip().splitlines()
+    # The structured log line carries the exception type only; the
+    # rendered error is the last line, as for typed errors.
+    assert json.loads(lines[0])["event"] == "command_internal_error"
+    assert json.loads(lines[0])["error"] == "RuntimeError"
+    assert json.loads("\n".join(lines[1:])) == {
+        "error": "internal_error",
+        "message": "internal error",
+    }
+    assert "patient detail" not in err
+    monkeypatch.undo()
+    events = cli.ok("errors", "list")
+    assert isinstance(events, list)
+    assert events[0]["code"] == "internal_error"
+    assert events[0]["exit_code"] == 2
+    assert events[0]["command"] == "dashboard"
+    assert events[0]["message"] == "internal error: RuntimeError"

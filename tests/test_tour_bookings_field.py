@@ -1,6 +1,6 @@
 """Tour bookings, waiver flow, equipment kit, and incident log."""
 
-from conftest import Cli, as_dict, as_list, flags
+from conftest import Cli, as_dict, as_list, flags, late_cancel_refused
 from tour_support import (
     DAY,
     booking_flags,
@@ -100,15 +100,13 @@ def test_cancellation_tiers_exact(tour_cli: Cli) -> None:
     )
     assert (half["hours_before"], half["fee_pct"]) == (1, 50)
     assert (half["cancellation_fee_cents"], half["refund_cents"]) == (12500, 12500)
-    tour_error(
+    late_cancel_refused(
+        tour_error,
         tour_cli,
         "cancellation_after_start",
         "booking-cancel",
         "BK-D",
-        "--reason",
-        "too late",
-        "--at",
-        f"{DAY}T09:00",
+        at=f"{DAY}T09:00",
     )
     tour_validation_error(tour_cli, "reason_required", "booking-cancel", "BK-D")
 

@@ -232,9 +232,7 @@ def advance_event(
             )
         if clean_status == "cancelled" and not clean_note:
             raise ValidationError("cancelling an evacuation requires --note", code="missing_field")
-        notes = event["notes"]
-        if clean_note:
-            notes = f"{notes}\n{clean_note}".strip() if notes else clean_note
+        notes = records.append_note(event["notes"], clean_note)
         store.execute_audited(
             actor,
             "status",

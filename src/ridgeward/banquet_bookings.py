@@ -24,8 +24,8 @@ from datetime import datetime, timedelta
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.banquet_common import booking_money, deposit_schedule, register, required_staffing
-from ridgeward.banquet_coordinators import require_active_coordinator
-from ridgeward.banquet_packages import require_active_package, require_minimum_guests
+from ridgeward.banquet_coordinators import get_coordinator, require_active_coordinator
+from ridgeward.banquet_packages import get_package, require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
 from ridgeward.errors import ValidationError
 from ridgeward.register_lists import window_listing
@@ -103,10 +103,9 @@ get_booking = dc.mapped_getter(
 
 
 def _event_window(starts_at: str, ends_at: str) -> tuple[datetime, datetime]:
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must be after starts_at", code="invalid_window")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must be after starts_at", code="invalid_window"
+    )
     if ends - starts > timedelta(minutes=MAX_EVENT_MINUTES):
         raise ValidationError(
             f"an event runs at most {MAX_EVENT_MINUTES} minutes", code="event_too_long"
@@ -124,31 +123,21 @@ def check_holds(
     exclude_booking_pk: int | None = None,
 ) -> None:
     """Space and coordinator overlap rules for one slot."""
-    tour_common.require_no_overlap(
+    owners = [("space_id", records.record_id(space), f"space {space['code']}")]
+    if coordinator is not None:
+        owners.append(
+            ("coordinator_id", records.record_id(coordinator), f"coordinator {coordinator['code']}")
+        )
+    tour_common.require_no_overlaps(
         conn,
+        tuple(owners),
         table="banquet_bookings",
-        column="space_id",
-        owner_pk=records.record_id(space),
-        owner_label=f"space {space['code']}",
         starts_at=starts,
         ends_at=ends,
         occupying=BOOKING_OCCUPYING_STATUSES,
         error_code="banquet_overlap",
         exclude_booking_pk=exclude_booking_pk,
     )
-    if coordinator is not None:
-        tour_common.require_no_overlap(
-            conn,
-            table="banquet_bookings",
-            column="coordinator_id",
-            owner_pk=records.record_id(coordinator),
-            owner_label=f"coordinator {coordinator['code']}",
-            starts_at=starts,
-            ends_at=ends,
-            occupying=BOOKING_OCCUPYING_STATUSES,
-            error_code="banquet_overlap",
-            exclude_booking_pk=exclude_booking_pk,
-        )
 
 
 def create_booking(
@@ -220,28 +209,16 @@ def create_booking(
     return get_booking(store.conn, clean_code)
 
 
-def _package_filter(conn: records.Connection, value: object) -> object:
-    from ridgeward.banquet_packages import get_package
-
-    return records.record_id(get_package(conn, str(value))) if value else None
-
-
-def _coordinator_filter(conn: records.Connection, value: object) -> object:
-    from ridgeward.banquet_coordinators import get_coordinator
-
-    return records.record_id(get_coordinator(conn, str(value))) if value else None
-
-
 list_bookings = window_listing(
     _BOOKING_SELECT,
     (
         (
             "space_code",
             "b.space_id",
-            lambda conn, v: records.record_id(get_space(conn, str(v))) if v else None,
+            records.id_filter(get_space),
         ),
-        ("package_code", "b.package_id", _package_filter),
-        ("coordinator_code", "b.coordinator_id", _coordinator_filter),
+        ("package_code", "b.package_id", records.id_filter(get_package)),
+        ("coordinator_code", "b.coordinator_id", records.id_filter(get_coordinator)),
         ("status", "b.status", BOOKING_STATUSES),
         ("kind", "b.kind", EVENT_KINDS),
     ),

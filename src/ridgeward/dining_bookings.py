@@ -197,11 +197,12 @@ def set_reservation_status(
     desk argues from later -- while a no-show reason is optional
     colour on a guest who simply never arrived.
     """
-    clean_status = validation.require_choice(status, "status", RESERVATION_STATUSES)
-    clean_reason = (
-        dc.require_reason(reason, "cancel a reservation")
-        if clean_status == "cancelled"
-        else validation.optional_text(reason, "reason", max_length=300)
+    clean_status, clean_reason = dc.required_status_reason(
+        status,
+        RESERVATION_STATUSES,
+        reason,
+        required_for=("cancelled",),
+        action="cancel a reservation",
     )
     with store.write_transaction():
         reservation = get_reservation(store.conn, code)

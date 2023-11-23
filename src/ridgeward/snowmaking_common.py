@@ -2,8 +2,8 @@
 
 Exact integer arithmetic for derived production rates, the weather
 verdict, and interval checks. Member, date, and update mechanics are
-reused from ``terrain_common`` rather than copied: they are the same
-rules (active member, no future install date, audited field updates)
+reused from ``terrain_common`` and ``records`` rather than copied:
+they are the same rules (active member, no future install date, audited updates)
 under a second name.
 """
 
@@ -11,12 +11,12 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from ridgeward import terrain_common, timeutil, validation, vocab_snowmaking
+from ridgeward import records, terrain_common, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 
 past_date = terrain_common.past_date
 as_of_date = terrain_common.as_of_date
-apply_updates = terrain_common.apply_updates
+apply_updates = records.apply_updates
 grouped_counts = terrain_common.grouped_counts
 overdue_days = terrain_common.overdue_days
 

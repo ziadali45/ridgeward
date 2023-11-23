@@ -179,7 +179,7 @@ list_bookings = window_listing(
         (
             "departure_code",
             "b.departure_id",
-            lambda conn, v: records.record_id(get_departure(conn, str(v))) if v else None,
+            records.id_filter(get_departure),
         ),
         ("status", "b.status", BOOKING_STATUSES),
     ),

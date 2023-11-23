@@ -95,6 +95,8 @@ Assignment roles and required certifications (valid on the shift date):
 | `incident advance CODE STATUS [--at T] [--note T]` | Move along the state machine |
 | `incident lead CODE MEMBER` | Assign the lead |
 | `incident note CODE TEXT` | Add a timeline note |
+| `incident timeline-summary CODE [--gap-threshold-minutes N]` | Timeline export with exact minute offsets from report, gaps between events, longest gap, and quiet periods over the threshold (default 60); exits 1 while any quiet period exists |
+| `incident ageing [--as-of T] [--stale-after-minutes N]` | Open incidents oldest first with exact age minutes, age buckets, stale flags at/over the threshold (default 240), and leadless count; exits 1 while any are stale |
 
 Severities: `minor`, `moderate`, `serious`, `critical`.
 States: `reported -> dispatched -> on_scene -> transporting -> resolved`,
@@ -119,9 +121,11 @@ Kinds: `toboggan`, `aed`, `oxygen`, `radio`, `splint_kit`,
 |---|---|
 | `observation add --kind K --summary T --observer NAME [--observed-at T] [--zone Z] [--temperature-c N] [--wind-kph N] [--new-snow-cm N] [--danger-level 1-5]` | Record an observation |
 | `observation list [--kind K] [--zone Z] [--limit N]` | List observations |
+| `observation trends [--as-of T] [--days N] [--zone Z]` | Per-kind counts, average temperature/danger in hundredths over recorded values, max wind, total new snow, and danger-4/5 observations; exits 1 while any high-danger observation is in the window |
 | `closure add --zone Z --reason R [--starts-at T] [--ends-at T] [--note T]` | Close a zone |
 | `closure list [--zone Z] [--status S]` | List closures |
 | `closure lift ID` | Lift a closure; reopens the zone if it was the last |
+| `closure history [--as-of T] [--zone Z]` | Closed minutes per zone and reason clipped to T, longest closure, and active closures past their planned end; exits 1 while any are overdue |
 
 Avalanche observations require `--danger-level`. Closure reasons:
 `avalanche_risk`, `weather`, `maintenance`, `incident`, `grooming`,
@@ -261,6 +265,8 @@ stderr clean for the JSON error contract.
 | `dispatch list [--incident I] [--team T] [--status S]` / `dispatch show CODE` | Inspect dispatches |
 | `dispatch advance CODE STATUS [--at T] [--note T]` | `assigned -> en_route -> on_scene -> returning -> completed` |
 | `dispatch summary` | Dispatch and mutual-aid counts, average response minutes |
+| `dispatch load [--from T] [--to T]` | Per-team load in the assigned-at window: dispatches, open/completed/cancelled, share and average response in hundredths, scene minutes, idle teams, and load spread among dispatchable teams |
+| `dispatch response-times [--target-minutes N] [--from T] [--to T]` | Assigned-to-on-scene minutes by incident severity (average hundredths, lower median, nearest-rank p90, max), breaches strictly over target (default 20); exits 1 while any breach exists |
 | `mutual-aid request CODE --incident I --agency A --kind K [--count N] [--needed-by T]` | Request outside help |
 | `mutual-aid list [--incident I] [--status S]` / `mutual-aid advance CODE STATUS` | Track requests |
 
@@ -272,6 +278,8 @@ stderr clean for the JSON error contract.
 | `patient list [--incident I] [--status S] [--triage T]` / `patient show CODE` | Inspect patients with care records |
 | `patient status CODE STATUS [--triage T]` | `under_care -> transported -> handed_over`, or `released`/`deceased` |
 | `patient summary` | Triage/status counts and care totals |
+| `patient outcomes [--from T] [--to T]` | Zero-filled triage-by-status outcome matrix for incidents reported in the half-open window, closed/handed-over shares in hundredths of a percent, handover destinations and transport modes |
+| `patient follow-ups [--as-of T] [--stale-after-minutes N]` | Open patients by minutes since last assessment/treatment (or incident report when never assessed), stale at/over the threshold (default 120); exits 1 while any are stale |
 | `assessment add PATIENT [--kind K] [--assessed-at T] [--assessor M] [--pulse N] [--spo2 N] ...` | Record range-checked vitals (at least one) |
 | `assessment list PATIENT` | Assessment history |
 | `treatment add PATIENT --kind K [--detail T] [--treated-at T] [--provider M]` | Record a treatment (medication needs `--detail`) |
@@ -292,6 +300,7 @@ stderr clean for the JSON error contract.
 | `avalanche material-move STOCK KIND --quantity N [--mission M]` | Ledger movement; `used` needs `--mission`; stock never goes negative |
 | `avalanche material-movements STOCK` | Ledger history with balances |
 | `avalanche summary` | Mission counts, releases, low stock (exit 1 when low) |
+| `avalanche path-history [--path P] [--as-of D] [--stale-after-days N]` | Per-path missions, results, release rate in hundredths, max crown/width, days since last completed mission; active paths stale at/over the threshold (default 14 days) or never completed exit 1 |
 
 ## Lift evacuation
 
@@ -356,6 +365,7 @@ availability is hundredths of a percent (`9063` is 90.63%).
 | `search clue-add --operation O --kind K --description T [--area A] [--significance S]` | Log a clue |
 | `search clue-list OPERATION [--significance S]` | Clue log |
 | `search summary OPERATION` | Probability-weighted coverage |
+| `search gaps OPERATION` | Remaining probability per area in hundredths of a point, worst first, unallocated probability, unassigned high-priority areas and unverified high clues; exits 1 while attention items exist on a live operation |
 
 ## Training, availability, payroll
 
@@ -595,6 +605,8 @@ future moment; a region with no live bulletin is stale and exits 1.
 | `forecast stale [--at T]` | Active regions with no live bulletin plus 72h coverage; exits 1 when any |
 | `forecast diff OLD NEW` | Danger, problem, and wording changes between bulletins |
 | `forecast expire [--at T]` | Sweep published bulletins past validity to expired; exits 1 when any |
+| `forecast problem-trends [--at T] [--days N] [--region R]` | Published-bulletin problem mix over the window ending at T (default 30 days), split at the midpoint with per-type delta, rising/falling types, and likelihood mix; drafts never count |
+| `forecast danger-trends [--at T] [--days N] [--region R]` | Per-band rating count, average level in hundredths, max, considerable-or-worse count, rising/falling counts, half averages, and earliest/latest/peak overall danger |
 ## Patrol scheduling
 
 | Command | Purpose |
@@ -699,6 +711,7 @@ salvage. Purchase order statuses: `draft`, `sent`,
 | `terrain closure-sync [--on D]` | Activate closures whose window started, complete those whose window ended |
 | `terrain sweep [--as-of D]` | Morning work list: open critical repairs, then overdue checks, inspections, repairs; exits 1 when any |
 | `terrain workload [--as-of D] [--days N]` | Checks, inspections, and open assigned repairs per active member, busiest first |
+| `terrain closure-history [--as-of D]` | Per-feature maintenance closures in exact inclusive days (cancelled closures add no days), longest closure, next scheduled closure, and active closures past their window; exits 1 while any are overdue |
 
 Segment kinds: `rope_line`, `fence`, `signage`, `gate`, `netting`.
 Segment statuses: `ok`, `needs_repair`, `closed`; a closed segment
@@ -738,6 +751,8 @@ Checkers, inspectors, and assignees must be active members.
 | `debrief summary [--as-of D]` | Programme summary: debriefs/lessons/actions by status, category, severity, overdue counts |
 | `debrief coverage [--from-on D] [--to-on D]` | Resolved incidents in the window without a closed debrief; exits 1 while any are missing (default window: last 90 days) |
 | `debrief facilitator-load` | Scheduled/held/closed/cancelled debriefs per facilitator |
+| `debrief action-ageing [--as-of D]` | Open actions by priority and overdue bucket (not due, 1-7, 8-30, 31-90, 91+ days), median/oldest overdue, and on-time completion share in hundredths; exits 1 while a high/critical action is overdue |
+| `debrief lesson-linkage` | Lessons linked to follow-up actions by category/severity, linked share in hundredths, repeat categories across debriefs, and unlinked major/critical lessons; exits 1 while any exist |
 
 Debrief statuses: `scheduled`, `held`, `closed`, `cancelled`.
 Attendee roles: `lead`, `medic`, `dispatcher`, `observer`,
@@ -772,6 +787,7 @@ newer review replaces it.
 | `wellness standdown-clear CODE --cleared-by L [--cleared-on D]` | Clear a stand-down (lead only, never the member themselves) |
 | `wellness standdown-active [--on-date D]` | Stand-downs covering a date; exits 1 when any |
 | `wellness summary [--on-date D] [--from D --to D]` | Coverage, flags, stand-downs, exposure by kind, violations; exits 1 on problems |
+| `wellness sleep-debt [--on-date D] [--days N] [--target-minutes N] [--flag-debt-minutes N]` | Cumulative sleep debt per active member over the window (missing check-ins counted as missing days, never assumed sleep), worst first; exits 1 while anyone reaches the flag debt (default 600 minutes) |
 
 Exposure kinds: `patrol`, `rescue`, `training`, `avalanche_control`,
 `lift_ops`. Stand-down reasons: `fatigue`, `illness`, `injury`,
@@ -1790,3 +1806,199 @@ cent value per point (default one), split by derived tier.
 Summary, tier, liability, and expiry reports exit 1 on
 points expiring inside thirty days, suspended or closed
 balances, projected downgrades, or lots found expiring.
+
+## Commerce reports
+
+| Command | Purpose |
+|---|---|
+| `commerce reconciliation [--from-on D] [--to-on D] [--area A]` | Stated, refunded, other, and net cents per trading area; exits 1 on a negative-net area |
+| `commerce refund-ageing [--as-of D] [--area A]` | Refunds aged 0-7/8-30/31-90/91+ days since paid back; exits 1 past 90 |
+| `commerce discount-leakage [--from-on D] [--to-on D] [--threshold-bps N]` | Discounts/comps in bps of undiscounted base; exits 1 over threshold |
+| `commerce cancellation [--from-on D] [--to-on D] [--threshold-bps N]` | Cancellations/no-shows, fees kept, refunds by service cohort; exits 1 over threshold |
+| `commerce payment-mix [--from-on D] [--to-on D] [--cash-threshold-bps N]` | Recorded payments by method/area; exits 1 when cash share passes threshold |
+| `commerce daily-series [--from-on D] [--to-on D]` | Net cents per day per area, weekend split; exits 1 on negative days |
+| `commerce lodge-yield --from-on D --to-on D` | Occupancy, ADR, RevPAR per property, stays clipped; exits 1 if oversold |
+| `commerce banquet-conversion [--by kind|space|package] [--from-on D] [--to-on D]` | Pipeline conversion, enquiry share, deposit coverage; exits 1 |
+| `commerce loyalty-movement --from-on D --to-on D [--point-value-cents N]` | Liability opening→closing, breakage, redemption rate; exits 1 on near expiry |
+| `commerce spa-yield --from-on D --to-on D` | Therapist utilisation, net per shift/booked hour; exits 1 if overbooked |
+| `commerce tour-yield --from-on D --to-on D` | Load, empty-seat value, net per seat/guest; exits 1 if overfull |
+| `commerce parking-yield --from-on D --to-on D` | Net per space-day, overstay share, average stay; exits 1 on negative lots |
+| `commerce dining-yield --from-on D --to-on D` | Revenue per seat-day/cover, comp/waste/tip bps, no-show rate; exits 1 |
+| `commerce retail-stock-cover --from-on D --to-on D` | Weeks of cover, dead stock at cost, margin/return bps; exits 1 past a year |
+| `commerce ticket-yield [--by channel|product] [--from-on D] [--to-on D]` | Discount/commission/refund bps, net per sale, scan acceptance; exits 1 |
+| `commerce event-fill --from-on D --to-on D` | Fill, waitlist, fee collection, check-in rate per event; exits 1 |
+| `commerce kids-yield --from-on D --to-on D` | Fill vs room-day capacity, sibling discount, net per place; exits 1 |
+| `commerce school-yield --from-on D --to-on D` | Fill, net per student/teaching hour per instructor; exits 1 |
+| `commerce rental-yield --from-on D --to-on D` | Utilisation, damage share, net per item-day; exits 1 on overdue out |
+| `commerce guest-impact --from-on D --to-on D` | Feedback SLA/satisfaction, lost recovery, group per-head; exits 1 |
+| `commerce deposit-exposure [--as-of D]` | Live future bookings, paid, balance, deposit shortfall; exits 1 |
+| `commerce receivables-ageing [--as-of D]` | Open ledger balances aged 0-7/8-30/31-90/91+; exits 1 past 90 |
+| `commerce unused-value [--as-of D] [--point-value-cents N]` | Loyalty/ticket points, spa sessions, permits unspent; exits 1 near expiry |
+| `commerce pipeline [--as-of D] [--months N]` | Booked revenue by service month/area; exits 1 on empty months |
+| `commerce lead-time --from-on D --to-on D` | Lead days mean/median/buckets per area; exits 1 on backdated records |
+| `commerce summary [--as-of D] [--from-on D] [--to-on D]` | Window net, shortfalls, receivables, pipeline; exits 1 on attention |
+
+Commerce is a read-only lens over the trading areas
+(ticketing, retail, dining, lodge, banquet, spa, school,
+rentals, tours, parking, events, kids). It owns no tables and
+invents no thirteenth revenue definition: each area keeps its
+own window basis (sale day, closing day, check-in day, service
+day) and its own net, stated beside the basis it used.
+Reconciliation rows foot exactly -- stated less refunds plus
+`other_cents` equals net -- where `other_cents` is where
+commission, cancellation and late fees, and returned deposits
+honestly live. Shares and refund rates are exact basis points.
+
+Refund ageing dates each refund on the day it was paid back
+(`refunded_on`, `returned_at`, settlement, or cancellation,
+per area) and buckets it by age at `--as-of`. Dining comps
+and rental damage are not refunds and state zero.
+
+Discount leakage divides each area's discounts (dining comps
+count as its discount) by its own undiscounted base over the
+reconciliation window. Areas with no discount concept state
+zero. `--threshold-bps` defaults to 2000 (twenty percent).
+
+Cancellation cohorts by service date: lost bookings in basis
+points of bookings, and fee recovery as fees kept over fees
+plus refunds. Ticketing/parking refunds, retail voids, and
+event withdrawals are named as what they are in the basis.
+
+Payment mix covers the four ledgers that record a method
+(retail, dining, lodge by `created_at`, banquet); areas
+without a method ledger are named absent in `coverage`,
+never silently folded in. Cash share defaults to a 5000 bps
+control threshold.
+
+Daily series states every day in a bounded window (731 days
+at most), zero days included, with best/worst day and
+weekend-versus-weekday net. Ticketing refunds land on the
+refund day here, as the ticket day grouping defines it.
+
+Lodge yield divides by capacity: available room-nights are
+non-retired rooms times window days, sold nights clip live
+stays to the window, and room revenue prorates per stay.
+Both window ends are required wherever days divide.
+
+Banquet conversion is confirmed plus completed over decided
+bookings in the event cohort; live enquiries state their
+share and deposit coverage separately instead of distorting
+the rate. A group mostly still enquiry exits 1.
+
+Loyalty movement foots opening plus earned less redeemed
+less expired to closing, to the point, on the loyalty area's
+own lot derivation. Voided earns state separately. Breakage
+and redemption rates divide by opening plus earned.
+
+Spa yield clips shift minutes to the window and counts
+treatment plus turnaround as booked minutes for occupying
+bookings; net is total less refund, so no-show fees yield
+and cancellations yield nothing.
+
+Tour yield counts live guests against surviving departure
+capacity; empty seats price at the stated per-head price.
+Cancellation fees yield in net without occupying a seat.
+
+Parking yield divides the area's own by-lot net by capacity
+times window days. All-lots permits keep their `ALL` row
+with no space denominator rather than being smeared across
+lots they may never have visited.
+
+Dining yield divides paid-tab totals by seat-days and
+covers; comp, waste, and tip shares state their bases, and
+a venue losing over a fifth of reservations to no-shows
+exits 1.
+
+Retail stock cover divides units on hand by the window's
+weekly selling rate. Dead stock is active products holding
+units that sold none in the window, valued at cost.
+
+Ticket yield divides discount by list price and commission
+and refunds by paid cents on the sold-on cohort; gate scan
+acceptance and duplicates ride in the totals, and any
+refusal in the window exits 1.
+
+Event fill divides confirmed entries by stated capacity;
+collection is fees paid over fees due with refunds beside
+net. A waitlist beside unfilled capacity exits 1.
+
+Kids yield counts each room once per session date a
+programme ran in it. Net matches kids revenue (total less
+refund plus late fees); sibling discount divides by price.
+
+School yield sums product places over teaching bookings;
+cancelled lessons yield their fee without places or
+minutes, matching school revenue's net.
+
+Rental yield divides returned periods and totals by
+non-retired item-days; late returns can push utilisation
+past one hundred percent and the figure says so.
+
+Guest impact judges response and resolution breaches at
+the window end, averages scored satisfaction in hundredths,
+and states lost-property recovery and group spend per head
+beside the feedback that may explain them.
+
+Deposit exposure states lodge and banquet shortfalls
+exactly against deposit due and the first tranche; areas
+without a payment ledger state totals labelled as such.
+
+Receivables ageing lists each open ledger balance (lodge
+folio, banquet invoice, dining tab, retail sale, event fee)
+with service day and age; booking totals without payments
+are exposure, not receivables.
+
+Unused value prorates spa sessions from package price and
+permits over remaining validity; points state at the given
+cent value. Value expiring within thirty days exits 1.
+
+Pipeline states live future bookings by service month over
+a stated horizon, zero months included. Paid exists only
+where a ledger does; empty months in the horizon exit 1.
+
+Lead time is service day less booked day, stated negative
+for backdated records rather than clipped. Ticketing leads
+sale to validity; events entry to start; the rest creation
+to service.
+
+Commerce summary defaults its window to the anchor month
+and rolls reconciliation, ageing, exposure, unused value,
+loyalty liability, and pipeline attention into one answer.
+## Operations analytics
+
+Cross-area quality reports. Rates are exact integers scaled by
+100 (`*_x100`, so 9063 means 90.63); a report exits 1 when its
+`attention` count is non-zero.
+
+| Command | Purpose |
+|---|---|
+| `ops lift-downtime-pareto [--from-on D] [--to-on D]` | Ended-hold minutes by reason, ranked, with share and cumulative share; exits 1 when one reason owns at least half the downtime |
+| `ops lift-defect-aging [--as-of D]` | Open defects in 0-7/8-30/31-90/91+ day buckets by severity, future-dated named apart; exits 1 when any open defect is older than 30 days |
+| `ops lift-check-reliability [--from-on D] [--to-on D]` | Check pass rate, critical failures, and latest result per lift; exits 1 when a latest check failed or a pass rate is under 90% |
+| `ops lift-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection due forecast per lift and kind (overdue/due_7/due_30/due_90/never); exits 1 on overdue, never-inspected, or latest-failed |
+| `ops lift-capacity-exposure [--from-on D] [--to-on D]` | Offered and lost rider places (x100) from rated capacity over running/hold minutes; exits 1 when a lift loses at least 10% of scheduled places |
+| `ops snow-gun-efficiency [--from-on D] [--to-on D] [--max-litres-per-cm N]` | Litres and kWh per centimetre of snow per gun (x100); exits 1 when a gun exceeds the litres-per-cm ceiling (default 10000) |
+| `ops snow-source-endurance [--as-of D] [--lookback-days N]` | Days remaining per source at recent completed-run draw net of refill (x10); exits 1 under three days or below the low-level mark |
+| `ops snow-plan-adherence [--from-on D] [--to-on D]` | Average start delay and duration variance (minutes x100) plus water variance per gun; exits 1 when water variance exceeds 25% of plan |
+| `ops snow-wetbulb-bands [--from-on D] [--to-on D]` | Runs, water, energy, depth, and litres per cm by wet-bulb band; exits 1 when the warmest band costs at least 1.5x the coldest per cm |
+| `ops snow-gun-idle [--as-of D] [--idle-days N]` | Days since each gun's last completed run; exits 1 when a non-maintenance gun is idle at least N days (default 14) or never ran |
+| `ops facility-backlog-value [--as-of D]` | Open work orders by priority with estimated cents, blocked, overdue, and unassigned counts; exits 1 on blocked work or overdue urgent work |
+| `ops facility-cost-variance [--from-on D] [--to-on D]` | Completed-work estimate versus actual cents and signed variance by category; exits 1 when a category lands over 20% over estimate |
+| `ops facility-inspection-forecast [--as-of D] [--within-days N]` | Latest-inspection forecast per facility and kind, uninspected facilities named `never`; exits 1 on overdue, never, or latest-failed |
+| `ops asset-warranty-horizon [--as-of D] [--within-days N]` | Warranty expiry forecast (calendar months, clamped) with purchase value at risk; exits 1 when a live asset's warranty already expired |
+| `ops procurement-vendor-scorecard [--as-of D]` | Per-vendor promised lead days (x100), fill rate, ordered cents, and overdue orders with max days late; exits 1 on overdue outstanding orders |
+| `ops fleet-cost-per-hour-trend [--from-on D] [--to-on D]` | Monthly fuel plus labour cents per engine-hour span (x100) with change versus the previous month; exits 1 on a rise over 25% |
+| `ops fleet-fuel-anomalies [--from-on D] [--to-on D]` | Fill-to-fill litres per 100 km (x100) against each vehicle's median segment; exits 1 on segments over 1.5x the median |
+| `ops fleet-work-backlog [--as-of D]` | Open fleet work orders by priority with oldest age and over-30-day counts; exits 1 on critical orders over a week or any over thirty days |
+| `ops fleet-parts-labour-mix [--from-on D] [--to-on D]` | Parts and labour cents, labour share, and implied labour rate per vehicle; exits 1 when labour is at least 85% of a vehicle's spend |
+| `ops fleet-maintenance-forecast [--as-of D] [--within-days N]` | Scheduled maintenance forecast by due date and remaining kilometres; exits 1 when any record is overdue by either measure |
+| `ops cert-expiry-forecast [--as-of D] [--within-days N]` | Latest credential per member/kind forecast with valid holders and sole-holder risk per kind; exits 1 on expired credentials or sole-holder risks |
+| `ops shift-fill-rate [--from-on D] [--to-on D]` | Assigned seats versus summed minimum staff by zone with fill rate; exits 1 when any live shift starts below minimum |
+| `ops member-hours-equity [--from-on D] [--to-on D]` | Confirmed/completed shift minutes and share per active member with max/min ratio; exits 1 when one member carries over 40% or the ratio reaches 3:1 |
+| `ops training-throughput [--from-on D] [--to-on D]` | Sessions, capacity, enrolled/attended/absent, attendance rate, seat use, and average score by certification kind; exits 1 under 70% attendance |
+| `ops schedule-plan-risk [--as-of D]` | Filled/unfilled seats by plan and role, force-approved plans named; exits 1 on unfilled seats in approved or starting-within-7-days plans |
+| `ops k9-training-consistency [--as-of D] [--days N]` | Sessions, minutes versus the 180-minute weekly pro-rata target, pass rate, and recency per dog; exits 1 when an operational dog is under target |
+| `ops radio-channel-health [--as-of D] [--stale-hours N]` | Clear rate, weak/unreachable checks, latest result, and emergency traffic per channel; exits 1 when an active channel is unreachable or stale |
+| `ops volunteer-retention [--as-of D] [--quiet-days N]` | Lifetime minutes, last worked, quiet days, and onboarding completeness per volunteer with median active minutes; exits 1 on quiet or incompletely onboarded active volunteers |
+| `ops mutual-aid-lead-times [--as-of D]` | Requests, people, average lead minutes (x100), completed/declined/open, and overdue-open by agency; exits 1 on open requests past needed-by |
+| `ops evacuation-performance [--from-on D] [--to-on D]` | Duration, minutes per chair, and evacuees per chair (x100) per event with plan capacity; exits 1 on in-progress events a day old or more |

@@ -1,6 +1,6 @@
 """Grooming runs and fleet maintenance rules."""
 
-from conftest import Cli, answer, flags, seed_zone
+from conftest import Cli, answer, flag_values, flags, seed_zone
 
 
 def seed_cat(cli: Cli, code: str = "CAT-01", odometer: int = 12000) -> None:
@@ -106,8 +106,7 @@ def test_maintenance_due_and_completion(cli: Cli) -> None:
         *flags(vehicle="CAT-01", kind="safety_check", due_odometer_km="12000"),
     )
     assert isinstance(record, dict)
-    code, due, _ = cli.json("fleet", "maintenance-due", "--within-days", "0")
-    assert code == 1
+    due = answer(cli, 1, "fleet", "maintenance-due", "--within-days", "0")
     assert isinstance(due, list) and due[0]["overdue"] is True
     done = cli.ok(
         "fleet",
@@ -156,40 +155,38 @@ def test_fuel_log_odometer_only_moves_forward(cli: Cli) -> None:
 
 
 def _vehicle(cli: Cli, code: str = "V-01", **overrides: str) -> object:
-    values = {"name": f"Vehicle {code}", "kind": "snowcat", "odometer_km": "12000"}
-    values.update(overrides)
+    values = flag_values(overrides, name=f"Vehicle {code}", kind="snowcat", odometer_km="12000")
     return cli.ok("fleet", "vehicle-add", code, *flags(**values))
 
 
 def _maintenance(cli: Cli, vehicle: str = "V-01", **overrides: str) -> dict[str, object]:
-    values = {"vehicle": vehicle, "kind": "service", "due_on": "2026-02-01"}
-    values.update(overrides)
+    values = flag_values(overrides, vehicle=vehicle, kind="service", due_on="2026-02-01")
     payload = cli.ok("fleet", "maintenance-schedule", *flags(**values))
     assert isinstance(payload, dict)
     return payload
 
 
 def _fuel(cli: Cli, vehicle: str = "V-01", **overrides: str) -> object:
-    values = {
-        "vehicle": vehicle,
-        "litres_tenths": "450",
-        "odometer_km": "12100",
-        "cost_cents": "7200",
-        "at": "2026-01-10T08:00:00",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        vehicle=vehicle,
+        litres_tenths="450",
+        odometer_km="12100",
+        cost_cents="7200",
+        at="2026-01-10T08:00:00",
+    )
     return cli.ok("fleet", "fuel-log", *flags(**values))
 
 
 def _fuel_refusal(cli: Cli, exit_code: int = 2, **overrides: str) -> str:
-    values = {
-        "vehicle": "V-01",
-        "litres_tenths": "100",
-        "odometer_km": "12100",
-        "cost_cents": "900",
-        "at": "2026-01-10T08:00:00",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        vehicle="V-01",
+        litres_tenths="100",
+        odometer_km="12100",
+        cost_cents="900",
+        at="2026-01-10T08:00:00",
+    )
     return cli.error("fleet", "fuel-log", *flags(**values), exit_code=exit_code)
 
 

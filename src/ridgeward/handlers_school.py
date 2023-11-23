@@ -102,11 +102,7 @@ cmd_rental_damage = hc.write(
         "description charge_cents reported_at",
     ),
 )
-cmd_summary = hc.read(
-    school_reports.summary,
-    fields=("on as_of",),
-    negative=hc.key_negative("attention"),
-)
+cmd_summary = hc.attention_read(school_reports.summary, "on as_of")
 cmd_revenue = hc.read(school_reports.revenue, fields=(("group_by", "by"), "from_on to_on"))
 cmd_workload = hc.read(school_reports.workload, fields=("from_on to_on",))
 cmd_overdue = hc.read(school_reports.overdue, fields=("as_of",), negative=hc.rows_negative)
