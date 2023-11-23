@@ -1,6 +1,6 @@
 """Asset warranty claims and lifecycle portfolio aggregates."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 from test_asset_procurement import receive_args, seed_order
 from test_asset_recalls import recall_args
 from test_asset_register import seed_asset
@@ -105,8 +105,7 @@ def test_portfolio_lifecycle_aggregates(cli: Cli) -> None:
     )
     cli.ok("asset", "warranty-advance", "WC-01", "approved", "--on", "2025-08-03")
     cli.json(*recall_args(serial_prefix="CP-", severity="critical"))
-    code, summary, _ = cli.json("asset", "portfolio", "--as-of", "2025-11-01")
-    assert code == 1
+    summary = answer(cli, 1, "asset", "portfolio", "--as-of", "2025-11-01")
     assert summary["open_recalls"] == 1
     assert summary["open_purchase_orders"] == 1
     # Line 1 untouched (360000) plus one radio outstanding (45000).

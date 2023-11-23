@@ -198,12 +198,12 @@ list_reservations = window_listing(
         (
             "property_code",
             "v.property_id",
-            lambda conn, v: records.record_id(get_property(conn, str(v))) if v else None,
+            records.id_filter(get_property),
         ),
         (
             "room_type_code",
             "v.room_type_id",
-            lambda conn, v: records.record_id(get_room_type(conn, str(v))) if v else None,
+            records.id_filter(get_room_type),
         ),
         ("status", "v.status", RESERVATION_STATUSES),
     ),
@@ -290,10 +290,12 @@ def set_reservation_status(
             "check-in and check-out have their own commands",
             code="invalid_state_transition",
         )
-    clean_reason = (
-        dc.require_reason(reason, "cancel a reservation")
-        if clean_status == "cancelled"
-        else validation.optional_text(reason, "reason", max_length=300)
+    _, clean_reason = dc.status_reason(
+        clean_status,
+        RESERVATION_STATUSES,
+        reason,
+        required_for=("cancelled",),
+        action="cancel a reservation",
     )
     settled_at = dc.moment(at, "at")
     terms: dict[str, int] = {}

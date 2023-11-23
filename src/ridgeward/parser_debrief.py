@@ -148,3 +148,10 @@ def add_debrief_commands(
 
     load = g.add_parser("facilitator-load", help="debriefs carried per facilitator")
     load.set_defaults(handler=handlers_debrief.cmd_facilitator_load)
+
+    ageing = g.add_parser("action-ageing", help="action ageing by priority")
+    ageing.add_argument("--as-of")
+    ageing.set_defaults(handler=handlers_debrief.cmd_action_ageing)
+
+    linkage = g.add_parser("lesson-linkage", help="lessons with follow-up actions")
+    linkage.set_defaults(handler=handlers_debrief.cmd_lesson_linkage)

@@ -15,6 +15,25 @@ from ridgeward.cli import main
 
 ACTOR = "dispatch"
 
+# The shared seed day most area suites state their records on.
+DAY = "2026-01-10"
+
+# Dashboard counts for the snowmaking, facilities, and K9 areas,
+# stated once: the dashboard shape pin splices these into its full
+# key list and the round-07 suite checks each one on an empty hill.
+SNOW_FACILITIES_K9_KEYS = (
+    "snow_guns_running",
+    "snow_guns_maintenance",
+    "snow_sources_low",
+    "snow_service_overdue",
+    "facilities_restricted",
+    "facilities_closed",
+    "work_orders_overdue",
+    "contractors_insurance_expired",
+    "dogs_operational",
+    "k9_deployments_open",
+)
+
 
 class Cli:
     """Run the real entry point and capture exit code plus parsed JSON."""
@@ -40,7 +59,14 @@ class Cli:
         if actor is not None:
             argv += ["--actor", actor]
         argv += list(args)
-        code = main(argv)
+        try:
+            code = main(argv)
+        except BaseException:
+            # Argparse prints usage and raises SystemExit before the
+            # capture below can run; drain it so the usage text does
+            # not pollute the next command's captured stderr.
+            self._capsys.readouterr()
+            raise
         captured = self._capsys.readouterr()
         return code, captured.out, captured.err
 
@@ -356,6 +382,80 @@ def flag_seed(area: str, leaf: str, **defaults: str | bool | None) -> Callable[.
     return seed
 
 
+# The exact morning-briefing header contract, stated once beside
+# the payload helper so suites pin the shape without restating it.
+BRIEFING_HEADER_KEYS = frozenset(
+    {
+        "active_members",
+        "banquet_bookings_today",
+        "banquet_enquiries_without_coordinator",
+        "banquet_milestones_overdue",
+        "banquet_spaces_open",
+        "bookings_today",
+        "closed_zones",
+        "complaints_open",
+        "debrief_actions_overdue",
+        "dogs_operational",
+        "equipment_overdue",
+        "events_open",
+        "events_running",
+        "expired_certifications",
+        "facilities_closed",
+        "fleet_service_overdue",
+        "fleet_work_orders_open",
+        "forecast_stale_regions",
+        "instructors_active",
+        "k9_deployments_open",
+        "kids_enrolled_today",
+        "kids_present_today",
+        "kids_rooms_open",
+        "kids_unnotified_incidents_today",
+        "lift_defects_critical_open",
+        "lifts_closed",
+        "lifts_maintenance",
+        "lifts_operating",
+        "lodge_arrivals_today",
+        "lodge_housekeeping_overdue",
+        "lodge_properties_open",
+        "lodge_rooms_ready",
+        "lost_items_unclaimed",
+        "lots_full",
+        "low_stock_products",
+        "loyalty_campaigns_live",
+        "loyalty_members_active",
+        "loyalty_points_expiring_soon",
+        "loyalty_points_outstanding",
+        "open_incidents",
+        "open_zones",
+        "parking_incidents_open",
+        "passes_active",
+        "rentals_overdue",
+        "retail_orders_overdue",
+        "scans_refused_today",
+        "segment_checks_overdue",
+        "segments_needs_repair",
+        "shops_open",
+        "sla_overdue",
+        "snow_guns_running",
+        "snow_sources_low",
+        "spa_bookings_today",
+        "spa_pools_open_without_check",
+        "spa_rooms_open",
+        "standdowns_active",
+        "tabs_open",
+        "tour_departures_today",
+        "tour_unsigned_bookings_today",
+        "tour_weather_holds_today",
+        "vehicles_in_service",
+        "vehicles_inside",
+        "vehicles_out_of_service",
+        "venues_open",
+        "wellness_flags_today",
+        "work_orders_overdue",
+    }
+)
+
+
 def briefing_payload(cli: Cli, expected: int, *args: str) -> dict[str, object]:
     """The morning briefing payload, asserting its quiet/not exit code."""
     code, payload, err = cli.json("report", "briefing", *args)
@@ -365,3 +465,25 @@ def briefing_payload(cli: Cli, expected: int, *args: str) -> dict[str, object]:
 
 
 SeedMember = Callable[..., None]
+
+
+def late_cancel_refused(
+    error: Callable[..., object],
+    cli: Cli,
+    expected: str,
+    leaf: str,
+    code: str,
+    *status: str,
+    at: str | None = None,
+) -> None:
+    """A cancellation stated too late, refused with its exact code.
+
+    Every booking area refuses the same late cancellation the
+    same way; suites state only the area error wrapper, the
+    leaf, the record, and whether the leaf takes a status word
+    and a moment.
+    """
+    args = [leaf, code, *status, "--reason", "too late"]
+    if at is not None:
+        args += ["--at", at]
+    error(cli, expected, *args)

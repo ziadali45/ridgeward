@@ -9,9 +9,8 @@ percent deposit due is 5,000 (4,999.5 rounded half up).
 """
 
 from cli_support import flag_error_factory, refused_factory, validation_error
-from conftest import Cli, area_helpers, coded_seed, flags
+from conftest import DAY, Cli, area_helpers, coded_seed, flags
 
-DAY = "2026-01-10"
 __all__ = ["DAY"]
 
 seed_property = coded_seed(

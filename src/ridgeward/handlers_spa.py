@@ -144,18 +144,14 @@ cmd_water_check_list = hc.read(
     fields=(("room_code", "room"), "out_of_range_only from_on to_on"),
     negative=hc.flag_rows_negative("out_of_range_only"),
 )
-cmd_summary = hc.read(spa_reports.summary, fields=("as_of",), negative=hc.key_negative("attention"))
+cmd_summary = hc.attention_read(spa_reports.summary, "as_of")
 cmd_revenue = hc.read(
     spa_reports.revenue,
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_utilisation = hc.read(
-    spa_reports.utilisation, fields=("from_on to_on",), negative=hc.key_negative("attention")
-)
-cmd_quality = hc.read(
-    spa_reports.quality, fields=("from_on to_on",), negative=hc.key_negative("attention")
-)
+cmd_utilisation = hc.attention_read(spa_reports.utilisation, "from_on to_on")
+cmd_quality = hc.attention_read(spa_reports.quality, "from_on to_on")
 
 
 cmd_booking_show = hc.detail(

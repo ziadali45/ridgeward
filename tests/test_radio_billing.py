@@ -1,6 +1,6 @@
 """Radio discipline and incident cost recovery in exact cents."""
 
-from conftest import Cli, answer, flags, seed_member, seed_open_incident
+from conftest import Cli, answer, flag_values, flags, seed_member, seed_open_incident
 
 
 def _message_flags(message: str, **extra: str) -> tuple[str, ...]:
@@ -88,8 +88,7 @@ def test_emergency_traffic_and_radio_checks(zone_member_cli: Cli) -> None:
     )
     assert code == 1
     assert isinstance(check, dict) and check["result"] == "unreachable"
-    code, summary, _ = zone_member_cli.json("radio", "summary")
-    assert code == 1
+    summary = answer(zone_member_cli, 1, "radio", "summary")
     assert isinstance(summary, dict)
     assert summary["traffic_by_kind"] == {"emergency": 1}
     assert summary["unreachable_members"][0]["member_code"] == "M-01"
@@ -204,32 +203,31 @@ def test_rate_card_mismatch_and_void(cli: Cli) -> None:
 
 
 def _channel(cli: Cli, code: str = "CH-01", **overrides: str) -> object:
-    values = {"name": f"Channel {code}", "frequency": "146.520"}
-    values.update(overrides)
+    values = flag_values(overrides, name=f"Channel {code}", frequency="146.520")
     return cli.ok("radio", "channel-add", code, *flags(**values))
 
 
 def _message(cli: Cli, exit_code: int = 0, **overrides: str) -> object:
-    values = {
-        "channel": "CH-01",
-        "from_call": "Summit",
-        "to_call": "Base",
-        "message": "All clear on the ridge",
-        "at": "2026-01-10T09:00:00",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        channel="CH-01",
+        from_call="Summit",
+        to_call="Base",
+        message="All clear on the ridge",
+        at="2026-01-10T09:00:00",
+    )
     return answer(cli, exit_code, "radio", "log-add", *flags(**values))
 
 
 def _message_refusal(cli: Cli, exit_code: int = 2, **overrides: str) -> str:
-    values = {
-        "channel": "CH-01",
-        "from_call": "Summit",
-        "to_call": "Base",
-        "message": "Refused traffic",
-        "at": "2026-01-10T09:00:00",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        channel="CH-01",
+        from_call="Summit",
+        to_call="Base",
+        message="Refused traffic",
+        at="2026-01-10T09:00:00",
+    )
     return cli.error("radio", "log-add", *flags(**values), exit_code=exit_code)
 
 

@@ -159,11 +159,9 @@ def test_campaign_window_and_overdue_signs(zone_cli: Cli) -> None:
             interval_days="30",
         ),
     )
-    code, overdue, _ = zone_cli.json("safety", "sign-overdue")
-    assert code == 1
+    overdue = answer(zone_cli, 1, "safety", "sign-overdue")
     assert isinstance(overdue, list) and overdue[0]["code"] == "SIGN-OLD"
-    code, summary, _ = zone_cli.json("safety", "summary")
-    assert code == 1
+    summary = answer(zone_cli, 1, "safety", "summary")
     assert isinstance(summary, dict)
     assert summary["overdue_inspections"] == ["SIGN-OLD"]
 

@@ -125,6 +125,15 @@ cmd_coverage = hc.read(
     negative=hc.key_negative("missing_count"),
 )
 cmd_facilitator_load = hc.read(debrief_reports.facilitator_load)
+cmd_action_ageing = hc.read(
+    debrief_reports.action_ageing,
+    fields=("as_of",),
+    negative=hc.key_negative("urgent_overdue_count"),
+)
+cmd_lesson_linkage = hc.read(
+    debrief_reports.lesson_linkage,
+    negative=hc.key_negative("unlinked_serious_count"),
+)
 
 
 cmd_debrief_show = hc.detail(

@@ -15,7 +15,7 @@ from datetime import date, datetime
 
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
 from ridgeward import ticketing_common as _ticketing
-from ridgeward.errors import ValidationError
+from ridgeward.errors import EnvironmentError_, ValidationError
 from ridgeward.store import Store
 
 num = _ticketing.num
@@ -24,7 +24,8 @@ ratio_round = snowmaking_common.ratio_round
 date_range = snowmaking_common.date_range
 window_bounds = snowmaking_common.window_bounds
 pct_x10 = snowmaking_common.pct_x10
-apply_updates = terrain_common.apply_updates
+apply_updates = records.apply_updates
+audited_update = records.audited_update
 as_of_date = terrain_common.as_of_date
 
 
@@ -167,6 +168,8 @@ def create_coded(
     """
     records.ensure_code_available(store.conn, table, code, label, duplicate_code)
     names = columns.split()
+    for name in names:
+        records.require_identifier(name)
     fixed = literals or {}
     bound = iter(values)
     params = tuple(fixed[name] if name in fixed else next(bound) for name in names)
@@ -253,7 +256,8 @@ def required_status_reason(
         required_for=required_for,
         action=action,
     )
-    assert clean_status is not None
+    if clean_status is None:
+        raise EnvironmentError_("internal record shape broken: status move lost its status")
     return clean_status, clean_reason
 
 
@@ -429,35 +433,6 @@ def window_span(start: str | None, end: str | None) -> tuple[date, date]:
     if end and not start:
         first = last
     return first, last
-
-
-def audited_update(
-    store: Store,
-    actor: str,
-    *,
-    table: str,
-    entity: str,
-    record: dict[str, object],
-    updates: dict[str, object],
-    detail: dict[str, object],
-) -> None:
-    """One audited field update that always lands.
-
-    Unlike ``apply_updates`` there is no no-op refusal: the
-    caller has already earned the change (a repriced booking, a
-    completed milestone), and the audit detail states the
-    figures that matter beside the field list.
-    """
-    assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.execute_audited(
-        actor,
-        "update",
-        entity,
-        records.record_id(record),
-        f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), records.record_id(record)),
-        detail,
-    )
 
 
 def booking_status_prologue(

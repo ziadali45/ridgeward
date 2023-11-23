@@ -82,3 +82,44 @@ def today_utc() -> date:
 def now_stamp() -> str:
     """Current UTC time in stored form, for created/updated columns."""
     return format_datetime(now_utc())
+
+
+def window_bounds(from_at: str | None, to_at: str | None) -> tuple[str | None, str | None]:
+    """Half-open report window bounds in stored form, validated once.
+
+    Either bound may be absent (open-ended); when both are present
+    the end must be strictly after the start, because an empty or
+    backwards window is a caller error, not an empty report.
+    """
+    start = parse_datetime(from_at, "from") if from_at else None
+    finish = parse_datetime(to_at, "to") if to_at else None
+    if start is not None and finish is not None and finish <= start:
+        raise ValidationError("--to must be after --from", code="invalid_window")
+    return (
+        format_datetime(start) if start else None,
+        format_datetime(finish) if finish else None,
+    )
+
+
+def shift_window(from_at: str, to_at: str) -> tuple[datetime, datetime]:
+    """A required shift-report window, refused when empty or backwards."""
+    start = parse_datetime(from_at, "from")
+    end = parse_datetime(to_at, "to")
+    if end <= start:
+        raise ValidationError("--to must be after --from", code="shift_window_invalid")
+    return start, end
+
+
+def event_window(
+    starts_at: str, ends_at: str, *, message: str, code: str
+) -> tuple[datetime, datetime]:
+    """A stated start/end pair, refused when the end is not after.
+
+    Each area keeps its own refusal wording and code; the parse
+    and the ordering rule are the same everywhere.
+    """
+    starts = parse_datetime(starts_at, "starts_at")
+    ends = parse_datetime(ends_at, "ends_at")
+    if ends <= starts:
+        raise ValidationError(message, code=code)
+    return starts, ends

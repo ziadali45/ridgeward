@@ -66,9 +66,7 @@ create_equipment = creator(
     "code name kind zone_id status serial last_checked_on next_due_on",
     literals={"status": "in_service"},
     midcheck=("last_checked_on", _equipment_midcheck),
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"])) if c.get("zone_code") else None
-    ),
+    prepare=zones.zone_prepare,
 )
 
 

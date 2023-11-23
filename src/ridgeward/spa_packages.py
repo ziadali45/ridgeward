@@ -19,6 +19,7 @@ from datetime import date
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
+from ridgeward.declared_creates import parent_prepare
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_common import creator, move_status
 from ridgeward.spa_treatments import get_treatment
@@ -66,15 +67,6 @@ def _package_midcheck(cleaned: dict[str, object]) -> None:
         )
 
 
-def _package_prepare(store: Store, cleaned: dict[str, object]) -> None:
-    treatment_code = cleaned["treatment_code"]
-    cleaned["treatment_id"] = (
-        records.record_id(get_treatment(store.conn, str(treatment_code)))
-        if treatment_code
-        else None
-    )
-
-
 create_package = creator(
     "package",
     get_package,
@@ -97,7 +89,7 @@ create_package = creator(
     "code guest_name treatment_id sessions_total price_cents purchased_on expires_on status notes",
     literals={"status": "active"},
     midcheck=("expires_on", _package_midcheck),
-    prepare=_package_prepare,
+    prepare=parent_prepare(get_treatment, "treatment_code", "treatment_id", optional=True),
 )
 
 

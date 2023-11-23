@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from ridgeward import members, records, timeutil, validation, vocab_terrain, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.terrain_common import apply_updates, as_of_date, event_datetime, past_date
+from ridgeward.terrain_common import as_of_date, event_datetime, past_date
 
 _FEATURE_SELECT = (
     "SELECT f.*, z.code AS zone_code, "
@@ -206,7 +206,7 @@ def update_feature(
                 f"feature {feature['code']} is retired and cannot be updated",
                 code="feature_retired",
             )
-        apply_updates(store, actor, "terrain_features", "terrain_feature", feature, updates)
+        records.apply_updates(store, actor, "terrain_features", "terrain_feature", feature, updates)
     return get_feature(store.conn, code)
 
 

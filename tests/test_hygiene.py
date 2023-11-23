@@ -59,3 +59,20 @@ def test_no_todo_markers_in_source() -> None:
             if marker in text:
                 offenders.append(f"{source.name}: {marker}")
     assert offenders == []
+
+
+def test_no_bare_asserts_in_source() -> None:
+    """Production narrowing must survive ``python -O``.
+
+    records.dict_list states the rule; this pins it tree-wide so a
+    bare assert cannot creep back into a report or register.
+    """
+    import ast
+
+    offenders = []
+    for source in (REPO_ROOT / "src").rglob("*.py"):
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assert):
+                offenders.append(f"{source.name}:{node.lineno}")
+    assert offenders == []

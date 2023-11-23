@@ -58,6 +58,13 @@ def get_gun(conn: records.Connection, code: str) -> dict[str, object]:
     return _gun_dict(row)
 
 
+# The rated-flow bound creation and correction share, stated once.
+_RATED_FLOW = validation.bounded(
+    "rated_flow_lpm",
+    vocab_snowmaking.MAX_RATED_FLOW_LPM,
+    vocab_snowmaking.MIN_RATED_FLOW_LPM,
+)
+
 create_gun = creator(
     "snow_guns",
     "snow_gun",
@@ -68,14 +75,7 @@ create_gun = creator(
         ("code", validation.code_field("gun code")),
         ("name", validation.text("name", 160)),
         ("kind", validation.choice("kind", vocab_snowmaking.GUN_KINDS)),
-        (
-            "rated_flow_lpm",
-            validation.bounded(
-                "rated_flow_lpm",
-                vocab_snowmaking.MAX_RATED_FLOW_LPM,
-                vocab_snowmaking.MIN_RATED_FLOW_LPM,
-            ),
-        ),
+        ("rated_flow_lpm", _RATED_FLOW),
         (
             "installed_on",
             lambda v: timeutil.format_date(snowmaking_common.past_date(v, "installed_on")),
@@ -86,9 +86,7 @@ create_gun = creator(
     ),
     "code zone_id name kind status rated_flow_lpm installed_on notes",
     literals={"status": "ready"},
-    prepare=lambda store, c: c.__setitem__(
-        "zone_id", zones.zone_id(store.conn, str(c["zone_code"]))
-    ),
+    prepare=zones.zone_prepare,
     detail=lambda c: {"code": c["code"], "zone": c["zone_code"], "kind": c["kind"]},
 )
 
@@ -156,15 +154,7 @@ def update_gun(
     """Correct gun facts; retired guns are frozen, running keeps its rating."""
     updates = validation.collect_updates(
         ("name", name, validation.text("name")),
-        (
-            "rated_flow_lpm",
-            rated_flow_lpm,
-            validation.bounded(
-                "rated_flow_lpm",
-                vocab_snowmaking.MAX_RATED_FLOW_LPM,
-                vocab_snowmaking.MIN_RATED_FLOW_LPM,
-            ),
-        ),
+        ("rated_flow_lpm", rated_flow_lpm, _RATED_FLOW),
         ("notes", notes, validation.optional("notes")),
     )
     with store.write_transaction():

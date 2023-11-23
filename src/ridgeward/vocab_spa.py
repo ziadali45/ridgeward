@@ -21,17 +21,12 @@ as ``x10`` figures, never floats.
 
 from __future__ import annotations
 
+from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
+
 ROOM_KINDS = ("treatment", "couples", "sauna", "pool", "hydro", "relaxation")
 ROOM_ZONES = ("wet", "dry", "quiet", "thermal", "garden")
-ROOM_STATUSES = ("open", "closed", "maintenance", "retired")
-# Maintenance returns through ``closed`` so reopening a pool
-# re-earns its water check; retiring is terminal.
-ROOM_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("closed", "maintenance", "retired"),
-    "closed": ("open", "maintenance", "retired"),
-    "maintenance": ("closed", "retired"),
-    "retired": (),
-}
+ROOM_STATUSES = FACILITY_STATUSES
+ROOM_TRANSITIONS = FACILITY_TRANSITIONS
 POOL_ROOM_KIND = "pool"
 MAX_ROOM_CAPACITY = 40
 

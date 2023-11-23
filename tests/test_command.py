@@ -1,6 +1,6 @@
 """Incident command: posts, roles, periods, objectives, resource orders."""
 
-from conftest import Cli, flags, seed_member, seed_zone
+from conftest import Cli, answer, flags, seed_member, seed_zone
 
 
 def seed_post(cli: Cli) -> None:
@@ -170,8 +170,7 @@ def test_resource_orders_block_demobilization(cli: Cli) -> None:
     # Cannot skip approval, cannot demobilize with the order open.
     assert cli.error("command", "order-advance", "RO-01", "filled") == ("invalid_state_transition")
     assert cli.error("command", "post-status", "CP-01", "demobilized") == "open_resource_orders"
-    code, payload, _ = cli.json("command", "summary")
-    assert code == 1
+    payload = answer(cli, 1, "command", "summary")
     assert payload["open_orders_by_priority"] == {"high": 1}
     assert payload["posts_by_status"] == {"active": 1}
     cli.ok("command", "order-advance", "RO-01", "approved")

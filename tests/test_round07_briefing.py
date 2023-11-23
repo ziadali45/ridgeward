@@ -5,6 +5,7 @@ file pins how snowmaking, facilities, and K9 appear in the shared
 operational counts and the morning attention list.
 """
 
+from cli_support import SNOW_FACILITIES_K9_KEYS
 from conftest import Cli, briefing_payload, day_offset, flags, seed_member
 from test_round07_integration import _inspection, _seed, _service, _work_order
 
@@ -179,18 +180,7 @@ def test_new_areas_answer_on_empty_database(cli: Cli) -> None:
     ):
         assert cli.ok("export", kind)["records"] == [], kind
     board = cli.ok("dashboard")
-    for key in (
-        "snow_guns_running",
-        "snow_guns_maintenance",
-        "snow_sources_low",
-        "snow_service_overdue",
-        "facilities_restricted",
-        "facilities_closed",
-        "work_orders_overdue",
-        "contractors_insurance_expired",
-        "dogs_operational",
-        "k9_deployments_open",
-    ):
+    for key in SNOW_FACILITIES_K9_KEYS:
         assert board[key] == 0, key
 
 

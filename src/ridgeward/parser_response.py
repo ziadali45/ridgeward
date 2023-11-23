@@ -79,6 +79,17 @@ def add_dispatch_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     summary = dispatch_sub.add_parser("summary", help="dispatch and mutual-aid summary")
     summary.set_defaults(handler=handlers_response.cmd_dispatch_summary)
 
+    load = dispatch_sub.add_parser("load", help="per-team dispatch load and idle teams")
+    load.add_argument("--from", dest="from_at")
+    load.add_argument("--to", dest="to_at")
+    load.set_defaults(handler=handlers_response.cmd_dispatch_load)
+
+    response = dispatch_sub.add_parser("response-times", help="response vs target")
+    response.add_argument("--target-minutes", type=int, default=20)
+    response.add_argument("--from", dest="from_at")
+    response.add_argument("--to", dest="to_at")
+    response.set_defaults(handler=handlers_response.cmd_dispatch_response_times)
+
 
 def add_mutual_aid_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     mutual = sub.add_parser("mutual-aid", help="mutual aid requests")
@@ -138,6 +149,16 @@ def add_patient_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
 
     summary = patient_sub.add_parser("summary", help="patient and care summary")
     summary.set_defaults(handler=handlers_response.cmd_patient_summary)
+
+    outcomes = patient_sub.add_parser("outcomes", help="triage-by-status outcome matrix")
+    outcomes.add_argument("--from", dest="from_at")
+    outcomes.add_argument("--to", dest="to_at")
+    outcomes.set_defaults(handler=handlers_response.cmd_patient_outcomes)
+
+    followups = patient_sub.add_parser("follow-ups", help="open patients gone quiet")
+    followups.add_argument("--as-of")
+    followups.add_argument("--stale-after-minutes", type=int, default=120)
+    followups.set_defaults(handler=handlers_response.cmd_patient_followups)
 
     assessment = sub.add_parser("assessment", help="patient assessments and vitals")
     assessment_sub = assessment.add_subparsers(dest="assessment_command", required=True)

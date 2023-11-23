@@ -8,6 +8,7 @@ audited shape instead of a copy per register.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from typing import NamedTuple
 
 from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
@@ -30,10 +31,12 @@ def audit_status(
     """Move one coded row's status and reason, audited with actor.
 
     The table name comes only from literal call sites in the tour
-    modules; every value travels as a bound parameter. Runs inside
-    the caller's write transaction, so a departure cancellation
-    and the booking refunds it cascades into commit together.
+    modules and is identifier-checked; every value travels as a
+    bound parameter. Runs inside the caller's write transaction,
+    so a departure cancellation and the booking refunds it
+    cascades into commit together.
     """
+    records.require_identifier(table, "table")
     store.conn.execute(
         f"UPDATE {table} SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
         (status, reason, timeutil.now_stamp(), record["id"]),
@@ -46,6 +49,17 @@ def audit_status(
     }
     detail.update(extra or {})
     store.audit(actor, "status", entity, int(str(record["id"])), detail)
+
+
+class StemMechanics(NamedTuple):
+    """The register mechanics one area common re-exports by name."""
+
+    register: Callable[..., None]
+    move_status: Callable[..., None]
+    apply_register_update: Callable[..., None]
+    apply_inline_update: Callable[..., None]
+    creator: Callable[..., Callable[..., dict[str, object]]]
+    updater: Callable[..., Callable[..., dict[str, object]]]
 
 
 class StemRegisters:
@@ -75,6 +89,17 @@ class StemRegisters:
         self._prefix = prefix
         self._duplicate = duplicate
         self._stems = stems
+
+    def mechanics(self) -> StemMechanics:
+        """Every mechanic, in the order area commons state them."""
+        return StemMechanics(
+            self.register,
+            self.move_status,
+            self.apply_register_update,
+            self.apply_inline_update,
+            self.creator,
+            self.updater,
+        )
 
     def _names(self, stem: str) -> tuple[str, str, str]:
         if self._stems is not None:
@@ -279,6 +304,7 @@ def unique_member(
     table: str, label: str, error_code: str, duplicate_code: str, role: str
 ) -> Callable[[Store, dict[str, object]], None]:
     """Prepare step linking one active member, once per register."""
+    records.require_identifier(table, "table")
 
     def prepare(store: Store, cleaned: dict[str, object]) -> None:
         member = members.active_member(

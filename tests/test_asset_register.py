@@ -1,22 +1,22 @@
 """Asset register: registration, depreciation, retirement, and search."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flag_values, flags
 
 
 def seed_asset(cli: Cli, code: str = "A-01", **overrides: str | None) -> object:
-    values: dict[str, str | bool | None] = {
-        "name": f"Asset {code}",
-        "kind": "aed",
-        "manufacturer": "CardioPeak",
-        "model": "CP-9",
-        "serial_number": f"SN-{code}",
-        "acquired_on": "2025-01-15",
-        "purchase_cost_cents": "120000",
-        "salvage_cents": "20000",
-        "useful_life_months": "10",
-        "warranty_months": "24",
-    }
-    values.update(overrides)
+    values = flag_values(
+        overrides,
+        name=f"Asset {code}",
+        kind="aed",
+        manufacturer="CardioPeak",
+        model="CP-9",
+        serial_number=f"SN-{code}",
+        acquired_on="2025-01-15",
+        purchase_cost_cents="120000",
+        salvage_cents="20000",
+        useful_life_months="10",
+        warranty_months="24",
+    )
     return cli.ok("asset", "add", code, *flags(**values))
 
 
@@ -34,18 +34,17 @@ def seed_radio(cli: Cli) -> object:
 
 
 def _add_values(**overrides: str | None) -> dict[str, str | bool | None]:
-    values: dict[str, str | bool | None] = {
-        "name": "Spare AED",
-        "kind": "aed",
-        "manufacturer": "CardioPeak",
-        "serial_number": "SN-X",
-        "acquired_on": "2025-01-15",
-        "purchase_cost_cents": "120000",
-        "salvage_cents": "20000",
-        "useful_life_months": "10",
-    }
-    values.update(overrides)
-    return values
+    return flag_values(
+        overrides,
+        name="Spare AED",
+        kind="aed",
+        manufacturer="CardioPeak",
+        serial_number="SN-X",
+        acquired_on="2025-01-15",
+        purchase_cost_cents="120000",
+        salvage_cents="20000",
+        useful_life_months="10",
+    )
 
 
 def seed_recall_fleet(cli: Cli) -> None:
@@ -202,8 +201,7 @@ def test_portfolio_by_status_and_kind(cli: Cli) -> None:
     seed_radio(cli)
     seed_asset(cli, "A-03", serial_number="SN-OLD")
     cli.ok("asset", "retire", "A-03", "--reason", "Battery swelling", "--retired-on", "2025-04-15")
-    code, summary, _ = cli.json("asset", "portfolio", "--as-of", "2025-11-15")
-    assert code == 0
+    summary = answer(cli, 0, "asset", "portfolio", "--as-of", "2025-11-15")
     assert summary["asset_count"] == 3
     assert summary["total_cost_cents"] == 300000
     # A-01 at salvage 20000, A-02 58000, A-03 frozen at retirement 90000.

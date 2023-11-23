@@ -1,6 +1,6 @@
 """Lodge reservations: pricing, deposit, inventory, settlement."""
 
-from conftest import Cli, as_dict, as_list
+from conftest import Cli, as_dict, as_list, late_cancel_refused
 from lodge_support import (
     DAY,
     cancel_reservation,
@@ -143,16 +143,14 @@ def test_cancellation_tiers_settle_against_deposit(cli: Cli) -> None:
     assert (paid["purpose"], paid["balance_cents"], paid["folio_status"]) == ("folio", 0, "settled")
     # On the check-in date cancellation is refused outright.
     seed_reservation(cli, "RES-04")
-    lodge_error(
+    late_cancel_refused(
+        lodge_error,
         cli,
         "cancellation_after_checkin",
         "reservation-status",
         "RES-04",
         "cancelled",
-        "--reason",
-        "too late",
-        "--at",
-        f"{DAY}T09:00",
+        at=f"{DAY}T09:00",
     )
 
 

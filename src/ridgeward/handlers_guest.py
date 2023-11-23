@@ -126,9 +126,7 @@ cmd_group_update = hc.write(
 )
 cmd_group_advance = hc.write(guest_groups.advance_group, positional="code status", fields=("on",))
 
-cmd_summary = hc.read(
-    guest_reports.summary, fields=("as_of",), negative=hc.key_negative("attention")
-)
+cmd_summary = hc.attention_read(guest_reports.summary, "as_of")
 cmd_sla_report = hc.read(guest_reports.sla_report, fields=("as_of",), negative=hc.rows_negative)
 cmd_retention_report = hc.read(
     guest_reports.retention_report, fields=("as_of",), negative=hc.rows_negative

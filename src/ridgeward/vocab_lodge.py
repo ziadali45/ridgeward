@@ -15,16 +15,11 @@ passed inspection; no manual status move can assert it.
 
 from __future__ import annotations
 
+from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
+
 PROPERTY_KINDS = ("hotel", "lodge", "chalet", "hostel", "apartment")
-PROPERTY_STATUSES = ("open", "closed", "maintenance", "retired")
-# Maintenance returns through ``closed`` so reopening is a
-# deliberate move; retiring a property is terminal.
-PROPERTY_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("closed", "maintenance", "retired"),
-    "closed": ("open", "maintenance", "retired"),
-    "maintenance": ("closed", "retired"),
-    "retired": (),
-}
+PROPERTY_STATUSES = FACILITY_STATUSES
+PROPERTY_TRANSITIONS = FACILITY_TRANSITIONS
 
 BED_KINDS = ("single", "twin", "double", "queen", "king", "bunk", "sofa_bed")
 ROOM_TYPE_STATUSES = ("active", "retired")

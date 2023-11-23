@@ -9,7 +9,7 @@ forty in an ISO week paid at time-and-a-half.
 from __future__ import annotations
 
 from ridgeward import members, records, timeutil, validation, vocab
-from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.store import Store
 
 OVERTIME_WEEKLY_MINUTES = 40 * 60
@@ -26,10 +26,9 @@ def add_availability(
     reason: str = "",
 ) -> dict[str, object]:
     clean_kind = validation.require_choice(kind, "kind", vocab.AVAILABILITY_KINDS)
-    starts = timeutil.parse_datetime(starts_at, "starts_at")
-    ends = timeutil.parse_datetime(ends_at, "ends_at")
-    if ends <= starts:
-        raise ValidationError("ends_at must be after starts_at", code="shift_window_invalid")
+    starts, ends = timeutil.event_window(
+        starts_at, ends_at, message="ends_at must be after starts_at", code="shift_window_invalid"
+    )
     clean_reason = validation.optional_text(reason, "reason", max_length=500)
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)
@@ -206,10 +205,7 @@ def payroll_summary(
     is the latest one effective on or before the window start; members
     without a rate are reported with null pay, never silently zero.
     """
-    start = timeutil.parse_datetime(from_at, "from")
-    end = timeutil.parse_datetime(to_at, "to")
-    if end <= start:
-        raise ValidationError("--to must be after --from", code="shift_window_invalid")
+    start, end = timeutil.shift_window(from_at, to_at)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.name AS member_name, "
         "strftime('%Y-%W', s.starts_at) AS week, "

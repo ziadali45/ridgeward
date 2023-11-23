@@ -15,6 +15,7 @@ from retail_support import (
     pay,
     ring,
     seed_product,
+    seed_return,
     seed_sale,
     seed_shop,
 )
@@ -133,27 +134,14 @@ def test_returns_refund_exact_cumulative_shares(retail_cli: Cli) -> None:
     # 9999 gross, tax 874.9125 -> 875, total 10874 over three units.
     done = pay(retail_cli, "SALE-01", 10874)
     assert isinstance(done, dict) and done["total_cents"] == 10874
-    first = leaf_ok(
-        retail_cli,
-        "return-add",
-        "RET-01",
-        sale="SALE-01",
-        product="GLOVE-01",
-        quantity="1",
-        reason="too small",
-        returned_at="2026-02-09T10:00",
-    )
+    first = seed_return(retail_cli)
     assert isinstance(first, dict)
     assert first["refund_cents"] == 3625  # 10874/3 = 3624.67, half up
     assert first["net_cents"] == 3625 and first["days_since_sale"] == 30
     assert first["window_days_remaining"] == 0 and first["stock_units"] == 3
-    second = leaf_ok(
+    second = seed_return(
         retail_cli,
-        "return-add",
         "RET-02",
-        sale="SALE-01",
-        product="GLOVE-01",
-        quantity="1",
         condition="damaged",
         reason="torn seam",
         returned_at="2026-02-09T11:00",

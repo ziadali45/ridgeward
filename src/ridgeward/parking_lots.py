@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
-from ridgeward.declared_creates import creator, updater
+from ridgeward.declared_creates import creator, parent_prepare, updater
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -108,10 +108,6 @@ def _lot_midcheck(cleaned: dict[str, object]) -> None:
     )
 
 
-def _lot_prepare(store: Store, cleaned: dict[str, object]) -> None:
-    cleaned["zone_id"] = zones.zone_id(store.conn, str(cleaned["zone_code"]))
-
-
 create_lot = creator(
     "parking_lots",
     "parking_lot",
@@ -144,7 +140,7 @@ create_lot = creator(
     "code name zone_id capacity ev_spaces accessible_spaces status hourly_cents "
     "overstay_cents_per_hour lost_ticket_fee_cents grace_minutes max_stay_minutes notes",
     midcheck=("accessible_spaces", _lot_midcheck),
-    prepare=_lot_prepare,
+    prepare=parent_prepare(zones.get_zone, "zone_code", "zone_id"),
 )
 
 

@@ -1,6 +1,6 @@
 """Avalanche forecast reports: current, matrix, coverage, and handover."""
 
-from conftest import Cli, flags
+from conftest import Cli, answer, flags
 from test_forecast_bulletins import (
     AT,
     add_evidence,
@@ -14,8 +14,7 @@ from test_forecast_bulletins import (
 
 
 def test_current_stale_and_public_summary(forecast_cli: Cli) -> None:
-    code, payload, _ = forecast_cli.json("forecast", "current", "--region", "FR-01", "--at", AT)
-    assert code == 1
+    payload = answer(forecast_cli, 1, "forecast", "current", "--region", "FR-01", "--at", AT)
     assert payload["stale"] is True
     assert payload["current"] is None
     assert payload["last_published"] is None
@@ -27,10 +26,10 @@ def test_current_stale_and_public_summary(forecast_cli: Cli) -> None:
     published_bulletin(forecast_cli)
     rate_note = forecast_cli.ok("forecast", "show", "B-01")
     assert rate_note["ratings"][0]["trend"] == "rising"
-    answer = forecast_cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
-    assert answer["stale"] is False
-    assert answer["current"]["code"] == "B-01"
-    assert answer["current"]["problems"][0]["problem_type"] == "wind_slab"
+    current = forecast_cli.ok("forecast", "current", "--region", "FR-01", "--at", AT)
+    assert current["stale"] is False
+    assert current["current"]["code"] == "B-01"
+    assert current["current"]["problems"][0]["problem_type"] == "wind_slab"
     public = forecast_cli.ok("forecast", "current", "--region", "FR-01", "--at", AT, "--public")
     assert public["headline"] == (
         "North Alps: Considerable (3/5) avalanche danger until "
@@ -79,16 +78,14 @@ def test_danger_matrix_and_stale_regions(forecast_cli: Cli) -> None:
     assert rows["FR-03"]["bulletin"] is None
     # Suspended regions are gaps in the matrix but not stale alarms.
     assert matrix["stale_active_regions"] == []
-    code, stale, _ = forecast_cli.json("forecast", "stale", "--at", AT)
-    assert code == 0
+    stale = answer(forecast_cli, 0, "forecast", "stale", "--at", AT)
     assert stale["stale_regions"] == [] and stale["count"] == 0
     coverage = {row["region"]: row for row in stale["coverage"]}
     assert coverage["FR-01"]["covered_until"] == "2027-01-11T06:00:00"
     assert coverage["FR-01"]["uncovered_hours_next_72"] == 54.0
     assert coverage["FR-02"]["next_published_from"] is None
     later = "2027-01-12T12:00:00"
-    code, stale, _ = forecast_cli.json("forecast", "stale", "--at", later)
-    assert code == 1
+    stale = answer(forecast_cli, 1, "forecast", "stale", "--at", later)
     assert [row["region"] for row in stale["stale_regions"]] == ["FR-01", "FR-02"]
     assert stale["stale_regions"][0]["last_published"]["valid_until"] == "2027-01-11T06:00:00"
     matrix = forecast_cli.ok("forecast", "matrix", "--at", later)
@@ -183,8 +180,7 @@ def test_forecast_text_output(forecast_cli: Cli) -> None:
 
 
 def test_coverage_merges_adjacent_bulletins(forecast_cli: Cli) -> None:
-    code, stale, _ = forecast_cli.json("forecast", "stale", "--at", AT)
-    assert code == 1
+    stale = answer(forecast_cli, 1, "forecast", "stale", "--at", AT)
     assert stale["coverage"] == [
         {
             "region": "FR-01",

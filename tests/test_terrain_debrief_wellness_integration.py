@@ -8,7 +8,8 @@ plumbing every other area already uses.
 import json
 from pathlib import Path
 
-from conftest import Cli, day_offset, flags, seed_member, seed_zone, write_json
+from cli_support import BRIEFING_HEADER_KEYS
+from conftest import Cli, answer, day_offset, flags, seed_member, seed_zone, write_json
 
 
 def _resolve_incident(cli: Cli, code: str, title: str, severity: str) -> None:
@@ -248,8 +249,7 @@ def test_morning_briefing_collects_attention(cli: Cli) -> None:
 
 
 def test_morning_briefing_quiet_on_empty_database(cli: Cli) -> None:
-    code, briefing, _ = cli.json("report", "briefing")
-    assert code == 0
+    briefing = answer(cli, 0, "report", "briefing")
     assert isinstance(briefing, dict)
     assert briefing["quiet"] is True
     assert briefing["attention"] == []
@@ -295,8 +295,7 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
             }
         ],
     )
-    code, result, _ = cli.json("import", "standdowns", str(standdown_file))
-    assert code == 1
+    result = answer(cli, 1, "import", "standdowns", str(standdown_file))
     assert isinstance(result, dict)
     failures = result["failures"]
     assert isinstance(failures, list)
@@ -332,8 +331,7 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
             },
         ],
     )
-    code, result, _ = cli.json("import", "actions", str(action_file))
-    assert code == 1
+    result = answer(cli, 1, "import", "actions", str(action_file))
     assert isinstance(result, dict)
     assert result["imported"] == ["ACT-02"]
     failures = result["failures"]
@@ -446,41 +444,12 @@ def test_segment_export_csv_headers(cli: Cli) -> None:
 
 def test_briefing_header_shape_and_explicit_date(cli: Cli) -> None:
     _seed(cli)
-    code, briefing, err = cli.json("report", "briefing", "--on-date", day_offset(0))
-    assert code == 1, err
+    briefing = answer(cli, 1, "report", "briefing", "--on-date", day_offset(0))
     assert isinstance(briefing, dict)
     assert briefing["on_date"] == day_offset(0)
     header = briefing["header"]
     assert isinstance(header, dict)
-    assert set(header) == {
-        "active_members",
-        "open_zones",
-        "closed_zones",
-        "open_incidents",
-        "equipment_overdue",
-        "expired_certifications",
-        "forecast_stale_regions",
-        "segments_needs_repair",
-        "segment_checks_overdue",
-        "debrief_actions_overdue",
-        "standdowns_active",
-        "wellness_flags_today",
-        "snow_guns_running",
-        "snow_sources_low",
-        "facilities_closed",
-        "work_orders_overdue",
-        "dogs_operational",
-        "k9_deployments_open",
-        "lifts_operating",
-        "lifts_maintenance",
-        "lifts_closed",
-        "lift_defects_critical_open",
-        "instructors_active",
-        "bookings_today",
-        "rentals_overdue",
-        "passes_active",
-        "scans_refused_today",
-    }
+    assert set(header) == BRIEFING_HEADER_KEYS
     assert header["active_members"] == 2
     assert header["open_incidents"] == 0
     assert header["wellness_flags_today"] == 1
