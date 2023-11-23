@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2023-12-25
+
 ### Added
 
 - Patrol-core deepening: `incident timeline-summary` exports the
