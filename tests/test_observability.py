@@ -78,7 +78,7 @@ def test_structured_logging_on_stderr(zone_cli: Cli) -> None:
     assert "T-01" in out
     events = [json.loads(line) for line in err.strip().splitlines()]
     assert [event["event"] for event in events] == ["command_started", "command_finished"]
-    assert events[0]["command"] == "zone"
+    assert events[0]["command"] == "zone list"
     assert events[0]["level"] == "info"
     assert events[1]["exit_code"] == 0
     # Default level keeps stderr clean for the JSON error contract.

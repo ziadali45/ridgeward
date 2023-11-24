@@ -20,7 +20,7 @@ def test_refusals_are_journalled_with_code_and_command(cli: Cli) -> None:
         "duplicate_zone_code",
         "member_not_found",
     ]
-    assert [event["command"] for event in events] == ["zone", "member"]
+    assert [event["command"] for event in events] == ["zone add", "member show"]
     assert [event["exit_code"] for event in events] == [1, 1]
     assert all(event["actor"] == "dispatch" for event in events)
 
@@ -57,6 +57,9 @@ def test_journal_validation_is_loud(cli: Cli) -> None:
     assert cli.validation_error("errors", "list", "--limit", "0") == "out_of_range"
     assert cli.validation_error("errors", "summary", "--days", "0") == "out_of_range"
     assert cli.validation_error("errors", "prune", "--older-than-days", "0") == "out_of_range"
+    tracked = cli.ok("errors", "list", *flags(command="errors list"))
+    assert isinstance(tracked, list) and len(tracked) == 1
+    assert tracked[0]["code"] == "out_of_range"
 
 
 def test_unexpected_failure_is_journalled_as_internal_error(cli: Cli, monkeypatch: object) -> None:
