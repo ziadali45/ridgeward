@@ -186,7 +186,10 @@ def cmd_backup(store: Store, settings: Settings, args: argparse.Namespace) -> Re
     return backup.backup_database(store, Path(args.destination), force=args.force), 0
 
 
-cmd_errors_list = hc.read(error_journal.list_events, fields=("code command since limit",))
+cmd_errors_list = hc.read(
+    error_journal.list_events,
+    fields=("code since limit", ("command", "command_filter")),
+)
 cmd_errors_summary = hc.read(
     error_journal.summary, fields=("days",), negative=hc.key_negative("total")
 )
