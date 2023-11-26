@@ -88,28 +88,35 @@ def list_events(
     )
 
 
-def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
-    """Counts by code and command over a trailing window, plus totals."""
+def _window(days: int) -> tuple[int, str]:
     clean_days = validation.require_int(days, "days", minimum=1, maximum=MAX_RETENTION_DAYS)
     since = timeutil.format_datetime(timeutil.now_utc() - timedelta(days=clean_days))
-    by_code = records.list_rows(
+    return clean_days, since
+
+
+def _grouped(conn: records.Connection, column: str, since: str) -> list[dict[str, object]]:
+    name = records.require_identifier(column)
+    return records.list_rows(
         conn,
-        "SELECT code, COUNT(*) AS events, MAX(at) AS last_at FROM error_events "
-        "WHERE at >= ? GROUP BY code ORDER BY events DESC, code",
+        f"SELECT {name}, COUNT(*) AS events, MAX(at) AS last_at FROM error_events "
+        f"WHERE at >= ? GROUP BY {name} ORDER BY events DESC, {name}",
         (since,),
-        ("code", "events", "last_at"),
+        (name, "events", "last_at"),
     )
-    by_command = records.list_rows(
-        conn,
-        "SELECT command, COUNT(*) AS events FROM error_events "
-        "WHERE at >= ? GROUP BY command ORDER BY events DESC, command",
-        (since,),
-        ("command", "events"),
-    )
+
+
+def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
+    """Counts by code, command, and actor over a trailing window.
+
+    Internal errors are broken out separately: they are bugs, not
+    operator refusals, and must never hide inside the refusal totals.
+    """
+    clean_days, since = _window(days)
     row = conn.execute(
-        "SELECT COUNT(*) AS total, "
+        "SELECT COUNT(*) AS total, MIN(at) AS first_at, MAX(at) AS last_at, "
         "SUM(CASE WHEN exit_code = 1 THEN 1 ELSE 0 END) AS negative_answers, "
-        "SUM(CASE WHEN exit_code = 2 THEN 1 ELSE 0 END) AS unusable_input "
+        "SUM(CASE WHEN exit_code = 2 THEN 1 ELSE 0 END) AS unusable_input, "
+        "SUM(CASE WHEN code = 'internal_error' THEN 1 ELSE 0 END) AS internal_errors "
         "FROM error_events WHERE at >= ?",
         (since,),
     ).fetchone()
@@ -119,8 +126,12 @@ def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
         "total": int(row["total"]),
         "negative_answers": int(row["negative_answers"] or 0),
         "unusable_input": int(row["unusable_input"] or 0),
-        "by_code": by_code,
-        "by_command": by_command,
+        "internal_errors": int(row["internal_errors"] or 0),
+        "first_at": row["first_at"],
+        "last_at": row["last_at"],
+        "by_code": _grouped(conn, "code", since),
+        "by_command": _grouped(conn, "command", since),
+        "by_actor": _grouped(conn, "actor", since),
     }
 
 
