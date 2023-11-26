@@ -37,6 +37,12 @@ def test_journal_filters_and_summary(cli: Cli) -> None:
     assert summary["unusable_input"] == 0
     by_code = {row["code"]: row["events"] for row in summary["by_code"]}
     assert by_code == {"duplicate_zone_code": 1, "member_not_found": 1}
+    assert summary["internal_errors"] == 0
+    assert summary["first_at"] <= summary["last_at"]
+    actors = {row["actor"]: row["events"] for row in summary["by_actor"]}
+    assert actors == {"dispatch": 2}
+    commands = {row["command"]: row["events"] for row in summary["by_command"]}
+    assert commands == {"member show": 1, "zone add": 1}
 
 
 def test_empty_journal_summary_is_success(cli: Cli) -> None:
