@@ -48,25 +48,38 @@ def list_events(
     *,
     code: str | None = None,
     command: str | None = None,
+    actor: str | None = None,
+    exit_code: int | None = None,
     since: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, object]]:
     clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=MAX_LIMIT)
     clean_code = validation.optional_text(code, "code", max_length=64) or None
     clean_command = validation.optional_text(command, "command", max_length=64) or None
+    clean_actor = validation.optional_text(actor, "actor", max_length=120) or None
+    clean_exit = (
+        None
+        if exit_code is None
+        else validation.require_int(exit_code, "exit_code", minimum=1, maximum=2)
+    )
     since_stamp = None
     if since:
         since_stamp = timeutil.format_datetime(timeutil.parse_datetime(since, "since"))
     return records.list_rows(
         conn,
         "SELECT * FROM error_events WHERE (? IS NULL OR code = ?) "
-        "AND (? IS NULL OR command = ?) AND (? IS NULL OR at >= ?) "
+        "AND (? IS NULL OR command = ?) AND (? IS NULL OR actor = ?) "
+        "AND (? IS NULL OR exit_code = ?) AND (? IS NULL OR at >= ?) "
         "ORDER BY at DESC, id DESC LIMIT ?",
         (
             clean_code,
             clean_code,
             clean_command,
             clean_command,
+            clean_actor,
+            clean_actor,
+            clean_exit,
+            clean_exit,
             since_stamp,
             since_stamp,
             clean_limit,

@@ -94,3 +94,15 @@ def test_unexpected_failure_is_journalled_as_internal_error(cli: Cli, monkeypatc
     assert events[0]["exit_code"] == 2
     assert events[0]["command"] == "dashboard"
     assert events[0]["message"] == "internal error: RuntimeError"
+
+
+def test_journal_actor_and_exit_code_filters(cli: Cli) -> None:
+    _fail_twice(cli)
+    mine = cli.ok("errors", "list", *flags(actor="dispatch", **{"exit-code": "1"}))
+    assert isinstance(mine, list) and len(mine) == 2
+    nobody = cli.ok("errors", "list", *flags(actor="night-owl"))
+    assert nobody == []
+    unusable = cli.ok("errors", "list", *flags(**{"exit-code": "2"}))
+    assert unusable == []
+    bad = cli.validation_error("errors", "list", *flags(**{"exit-code": "3"}))
+    assert bad == "out_of_range"
