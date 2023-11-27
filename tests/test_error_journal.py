@@ -112,3 +112,15 @@ def test_journal_actor_and_exit_code_filters(cli: Cli) -> None:
     assert unusable == []
     bad = cli.validation_error("errors", "list", *flags(**{"exit-code": "3"}))
     assert bad == "out_of_range"
+
+
+def test_trend_zero_fills_quiet_days(cli: Cli) -> None:
+    _fail_twice(cli)
+    code, payload, _ = cli.json("errors", "trend", "--days", "3")
+    assert code == 1
+    assert isinstance(payload, dict) and payload["total"] == 2
+    series = payload["series"]
+    assert isinstance(series, list) and len(series) == 3
+    assert [entry["events"] for entry in series] == [0, 0, 2]
+    assert payload["busiest_day"] == series[-1]["day"]
+    assert cli.validation_error("errors", "trend", "--days", "367") == "out_of_range"
