@@ -297,6 +297,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "  AS standdowns_active, "
         "(SELECT COUNT(*) FROM error_events "
         "  WHERE at >= datetime('now', '-7 days')) AS error_events_7d, "
+        "(SELECT COUNT(*) FROM error_events "
+        "  WHERE at >= datetime('now', '-1 day')) AS error_events_24h, "
+        "(SELECT COUNT(*) FROM error_events WHERE code = 'internal_error' "
+        "  AND at >= datetime('now', '-7 days')) AS internal_errors_7d, "
         "(SELECT COUNT(*) FROM snow_guns WHERE status = 'running') AS snow_guns_running, "
         "(SELECT COUNT(*) FROM facilities WHERE status = 'closed') AS facilities_closed, "
         "(SELECT COUNT(*) FROM work_orders "
@@ -346,6 +350,8 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "debrief_actions_open",
                 "standdowns_active",
                 "error_events_7d",
+                "error_events_24h",
+                "internal_errors_7d",
                 "snow_guns_running",
                 "facilities_closed",
                 "work_orders_open",

@@ -48,6 +48,8 @@ def test_metrics_counts_and_gauges(zone_cli: Cli) -> None:
         "debrief_actions_open": 0,
         "standdowns_active": 0,
         "error_events_7d": 0,
+        "error_events_24h": 0,
+        "internal_errors_7d": 0,
         "snow_guns_running": 0,
         "facilities_closed": 0,
         "work_orders_open": 0,
@@ -116,3 +118,4 @@ def test_metrics_prometheus_format(zone_cli: Cli) -> None:
     assert 'ridgeward_table_rows{table="zones"} 1' in out
     assert "ridgeward_open_incidents 0" in out
     assert "ridgeward_active_members 0" in out
+    assert "ridgeward_internal_errors_7d 0" in out
