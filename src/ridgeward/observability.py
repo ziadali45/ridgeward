@@ -257,6 +257,7 @@ def health(conn: sqlite3.Connection, db_path: Path) -> dict[str, object]:
     }
     healthy = all(checks.values())
     return {
+        "error_tracking": _error_tracking(conn),
         "status": "ok" if healthy else "degraded",
         "version": __version__,
         "database": str(db_path),
@@ -265,6 +266,39 @@ def health(conn: sqlite3.Connection, db_path: Path) -> dict[str, object]:
         "integrity": integrity,
         "foreign_key_violations": len(fk_violations),
         "checks": checks,
+    }
+
+
+def _error_tracking(conn: sqlite3.Connection) -> dict[str, object]:
+    """Recent journal evidence for the health answer.
+
+    Status stays about database usability; a spike of internal errors
+    is evidence an operator or scraper can alert on without turning
+    the container healthcheck into a bug detector. A database too
+    damaged to hold the journal still answers, with zeroes.
+    """
+    present = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'error_events'"
+    ).fetchone()
+    if present is None:
+        return {
+            "journal_present": False,
+            "events_7d": 0,
+            "internal_errors_24h": 0,
+            "last_internal_error_at": None,
+        }
+    row = conn.execute(
+        "SELECT (SELECT COUNT(*) FROM error_events "
+        "  WHERE at >= datetime('now', '-7 days')) AS events_7d, "
+        "(SELECT COUNT(*) FROM error_events WHERE code = 'internal_error' "
+        "  AND at >= datetime('now', '-1 day')) AS internal_24h, "
+        "(SELECT MAX(at) FROM error_events WHERE code = 'internal_error') AS last_internal"
+    ).fetchone()
+    return {
+        "journal_present": True,
+        "events_7d": int(row["events_7d"]),
+        "internal_errors_24h": int(row["internal_24h"]),
+        "last_internal_error_at": row["last_internal"],
     }
 
 

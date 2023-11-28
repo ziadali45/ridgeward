@@ -119,3 +119,13 @@ def test_metrics_prometheus_format(zone_cli: Cli) -> None:
     assert "ridgeward_open_incidents 0" in out
     assert "ridgeward_active_members 0" in out
     assert "ridgeward_internal_errors_7d 0" in out
+
+
+def test_health_carries_error_tracking_evidence(zone_cli: Cli) -> None:
+    assert zone_cli.error("member", "show", "M-99") == "member_not_found"
+    payload = answer(zone_cli, 0, "health")
+    tracking = payload["error_tracking"]
+    assert tracking["journal_present"] is True
+    assert tracking["events_7d"] == 1
+    assert tracking["internal_errors_24h"] == 0
+    assert tracking["last_internal_error_at"] is None
