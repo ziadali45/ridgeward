@@ -153,16 +153,30 @@ low-stock products, today's weather holds, unnotified kids
 incidents, unchecked open pools, open fleet work orders, and
 overdue fleet service for alerting.
 
-## Error journal
+## Error tracking
 
-Recurring refusals are journalled locally with their stable codes:
+Every typed refusal and every unexpected failure is journalled
+locally with its stable code, exit code, full leaf command, and
+actor. Internal errors are recorded by exception type only; the
+exception text, which may carry record contents, is never stored
+or rendered.
 
 ```bash
 ridgeward errors summary --days 7
+ridgeward errors trend --days 14
 ridgeward errors list --code member_not_found
+ridgeward errors list --command "member show" --actor dispatch
+ridgeward errors list --exit-code 2
 ridgeward errors prune --older-than-days 90
 ```
 
-A rising count for one code usually means a stale script, a roster
-rule that no longer matches practice, or training material that
-needs updating. Pruning is audited; nothing leaves the database file.
+Triage order: check `internal_errors` in the summary first (those
+are bugs, not operator error), then the trend for a spike day, then
+`by_code`/`by_actor` for the recurring refusal. A rising count for
+one code usually means a stale script, a roster rule that no longer
+matches practice, or training material that needs updating. Alert
+on the Prometheus gauges `ridgeward_internal_errors_7d` (any value
+above zero) and `ridgeward_error_events_24h` (against your normal
+refusal rate); `ridgeward health` carries the same evidence under
+`error_tracking` without changing its database-usability status.
+Pruning is audited; nothing leaves the database file.
