@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from ridgeward import (
     commerce_capacity,
+    commerce_capacity_gates,
     commerce_cohorts,
     commerce_exposure,
     commerce_forward,
@@ -57,11 +58,11 @@ cmd_dining_yield = hc.attention_read(commerce_capacity.dining_yield, "from_on to
 
 cmd_retail_stock_cover = hc.attention_read(commerce_capacity.retail_stock_cover, "from_on to_on")
 
-cmd_ticket_yield = hc.attention_read(commerce_capacity.ticket_yield, "by from_on to_on")
+cmd_ticket_yield = hc.attention_read(commerce_capacity_gates.ticket_yield, "by from_on to_on")
 
-cmd_event_fill = hc.attention_read(commerce_capacity.event_fill, "from_on to_on")
+cmd_event_fill = hc.attention_read(commerce_capacity_gates.event_fill, "from_on to_on")
 
-cmd_kids_yield = hc.attention_read(commerce_capacity.kids_yield, "from_on to_on")
+cmd_kids_yield = hc.attention_read(commerce_capacity_gates.kids_yield, "from_on to_on")
 
 cmd_school_yield = hc.attention_read(commerce_people.school_yield, "from_on to_on")
 
