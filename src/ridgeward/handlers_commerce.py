@@ -14,6 +14,7 @@ from ridgeward import (
     commerce_capacity,
     commerce_capacity_gates,
     commerce_cohorts,
+    commerce_cohorts_money,
     commerce_exposure,
     commerce_forward,
     commerce_loyalty,
@@ -35,10 +36,10 @@ cmd_discount_leakage = hc.attention_read(
 cmd_cancellation = hc.attention_read(commerce_cohorts.cancellation, "from_on to_on threshold_bps")
 
 cmd_payment_mix = hc.attention_read(
-    commerce_cohorts.payment_mix, "from_on to_on cash_threshold_bps"
+    commerce_cohorts_money.payment_mix, "from_on to_on cash_threshold_bps"
 )
 
-cmd_daily_series = hc.attention_read(commerce_cohorts.daily_series, "from_on to_on")
+cmd_daily_series = hc.attention_read(commerce_cohorts_money.daily_series, "from_on to_on")
 
 cmd_lodge_yield = hc.attention_read(commerce_yield.lodge_yield, "from_on to_on")
 
