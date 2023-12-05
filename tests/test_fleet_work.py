@@ -54,7 +54,7 @@ def test_part_refusals(fleet: Cli) -> None:
                 "work-part-add",
                 "WO-NOPE",
                 {"name": "Hose", "quantity": "1", "unit_cents": "100"},
-            )
+            ),
         ),
     )
     code, _, stderr = fleet.json(
@@ -137,7 +137,7 @@ def test_close_requires_both_sides_accounted(fleet: Cli) -> None:
                 "work-close",
                 "WO-01",
                 {"resolution": "Fixed", "none_parts": True, "none_labour": True},
-            )
+            ),
         ),
     )
     closed = ok(
