@@ -201,7 +201,7 @@ def test_fuel_log_records_engine_hours(fleet: Cli) -> None:
                     "engine_hours": "1999",
                     "cost_cents": "1800",
                 },
-            )
+            ),
         ),
     )
 
@@ -234,6 +234,6 @@ def test_fuel_report_window_and_empty(fleet: Cli) -> None:
                 "fuel-report",
                 None,
                 {"from_on": "2026-02-01", "to_on": "2026-01-01"},
-            )
+            ),
         ),
     )

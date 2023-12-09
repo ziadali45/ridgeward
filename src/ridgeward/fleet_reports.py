@@ -131,7 +131,7 @@ def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) ->
     exactly as in service-due; the handler exits 1 while any
     vehicle is held back.
     """
-    from ridgeward import fleet_ops, fleet_service, validation, vocab
+    from ridgeward import fleet_service, fleet_wear, validation, vocab
 
     clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
     overdue: dict[str, list[str]] = {}
@@ -146,7 +146,7 @@ def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) ->
     ).fetchall():
         critical_work.setdefault(str(row["vehicle_code"]), []).append(str(row["code"]))
     critical_wear: dict[str, list[str]] = {}
-    for view in fleet_ops.list_wear(conn, latest_only=True, state="critical"):
+    for view in fleet_wear.list_wear(conn, latest_only=True, state="critical"):
         critical_wear.setdefault(str(view["vehicle_code"]), []).append(
             f"{view['component']}:{view['position']}"
         )

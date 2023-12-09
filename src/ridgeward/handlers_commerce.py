@@ -12,13 +12,16 @@ from __future__ import annotations
 
 from ridgeward import (
     commerce_capacity,
+    commerce_capacity_gates,
     commerce_cohorts,
+    commerce_cohorts_money,
     commerce_exposure,
     commerce_forward,
     commerce_loyalty,
     commerce_people,
     commerce_revenue,
     commerce_yield,
+    commerce_yield_day,
 )
 from ridgeward import handlers_common as hc
 
@@ -33,10 +36,10 @@ cmd_discount_leakage = hc.attention_read(
 cmd_cancellation = hc.attention_read(commerce_cohorts.cancellation, "from_on to_on threshold_bps")
 
 cmd_payment_mix = hc.attention_read(
-    commerce_cohorts.payment_mix, "from_on to_on cash_threshold_bps"
+    commerce_cohorts_money.payment_mix, "from_on to_on cash_threshold_bps"
 )
 
-cmd_daily_series = hc.attention_read(commerce_cohorts.daily_series, "from_on to_on")
+cmd_daily_series = hc.attention_read(commerce_cohorts_money.daily_series, "from_on to_on")
 
 cmd_lodge_yield = hc.attention_read(commerce_yield.lodge_yield, "from_on to_on")
 
@@ -46,21 +49,21 @@ cmd_loyalty_movement = hc.attention_read(
     commerce_loyalty.loyalty_movement, "from_on to_on point_value_cents"
 )
 
-cmd_spa_yield = hc.attention_read(commerce_yield.spa_yield, "from_on to_on")
+cmd_spa_yield = hc.attention_read(commerce_yield_day.spa_yield, "from_on to_on")
 
-cmd_tour_yield = hc.attention_read(commerce_yield.tour_yield, "from_on to_on")
+cmd_tour_yield = hc.attention_read(commerce_yield_day.tour_yield, "from_on to_on")
 
-cmd_parking_yield = hc.attention_read(commerce_yield.parking_yield, "from_on to_on")
+cmd_parking_yield = hc.attention_read(commerce_yield_day.parking_yield, "from_on to_on")
 
 cmd_dining_yield = hc.attention_read(commerce_capacity.dining_yield, "from_on to_on")
 
 cmd_retail_stock_cover = hc.attention_read(commerce_capacity.retail_stock_cover, "from_on to_on")
 
-cmd_ticket_yield = hc.attention_read(commerce_capacity.ticket_yield, "by from_on to_on")
+cmd_ticket_yield = hc.attention_read(commerce_capacity_gates.ticket_yield, "by from_on to_on")
 
-cmd_event_fill = hc.attention_read(commerce_capacity.event_fill, "from_on to_on")
+cmd_event_fill = hc.attention_read(commerce_capacity_gates.event_fill, "from_on to_on")
 
-cmd_kids_yield = hc.attention_read(commerce_capacity.kids_yield, "from_on to_on")
+cmd_kids_yield = hc.attention_read(commerce_capacity_gates.kids_yield, "from_on to_on")
 
 cmd_school_yield = hc.attention_read(commerce_people.school_yield, "from_on to_on")
 

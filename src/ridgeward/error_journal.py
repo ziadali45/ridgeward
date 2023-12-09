@@ -17,6 +17,7 @@ from ridgeward.store import Store
 _FIELDS = ("id", "at", "code", "exit_code", "command", "actor", "message")
 MAX_LIMIT = 500
 MAX_RETENTION_DAYS = 3650
+MAX_TREND_DAYS = 366
 
 
 def record(
@@ -48,25 +49,38 @@ def list_events(
     *,
     code: str | None = None,
     command: str | None = None,
+    actor: str | None = None,
+    exit_code: int | None = None,
     since: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, object]]:
     clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=MAX_LIMIT)
     clean_code = validation.optional_text(code, "code", max_length=64) or None
     clean_command = validation.optional_text(command, "command", max_length=64) or None
+    clean_actor = validation.optional_text(actor, "actor", max_length=120) or None
+    clean_exit = (
+        None
+        if exit_code is None
+        else validation.require_int(exit_code, "exit_code", minimum=1, maximum=2)
+    )
     since_stamp = None
     if since:
         since_stamp = timeutil.format_datetime(timeutil.parse_datetime(since, "since"))
     return records.list_rows(
         conn,
         "SELECT * FROM error_events WHERE (? IS NULL OR code = ?) "
-        "AND (? IS NULL OR command = ?) AND (? IS NULL OR at >= ?) "
+        "AND (? IS NULL OR command = ?) AND (? IS NULL OR actor = ?) "
+        "AND (? IS NULL OR exit_code = ?) AND (? IS NULL OR at >= ?) "
         "ORDER BY at DESC, id DESC LIMIT ?",
         (
             clean_code,
             clean_code,
             clean_command,
             clean_command,
+            clean_actor,
+            clean_actor,
+            clean_exit,
+            clean_exit,
             since_stamp,
             since_stamp,
             clean_limit,
@@ -75,28 +89,35 @@ def list_events(
     )
 
 
-def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
-    """Counts by code and command over a trailing window, plus totals."""
+def _window(days: int) -> tuple[int, str]:
     clean_days = validation.require_int(days, "days", minimum=1, maximum=MAX_RETENTION_DAYS)
     since = timeutil.format_datetime(timeutil.now_utc() - timedelta(days=clean_days))
-    by_code = records.list_rows(
+    return clean_days, since
+
+
+def _grouped(conn: records.Connection, column: str, since: str) -> list[dict[str, object]]:
+    name = records.require_identifier(column)
+    return records.list_rows(
         conn,
-        "SELECT code, COUNT(*) AS events, MAX(at) AS last_at FROM error_events "
-        "WHERE at >= ? GROUP BY code ORDER BY events DESC, code",
+        f"SELECT {name}, COUNT(*) AS events, MAX(at) AS last_at FROM error_events "
+        f"WHERE at >= ? GROUP BY {name} ORDER BY events DESC, {name}",
         (since,),
-        ("code", "events", "last_at"),
+        (name, "events", "last_at"),
     )
-    by_command = records.list_rows(
-        conn,
-        "SELECT command, COUNT(*) AS events FROM error_events "
-        "WHERE at >= ? GROUP BY command ORDER BY events DESC, command",
-        (since,),
-        ("command", "events"),
-    )
+
+
+def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
+    """Counts by code, command, and actor over a trailing window.
+
+    Internal errors are broken out separately: they are bugs, not
+    operator refusals, and must never hide inside the refusal totals.
+    """
+    clean_days, since = _window(days)
     row = conn.execute(
-        "SELECT COUNT(*) AS total, "
+        "SELECT COUNT(*) AS total, MIN(at) AS first_at, MAX(at) AS last_at, "
         "SUM(CASE WHEN exit_code = 1 THEN 1 ELSE 0 END) AS negative_answers, "
-        "SUM(CASE WHEN exit_code = 2 THEN 1 ELSE 0 END) AS unusable_input "
+        "SUM(CASE WHEN exit_code = 2 THEN 1 ELSE 0 END) AS unusable_input, "
+        "SUM(CASE WHEN code = 'internal_error' THEN 1 ELSE 0 END) AS internal_errors "
         "FROM error_events WHERE at >= ?",
         (since,),
     ).fetchone()
@@ -106,8 +127,57 @@ def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
         "total": int(row["total"]),
         "negative_answers": int(row["negative_answers"] or 0),
         "unusable_input": int(row["unusable_input"] or 0),
-        "by_code": by_code,
-        "by_command": by_command,
+        "internal_errors": int(row["internal_errors"] or 0),
+        "first_at": row["first_at"],
+        "last_at": row["last_at"],
+        "by_code": _grouped(conn, "code", since),
+        "by_command": _grouped(conn, "command", since),
+        "by_actor": _grouped(conn, "actor", since),
+    }
+
+
+def trend(conn: records.Connection, *, days: int = 14) -> dict[str, object]:
+    """Daily error counts over a trailing window, quiet days included.
+
+    A summary total cannot show whether refusals are rising, falling,
+    or spiked on one bad day; the zero-filled series can, and it is
+    the shape a dashboard or alert threshold consumes.
+    """
+    clean_days = validation.require_int(days, "days", minimum=1, maximum=MAX_TREND_DAYS)
+    end = timeutil.today_utc()
+    start = end - timedelta(days=clean_days - 1)
+    rows = records.list_rows(
+        conn,
+        "SELECT substr(at, 1, 10) AS day, COUNT(*) AS events, "
+        "SUM(CASE WHEN exit_code = 1 THEN 1 ELSE 0 END) AS negative_answers, "
+        "SUM(CASE WHEN exit_code = 2 THEN 1 ELSE 0 END) AS unusable_input, "
+        "SUM(CASE WHEN code = 'internal_error' THEN 1 ELSE 0 END) AS internal_errors "
+        "FROM error_events WHERE substr(at, 1, 10) BETWEEN ? AND ? GROUP BY day",
+        (timeutil.format_date(start), timeutil.format_date(end)),
+        ("day", "events", "negative_answers", "unusable_input", "internal_errors"),
+    )
+    by_day = {str(row["day"]): row for row in rows}
+    series: list[dict[str, object]] = []
+    for offset in range(clean_days):
+        day = timeutil.format_date(start + timedelta(days=offset))
+        found = by_day.get(day)
+        series.append(
+            {
+                "day": day,
+                "events": int(found["events"]) if found else 0,
+                "negative_answers": int(found["negative_answers"] or 0) if found else 0,
+                "unusable_input": int(found["unusable_input"] or 0) if found else 0,
+                "internal_errors": int(found["internal_errors"] or 0) if found else 0,
+            }
+        )
+    busiest = max(series, key=lambda entry: int(str(entry["events"])))
+    return {
+        "days": clean_days,
+        "from_day": timeutil.format_date(start),
+        "to_day": timeutil.format_date(end),
+        "total": sum(int(str(entry["events"])) for entry in series),
+        "busiest_day": busiest["day"] if int(str(busiest["events"])) else None,
+        "series": series,
     }
 
 
