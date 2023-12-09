@@ -20,6 +20,7 @@ from ridgeward import (
     kids_carers,
     kids_enrolments,
     kids_incidents,
+    kids_pickups,
     kids_programmes,
     kids_reports,
     kids_rooms,
@@ -80,7 +81,7 @@ cmd_enrolment_cancel = hc.write(
     kids_enrolments.cancel_enrolment, positional="code", fields=("reason at",)
 )
 cmd_pickup_add = hc.write(
-    kids_enrolments.add_pickup,
+    kids_pickups.add_pickup,
     fields=(
         ("enrolment_code", "enrolment"),
         "name relationship",
@@ -89,7 +90,7 @@ cmd_pickup_add = hc.write(
     ),
 )
 cmd_pickup_remove = hc.write(
-    kids_enrolments.remove_pickup,
+    kids_pickups.remove_pickup,
     fields=(("enrolment_code", "enrolment"), "name reason"),
 )
 cmd_carer_assign = hc.write(
@@ -165,7 +166,7 @@ cmd_revenue = hc.read(
 
 def cmd_enrolment_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     enrolment = kids_enrolments.get_enrolment(store.conn, args.code)
-    enrolment["pickups"] = kids_enrolments.list_pickups(store.conn, args.code)
+    enrolment["pickups"] = kids_pickups.list_pickups(store.conn, args.code)
     enrolment["incidents"] = kids_incidents.list_incidents(store.conn, enrolment_code=args.code)
     attendance = kids_attendance.list_attendance(store.conn, search=args.code)
     enrolment["attendance"] = [

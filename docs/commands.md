@@ -22,8 +22,9 @@ environment (including authentication and authorization refusals).
 | `init` | Create or migrate the database |
 | `dashboard` | Operational snapshot counts |
 | `audit list [--entity E] [--limit N]` | Recent audit entries, newest first |
-| `errors list [--code C] [--command C] [--since T] [--limit N]` | Recent journalled error events |
-| `errors summary [--days N]` | Error counts by code and command (exit 1 when any) |
+| `errors list [--code C] [--command C] [--actor A] [--exit-code N] [--since T] [--limit N]` | Recent journalled error events, newest first |
+| `errors summary [--days N]` | Error counts by code, command, and actor; internal errors broken out (exit 1 when any) |
+| `errors trend [--days N]` | Daily error counts with quiet days zero-filled (exit 1 when any) |
 | `errors prune --older-than-days N` | Delete old error events (audited) |
 
 ## Actor credentials
@@ -246,7 +247,7 @@ reservations, bookings, or loyalty points travel with them.
 
 | Command | Purpose |
 |---|---|
-| `health` | Integrity, foreign-key, and schema checks; exit 1 when degraded |
+| `health` | Integrity, foreign-key, and schema checks plus error-tracking evidence; exit 1 when degraded |
 | `metrics [--format text\|prometheus]` | Table counts and open-work gauges |
 
 Global `--log-level debug|info|warning|error` (or `RIDGEWARD_LOG_LEVEL`)
