@@ -19,6 +19,7 @@ from ridgeward import (
     commerce_forward,
     commerce_loyalty,
     commerce_people,
+    commerce_refund_ageing,
     commerce_revenue,
     commerce_yield,
     commerce_yield_day,
@@ -27,7 +28,7 @@ from ridgeward import handlers_common as hc
 
 cmd_reconciliation = hc.attention_read(commerce_revenue.reconciliation, "from_on to_on area")
 
-cmd_refund_ageing = hc.attention_read(commerce_revenue.refund_ageing, "as_of area")
+cmd_refund_ageing = hc.attention_read(commerce_refund_ageing.refund_ageing, "as_of area")
 
 cmd_discount_leakage = hc.attention_read(
     commerce_revenue.discount_leakage, "from_on to_on threshold_bps"
