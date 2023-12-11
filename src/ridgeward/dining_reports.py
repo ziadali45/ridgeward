@@ -16,6 +16,7 @@ exit 1 so the desk sees them in the exit code.
 from __future__ import annotations
 
 from ridgeward import dining_common as dc
+from ridgeward import dining_reports_common as drc
 from ridgeward import dining_venues, records, timeutil, validation
 from ridgeward.vocab_dining import RESERVATION_STATUSES, REVENUE_GROUPINGS, WASTE_KINDS
 
@@ -129,11 +130,11 @@ def _paid_tab_money(
 
 
 def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
     day_tabs = _paid_tab_money(conn, day_text, day_text)
     for field in _MONEY_FIELDS:
         report[f"{field}_on_day"] = sum(dc.num(tab, field) for tab in day_tabs)
-    report["reservations_by_status_on_day"] = dc.status_counts(
+    report["reservations_by_status_on_day"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM dining_reservations "
         "WHERE date(starts_at) = ? GROUP BY status",

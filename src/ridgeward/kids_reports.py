@@ -17,6 +17,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common as dc
+from ridgeward import dining_reports_common as drc
 from ridgeward import timeutil, validation
 from ridgeward.kids_common import (
     carer_counts,
@@ -95,8 +96,8 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["enrolments_by_status_on_day"] = dc.status_counts(
+    report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["enrolments_by_status_on_day"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM kids_enrolments WHERE session_date = ? GROUP BY status",
         day_text,
@@ -248,11 +249,11 @@ def revenue(
     }[grouping]
 
     def derive(entry: dict[str, object]) -> None:
-        entry["net_per_enrolment_cents"] = dc.per_unit(
+        entry["net_per_enrolment_cents"] = drc.per_unit(
             dc.num(entry, "net_cents"), dc.num(entry, "enrolments")
         )
 
-    return dc.grouped_revenue(
+    return drc.grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS enrolments, "
         "COALESCE(SUM(e.price_cents), 0) AS gross_cents, "
@@ -276,6 +277,6 @@ def revenue(
         end,
         derive=derive,
         extra=lambda totals: {
-            "net_per_enrolment_cents": dc.per_unit(totals["net_cents"], totals["enrolments"])
+            "net_per_enrolment_cents": drc.per_unit(totals["net_cents"], totals["enrolments"])
         },
     )
