@@ -15,6 +15,7 @@ import sqlite3
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
+from ridgeward import dining_reports_common as drc
 from ridgeward import timeutil, validation
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import (
@@ -65,14 +66,14 @@ _SUMMARY_FIELDS = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS)
-    report["rooms_by_status"] = dc.status_counts(
+    report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS)
+    report["rooms_by_status"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM lodge_rooms WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         ROOM_STATUSES,
     )
-    report["reservations_by_status"] = dc.status_counts(
+    report["reservations_by_status"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM lodge_reservations WHERE ? IS NOT NULL GROUP BY status",
         day_text,
@@ -93,7 +94,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 def _window(from_on: str | None, to_on: str | None) -> tuple[str, str, int]:
     """A report window with both ends stated, defaulting to today."""
     start, end = dc.window_bounds(from_on, to_on)
-    first, last = dc.window_span(start, end)
+    first, last = drc.window_span(start, end)
     return timeutil.format_date(first), timeutil.format_date(last), (last - first).days + 1
 
 
@@ -227,7 +228,7 @@ def revenue(
     def totals_derive(entries: list[dict[str, object]], totals: dict[str, int]) -> None:
         totals["net_cents"] = sum(num(entry, "net_cents") for entry in entries)
 
-    return dc.grouped_revenue(
+    return drc.grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS reservations, "
         "COALESCE(SUM(v.nights), 0) AS nights, "
@@ -255,7 +256,7 @@ def revenue(
         derive=derive,
         totals_derive=totals_derive,
         extra=lambda totals: {
-            "net_per_night_cents": dc.per_unit(totals["net_cents"], totals["nights"])
+            "net_per_night_cents": drc.per_unit(totals["net_cents"], totals["nights"])
         },
     )
 
