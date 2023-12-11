@@ -22,6 +22,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common as dc
+from ridgeward import dining_reports_common as drc
 from ridgeward import timeutil, validation
 from ridgeward.banquet_common import deposit_schedule, required_staffing
 from ridgeward.ticketing_common import num
@@ -75,14 +76,14 @@ _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["spaces_by_status"] = dc.status_counts(
+    report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["spaces_by_status"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM banquet_spaces WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         SPACE_STATUSES,
     )
-    report["bookings_by_status_on_day"] = dc.status_counts(
+    report["bookings_by_status_on_day"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM banquet_bookings "
         "WHERE date(starts_at) = ? GROUP BY status",
@@ -122,7 +123,7 @@ def revenue(
     }[grouping]
 
     def derive(entry: dict[str, object]) -> None:
-        entry["net_per_guest_cents"] = dc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
+        entry["net_per_guest_cents"] = drc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
         entry["balance_cents"] = num(entry, "total_cents") - num(entry, "paid_cents")
 
     def extra(totals: dict[str, int]) -> dict[str, int]:
@@ -135,12 +136,12 @@ def revenue(
         ).fetchone()
         return {
             "balance_cents": totals["total_cents"] - totals["paid_cents"],
-            "net_per_guest_cents": dc.per_unit(totals["net_cents"], totals["guests"]),
+            "net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"]),
             "payments_received": int(payment_row["payments_received"]),
             "payments_cents": int(payment_row["payments_cents"]),
         }
 
-    return dc.booking_revenue(
+    return drc.booking_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.guests), 0) AS guests, "
