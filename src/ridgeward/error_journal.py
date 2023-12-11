@@ -164,10 +164,10 @@ def trend(conn: records.Connection, *, days: int = 14) -> dict[str, object]:
         series.append(
             {
                 "day": day,
-                "events": int(found["events"]) if found else 0,
-                "negative_answers": int(found["negative_answers"] or 0) if found else 0,
-                "unusable_input": int(found["unusable_input"] or 0) if found else 0,
-                "internal_errors": int(found["internal_errors"] or 0) if found else 0,
+                "events": int(str(found["events"])) if found else 0,
+                "negative_answers": int(str(found["negative_answers"] or 0)) if found else 0,
+                "unusable_input": int(str(found["unusable_input"] or 0)) if found else 0,
+                "internal_errors": int(str(found["internal_errors"] or 0)) if found else 0,
             }
         )
     busiest = max(series, key=lambda entry: int(str(entry["events"])))
