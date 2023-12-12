@@ -13,6 +13,13 @@ from datetime import date
 from ridgeward import records, timeutil
 from ridgeward.dining_common import as_of_date, ratio_round
 
+# The hooks every grouped-revenue caller may supply: derive one
+# entry in place, add exact totals, or adjust entries and totals
+# together once both are known.
+Derive = Callable[[dict[str, object]], None]
+ExtraTotals = Callable[[dict[str, int]], dict[str, int]]
+TotalsDerive = Callable[[list[dict[str, object]], dict[str, int]], None]
+
 
 def day_summary(
     conn: records.Connection, as_of: str | None, sql: str, fields_text: str
@@ -96,9 +103,9 @@ def grouped_revenue(
     start: str | None,
     end: str | None,
     *,
-    derive: Callable[[dict[str, object]], None] | None = None,
-    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
-    totals_derive: Callable[[list[dict[str, object]], dict[str, int]], None] | None = None,
+    derive: Derive | None = None,
+    extra: ExtraTotals | None = None,
+    totals_derive: TotalsDerive | None = None,
 ) -> dict[str, object]:
     """Run one grouped revenue query and build its payload.
 
@@ -125,8 +132,8 @@ def booking_revenue(
     start: str | None,
     end: str | None,
     *,
-    derive: Callable[[dict[str, object]], None] | None = None,
-    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
+    derive: Derive | None = None,
+    extra: ExtraTotals | None = None,
 ) -> dict[str, object]:
     """Grouped booking revenue over the starts_at window."""
     sql = (
