@@ -13,8 +13,6 @@ re-check the catalogue state they depend on.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.declared_creates import parent_prepare
@@ -301,18 +299,3 @@ def list_seasons(
     return [_season_dict(row) for row in rows]
 
 
-def season_covering(
-    conn: records.Connection, room_type_pk: int, night: str
-) -> dict[str, object] | None:
-    """The season pricing one night of a room type, if any."""
-    row = conn.execute(
-        _SEASON_SELECT + "WHERE s.room_type_id = ? AND s.starts_on <= ? AND s.ends_on >= ?",
-        (room_type_pk, night, night),
-    ).fetchone()
-    return _season_dict(row) if row is not None else None
-
-
-def season_span_days(starts_on: str, ends_on: str) -> int:
-    """Inclusive days in a stored season window."""
-    start = timeutil.parse_stored_date(starts_on)
-    return (timeutil.parse_stored_date(ends_on) - start + timedelta(days=1)).days

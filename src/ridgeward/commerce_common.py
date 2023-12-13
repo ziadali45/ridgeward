@@ -165,12 +165,6 @@ def query(conn: sqlite3.Connection, sql: str, values: tuple[object, ...] = ()) -
     return conn.execute(sql, values).fetchall()
 
 
-def scalar(conn: sqlite3.Connection, sql: str, values: tuple[object, ...] = ()) -> int:
-    """One exact integer from a single-value aggregate query."""
-    row = conn.execute(sql, values).fetchone()
-    return int(row[0]) if row is not None and row[0] is not None else 0
-
-
 def rows_of(payload: dict[str, object]) -> list[dict[str, object]]:
     """The row list of an area report payload, narrowed once."""
     return records.dict_list(payload["rows"], "rows")
