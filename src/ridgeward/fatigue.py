@@ -86,14 +86,6 @@ def _merge(raw: list[Period], since: datetime, until: datetime) -> list[Period]:
     return merged
 
 
-def duty_periods(
-    conn: records.Connection, member_pk: int, *, since: datetime, until: datetime
-) -> list[Period]:
-    """Merged duty periods (shifts + exposure) intersecting a window."""
-    shifts, exposure = _raw_duty(conn, [member_pk], since=since, until=until)[member_pk]
-    return _merge(shifts + exposure, since, until)
-
-
 def duty_periods_by_member(
     conn: records.Connection, member_pks: list[int], *, since: datetime, until: datetime
 ) -> dict[int, list[Period]]:

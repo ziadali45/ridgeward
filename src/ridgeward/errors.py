@@ -77,13 +77,6 @@ class DatabaseNotInitializedError(EnvironmentError_):
     code = "database_not_initialized"
 
 
-class PartialImportError(RidgewardError):
-    """Some import rows landed and some did not; reported as partial."""
-
-    code = "partial_import"
-    exit_code = 1
-
-
 class AuthorizationError(RidgewardError):
     """Authentication or role authorization refused the command."""
 
