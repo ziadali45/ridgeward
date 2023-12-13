@@ -157,14 +157,7 @@ def command_path(args: argparse.Namespace) -> str:
 
 
 def _journal_best_effort(
-    store: Store | None,
-    logger: logging.Logger,
-    *,
-    code: str,
-    exit_code: int,
-    command: str,
-    actor: str,
-    message: str,
+    store: Store | None, logger: logging.Logger, event: error_journal.ErrorEvent
 ) -> None:
     """Record one error event, never masking the original error.
 
@@ -176,14 +169,7 @@ def _journal_best_effort(
     if store is None:
         return
     try:
-        error_journal.record(
-            store.conn,
-            code=code,
-            exit_code=exit_code,
-            command=command,
-            actor=actor,
-            message=message,
-        )
+        error_journal.record(store.conn, event)
     except Exception as journal_exc:
         log_event(
             logger,
@@ -226,11 +212,13 @@ def main(argv: list[str] | None = None) -> int:
         _journal_best_effort(
             store,
             logger,
-            code=exc.code,
-            exit_code=exc.exit_code,
-            command=path,
-            actor=settings.actor or "",
-            message=exc.message,
+            error_journal.ErrorEvent(
+                code=exc.code,
+                exit_code=exc.exit_code,
+                command=path,
+                actor=settings.actor or "",
+                message=exc.message,
+            ),
         )
         if settings.json_output:
             print(render(exc.to_dict(), json_output=True), file=sys.stderr)
@@ -254,11 +242,13 @@ def main(argv: list[str] | None = None) -> int:
         _journal_best_effort(
             store,
             logger,
-            code="internal_error",
-            exit_code=2,
-            command=path,
-            actor=settings.actor or "",
-            message=f"internal error: {type(exc).__name__}",
+            error_journal.ErrorEvent(
+                code="internal_error",
+                exit_code=2,
+                command=path,
+                actor=settings.actor or "",
+                message=f"internal error: {type(exc).__name__}",
+            ),
         )
         if settings.json_output:
             print(

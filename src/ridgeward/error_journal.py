@@ -9,6 +9,7 @@ audited like any other mutation.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation
@@ -20,27 +21,39 @@ MAX_RETENTION_DAYS = 3650
 MAX_TREND_DAYS = 366
 
 
-def record(
-    conn: records.Connection,
-    *,
-    code: str,
-    exit_code: int,
-    command: str,
-    actor: str,
-    message: str,
-) -> None:
+@dataclass(frozen=True)
+class ErrorEvent:
+    """One refusal as the journal stores it, field widths included.
+
+    The CLI builds this once at the failure site; the journal owns
+    the column widths, so truncation is stated here and nowhere
+    else, and no caller can journal a shape the table cannot hold.
+    """
+
+    code: str
+    exit_code: int
+    command: str
+    actor: str
+    message: str
+
+    def row(self) -> tuple[str, str, int, str, str, str]:
+        """The insert row, stamped now and cut to the column widths."""
+        return (
+            timeutil.now_stamp(),
+            self.code[:64],
+            self.exit_code,
+            self.command[:64],
+            self.actor[:120],
+            self.message[:500],
+        )
+
+
+def record(conn: records.Connection, event: ErrorEvent) -> None:
     """Append one error event. Runs on the caller's connection."""
     conn.execute(
         "INSERT INTO error_events(at, code, exit_code, command, actor, message) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            timeutil.now_stamp(),
-            code[:64],
-            exit_code,
-            command[:64],
-            actor[:120],
-            message[:500],
-        ),
+        event.row(),
     )
 
 
