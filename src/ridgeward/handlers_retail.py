@@ -19,6 +19,7 @@ from ridgeward import (
     retail_reports,
     retail_returns,
     retail_sales,
+    retail_sales_settlement,
     retail_shops,
     retail_stock,
 )
@@ -69,11 +70,13 @@ cmd_sale_list = hc.read(
     retail_sales.list_sales, fields=(("shop_code", "shop"), "status from_on to_on search")
 )
 cmd_sale_pay = hc.write(
-    retail_sales.pay_sale,
+    retail_sales_settlement.pay_sale,
     positional="code",
     fields=("amount_cents method", ("reference", "reference", hc.text_or_blank), "paid_at"),
 )
-cmd_sale_void = hc.write(retail_sales.void_sale, positional="code", fields=("reason at",))
+cmd_sale_void = hc.write(
+    retail_sales_settlement.void_sale, positional="code", fields=("reason at",)
+)
 cmd_return_add = hc.write(
     retail_returns.create_return,
     fields=(
