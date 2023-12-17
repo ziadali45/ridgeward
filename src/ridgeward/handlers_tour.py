@@ -14,7 +14,14 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import tour_bookings, tour_departures, tour_field, tour_products, tour_reports
+from ridgeward import (
+    tour_bookings,
+    tour_departure_status,
+    tour_departures,
+    tour_field,
+    tour_products,
+    tour_reports,
+)
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -48,7 +55,7 @@ cmd_departure_list = hc.read(
     ),
 )
 cmd_departure_status = hc.write(
-    tour_departures.set_departure_status, positional="code status", fields=("reason",)
+    tour_departure_status.set_departure_status, positional="code status", fields=("reason",)
 )
 cmd_booking_add = hc.write(
     tour_bookings.create_booking,
