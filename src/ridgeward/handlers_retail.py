@@ -16,6 +16,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     retail_orders,
     retail_products,
+    retail_receiving,
     retail_reports,
     retail_returns,
     retail_sales,
@@ -112,7 +113,7 @@ cmd_po_list = hc.read(
     fields=(("shop_code", "shop"), ("supplier_code", "supplier"), "status search"),
 )
 cmd_po_receive = hc.write(
-    retail_orders.receive_order,
+    retail_receiving.receive_order,
     positional="code",
     fields=(("product_code", "product"), "quantity actual_unit_cost_cents at"),
 )
