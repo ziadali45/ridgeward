@@ -15,6 +15,7 @@ from __future__ import annotations
 from ridgeward import handlers_common as hc
 from ridgeward import (
     spa_addons,
+    spa_booking_status,
     spa_bookings,
     spa_packages,
     spa_reports,
@@ -111,7 +112,7 @@ cmd_booking_list = hc.read(
     ),
 )
 cmd_booking_status = hc.write(
-    spa_bookings.set_booking_status,
+    spa_booking_status.set_booking_status,
     positional="code status",
     fields=("reason", ("settled_at_text", "at")),
 )
