@@ -10,6 +10,7 @@ from ridgeward import (
     backup,
     briefing,
     conditions,
+    conditions_reports,
     equipment,
     error_journal,
     exports,
@@ -123,12 +124,12 @@ cmd_closure_add = hc.write(
 cmd_closure_list = hc.read(conditions.list_closures, fields=(("zone_code", "zone"), "status"))
 cmd_closure_lift = hc.write(conditions.lift_closure, positional="closure_id")
 cmd_observation_trends = hc.read(
-    conditions.observation_trends,
+    conditions_reports.observation_trends,
     fields=("as_of days", ("zone_code", "zone")),
     negative=hc.key_negative("high_danger_count"),
 )
 cmd_closure_history = hc.read(
-    conditions.closure_history,
+    conditions_reports.closure_history,
     fields=("as_of", ("zone_code", "zone")),
     negative=hc.key_negative("overdue_count"),
 )
