@@ -13,7 +13,7 @@ from __future__ import annotations
 import itertools
 from datetime import date, datetime, timedelta
 
-from ridgeward import members, records, rest_rules, timeutil, validation, wellness
+from ridgeward import members, records, rest_rules, timeutil, validation, wellness, wellness_sleep
 from ridgeward import vocab_wellness as vw
 
 Period = tuple[datetime, datetime]
@@ -149,7 +149,7 @@ _Duty = tuple[list[Period], int, int]
 
 def _duty_by_member(conn: records.Connection, member_pks: list[int], on: date) -> dict[int, _Duty]:
     """Measured duty for a roster: two queries however large it is."""
-    until = wellness.day_start(on + timedelta(days=1))
+    until = wellness_sleep.day_start(on + timedelta(days=1))
     since_28 = until - timedelta(days=28)
     since_7 = until - timedelta(days=7)
     raw = _raw_duty(conn, member_pks, since=since_28, until=until)
@@ -185,7 +185,7 @@ def member_compliance(
     if duty is None:
         duty = _duty_by_member(conn, [member_pk], on)[member_pk]
     periods_28, shift_minutes_7, exposure_minutes_7 = duty
-    until_7 = wellness.day_start(on + timedelta(days=1))
+    until_7 = wellness_sleep.day_start(on + timedelta(days=1))
     periods_7 = _merge(periods_28, until_7 - timedelta(days=7), until_7)
     minutes_7 = _minutes(periods_7)
     minutes_28 = _minutes(periods_28)
@@ -306,7 +306,7 @@ def fatigue_flags(
     roster = active_members(conn)
     pks = [records.record_id(member) for member in roster]
     checkins = wellness.latest_checkins(conn, pks, on_or_before=on)
-    until = wellness.day_start(on + timedelta(days=1))
+    until = wellness_sleep.day_start(on + timedelta(days=1))
     periods = duty_periods_by_member(conn, pks, since=until - timedelta(days=7), until=until)
     rules: dict[str, dict[str, object]] = {}
     flagged: list[dict[str, object]] = []
