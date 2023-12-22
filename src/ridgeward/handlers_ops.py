@@ -191,7 +191,7 @@ def cmd_backup(store: Store, settings: Settings, args: argparse.Namespace) -> Re
 cmd_errors_list = hc.read(
     error_journal.list_events,
     fields=(
-        "code since limit",
+        "code since until limit",
         ("command", "command_filter"),
         ("actor", "actor_filter"),
         ("exit_code", "exit_code_filter"),

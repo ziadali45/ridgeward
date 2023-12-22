@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 _FIELDS = ("id", "at", "code", "exit_code", "command", "actor", "message")
@@ -65,8 +66,16 @@ def list_events(
     actor: str | None = None,
     exit_code: int | None = None,
     since: str | None = None,
+    until: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, object]]:
+    """Recent events, newest first, inside an optional time window.
+
+    The window is half-open -- ``since`` inclusive, ``until``
+    exclusive -- so adjacent windows tile without double-counting
+    the boundary event, and an empty or backwards window is a
+    caller error rather than an empty list.
+    """
     clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=MAX_LIMIT)
     clean_code = validation.optional_text(code, "code", max_length=64) or None
     clean_command = validation.optional_text(command, "command", max_length=64) or None
@@ -79,11 +88,17 @@ def list_events(
     since_stamp = None
     if since:
         since_stamp = timeutil.format_datetime(timeutil.parse_datetime(since, "since"))
+    until_stamp = None
+    if until:
+        until_stamp = timeutil.format_datetime(timeutil.parse_datetime(until, "until"))
+    if since_stamp is not None and until_stamp is not None and until_stamp <= since_stamp:
+        raise ValidationError("--until must be after --since", code="invalid_window")
     return records.list_rows(
         conn,
         "SELECT * FROM error_events WHERE (? IS NULL OR code = ?) "
         "AND (? IS NULL OR command = ?) AND (? IS NULL OR actor = ?) "
         "AND (? IS NULL OR exit_code = ?) AND (? IS NULL OR at >= ?) "
+        "AND (? IS NULL OR at < ?) "
         "ORDER BY at DESC, id DESC LIMIT ?",
         (
             clean_code,
@@ -96,6 +111,8 @@ def list_events(
             clean_exit,
             since_stamp,
             since_stamp,
+            until_stamp,
+            until_stamp,
             clean_limit,
         ),
         _FIELDS,
