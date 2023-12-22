@@ -21,9 +21,10 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.register_lists import incident_rows
 from ridgeward.store import Store
 from ridgeward.tour_bookings import get_booking
-from ridgeward.tour_common import loss_fee_cents, window_rows
+from ridgeward.tour_common import loss_fee_cents
 from ridgeward.tour_departures import get_departure
 from ridgeward.vocab_tour import (
     EQUIPMENT_KINDS,
@@ -359,20 +360,18 @@ def list_incidents(
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> list[dict[str, object]]:
-    rows = window_rows(
+    rows = incident_rows(
         conn,
         _INCIDENT_SELECT,
-        equals=(
-            (
-                "i.departure_id",
-                records.record_id(get_departure(conn, departure_code)) if departure_code else None,
-            ),
-            ("i.kind", validation.optional_choice(kind, "kind", INCIDENT_KINDS)),
-            ("i.severity", validation.optional_choice(severity, "severity", INCIDENT_SEVERITIES)),
+        parent=(
+            "i.departure_id",
+            records.record_id(get_departure(conn, departure_code)) if departure_code else None,
         ),
-        date_column="i.occurred_at",
+        kinds=INCIDENT_KINDS,
+        severities=INCIDENT_SEVERITIES,
+        kind=kind,
+        severity=severity,
         from_on=from_on,
         to_on=to_on,
-        order_by="i.occurred_at, i.code",
     )
     return [records.row_dict(row, _INCIDENT_FIELDS) for row in rows]

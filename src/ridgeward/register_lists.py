@@ -154,6 +154,48 @@ def window_rows(
     return conn.execute(sql, params).fetchall()
 
 
+def incident_rows(
+    conn: records.Connection,
+    select_sql: str,
+    *,
+    parent: tuple[str, object],
+    kinds: tuple[str, ...],
+    severities: tuple[str, ...],
+    kind: str | None,
+    severity: str | None,
+    from_on: str | None,
+    to_on: str | None,
+    extra: tuple[tuple[str, object], ...] = (),
+    search: str | None = None,
+    search_columns: tuple[str, ...] = (),
+) -> list[records.Row]:
+    """Rows of an incident list: parent, kind, and severity filters
+    over the occurred_at window, oldest first.
+
+    The parking, kids, and tour incident logs differ only in
+    their parent column, vocabularies, and one extra filter each;
+    that shape is stated here once. The parent value arrives
+    already resolved, so a missing parent refuses before any
+    filter cleaning, exactly as the hand-written lists did.
+    """
+    return window_rows(
+        conn,
+        select_sql,
+        equals=(
+            parent,
+            ("i.kind", validation.optional_choice(kind, "kind", kinds)),
+            ("i.severity", validation.optional_choice(severity, "severity", severities)),
+            *extra,
+        ),
+        date_column="i.occurred_at",
+        from_on=from_on,
+        to_on=to_on,
+        order_by="i.occurred_at, i.code",
+        search=search,
+        search_columns=search_columns,
+    )
+
+
 def window_listing(
     select_sql: str,
     filters: tuple[ListingFilter, ...],
