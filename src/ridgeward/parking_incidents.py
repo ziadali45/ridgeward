@@ -16,7 +16,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.parking_common import clean_plate
 from ridgeward.parking_lots import get_lot
-from ridgeward.register_lists import window_rows
+from ridgeward.register_lists import incident_rows
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     INCIDENT_KINDS,
@@ -104,19 +104,17 @@ def list_incidents(
     to_on: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    rows = window_rows(
+    rows = incident_rows(
         conn,
         _INCIDENT_SELECT,
-        equals=(
-            ("i.lot_id", records.record_id(get_lot(conn, lot_code)) if lot_code else None),
-            ("i.status", validation.optional_choice(status, "status", INCIDENT_STATUSES)),
-            ("i.kind", validation.optional_choice(kind, "kind", INCIDENT_KINDS)),
-            ("i.severity", validation.optional_choice(severity, "severity", INCIDENT_SEVERITIES)),
-        ),
-        date_column="i.occurred_at",
+        parent=("i.lot_id", records.record_id(get_lot(conn, lot_code)) if lot_code else None),
+        kinds=INCIDENT_KINDS,
+        severities=INCIDENT_SEVERITIES,
+        kind=kind,
+        severity=severity,
         from_on=from_on,
         to_on=to_on,
-        order_by="i.occurred_at, i.code",
+        extra=(("i.status", validation.optional_choice(status, "status", INCIDENT_STATUSES)),),
         search=search,
         search_columns=("i.code", "i.plate", "i.description"),
     )
