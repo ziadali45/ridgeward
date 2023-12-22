@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import assets, procurement, procurement_receiving, recalls, warranty
+from ridgeward import asset_lifecycle, assets, procurement, procurement_receiving, recalls, warranty
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.store import Store
@@ -39,13 +39,15 @@ cmd_asset_schedule = hc.read(assets.asset_schedule, positional="code")
 cmd_asset_portfolio = hc.read(
     assets.portfolio, fields=("as_of",), negative=hc.key_negative("quarantined")
 )
-cmd_asset_retire = hc.write(assets.retire_asset, positional="code", fields=("reason retired_on",))
+cmd_asset_retire = hc.write(
+    asset_lifecycle.retire_asset, positional="code", fields=("reason retired_on",)
+)
 cmd_asset_dispose = hc.write(
-    assets.dispose_asset,
+    asset_lifecycle.dispose_asset,
     positional="code",
     fields=("proceeds_cents disposed_on",),
 )
-cmd_asset_return = hc.write(assets.return_to_service, positional="code")
+cmd_asset_return = hc.write(asset_lifecycle.return_to_service, positional="code")
 cmd_order_add = hc.write(
     procurement.create_order,
     fields=(
