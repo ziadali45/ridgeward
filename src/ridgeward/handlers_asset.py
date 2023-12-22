@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import assets, procurement, recalls, warranty
+from ridgeward import assets, procurement, procurement_receiving, recalls, warranty
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.store import Store
@@ -62,7 +62,7 @@ cmd_order_line = hc.write(
 )
 cmd_order_advance = hc.write(procurement.advance_order, positional="code", fields=("status on",))
 cmd_order_receive = hc.write(
-    procurement.receive_line,
+    procurement_receiving.receive_line,
     fields=(
         ("order_code", "order"),
         ("line_number", "line"),
