@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import care, dispatch, mutual, patients, teams
+from ridgeward import care, dispatch, dispatch_reports, mutual, patients, teams
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
@@ -40,9 +40,9 @@ cmd_dispatch_advance = hc.write(
     dispatch.advance_dispatch, positional="code status", fields=("at", hc.blank("note"))
 )
 cmd_dispatch_summary = hc.read(dispatch.dispatch_summary)
-cmd_dispatch_load = hc.read(dispatch.dispatch_load, fields=("from_at to_at",))
+cmd_dispatch_load = hc.read(dispatch_reports.dispatch_load, fields=("from_at to_at",))
 cmd_dispatch_response_times = hc.read(
-    dispatch.response_times,
+    dispatch_reports.response_times,
     fields=("target_minutes from_at to_at",),
     negative=hc.key_negative("breach_count"),
 )
