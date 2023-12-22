@@ -14,6 +14,7 @@ from ridgeward import (
     equipment,
     error_journal,
     exports,
+    incident_reports,
     incidents,
     observability,
     reports,
@@ -69,13 +70,13 @@ cmd_incident_advance = hc.write(
 cmd_incident_lead = hc.write(incidents.assign_lead, positional="code member")
 cmd_incident_note = hc.write(incidents.add_note, positional="code note")
 cmd_incident_timeline_summary = hc.read(
-    incidents.timeline_summary,
+    incident_reports.timeline_summary,
     positional="code",
     fields=("gap_threshold_minutes",),
     negative=hc.key_negative("quiet_periods"),
 )
 cmd_incident_ageing = hc.read(
-    incidents.incident_ageing,
+    incident_reports.incident_ageing,
     fields=("as_of stale_after_minutes",),
     negative=hc.key_negative("stale_count"),
 )
