@@ -129,10 +129,11 @@ def _grouped(conn: records.Connection, column: str, since: str) -> list[dict[str
     name = records.require_identifier(column)
     return records.list_rows(
         conn,
-        f"SELECT {name}, COUNT(*) AS events, MAX(at) AS last_at FROM error_events "
+        f"SELECT {name}, COUNT(*) AS events, MIN(at) AS first_at, MAX(at) AS last_at, "
+        "COUNT(DISTINCT substr(at, 1, 10)) AS active_days FROM error_events "
         f"WHERE at >= ? GROUP BY {name} ORDER BY events DESC, {name}",
         (since,),
-        (name, "events", "last_at"),
+        (name, "events", "first_at", "last_at", "active_days"),
     )
 
 
@@ -141,6 +142,9 @@ def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
 
     Internal errors are broken out separately: they are bugs, not
     operator refusals, and must never hide inside the refusal totals.
+    Each group also states its first and last sighting and on how
+    many distinct days it recurred, so one bad afternoon reads
+    differently from a refusal that returns every morning.
     """
     clean_days, since = _window(days)
     row = conn.execute(
@@ -207,6 +211,10 @@ def trend(conn: records.Connection, *, days: int = 14) -> dict[str, object]:
         "to_day": timeutil.format_date(end),
         "total": sum(int(str(entry["events"])) for entry in series),
         "busiest_day": busiest["day"] if int(str(busiest["events"])) else None,
+        "days_with_errors": sum(1 for entry in series if int(str(entry["events"]))),
+        "internal_error_days": sum(
+            1 for entry in series if int(str(entry["internal_errors"]))
+        ),
         "series": series,
     }
 
