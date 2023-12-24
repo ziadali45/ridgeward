@@ -160,9 +160,7 @@ def revenue(
         "JOIN banquet_packages p ON p.id = b.package_id ",
         group_sql,
         _MONEY_FIELDS,
-        grouping,
-        start,
-        end,
+        drc.RevenueWindow(grouping, start, end),
         derive=derive,
         extra=extra,
     )
