@@ -272,9 +272,7 @@ def revenue(
         "AND (? IS NULL OR e.session_date <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
         ("enrolments", *_MONEY_FIELDS),
-        grouping,
-        start,
-        end,
+        drc.RevenueWindow(grouping, start, end),
         derive=derive,
         extra=lambda totals: {
             "net_per_enrolment_cents": drc.per_unit(totals["net_cents"], totals["enrolments"])

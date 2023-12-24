@@ -186,9 +186,7 @@ def revenue(
         "JOIN spa_rooms r ON r.id = b.room_id ",
         group_sql,
         _MONEY_FIELDS,
-        grouping,
-        start,
-        end,
+        drc.RevenueWindow(grouping, start, end),
         derive=derive,
         extra=extra,
     )
