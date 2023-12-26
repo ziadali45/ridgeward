@@ -250,9 +250,7 @@ def revenue(
         "WHERE (? IS NULL OR v.check_in_on >= ?) AND (? IS NULL OR v.check_in_on <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
         ("reservations", "nights", "guests", *_MONEY_FIELDS[:-1]),
-        grouping,
-        start,
-        end,
+        drc.RevenueWindow(grouping, start, end),
         derive=derive,
         totals_derive=totals_derive,
         extra=lambda totals: {

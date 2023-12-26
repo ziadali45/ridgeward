@@ -12,7 +12,16 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from ridgeward import members, records, timeutil, validation, vocab_wellness, wellness, zones
+from ridgeward import (
+    members,
+    records,
+    timeutil,
+    validation,
+    vocab_wellness,
+    wellness,
+    wellness_sleep,
+    zones,
+)
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -155,8 +164,9 @@ def list_exposure(
 
 def _clipped_minutes(started: str, ended: str, start: date, end: date) -> int:
     """Exposure minutes inside an inclusive date window, clipped exactly."""
-    begin = max(timeutil.parse_stored_datetime(started), wellness.day_start(start))
-    finish = min(timeutil.parse_stored_datetime(ended), wellness.day_start(end + timedelta(days=1)))
+    begin = max(timeutil.parse_stored_datetime(started), wellness_sleep.day_start(start))
+    day_after = wellness_sleep.day_start(end + timedelta(days=1))
+    finish = min(timeutil.parse_stored_datetime(ended), day_after)
     return max(0, int((finish - begin).total_seconds()) // 60)
 
 
@@ -233,8 +243,8 @@ def exposure_totals(
         (
             member_pk,
             member_pk,
-            timeutil.format_datetime(wellness.day_start(end + timedelta(days=1))),
-            timeutil.format_datetime(wellness.day_start(start)),
+            timeutil.format_datetime(wellness_sleep.day_start(end + timedelta(days=1))),
+            timeutil.format_datetime(wellness_sleep.day_start(start)),
         ),
     ).fetchall()
     totals: dict[str, dict[str, object]] = {}
@@ -258,8 +268,8 @@ def exposure_by_zone(
         _EXPOSURE_SELECT + "WHERE e.zone_id IS NOT NULL AND e.started_at < ? "
         "AND e.ended_at > ? ORDER BY z.code, e.started_at",
         (
-            timeutil.format_datetime(wellness.day_start(end + timedelta(days=1))),
-            timeutil.format_datetime(wellness.day_start(start)),
+            timeutil.format_datetime(wellness_sleep.day_start(end + timedelta(days=1))),
+            timeutil.format_datetime(wellness_sleep.day_start(start)),
         ),
     ).fetchall()
     totals: dict[str, dict[str, object]] = {}

@@ -8,10 +8,32 @@ tax, bill splitting, set cleaning, and status prologues."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 
 from ridgeward import records, timeutil
 from ridgeward.dining_common import as_of_date, ratio_round
+
+# The hooks every grouped-revenue caller may supply: derive one
+# entry in place, add exact totals, or adjust entries and totals
+# together once both are known.
+Derive = Callable[[dict[str, object]], None]
+ExtraTotals = Callable[[dict[str, int]], dict[str, int]]
+TotalsDerive = Callable[[list[dict[str, object]], dict[str, int]], None]
+
+
+@dataclass(frozen=True)
+class RevenueWindow:
+    """One grouped-revenue question: grouped by what, over which days.
+
+    Either end may be open; the grouping name is the caller's
+    validated choice, stated once instead of travelling as three
+    loose arguments through every revenue helper.
+    """
+
+    grouping: str
+    start: str | None
+    end: str | None
 
 
 def day_summary(
@@ -71,18 +93,16 @@ def grouped_entries(
 
 def revenue_payload(
     entries: list[dict[str, object]],
-    grouping: str,
-    start: str | None,
-    end: str | None,
+    window: RevenueWindow,
     totals: dict[str, int],
     extra_totals: dict[str, int] | None = None,
 ) -> dict[str, object]:
     """The grouped-revenue envelope every area returns."""
     return {
         "rows": entries,
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
+        "by": window.grouping,
+        "from_on": window.start,
+        "to_on": window.end,
         "totals": {**totals, **(extra_totals or {})},
         "refunds_total": totals["refund_cents"],
     }
@@ -92,13 +112,11 @@ def grouped_revenue(
     conn: records.Connection,
     sql: str,
     fields: tuple[str, ...],
-    grouping: str,
-    start: str | None,
-    end: str | None,
+    window: RevenueWindow,
     *,
-    derive: Callable[[dict[str, object]], None] | None = None,
-    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
-    totals_derive: Callable[[list[dict[str, object]], dict[str, int]], None] | None = None,
+    derive: Derive | None = None,
+    extra: ExtraTotals | None = None,
+    totals_derive: TotalsDerive | None = None,
 ) -> dict[str, object]:
     """Run one grouped revenue query and build its payload.
 
@@ -106,14 +124,14 @@ def grouped_revenue(
     window bound twice at each end; grouping, per-entry derived
     figures, and extra totals stay declared at the call site.
     """
-    rows = conn.execute(sql, (start, start, end, end)).fetchall()
+    rows = conn.execute(sql, (window.start, window.start, window.end, window.end)).fetchall()
     entries, totals = grouped_entries(rows, fields)
     if derive is not None:
         for entry in entries:
             derive(entry)
     if totals_derive is not None:
         totals_derive(entries, totals)
-    return revenue_payload(entries, grouping, start, end, totals, extra(totals) if extra else None)
+    return revenue_payload(entries, window, totals, extra(totals) if extra else None)
 
 
 def booking_revenue(
@@ -121,12 +139,10 @@ def booking_revenue(
     select_sql: str,
     group_sql: str,
     money_fields: tuple[str, ...],
-    grouping: str,
-    start: str | None,
-    end: str | None,
+    window: RevenueWindow,
     *,
-    derive: Callable[[dict[str, object]], None] | None = None,
-    extra: Callable[[dict[str, int]], dict[str, int]] | None = None,
+    derive: Derive | None = None,
+    extra: ExtraTotals | None = None,
 ) -> dict[str, object]:
     """Grouped booking revenue over the starts_at window."""
     sql = (
@@ -139,9 +155,7 @@ def booking_revenue(
         conn,
         sql,
         ("bookings", "guests", *money_fields),
-        grouping,
-        start,
-        end,
+        window,
         derive=derive,
         extra=extra,
     )

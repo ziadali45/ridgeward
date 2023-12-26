@@ -2,7 +2,7 @@
 
 Exact whole-minute arithmetic between stored timestamps, the
 proof-text normalization a lost-property claim is matched by, and
-the audited transition tail every guest mutation ends with. The
+the timestamp guards every guest mutation shares. The
 integer field accessor is reused from ``ticketing_common`` rather
 than copied: it is the same rule under a second name.
 """
@@ -11,9 +11,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from ridgeward import records, terrain_common, ticketing_common, timeutil
+from ridgeward import terrain_common, ticketing_common, timeutil
 from ridgeward.errors import ValidationError
-from ridgeward.store import Store
 
 num = ticketing_common.num
 
@@ -61,38 +60,6 @@ def require_not_before(moment: datetime, floor: datetime, field: str, floor_labe
             f"{timeutil.format_datetime(floor)}",
             code="timestamp_out_of_order",
         )
-
-
-def transition(
-    store: Store,
-    actor: str,
-    record: dict[str, object],
-    action: str,
-    updates: dict[str, object],
-    detail: dict[str, object],
-    *,
-    table: str,
-    entity: str,
-) -> None:
-    """Apply one validated guest mutation with its audit entry.
-
-    Column names come only from the caller's fixed update dict,
-    never from user input, and are identifier-checked with the
-    table name; values stay bound parameters. The caller
-    has already earned the move (state checks, proof, ratio, SLA);
-    this is only the write-and-audit tail they all share. Runs
-    inside the caller's write transaction.
-    """
-    records.audited_update(
-        store,
-        actor,
-        table=table,
-        entity=entity,
-        record=record,
-        updates=updates,
-        detail=detail,
-        action=action,
-    )
 
 
 def stored_date(value: object) -> date:

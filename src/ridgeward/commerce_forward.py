@@ -266,6 +266,7 @@ def summary(
     from ridgeward import (
         commerce_exposure,
         commerce_loyalty,
+        commerce_receivables,
         commerce_refund_ageing,
         commerce_revenue,
     )
@@ -281,8 +282,8 @@ def summary(
     reconciled = commerce_revenue.reconciliation(conn, from_on=start, to_on=end)
     refunds = commerce_refund_ageing.refund_ageing(conn, as_of=day)
     deposits = commerce_exposure.deposit_exposure(conn, as_of=day)
-    receivables = commerce_exposure.receivables_ageing(conn, as_of=day)
-    unused = commerce_exposure.unused_value(conn, as_of=day)
+    receivables = commerce_receivables.receivables_ageing(conn, as_of=day)
+    unused = commerce_receivables.unused_value(conn, as_of=day)
     booked = pipeline(conn, as_of=day, months=6)
     loyalty = (
         commerce_loyalty.loyalty_movement(conn, from_on=start, to_on=end) if start and end else {}

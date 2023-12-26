@@ -43,9 +43,11 @@ vocab, timeutil, config  time parsing, settings
   code, exit code, full leaf command (for example `member show`),
   actor, and a bounded message, on a best-effort basis that never
   masks the original error. `errors list` filters by code, command,
-  actor, exit code, and time; `errors summary` counts by code,
-  command, and actor with internal errors broken out; `errors trend`
-  gives the zero-filled daily series; `errors prune` is the audited
+  actor, exit code, and a half-open time window; `errors summary`
+  counts by code, command, and actor with internal errors broken
+  out and each group's first/last sighting and active days stated;
+  `errors trend` gives the zero-filled daily series with its
+  days-with-errors count; `errors prune` is the audited
   retention path. The morning briefing, `export errors`, the
   `error_events_24h`/`internal_errors_7d` metrics gauges, and the
   `error_tracking` block in `health` all read the same journal, so

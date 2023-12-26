@@ -13,6 +13,9 @@ Keep a Changelog, and versions follow semantic versioning.
   `errors trend` reports the zero-filled daily series, metrics
   gains `error_events_24h` and `internal_errors_7d` gauges, and
   `health` carries an `error_tracking` evidence block.
+- `errors list --until` closes the half-open time window, summary
+  groups state first/last sighting and active days, and
+  `errors trend` counts days with errors and internal-error days.
 
 ### Fixed
 

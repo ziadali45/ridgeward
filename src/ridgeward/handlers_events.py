@@ -11,6 +11,7 @@ import argparse
 
 from ridgeward import (
     event_entries,
+    event_lifecycle,
     event_officials,
     event_protests,
     event_register,
@@ -38,9 +39,11 @@ cmd_update = hc.write(
     positional="code",
     fields=("name entry_fee_cents capacity notes",),
 )
-cmd_status = hc.write(event_register.set_event_status, positional="code status", fields=("reason",))
+cmd_status = hc.write(
+    event_lifecycle.set_event_status, positional="code status", fields=("reason",)
+)
 cmd_course_set = hc.write(
-    event_register.set_course,
+    event_lifecycle.set_course,
     positional="code",
     fields=("course_name course_length_m course_vertical_m",),
 )

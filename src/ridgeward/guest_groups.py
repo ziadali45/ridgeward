@@ -29,7 +29,7 @@ _FIELDS_TEXT = (
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
-_transition = partial(gc.transition, table="guest_groups", entity="guest_group")
+_transition = partial(records.audited_update, table="guest_groups", entity="guest_group")
 
 
 def _group_dict(row: records.Row) -> dict[str, object]:
@@ -240,9 +240,9 @@ def update_group(
             store,
             actor,
             group,
-            "update",
             changed,
             {"code": group["code"], "fields": sorted(changed)},
+            "update",
         )
     return get_group(store.conn, code)
 
@@ -279,8 +279,8 @@ def advance_group(
             store,
             actor,
             group,
-            "advance",
             {"status": clean_status},
             {"code": group["code"], "from": group["status"], "to": clean_status},
+            "advance",
         )
     return get_group(store.conn, code)
