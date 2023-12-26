@@ -9,9 +9,11 @@ audited like any other mutation.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation
+from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
 _FIELDS = ("id", "at", "code", "exit_code", "command", "actor", "message")
@@ -20,27 +22,39 @@ MAX_RETENTION_DAYS = 3650
 MAX_TREND_DAYS = 366
 
 
-def record(
-    conn: records.Connection,
-    *,
-    code: str,
-    exit_code: int,
-    command: str,
-    actor: str,
-    message: str,
-) -> None:
+@dataclass(frozen=True)
+class ErrorEvent:
+    """One refusal as the journal stores it, field widths included.
+
+    The CLI builds this once at the failure site; the journal owns
+    the column widths, so truncation is stated here and nowhere
+    else, and no caller can journal a shape the table cannot hold.
+    """
+
+    code: str
+    exit_code: int
+    command: str
+    actor: str
+    message: str
+
+    def row(self) -> tuple[str, str, int, str, str, str]:
+        """The insert row, stamped now and cut to the column widths."""
+        return (
+            timeutil.now_stamp(),
+            self.code[:64],
+            self.exit_code,
+            self.command[:64],
+            self.actor[:120],
+            self.message[:500],
+        )
+
+
+def record(conn: records.Connection, event: ErrorEvent) -> None:
     """Append one error event. Runs on the caller's connection."""
     conn.execute(
         "INSERT INTO error_events(at, code, exit_code, command, actor, message) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            timeutil.now_stamp(),
-            code[:64],
-            exit_code,
-            command[:64],
-            actor[:120],
-            message[:500],
-        ),
+        event.row(),
     )
 
 
@@ -52,8 +66,16 @@ def list_events(
     actor: str | None = None,
     exit_code: int | None = None,
     since: str | None = None,
+    until: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, object]]:
+    """Recent events, newest first, inside an optional time window.
+
+    The window is half-open -- ``since`` inclusive, ``until``
+    exclusive -- so adjacent windows tile without double-counting
+    the boundary event, and an empty or backwards window is a
+    caller error rather than an empty list.
+    """
     clean_limit = validation.require_int(limit, "limit", minimum=1, maximum=MAX_LIMIT)
     clean_code = validation.optional_text(code, "code", max_length=64) or None
     clean_command = validation.optional_text(command, "command", max_length=64) or None
@@ -66,11 +88,17 @@ def list_events(
     since_stamp = None
     if since:
         since_stamp = timeutil.format_datetime(timeutil.parse_datetime(since, "since"))
+    until_stamp = None
+    if until:
+        until_stamp = timeutil.format_datetime(timeutil.parse_datetime(until, "until"))
+    if since_stamp is not None and until_stamp is not None and until_stamp <= since_stamp:
+        raise ValidationError("--until must be after --since", code="invalid_window")
     return records.list_rows(
         conn,
         "SELECT * FROM error_events WHERE (? IS NULL OR code = ?) "
         "AND (? IS NULL OR command = ?) AND (? IS NULL OR actor = ?) "
         "AND (? IS NULL OR exit_code = ?) AND (? IS NULL OR at >= ?) "
+        "AND (? IS NULL OR at < ?) "
         "ORDER BY at DESC, id DESC LIMIT ?",
         (
             clean_code,
@@ -83,6 +111,8 @@ def list_events(
             clean_exit,
             since_stamp,
             since_stamp,
+            until_stamp,
+            until_stamp,
             clean_limit,
         ),
         _FIELDS,
@@ -99,10 +129,11 @@ def _grouped(conn: records.Connection, column: str, since: str) -> list[dict[str
     name = records.require_identifier(column)
     return records.list_rows(
         conn,
-        f"SELECT {name}, COUNT(*) AS events, MAX(at) AS last_at FROM error_events "
+        f"SELECT {name}, COUNT(*) AS events, MIN(at) AS first_at, MAX(at) AS last_at, "
+        "COUNT(DISTINCT substr(at, 1, 10)) AS active_days FROM error_events "
         f"WHERE at >= ? GROUP BY {name} ORDER BY events DESC, {name}",
         (since,),
-        (name, "events", "last_at"),
+        (name, "events", "first_at", "last_at", "active_days"),
     )
 
 
@@ -111,6 +142,9 @@ def summary(conn: records.Connection, *, days: int = 30) -> dict[str, object]:
 
     Internal errors are broken out separately: they are bugs, not
     operator refusals, and must never hide inside the refusal totals.
+    Each group also states its first and last sighting and on how
+    many distinct days it recurred, so one bad afternoon reads
+    differently from a refusal that returns every morning.
     """
     clean_days, since = _window(days)
     row = conn.execute(
@@ -177,6 +211,10 @@ def trend(conn: records.Connection, *, days: int = 14) -> dict[str, object]:
         "to_day": timeutil.format_date(end),
         "total": sum(int(str(entry["events"])) for entry in series),
         "busiest_day": busiest["day"] if int(str(busiest["events"])) else None,
+        "days_with_errors": sum(1 for entry in series if int(str(entry["events"]))),
+        "internal_error_days": sum(
+            1 for entry in series if int(str(entry["internal_errors"]))
+        ),
         "series": series,
     }
 

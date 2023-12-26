@@ -22,9 +22,9 @@ environment (including authentication and authorization refusals).
 | `init` | Create or migrate the database |
 | `dashboard` | Operational snapshot counts |
 | `audit list [--entity E] [--limit N]` | Recent audit entries, newest first |
-| `errors list [--code C] [--command C] [--actor A] [--exit-code N] [--since T] [--limit N]` | Recent journalled error events, newest first |
-| `errors summary [--days N]` | Error counts by code, command, and actor; internal errors broken out (exit 1 when any) |
-| `errors trend [--days N]` | Daily error counts with quiet days zero-filled (exit 1 when any) |
+| `errors list [--code C] [--command C] [--actor A] [--exit-code N] [--since T] [--until T] [--limit N]` | Recent journalled error events, newest first; the time window is half-open (`--since` inclusive, `--until` exclusive) |
+| `errors summary [--days N]` | Error counts by code, command, and actor with first/last sighting and active days per group; internal errors broken out (exit 1 when any) |
+| `errors trend [--days N]` | Daily error counts with quiet days zero-filled, plus days-with-errors and internal-error days (exit 1 when any) |
 | `errors prune --older-than-days N` | Delete old error events (audited) |
 
 ## Actor credentials

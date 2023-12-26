@@ -34,7 +34,7 @@ _FIELDS_TEXT = (
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
-_transition = partial(gc.transition, table="guest_lost_items", entity="guest_lost_item")
+_transition = partial(records.audited_update, table="guest_lost_items", entity="guest_lost_item")
 
 
 def _item_dict(row: records.Row, as_of: date) -> dict[str, object]:
@@ -213,7 +213,6 @@ def claim_item(
             store,
             actor,
             item,
-            "claim",
             {
                 "status": "claimed",
                 "claimant_name": clean_claimant,
@@ -221,6 +220,7 @@ def claim_item(
                 "claimed_at": timeutil.format_datetime(claimed),
             },
             {"code": item["code"], "claimant_name": clean_claimant},
+            "claim",
         )
     return get_lost_item(store.conn, code)
 
@@ -244,13 +244,13 @@ def return_item(
             store,
             actor,
             item,
-            "return",
             {
                 "status": "returned",
                 "returned_at": timeutil.format_datetime(returned),
                 "supervisor_note": note or item["supervisor_note"],
             },
             {"code": item["code"], "claimant_name": item["claimant_name"]},
+            "return",
         )
     return get_lost_item(store.conn, code)
 
@@ -289,7 +289,6 @@ def dispose_item(
             store,
             actor,
             item,
-            "dispose",
             {
                 "status": "disposed",
                 "disposed_on": timeutil.format_date(disposed_on),
@@ -297,5 +296,6 @@ def dispose_item(
                 "supervisor_note": note or item["supervisor_note"],
             },
             {"code": item["code"], "method": clean_method},
+            "dispose",
         )
     return get_lost_item(store.conn, code)

@@ -16,6 +16,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.parking_common import clean_plate
 from ridgeward.parking_lots import get_lot
+from ridgeward.register_lists import incident_rows
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     INCIDENT_KINDS,
@@ -103,24 +104,20 @@ def list_incidents(
     to_on: str | None = None,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    lot_pk = records.record_id(get_lot(conn, lot_code)) if lot_code else None
-    keys = (
-        lot_pk,
-        validation.optional_choice(status, "status", INCIDENT_STATUSES),
-        validation.optional_choice(kind, "kind", INCIDENT_KINDS),
-        validation.optional_choice(severity, "severity", INCIDENT_SEVERITIES),
+    rows = incident_rows(
+        conn,
+        _INCIDENT_SELECT,
+        parent=("i.lot_id", records.record_id(get_lot(conn, lot_code)) if lot_code else None),
+        kinds=INCIDENT_KINDS,
+        severities=INCIDENT_SEVERITIES,
+        kind=kind,
+        severity=severity,
+        from_on=from_on,
+        to_on=to_on,
+        extra=(("i.status", validation.optional_choice(status, "status", INCIDENT_STATUSES)),),
+        search=search,
+        search_columns=("i.code", "i.plate", "i.description"),
     )
-    pattern = validation.search_pattern(search)
-    rows = conn.execute(
-        _INCIDENT_SELECT + "WHERE (? IS NULL OR i.lot_id = ?) AND (? IS NULL OR i.status = ?) "
-        "AND (? IS NULL OR i.kind = ?) AND (? IS NULL OR i.severity = ?) "
-        "AND (? IS NULL OR date(i.occurred_at) >= ?) "
-        "AND (? IS NULL OR date(i.occurred_at) <= ?) "
-        "AND (? IS NULL OR i.code LIKE ? ESCAPE '\\' OR i.plate LIKE ? ESCAPE '\\' "
-        "OR i.description LIKE ? ESCAPE '\\') "
-        "ORDER BY i.occurred_at, i.code",
-        (*dc.list_params(keys, from_on, to_on), pattern, pattern, pattern, pattern),
-    ).fetchall()
     return [records.row_dict(row, _INCIDENT_FIELDS) for row in rows]
 
 

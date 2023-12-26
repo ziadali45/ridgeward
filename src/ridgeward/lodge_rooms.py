@@ -153,4 +153,3 @@ update_room = updater(
 )
 
 
-require_ready_room = records.status_guard(get_room, "ready", "lodge room", "room_not_ready")

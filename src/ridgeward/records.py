@@ -400,13 +400,13 @@ def apply_updates(
 def audited_update(
     store: Store,
     actor: str,
-    *,
-    table: str,
-    entity: str,
     record: dict[str, object],
     updates: dict[str, object],
     detail: dict[str, object],
     action: str = "update",
+    *,
+    table: str,
+    entity: str,
 ) -> None:
     """One audited field update that always lands.
 

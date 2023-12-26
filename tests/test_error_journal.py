@@ -124,3 +124,32 @@ def test_trend_zero_fills_quiet_days(cli: Cli) -> None:
     assert [entry["events"] for entry in series] == [0, 0, 2]
     assert payload["busiest_day"] == series[-1]["day"]
     assert cli.validation_error("errors", "trend", "--days", "367") == "out_of_range"
+
+
+def test_list_until_bounds_the_window(cli: Cli) -> None:
+    _fail_twice(cli)
+    past = cli.ok("errors", "list", *flags(until="2000-01-01T00:00"))
+    assert past == []
+    future = cli.ok("errors", "list", *flags(until="2999-01-01T00:00"))
+    assert isinstance(future, list) and len(future) == 2
+    windowed = cli.ok(
+        "errors", "list", *flags(since="2000-01-01T00:00", until="2999-01-01T00:00")
+    )
+    assert isinstance(windowed, list) and len(windowed) == 2
+    bad = cli.validation_error(
+        "errors", "list", *flags(since="2999-01-01T00:00", until="2000-01-01T00:00")
+    )
+    assert bad == "invalid_window"
+
+
+def test_summary_groups_state_recurrence(cli: Cli) -> None:
+    _fail_twice(cli)
+    code, summary, _ = cli.json("errors", "summary", "--days", "7")
+    assert code == 1 and isinstance(summary, dict)
+    for row in summary["by_code"]:
+        assert row["first_at"] <= row["last_at"]
+        assert row["active_days"] == 1
+    code, trend, _ = cli.json("errors", "trend", "--days", "3")
+    assert code == 1 and isinstance(trend, dict)
+    assert trend["days_with_errors"] == 1
+    assert trend["internal_error_days"] == 0

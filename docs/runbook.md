@@ -167,12 +167,15 @@ ridgeward errors trend --days 14
 ridgeward errors list --code member_not_found
 ridgeward errors list --command "member show" --actor dispatch
 ridgeward errors list --exit-code 2
+ridgeward errors list --since 2026-12-24T00:00 --until 2026-12-25T00:00
 ridgeward errors prune --older-than-days 90
 ```
 
 Triage order: check `internal_errors` in the summary first (those
 are bugs, not operator error), then the trend for a spike day, then
-`by_code`/`by_actor` for the recurring refusal. A rising count for
+`by_code`/`by_actor` for the recurring refusal -- `active_days`
+separates one bad afternoon from a code that returns every
+morning, and `--since`/`--until` isolates the window in question. A rising count for
 one code usually means a stale script, a roster rule that no longer
 matches practice, or training material that needs updating. Alert
 on the Prometheus gauges `ridgeward_internal_errors_7d` (any value

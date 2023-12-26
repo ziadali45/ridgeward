@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import exposure, fatigue, readiness, standdowns, wellness
+from ridgeward import exposure, fatigue, readiness, standdowns, wellness, wellness_sleep
 from ridgeward import handlers_common as hc
 
 
@@ -119,7 +119,7 @@ cmd_summary = hc.read(
     negative=_summary_negative,
 )
 cmd_sleep_debt = hc.read(
-    wellness.sleep_debt,
+    wellness_sleep.sleep_debt,
     fields=("on_date days target_minutes flag_debt_minutes",),
     negative=hc.key_negative("flagged_count"),
 )
