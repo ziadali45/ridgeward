@@ -14,6 +14,7 @@ from ridgeward import (
     terrain_boundary,
     terrain_closures,
     terrain_features,
+    terrain_history,
     terrain_repairs,
     terrain_reports,
 )
@@ -169,9 +170,9 @@ cmd_repair_assign = hc.write(
 cmd_closure_show = hc.read(terrain_closures.get_closure, positional="code")
 cmd_closure_sync = hc.write(terrain_closures.sync_closures, fields=("on",))
 cmd_sweep = hc.read(terrain_reports.sweep, fields=("as_of",), negative=hc.rows_negative)
-cmd_workload = hc.read(terrain_reports.workload, fields=("as_of days",))
+cmd_workload = hc.read(terrain_history.workload, fields=("as_of days",))
 cmd_closure_history = hc.read(
-    terrain_reports.closure_history,
+    terrain_history.closure_history,
     fields=("as_of",),
     negative=hc.key_negative("overdue_count"),
 )
