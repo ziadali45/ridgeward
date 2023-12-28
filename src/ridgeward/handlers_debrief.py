@@ -11,7 +11,13 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import debrief_actions, debrief_lessons, debrief_reports, debriefs
+from ridgeward import (
+    debrief_action_reviews,
+    debrief_actions,
+    debrief_lessons,
+    debrief_reports,
+    debriefs,
+)
 from ridgeward import handlers_common as hc
 
 cmd_debrief_add = hc.write(
@@ -105,19 +111,21 @@ def _overdue_or_blocked(payload: object, _args: argparse.Namespace) -> bool:
 
 
 cmd_action_overdue = hc.read(
-    debrief_actions.overdue_actions, fields=("as_of",), negative=_overdue_or_blocked
+    debrief_action_reviews.overdue_actions, fields=("as_of",), negative=_overdue_or_blocked
 )
-cmd_owner_workload = hc.read(debrief_actions.owner_workload, fields=("as_of",))
+cmd_owner_workload = hc.read(debrief_action_reviews.owner_workload, fields=("as_of",))
 cmd_review_add = hc.write(
-    debrief_actions.add_review,
+    debrief_action_reviews.add_review,
     fields=(
         ("action_code", "action"),
         ("reviewer_code", "reviewer"),
         "verdict note reviewed_at",
     ),
 )
-cmd_review_list = hc.read(debrief_actions.list_reviews, fields=(("action_code", "action"),))
-cmd_stale = hc.read(debrief_actions.stale_actions, fields=("as_of",), negative=hc.rows_negative)
+cmd_review_list = hc.read(debrief_action_reviews.list_reviews, fields=(("action_code", "action"),))
+cmd_stale = hc.read(
+    debrief_action_reviews.stale_actions, fields=("as_of",), negative=hc.rows_negative
+)
 cmd_summary = hc.read(debrief_reports.summary, fields=("as_of",))
 cmd_coverage = hc.read(
     debrief_reports.coverage,
