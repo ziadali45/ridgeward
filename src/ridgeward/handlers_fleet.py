@@ -17,6 +17,7 @@ from ridgeward import (
     fleet_service,
     fleet_wear,
     fleet_work,
+    fleet_work_lines,
 )
 from ridgeward import handlers_common as hc
 
@@ -68,11 +69,11 @@ cmd_work_list = hc.read(
 cmd_work_show = hc.read(fleet_work.show_work_order, positional="code")
 
 cmd_work_part_add = hc.write(
-    fleet_work.add_part, positional="code", fields=("name quantity unit_cents",)
+    fleet_work_lines.add_part, positional="code", fields=("name quantity unit_cents",)
 )
 
 cmd_work_labour_add = hc.write(
-    fleet_work.add_labour,
+    fleet_work_lines.add_labour,
     positional="code",
     fields=(
         "minutes rate_cents_per_hour",
