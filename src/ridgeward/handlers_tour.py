@@ -19,6 +19,7 @@ from ridgeward import (
     tour_departure_status,
     tour_departures,
     tour_field,
+    tour_incidents,
     tour_products,
     tour_reports,
 )
@@ -97,7 +98,7 @@ cmd_equipment_list = hc.read(
     negative=hc.flag_rows_negative("outstanding_only"),
 )
 cmd_incident_add = hc.write(
-    tour_field.create_incident,
+    tour_incidents.create_incident,
     fields=(
         "code",
         ("departure_code", "departure"),
@@ -114,7 +115,7 @@ def _serious_incidents(payload: object, _args: argparse.Namespace) -> bool:
 
 
 cmd_incident_list = hc.read(
-    tour_field.list_incidents,
+    tour_incidents.list_incidents,
     fields=(("departure_code", "departure"), "kind severity from_on to_on"),
     negative=_serious_incidents,
 )
@@ -139,7 +140,7 @@ cmd_departure_show = hc.detail(
     tour_departures.get_departure,
     ("bookings", tour_bookings.list_bookings, "departure_code"),
     ("equipment", tour_field.list_equipment, "departure_code"),
-    ("incidents", tour_field.list_incidents, "departure_code"),
+    ("incidents", tour_incidents.list_incidents, "departure_code"),
 )
 
 
