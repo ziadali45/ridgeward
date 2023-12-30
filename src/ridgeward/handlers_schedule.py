@@ -9,7 +9,13 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import rest_rules, schedule_lifecycle, schedule_plan, scheduling
+from ridgeward import (
+    rest_rules,
+    schedule_lifecycle,
+    schedule_plan,
+    scheduling,
+    scheduling_availability,
+)
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -29,7 +35,7 @@ cmd_requirement_list = hc.read(
 cmd_requirement_show = hc.read(scheduling.show_requirement, positional="code")
 cmd_requirement_status = hc.write(scheduling.set_requirement_status, positional="code status")
 cmd_availability_add = hc.write(
-    scheduling.add_availability,
+    scheduling_availability.add_availability,
     fields=(
         ("member_code", "member"),
         ("on_date", "date"),
@@ -38,10 +44,10 @@ cmd_availability_add = hc.write(
     ),
 )
 cmd_availability_list = hc.read(
-    scheduling.list_availability,
+    scheduling_availability.list_availability,
     fields=(("member_code", "member"), ("on_date", "date"), "kind"),
 )
-cmd_availability_remove = hc.write(scheduling.remove_availability, positional="id")
+cmd_availability_remove = hc.write(scheduling_availability.remove_availability, positional="id")
 cmd_rest_set = hc.write(
     rest_rules.set_rest_rule,
     fields=("role min_rest_hours max_consecutive_days max_hours_7d",),
