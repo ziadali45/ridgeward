@@ -11,7 +11,14 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 
-from ridgeward import forecast, forecast_content, forecast_regions, timeutil, vocab
+from ridgeward import (
+    forecast,
+    forecast_content,
+    forecast_evidence,
+    forecast_regions,
+    timeutil,
+    vocab,
+)
 
 
 def _moment(at: str | None) -> str:
@@ -74,7 +81,7 @@ def current_bulletin(
             "coverage": _coverage(conn, region["id"], moment),
             "next_scheduled": _next_scheduled(conn, region["id"], moment),
         }
-    detail = forecast_content.bulletin_detail(conn, live_code)
+    detail = forecast_evidence.bulletin_detail(conn, live_code)
     return {
         "region": region["code"],
         "region_name": region["name"],
@@ -151,7 +158,7 @@ def public_summary(
         "unrated_bands": [
             band for band in vocab.ELEVATION_BANDS if band not in {str(r["band"]) for r in ratings}
         ],
-        "evidence_count": len(forecast_content.list_evidence(conn, detail["id"])),
+        "evidence_count": len(forecast_evidence.list_evidence(conn, detail["id"])),
         "no_problem_statement": detail["no_problem_statement"],
         "valid_from": detail["valid_from"],
         "valid_until": detail["valid_until"],
