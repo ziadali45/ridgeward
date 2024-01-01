@@ -14,6 +14,7 @@ from ridgeward import (
     school_products,
     school_rentals,
     school_reports,
+    school_students,
 )
 
 cmd_instructor_add = hc.write(
@@ -61,7 +62,7 @@ cmd_booking_list = hc.read(
 cmd_booking_advance = hc.write(school_bookings.advance_booking, positional="code status")
 cmd_booking_cancel = hc.write(school_bookings.cancel_booking, positional="code", fields=("at",))
 cmd_student_add = hc.write(
-    school_bookings.add_student,
+    school_students.add_student,
     fields=(
         ("booking_code", "booking"),
         "name age ability_level guardian_name guardian_phone",
@@ -116,7 +117,7 @@ cmd_instructor_show = hc.detail(
 
 cmd_booking_show = hc.detail(
     school_bookings.get_booking,
-    ("students", school_bookings.list_students, "@raw_id"),
+    ("students", school_students.list_students, "@raw_id"),
     ("rentals", school_rentals.list_rentals, "booking_code"),
 )
 
