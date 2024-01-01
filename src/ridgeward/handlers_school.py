@@ -12,6 +12,7 @@ from ridgeward import (
     school_bookings,
     school_instructors,
     school_products,
+    school_rental_moves,
     school_rentals,
     school_reports,
     school_students,
@@ -75,7 +76,7 @@ cmd_item_add = hc.write(
 cmd_item_list = hc.read(school_rentals.list_items, fields=("status kind size search",))
 cmd_item_status = hc.write(school_rentals.set_item_status, positional="code status")
 cmd_rental_out = hc.write(
-    school_rentals.rent_out,
+    school_rental_moves.rent_out,
     fields=(
         "code",
         ("item_code", "item"),
@@ -85,9 +86,9 @@ cmd_rental_out = hc.write(
         hc.NOTES,
     ),
 )
-cmd_rental_in = hc.write(school_rentals.rent_in, positional="code", fields=("in_at",))
+cmd_rental_in = hc.write(school_rental_moves.rent_in, positional="code", fields=("in_at",))
 cmd_rental_list = hc.read(
-    school_rentals.list_rentals,
+    school_rental_moves.list_rentals,
     fields=(
         "status",
         ("item_code", "item"),
@@ -118,7 +119,7 @@ cmd_instructor_show = hc.detail(
 cmd_booking_show = hc.detail(
     school_bookings.get_booking,
     ("students", school_students.list_students, "@raw_id"),
-    ("rentals", school_rentals.list_rentals, "booking_code"),
+    ("rentals", school_rental_moves.list_rentals, "booking_code"),
 )
 
 
