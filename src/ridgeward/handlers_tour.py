@@ -15,6 +15,7 @@ import argparse
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    tour_booking_status,
     tour_bookings,
     tour_departure_status,
     tour_departures,
@@ -74,12 +75,14 @@ cmd_booking_list = hc.read(
     fields=(("departure_code", "departure"), "status from_on to_on search"),
 )
 cmd_booking_cancel = hc.write(
-    tour_bookings.cancel_booking, positional="code", fields=("reason at",)
+    tour_booking_status.cancel_booking, positional="code", fields=("reason at",)
 )
-cmd_booking_waiver = hc.write(tour_bookings.sign_waiver, positional="code", fields=("at",))
-cmd_booking_check_in = hc.write(tour_bookings.check_in_booking, positional="code", fields=("at",))
+cmd_booking_waiver = hc.write(tour_booking_status.sign_waiver, positional="code", fields=("at",))
+cmd_booking_check_in = hc.write(
+    tour_booking_status.check_in_booking, positional="code", fields=("at",)
+)
 cmd_booking_no_show = hc.write(
-    tour_bookings.no_show_booking, positional="code", fields=("reason at",)
+    tour_booking_status.no_show_booking, positional="code", fields=("reason at",)
 )
 cmd_equipment_issue = hc.write(
     tour_field.issue_equipment,
