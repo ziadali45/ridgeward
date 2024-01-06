@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import forecast, records, timeutil, validation, vocab
+from ridgeward import forecast, forecast_editing, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError
 from ridgeward.forecast_content import list_problems, list_ratings
 from ridgeward.store import Store
@@ -41,7 +41,7 @@ def add_evidence(
     observed = timeutil.parse_datetime(observed_at, "observed_at")
     with store.write_transaction():
         bulletin = forecast.get_bulletin(store.conn, bulletin_code)
-        forecast.require_editable(bulletin)
+        forecast_editing.require_editable(bulletin)
         window_start = timeutil.parse_stored_datetime(str(bulletin["valid_from"]))
         earliest = window_start - timedelta(hours=vocab.EVIDENCE_LOOKBACK_HOURS)
         latest = timeutil.parse_stored_datetime(str(bulletin["valid_until"]))

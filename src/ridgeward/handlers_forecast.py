@@ -12,6 +12,7 @@ import argparse
 from ridgeward import (
     forecast,
     forecast_content,
+    forecast_editing,
     forecast_evidence,
     forecast_publish,
     forecast_regions,
@@ -43,7 +44,7 @@ cmd_bulletin_add = hc.write(
 cmd_bulletin_list = hc.read(forecast.list_bulletins, fields=(("region_code", "region"), "status"))
 cmd_bulletin_show = hc.read(forecast_evidence.bulletin_detail, positional="code")
 cmd_bulletin_update = hc.write(
-    forecast.update_bulletin,
+    forecast_editing.update_bulletin,
     positional="code",
     fields=(
         "headline summary",
@@ -52,7 +53,7 @@ cmd_bulletin_update = hc.write(
         ("author_code", "author"),
     ),
 )
-cmd_bulletin_advance = hc.write(forecast.advance_bulletin, positional="code status")
+cmd_bulletin_advance = hc.write(forecast_editing.advance_bulletin, positional="code status")
 cmd_bulletin_publish = hc.write(forecast_publish.publish_bulletin, positional="code reviewer")
 cmd_bulletin_supersede = hc.write(
     forecast_publish.supersede_bulletin,

@@ -8,7 +8,7 @@ forecasters describing the same slope produce the same row.
 
 from __future__ import annotations
 
-from ridgeward import forecast, records, timeutil, validation, vocab
+from ridgeward import forecast, forecast_editing, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 
@@ -69,7 +69,7 @@ def set_rating(
     stamp = timeutil.now_stamp()
     with store.write_transaction():
         bulletin = forecast.get_bulletin(store.conn, bulletin_code)
-        forecast.require_editable(bulletin)
+        forecast_editing.require_editable(bulletin)
         store.execute_audited(
             actor,
             "rating",
@@ -141,7 +141,7 @@ def add_problem(
     clean_advice = validation.require_text(travel_advice, "travel_advice", max_length=500)
     with store.write_transaction():
         bulletin = forecast.get_bulletin(store.conn, bulletin_code)
-        forecast.require_editable(bulletin)
+        forecast_editing.require_editable(bulletin)
         existing = store.conn.execute(
             "SELECT COUNT(*) AS n FROM forecast_problems WHERE bulletin_id = ?",
             (bulletin["id"],),
@@ -184,7 +184,7 @@ def remove_problem(
     clean_id = validation.require_int(problem_id, "problem_id", minimum=1)
     with store.write_transaction():
         bulletin = forecast.get_bulletin(store.conn, bulletin_code)
-        forecast.require_editable(bulletin)
+        forecast_editing.require_editable(bulletin)
         row = store.conn.execute(
             "SELECT problem_type FROM forecast_problems WHERE id = ? AND bulletin_id = ?",
             (clean_id, bulletin["id"]),
