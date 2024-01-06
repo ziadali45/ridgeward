@@ -111,7 +111,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "parking",
         "sold_exit_tow_day",
-        areas.revenue_leaf(areas.parking_reports.revenue, by="lot"),
+        areas.revenue_leaf(areas.parking_revenue.revenue, by="lot"),
         ("permit_cents", "base_cents", "overstay_cents", "lost_ticket_cents", "tow_fee_cents"),
         "refund_cents",
         "net_cents",
