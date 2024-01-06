@@ -13,7 +13,7 @@ import sqlite3
 from datetime import timedelta
 
 from ridgeward import commerce_common as cc
-from ridgeward import timeutil
+from ridgeward import parking_revenue, timeutil
 
 
 def spa_yield(
@@ -200,11 +200,10 @@ def parking_yield(
     one. Overstay share states how much net came from stays
     that outran the maximum.
     """
-    from ridgeward import parking_reports
 
     first, last = cc.required_window(from_on, to_on)
     days = (last - first).days + 1
-    revenue = parking_reports.revenue(
+    revenue = parking_revenue.revenue(
         conn, by="lot", from_on=cc.day_text(first), to_on=cc.day_text(last)
     )
     money_by_lot = {str(row["group"]): row for row in cc.rows_of(revenue)}
