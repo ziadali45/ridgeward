@@ -14,6 +14,7 @@ import argparse
 from ridgeward import (
     debrief_action_reviews,
     debrief_actions,
+    debrief_attendance,
     debrief_lessons,
     debrief_reports,
     debriefs,
@@ -45,16 +46,18 @@ cmd_debrief_close = hc.write(
 )
 cmd_debrief_cancel = hc.write(debriefs.cancel_debrief, positional="code", fields=("reason",))
 cmd_attendee_add = hc.write(
-    debriefs.add_attendee,
+    debrief_attendance.add_attendee,
     fields=(
         ("debrief_code", "debrief"),
         ("member_code", "member"),
         "role attended",
     ),
 )
-cmd_attendee_list = hc.read(debriefs.list_attendees, fields=(("debrief_code", "debrief"),))
+cmd_attendee_list = hc.read(
+    debrief_attendance.list_attendees, fields=(("debrief_code", "debrief"),)
+)
 cmd_attendee_mark = hc.write(
-    debriefs.mark_attendance,
+    debrief_attendance.mark_attendance,
     fields=(
         ("debrief_code", "debrief"),
         ("member_code", "member"),
@@ -146,7 +149,7 @@ cmd_lesson_linkage = hc.read(
 
 cmd_debrief_show = hc.detail(
     debriefs.get_debrief,
-    ("attendees", debriefs.list_attendees, None),
+    ("attendees", debrief_attendance.list_attendees, None),
     ("lessons", debrief_lessons.list_lessons, "debrief_code"),
     ("actions", debrief_actions.list_actions, "debrief_code"),
 )
