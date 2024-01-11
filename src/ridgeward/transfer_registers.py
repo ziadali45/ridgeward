@@ -11,8 +11,6 @@ importers (terrain, wellness, debrief) live in
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from ridgeward import (
     assets,
     dining_venues,
@@ -55,9 +53,9 @@ from ridgeward import export_fields as ef
 from ridgeward.transfer_fields import (
     _earned_gate,
     _Importer,
-    _Record,
     _register_importer,
     _zero_gate,
+    gated_importer,
 )
 from ridgeward.transfer_registers_round12 import ROUND12_IMPORTERS
 from ridgeward.transfer_workflow import (
@@ -69,23 +67,6 @@ from ridgeward.transfer_workflow import (
     _import_segment,
     _import_standdown,
 )
-
-
-def _gated(
-    fields: tuple[str, ...],
-    label: str,
-    create: Callable[..., _Record],
-    spec: str,
-    gate_label: str,
-    allowed: tuple[str, ...],
-    code: str,
-    allowed_text: str,
-) -> _Importer:
-    """A register importer behind its earned-status gate, stated once."""
-    return _register_importer(
-        fields, label, create, spec, gate=_earned_gate(gate_label, allowed, code, allowed_text)
-    )
-
 
 # Register import declarations. A gate stands wherever a status is
 # earned through a workflow -- asset quarantine/retirement/disposal,
@@ -156,7 +137,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "code name email phone joined_on? orientation_on? waiver_on? emergency_contact notes",
     ),
     "requirements": _import_requirement,
-    "assets": _gated(
+    "assets": gated_importer(
         ef.ASSET_FIELDS,
         "asset record",
         assets.create_asset,
@@ -169,7 +150,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "asset_status_not_importable",
         "in_service assets",
     ),
-    "snowguns": _gated(
+    "snowguns": gated_importer(
         ef.SNOWGUN_FIELDS,
         "snow gun record",
         snow_guns.create_gun,
@@ -185,7 +166,7 @@ _IMPORTERS: dict[str, _Importer] = {
         snow_sources.create_source,
         "code name capacity_litres! level_litres! refill_lpm~0 low_level_pct~20 notes",
     ),
-    "facilities": _gated(
+    "facilities": gated_importer(
         ef.FACILITY_FIELDS,
         "facility record",
         facilities.create_facility,
@@ -201,7 +182,7 @@ _IMPORTERS: dict[str, _Importer] = {
         facility_contractors.create_contractor,
         "code name trade insurance_expires_on email phone status=active notes",
     ),
-    "dogs": _gated(
+    "dogs": gated_importer(
         ef.DOG_FIELDS,
         "dog record",
         k9_dogs.create_dog,
@@ -211,7 +192,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "dog_status_not_importable",
         "training or resting dogs",
     ),
-    "lifts": _gated(
+    "lifts": gated_importer(
         ef.LIFT_FIELDS,
         "lift record",
         lift_register.create_lift,
@@ -222,7 +203,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "lift_status_not_importable",
         "standby lifts",
     ),
-    "instructors": _gated(
+    "instructors": gated_importer(
         ef.INSTRUCTOR_FIELDS,
         "instructor record",
         school_instructors.create_instructor,
@@ -232,7 +213,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "instructor_status_not_importable",
         "active instructors",
     ),
-    "lessonproducts": _gated(
+    "lessonproducts": gated_importer(
         ef.LESSON_PRODUCT_FIELDS,
         "lesson product record",
         school_products.create_product,
@@ -243,7 +224,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "lesson_product_status_not_importable",
         "active lesson products",
     ),
-    "rentalitems": _gated(
+    "rentalitems": gated_importer(
         ef.RENTAL_ITEM_FIELDS,
         "rental item record",
         school_rentals.create_item,
@@ -253,7 +234,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "rental_item_status_not_importable",
         "available rental items",
     ),
-    "ticketproducts": _gated(
+    "ticketproducts": gated_importer(
         ef.TICKET_PRODUCT_FIELDS,
         "ticket product record",
         ticket_products.create_product,
@@ -270,7 +251,7 @@ _IMPORTERS: dict[str, _Importer] = {
         ticket_gates.create_gate,
         "code zone_code name points_cost~1 duplicate_window_minutes~5 status=open notes",
     ),
-    "events": _gated(
+    "events": gated_importer(
         ef.EVENT_FIELDS,
         "event record",
         event_register.create_event,
@@ -281,7 +262,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "event_status_not_importable",
         "draft events",
     ),
-    "venues": _gated(
+    "venues": gated_importer(
         ef.VENUE_FIELDS,
         "venue record",
         dining_venues.create_venue,
@@ -298,7 +279,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "code menu_code name category price_cents! allergens* dietary* "
         "available#true prep_minutes~0 notes",
     ),
-    "lostitems": _gated(
+    "lostitems": gated_importer(
         ef.LOST_ITEM_FIELDS,
         "lost item record",
         guest_lost.register_item,
@@ -309,7 +290,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "lost_item_status_not_importable",
         "stored lost items",
     ),
-    "groups": _gated(
+    "groups": gated_importer(
         ef.GROUP_FIELDS,
         "group record",
         guest_groups.create_group,
@@ -334,7 +315,7 @@ _IMPORTERS: dict[str, _Importer] = {
         parking_shuttle.create_route,
         "code name origin destination status=active notes",
     ),
-    "shops": _gated(
+    "shops": gated_importer(
         ef.SHOP_FIELDS,
         "retail shop record",
         retail_shops.create_shop,
@@ -363,7 +344,7 @@ _IMPORTERS: dict[str, _Importer] = {
             "stock arrives through movements and receipts",
         ),
     ),
-    "tourproducts": _gated(
+    "tourproducts": gated_importer(
         ef.TOUR_PRODUCT_FIELDS,
         "tour product record",
         tour_products.create_product,
@@ -374,7 +355,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "tour_product_status_not_importable",
         "active tour products",
     ),
-    "kidsrooms": _gated(
+    "kidsrooms": gated_importer(
         ef.KIDS_ROOM_FIELDS,
         "kids room record",
         kids_rooms.create_room,
@@ -384,7 +365,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "kids_room_status_not_importable",
         "closed kids rooms",
     ),
-    "kidsprogrammes": _gated(
+    "kidsprogrammes": gated_importer(
         ef.KIDS_PROGRAMME_FIELDS,
         "kids programme record",
         kids_programmes.create_programme,
@@ -395,7 +376,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "kids_programme_status_not_importable",
         "active kids programmes",
     ),
-    "sparooms": _gated(
+    "sparooms": gated_importer(
         ef.SPA_ROOM_FIELDS,
         "spa room record",
         spa_rooms.create_room,
@@ -405,7 +386,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "spa_room_status_not_importable",
         "closed spa rooms",
     ),
-    "spatreatments": _gated(
+    "spatreatments": gated_importer(
         ef.SPA_TREATMENT_FIELDS,
         "spa treatment record",
         spa_treatments.create_treatment,
@@ -415,7 +396,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "spa_treatment_status_not_importable",
         "active spa treatments",
     ),
-    "spatherapists": _gated(
+    "spatherapists": gated_importer(
         ef.SPA_THERAPIST_FIELDS,
         "spa therapist record",
         spa_therapists.create_therapist,
@@ -425,7 +406,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "spa_therapist_status_not_importable",
         "active spa therapists",
     ),
-    "fleetservices": _gated(
+    "fleetservices": gated_importer(
         ef.FLEET_SERVICE_FIELDS,
         "fleet service schedule record",
         fleet_service.create_schedule,
@@ -435,7 +416,7 @@ _IMPORTERS: dict[str, _Importer] = {
         "fleet_service_status_not_importable",
         "active fleet service schedules",
     ),
-    "fleetlicences": _gated(
+    "fleetlicences": gated_importer(
         ef.FLEET_LICENCE_FIELDS,
         "fleet licence record",
         fleet_ops.create_licence,

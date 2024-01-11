@@ -206,3 +206,19 @@ def _zero_gate(field: str, label: str, code: str, earned_text: str) -> Callable[
             )
 
     return refuse
+
+
+def gated_importer(
+    fields: tuple[str, ...],
+    label: str,
+    create: Callable[..., _Record],
+    spec: str,
+    gate_label: str,
+    allowed: tuple[str, ...],
+    code: str,
+    allowed_text: str,
+) -> _Importer:
+    """A register importer behind its earned-status gate, stated once."""
+    return _register_importer(
+        fields, label, create, spec, gate=_earned_gate(gate_label, allowed, code, allowed_text)
+    )
