@@ -9,7 +9,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.register_lists import incident_rows
+from ridgeward.register_lists import incident_listing
 from ridgeward.store import Store
 from ridgeward.tour_departures import get_departure
 from ridgeward.vocab_tour import INCIDENT_KINDS, INCIDENT_SEVERITIES, MAX_TURNAROUND_MINUTES
@@ -116,27 +116,12 @@ def create_incident(
     return get_incident(store.conn, clean_code)
 
 
-def list_incidents(
-    conn: records.Connection,
-    *,
-    departure_code: str | None = None,
-    kind: str | None = None,
-    severity: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-) -> list[dict[str, object]]:
-    rows = incident_rows(
-        conn,
-        _INCIDENT_SELECT,
-        parent=(
-            "i.departure_id",
-            records.record_id(get_departure(conn, departure_code)) if departure_code else None,
-        ),
-        kinds=INCIDENT_KINDS,
-        severities=INCIDENT_SEVERITIES,
-        kind=kind,
-        severity=severity,
-        from_on=from_on,
-        to_on=to_on,
-    )
-    return [records.row_dict(row, _INCIDENT_FIELDS) for row in rows]
+list_incidents = incident_listing(
+    _INCIDENT_SELECT,
+    _INCIDENT_FIELDS,
+    parent_param="departure_code",
+    parent_column="i.departure_id",
+    parent_getter=get_departure,
+    kinds=INCIDENT_KINDS,
+    severities=INCIDENT_SEVERITIES,
+)

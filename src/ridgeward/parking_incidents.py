@@ -16,7 +16,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.parking_common import clean_plate
 from ridgeward.parking_lots import get_lot
-from ridgeward.register_lists import incident_rows
+from ridgeward.register_lists import incident_listing
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     INCIDENT_KINDS,
@@ -93,32 +93,26 @@ def create_incident(
     return get_incident(store.conn, clean_code)
 
 
-def list_incidents(
-    conn: records.Connection,
-    *,
-    lot_code: str | None = None,
-    status: str | None = None,
-    kind: str | None = None,
-    severity: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
-) -> list[dict[str, object]]:
-    rows = incident_rows(
-        conn,
-        _INCIDENT_SELECT,
-        parent=("i.lot_id", records.record_id(get_lot(conn, lot_code)) if lot_code else None),
-        kinds=INCIDENT_KINDS,
-        severities=INCIDENT_SEVERITIES,
-        kind=kind,
-        severity=severity,
-        from_on=from_on,
-        to_on=to_on,
-        extra=(("i.status", validation.optional_choice(status, "status", INCIDENT_STATUSES)),),
-        search=search,
-        search_columns=("i.code", "i.plate", "i.description"),
+def _status_filter(kw: dict[str, object]) -> tuple[tuple[str, object], ...]:
+    status = kw.get("status")
+    cleaned = validation.optional_choice(
+        status if isinstance(status, str) else None, "status", INCIDENT_STATUSES
     )
-    return [records.row_dict(row, _INCIDENT_FIELDS) for row in rows]
+    return (("i.status", cleaned),)
+
+
+list_incidents = incident_listing(
+    _INCIDENT_SELECT,
+    _INCIDENT_FIELDS,
+    parent_param="lot_code",
+    parent_column="i.lot_id",
+    parent_getter=get_lot,
+    kinds=INCIDENT_KINDS,
+    severities=INCIDENT_SEVERITIES,
+    extra=_status_filter,
+    extra_defaults={"status": None},
+    search_columns=("i.code", "i.plate", "i.description"),
+)
 
 
 def resolve_incident(
