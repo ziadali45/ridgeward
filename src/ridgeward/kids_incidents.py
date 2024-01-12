@@ -13,7 +13,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.kids_enrolments import get_enrolment
-from ridgeward.register_lists import incident_rows
+from ridgeward.register_lists import incident_listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import INCIDENT_KINDS, INCIDENT_SEVERITIES
 
@@ -143,29 +143,19 @@ def notify_parent(
     return get_incident(store.conn, incident_code)
 
 
-def list_incidents(
-    conn: records.Connection,
-    *,
-    enrolment_code: str | None = None,
-    kind: str | None = None,
-    severity: str | None = None,
-    unnotified_only: bool = False,
-    from_on: str | None = None,
-    to_on: str | None = None,
-) -> list[dict[str, object]]:
-    enrolment_filter = (
-        int(str(get_enrolment(conn, enrolment_code)["id"])) if enrolment_code else None
-    )
-    rows = incident_rows(
-        conn,
-        _INCIDENT_SELECT,
-        parent=("i.enrolment_id", enrolment_filter),
-        kinds=INCIDENT_KINDS,
-        severities=INCIDENT_SEVERITIES,
-        kind=kind,
-        severity=severity,
-        from_on=from_on,
-        to_on=to_on,
-        extra=(("i.parent_notified", 0 if unnotified_only else None),),
-    )
-    return [_incident_dict(row) for row in rows]
+def _unnotified_filter(kw: dict[str, object]) -> tuple[tuple[str, object], ...]:
+    return (("i.parent_notified", 0 if kw.get("unnotified_only") else None),)
+
+
+list_incidents = incident_listing(
+    _INCIDENT_SELECT,
+    _INCIDENT_FIELDS,
+    parent_param="enrolment_code",
+    parent_column="i.enrolment_id",
+    parent_getter=get_enrolment,
+    kinds=INCIDENT_KINDS,
+    severities=INCIDENT_SEVERITIES,
+    mapper=_incident_dict,
+    extra=_unnotified_filter,
+    extra_defaults={"unnotified_only": False},
+)
