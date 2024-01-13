@@ -11,7 +11,13 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import debrief_actions, debrief_lessons, records, timeutil, vocab_debrief
+from ridgeward import (
+    debrief_action_reviews,
+    debrief_lessons,
+    records,
+    timeutil,
+    vocab_debrief,
+)
 from ridgeward.errors import ValidationError
 
 
@@ -35,7 +41,7 @@ def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, 
         vocab_debrief.ACTION_STATUSES,
     )
     lessons = debrief_lessons.lesson_summary(conn)
-    overdue = debrief_actions.overdue_actions(conn, as_of=timeutil.format_date(when))
+    overdue = debrief_action_reviews.overdue_actions(conn, as_of=timeutil.format_date(when))
     scheduled_overdue = conn.execute(
         "SELECT COUNT(*) AS n FROM debriefs WHERE status = 'scheduled' AND date(scheduled_at) < ?",
         (timeutil.format_date(when),),

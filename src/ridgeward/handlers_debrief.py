@@ -11,7 +11,14 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import debrief_actions, debrief_lessons, debrief_reports, debriefs
+from ridgeward import (
+    debrief_action_reviews,
+    debrief_actions,
+    debrief_attendance,
+    debrief_lessons,
+    debrief_reports,
+    debriefs,
+)
 from ridgeward import handlers_common as hc
 
 cmd_debrief_add = hc.write(
@@ -39,16 +46,18 @@ cmd_debrief_close = hc.write(
 )
 cmd_debrief_cancel = hc.write(debriefs.cancel_debrief, positional="code", fields=("reason",))
 cmd_attendee_add = hc.write(
-    debriefs.add_attendee,
+    debrief_attendance.add_attendee,
     fields=(
         ("debrief_code", "debrief"),
         ("member_code", "member"),
         "role attended",
     ),
 )
-cmd_attendee_list = hc.read(debriefs.list_attendees, fields=(("debrief_code", "debrief"),))
+cmd_attendee_list = hc.read(
+    debrief_attendance.list_attendees, fields=(("debrief_code", "debrief"),)
+)
 cmd_attendee_mark = hc.write(
-    debriefs.mark_attendance,
+    debrief_attendance.mark_attendance,
     fields=(
         ("debrief_code", "debrief"),
         ("member_code", "member"),
@@ -105,19 +114,21 @@ def _overdue_or_blocked(payload: object, _args: argparse.Namespace) -> bool:
 
 
 cmd_action_overdue = hc.read(
-    debrief_actions.overdue_actions, fields=("as_of",), negative=_overdue_or_blocked
+    debrief_action_reviews.overdue_actions, fields=("as_of",), negative=_overdue_or_blocked
 )
-cmd_owner_workload = hc.read(debrief_actions.owner_workload, fields=("as_of",))
+cmd_owner_workload = hc.read(debrief_action_reviews.owner_workload, fields=("as_of",))
 cmd_review_add = hc.write(
-    debrief_actions.add_review,
+    debrief_action_reviews.add_review,
     fields=(
         ("action_code", "action"),
         ("reviewer_code", "reviewer"),
         "verdict note reviewed_at",
     ),
 )
-cmd_review_list = hc.read(debrief_actions.list_reviews, fields=(("action_code", "action"),))
-cmd_stale = hc.read(debrief_actions.stale_actions, fields=("as_of",), negative=hc.rows_negative)
+cmd_review_list = hc.read(debrief_action_reviews.list_reviews, fields=(("action_code", "action"),))
+cmd_stale = hc.read(
+    debrief_action_reviews.stale_actions, fields=("as_of",), negative=hc.rows_negative
+)
 cmd_summary = hc.read(debrief_reports.summary, fields=("as_of",))
 cmd_coverage = hc.read(
     debrief_reports.coverage,
@@ -138,7 +149,7 @@ cmd_lesson_linkage = hc.read(
 
 cmd_debrief_show = hc.detail(
     debriefs.get_debrief,
-    ("attendees", debriefs.list_attendees, None),
+    ("attendees", debrief_attendance.list_attendees, None),
     ("lessons", debrief_lessons.list_lessons, "debrief_code"),
     ("actions", debrief_actions.list_actions, "debrief_code"),
 )

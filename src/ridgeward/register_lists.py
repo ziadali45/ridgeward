@@ -196,6 +196,63 @@ def incident_rows(
     )
 
 
+def _opt_str(kw: dict[str, object], name: str) -> str | None:
+    value = kw.get(name)
+    return value if isinstance(value, str) else None
+
+
+def incident_listing(
+    select_sql: str,
+    fields: tuple[str, ...],
+    *,
+    parent_param: str,
+    parent_column: str,
+    parent_getter: Callable[[records.Connection, str], dict[str, object]],
+    kinds: tuple[str, ...],
+    severities: tuple[str, ...],
+    mapper: Callable[[records.Row], dict[str, object]] | None = None,
+    extra: Callable[[dict[str, object]], tuple[tuple[str, object], ...]] | None = None,
+    extra_defaults: dict[str, object] | None = None,
+    search_columns: tuple[str, ...] = (),
+) -> Callable[..., list[dict[str, object]]]:
+    """Build one incident list function from its declaration.
+
+    The parking, kids, and tour incident lists differ only in
+    their parent, vocabularies, one extra filter, and row
+    mapping; that shape is stated here once. The parent code
+    resolves before any filter cleaning, exactly as the
+    hand-written lists did, so a missing parent refuses first.
+    """
+    extras = extra_defaults or {}
+    allowed = {parent_param, "kind", "severity", "from_on", "to_on"} | set(extras)
+    if search_columns:
+        allowed.add("search")
+
+    def list_incidents_for(conn: records.Connection, **kw: object) -> list[dict[str, object]]:
+        _reject_unknown(kw, allowed)
+        parent_code = _opt_str(kw, parent_param)
+        parent_id = records.record_id(parent_getter(conn, parent_code)) if parent_code else None
+        rows = incident_rows(
+            conn,
+            select_sql,
+            parent=(parent_column, parent_id),
+            kinds=kinds,
+            severities=severities,
+            kind=_opt_str(kw, "kind"),
+            severity=_opt_str(kw, "severity"),
+            from_on=_opt_str(kw, "from_on"),
+            to_on=_opt_str(kw, "to_on"),
+            extra=extra({**extras, **kw}) if extra is not None else (),
+            search=_opt_str(kw, "search"),
+            search_columns=search_columns,
+        )
+        if mapper is not None:
+            return [mapper(row) for row in rows]
+        return [records.row_dict(row, fields) for row in rows]
+
+    return list_incidents_for
+
+
 def window_listing(
     select_sql: str,
     filters: tuple[ListingFilter, ...],

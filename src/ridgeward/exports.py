@@ -150,98 +150,41 @@ from ridgeward.export_fields import (
     ZONE_FIELDS,
 )
 
-EXPORT_KINDS = (
-    "members",
-    "zones",
-    "equipment",
-    "certifications",
-    "teams",
-    "patients",
-    "courses",
-    "materials",
-    "stations",
-    "vehicles",
-    "volunteers",
-    "signs",
-    "invoices",
-    "alerts",
-    "permits",
-    "bulletins",
-    "requirements",
-    "assets",
-    "segments",
-    "features",
-    "debriefs",
-    "actions",
-    "standdowns",
-    "checkins",
-    "repairs",
-    "lessons",
-    "exposure",
-    "errors",
-    "snowguns",
-    "snowsources",
-    "snowruns",
-    "facilities",
-    "workorders",
-    "contractors",
-    "dogs",
-    "deployments",
-    "lifts",
-    "instructors",
-    "lessonproducts",
-    "rentalitems",
-    "ticketproducts",
-    "gates",
-    "events",
-    "venues",
-    "menuitems",
-    "lostitems",
-    "groups",
-    "lots",
-    "routes",
-    "shops",
-    "retailproducts",
-    "tourproducts",
-    "kidsrooms",
-    "kidsprogrammes",
-    "sparooms",
-    "spatreatments",
-    "spatherapists",
-    "fleetservices",
-    "fleetlicences",
-    "lodgeproperties",
-    "lodgeroomtypes",
-    "lodgerooms",
-    "lodgeseasons",
-    "banquetspaces",
-    "banquetpackages",
-    "banquetcoordinators",
-    "loyaltytiers",
-    "loyaltymembers",
-    "loyaltyrewards",
-    "loyaltycampaigns",
-)
-
-# Kinds that export as one list call projected onto a field tuple.
-# Kinds with reshaping logic keep explicit branches below.
+# One ordered table for every export kind: a projected kind maps
+# to its list call and field tuple; None marks a kind with
+# reshaping logic in export_records below. EXPORT_KINDS is the
+# table's key order, so the CLI choices cannot drift from the
+# kinds export_records actually serves.
 _ListRows = Callable[[records.Connection], list[dict[str, object]]]
-_PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
+_KINDS: dict[str, tuple[_ListRows, tuple[str, ...]] | None] = {
+    "members": None,
+    "zones": None,
+    "equipment": None,
+    "certifications": None,
     "teams": (teams.list_teams, TEAM_FIELDS),
+    "patients": None,
     "courses": (training.list_courses, COURSE_FIELDS),
+    "materials": None,
     "stations": (telemetry.list_stations, STATION_FIELDS),
     "vehicles": (fleet.list_vehicles, VEHICLE_FIELDS),
     "volunteers": (volunteers.list_volunteers, VOLUNTEER_FIELDS),
+    "signs": None,
+    "invoices": None,
+    "alerts": None,
+    "permits": None,
     "bulletins": (forecast.list_bulletins, BULLETIN_FIELDS),
+    "requirements": (scheduling.list_requirements, REQUIREMENT_FIELDS),
     "assets": (assets.list_assets, ASSET_FIELDS),
     "segments": (terrain_boundary.list_segments, SEGMENT_FIELDS),
     "features": (terrain_features.list_features, FEATURE_FIELDS),
     "debriefs": (debriefs.list_debriefs, DEBRIEF_FIELDS),
     "actions": (debrief_actions.list_actions, ACTION_FIELDS),
     "standdowns": (standdowns.list_standdowns, STANDDOWN_FIELDS),
+    "checkins": None,
     "repairs": (terrain_repairs.list_repairs, REPAIR_FIELDS),
     "lessons": (debrief_lessons.list_lessons, LESSON_FIELDS),
     "exposure": (exposure.list_exposure, EXPOSURE_FIELDS),
+    "errors": None,
     "snowguns": (snow_guns.list_guns, SNOWGUN_FIELDS),
     "snowsources": (snow_sources.list_sources, SNOWSOURCE_FIELDS),
     "snowruns": (snow_runs.list_runs, SNOWRUN_FIELDS),
@@ -258,6 +201,7 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "gates": (ticket_gates.list_gates, GATE_FIELDS),
     "events": (event_register.list_events, EVENT_FIELDS),
     "venues": (dining_venues.list_venues, VENUE_FIELDS),
+    "menuitems": (dining_menus.list_items, MENU_ITEM_FIELDS),
     "lostitems": (guest_lost.list_lost_items, LOST_ITEM_FIELDS),
     "groups": (guest_groups.list_groups, GROUP_FIELDS),
     "lots": (parking_lots.list_lots, LOT_FIELDS),
@@ -265,8 +209,6 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "shops": (retail_shops.list_shops, SHOP_FIELDS),
     "retailproducts": (retail_products.list_products, RETAIL_PRODUCT_FIELDS),
     "tourproducts": (tour_products.list_products, TOUR_PRODUCT_FIELDS),
-    "requirements": (scheduling.list_requirements, REQUIREMENT_FIELDS),
-    "menuitems": (dining_menus.list_items, MENU_ITEM_FIELDS),
     "kidsrooms": (kids_rooms.list_rooms, KIDS_ROOM_FIELDS),
     "kidsprogrammes": (kids_programmes.list_programmes, KIDS_PROGRAMME_FIELDS),
     "sparooms": (spa_rooms.list_rooms, SPA_ROOM_FIELDS),
@@ -287,6 +229,8 @@ _PROJECTED: dict[str, tuple[_ListRows, tuple[str, ...]]] = {
     "loyaltycampaigns": (loyalty_campaigns.list_campaigns, LOYALTY_CAMPAIGN_FIELDS),
 }
 
+EXPORT_KINDS = tuple(_KINDS)
+
 
 def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, object]:
     """One register row on its export fields.
@@ -304,7 +248,7 @@ def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, objec
 
 
 def export_records(conn: records.Connection, kind: str) -> list[dict[str, object]]:
-    projected = _PROJECTED.get(kind)
+    projected = _KINDS.get(kind)
     if projected is not None:
         list_rows, fields = projected
         return [_project(row, fields) for row in list_rows(conn)]
