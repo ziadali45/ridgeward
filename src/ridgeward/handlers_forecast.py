@@ -12,6 +12,8 @@ import argparse
 from ridgeward import (
     forecast,
     forecast_content,
+    forecast_editing,
+    forecast_evidence,
     forecast_publish,
     forecast_regions,
     forecast_reports,
@@ -40,9 +42,9 @@ cmd_bulletin_add = hc.write(
     ),
 )
 cmd_bulletin_list = hc.read(forecast.list_bulletins, fields=(("region_code", "region"), "status"))
-cmd_bulletin_show = hc.read(forecast_content.bulletin_detail, positional="code")
+cmd_bulletin_show = hc.read(forecast_evidence.bulletin_detail, positional="code")
 cmd_bulletin_update = hc.write(
-    forecast.update_bulletin,
+    forecast_editing.update_bulletin,
     positional="code",
     fields=(
         "headline summary",
@@ -51,7 +53,7 @@ cmd_bulletin_update = hc.write(
         ("author_code", "author"),
     ),
 )
-cmd_bulletin_advance = hc.write(forecast.advance_bulletin, positional="code status")
+cmd_bulletin_advance = hc.write(forecast_editing.advance_bulletin, positional="code status")
 cmd_bulletin_publish = hc.write(forecast_publish.publish_bulletin, positional="code reviewer")
 cmd_bulletin_supersede = hc.write(
     forecast_publish.supersede_bulletin,
@@ -74,7 +76,7 @@ cmd_problem_add = hc.write(
 )
 cmd_problem_remove = hc.write(forecast_content.remove_problem, positional="code problem_id")
 cmd_evidence_add = hc.write(
-    forecast_content.add_evidence,
+    forecast_evidence.add_evidence,
     positional="code",
     fields=("kind summary observed_at", ("source", "source", hc.text_or_blank)),
 )
@@ -83,7 +85,7 @@ cmd_problem_summary = hc.read(forecast_reports.problem_summary, fields=("at",))
 cmd_forecast_stale = hc.read(
     forecast_reports.stale_regions, fields=("at",), negative=hc.key_negative("count")
 )
-cmd_forecast_diff = hc.read(forecast_content.diff_bulletins, positional="old new")
+cmd_forecast_diff = hc.read(forecast_evidence.diff_bulletins, positional="old new")
 cmd_forecast_expire = hc.write(
     forecast_publish.expire_bulletins, fields=("at",), negative=hc.key_negative("count")
 )

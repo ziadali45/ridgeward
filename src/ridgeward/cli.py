@@ -44,6 +44,7 @@ from ridgeward import (
     parser_parking,
     parser_patrol,
     parser_people,
+    parser_radio_billing,
     parser_response,
     parser_retail,
     parser_schedule,
@@ -103,8 +104,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_field.add_snowpack_commands(sub)
     parser_field.add_fleet_commands(sub)
     parser_field.add_grooming_commands(sub)
-    parser_field.add_radio_commands(sub)
-    parser_field.add_billing_commands(sub)
+    parser_radio_billing.add_radio_commands(sub)
+    parser_radio_billing.add_billing_commands(sub)
     parser_people.add_volunteer_commands(sub)
     parser_people.add_safety_commands(sub)
     parser_command.add_command_commands(sub)

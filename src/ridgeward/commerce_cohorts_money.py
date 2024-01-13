@@ -170,7 +170,7 @@ _DAILY_ASKS: tuple[
     ),
     (
         "parking",
-        areas.revenue_leaf(areas.parking_reports.revenue, by="day"),
+        areas.revenue_leaf(areas.parking_revenue.revenue, by="day"),
         "net_cents",
     ),
     (
