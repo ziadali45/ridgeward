@@ -20,6 +20,7 @@ from pathlib import Path
 from ridgeward import (
     __version__,
     auth,
+    auth_verify,
     backup,
     error_journal,
     parser_asset,
@@ -190,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     store: Store | None = None
     try:
         if args.restore:
-            auth.authorize_restore(
+            auth_verify.authorize_restore(
                 Path(args.source),
                 settings.actor,
                 auth.secret_from_environment(prompt=False),
@@ -205,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         # Authenticate once and arm the store: after bootstrap every
         # mutation needs an authenticated actor with a mutating role,
         # enforced at the write-transaction boundary.
-        auth.prepare(store, settings.actor, auth.secret_from_environment(prompt=False))
+        auth_verify.prepare(store, settings.actor, auth.secret_from_environment(prompt=False))
         handler: Handler = args.handler
         payload, exit_code = handler(store, settings, args)
     except RidgewardError as exc:
