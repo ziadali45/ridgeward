@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import fleet, grooming, radio
+from ridgeward import fleet, fleet_fuel, grooming, radio
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -42,7 +42,7 @@ def cmd_maintenance_due(store: Store, settings: Settings, args: argparse.Namespa
 
 
 cmd_fuel_log = hc.write(
-    fleet.log_fuel,
+    fleet_fuel.log_fuel,
     fields=(
         ("vehicle_code", "vehicle"),
         "litres_tenths odometer_km cost_cents",
@@ -50,7 +50,7 @@ cmd_fuel_log = hc.write(
         "engine_hours",
     ),
 )
-cmd_fleet_summary = hc.read(fleet.fleet_summary, negative=hc.key_negative("due_now"))
+cmd_fleet_summary = hc.read(fleet_fuel.fleet_summary, negative=hc.key_negative("due_now"))
 cmd_grooming_add = hc.write(
     grooming.create_run,
     fields=(
