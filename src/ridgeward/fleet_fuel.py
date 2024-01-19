@@ -3,15 +3,16 @@
 Fuel is logged against a vehicle with readings that only move
 forward, in exact tenths of a litre and exact cents; the summary
 states vehicles by status, maintenance spend, fuel totals, and the
-maintenance due now. The vehicle register and maintenance records
-stay in ``fleet``.
+maintenance due now. The vehicle register stays in ``fleet`` and maintenance
+records in ``fleet_maintenance``.
 """
 
 from __future__ import annotations
 
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.fleet import get_vehicle, maintenance_due
+from ridgeward.fleet import get_vehicle
+from ridgeward.fleet_maintenance import maintenance_due
 from ridgeward.store import Store
 
 _FUEL_FIELDS = (
