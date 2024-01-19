@@ -19,7 +19,7 @@ from ridgeward import (
     debriefs,
     facility_contractors,
     facility_inspections,
-    fatigue,
+    fatigue_flags,
     fleet_work,
     guest_access,
     guest_reports,
@@ -98,7 +98,12 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
                 f"debrief of {d['incident_code']} scheduled {d['scheduled_at']} still not held"
             ),
         ),
-        ("wellness", fatigue.fatigue_flags(conn, on_date=stamp), "member_code", fatigue_detail),
+        (
+            "wellness",
+            fatigue_flags.fatigue_flags(conn, on_date=stamp),
+            "member_code",
+            fatigue_detail,
+        ),
         (
             "wellness",
             standdowns.active_on(conn, on_date=stamp),
