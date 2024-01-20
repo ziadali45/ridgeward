@@ -23,6 +23,7 @@ from ridgeward import (
     spa_shifts,
     spa_therapists,
     spa_treatments,
+    spa_utilisation,
     spa_water,
 )
 
@@ -151,8 +152,8 @@ cmd_revenue = hc.read(
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_utilisation = hc.attention_read(spa_reports.utilisation, "from_on to_on")
-cmd_quality = hc.attention_read(spa_reports.quality, "from_on to_on")
+cmd_utilisation = hc.attention_read(spa_utilisation.utilisation, "from_on to_on")
+cmd_quality = hc.attention_read(spa_utilisation.quality, "from_on to_on")
 
 
 cmd_booking_show = hc.detail(
