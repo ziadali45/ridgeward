@@ -10,7 +10,14 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import terrain_boundary, terrain_common, terrain_features, terrain_repairs, timeutil
+from ridgeward import (
+    terrain_boundary,
+    terrain_common,
+    terrain_features,
+    terrain_inspections,
+    terrain_repairs,
+    timeutil,
+)
 
 
 def _pct(part: int, whole: int) -> float | None:
@@ -107,7 +114,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
             ).fetchall()
         ],
         "overdue_checks": len(terrain_boundary.overdue_checks(conn, as_of=stamp)),
-        "overdue_inspections": len(terrain_features.inspections_due(conn, as_of=stamp)),
+        "overdue_inspections": len(terrain_inspections.inspections_due(conn, as_of=stamp)),
         "overdue_repairs": len(overdue_repairs),
     }
 
@@ -226,7 +233,7 @@ def sweep(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[st
                 "due_on": segment["next_due_on"],
             }
         )
-    for feature in terrain_features.inspections_due(conn, as_of=stamp):
+    for feature in terrain_inspections.inspections_due(conn, as_of=stamp):
         items.append(
             {
                 "band": 2,
