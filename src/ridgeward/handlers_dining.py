@@ -14,6 +14,7 @@ from ridgeward import (
     dining_inventory,
     dining_menus,
     dining_reports,
+    dining_stock,
     dining_tab_items,
     dining_tab_money,
     dining_tabs,
@@ -123,11 +124,11 @@ cmd_ingredient_list = hc.read(
     negative=hc.flag_rows_negative("low_only"),
 )
 cmd_stock_adjust = hc.write(
-    dining_inventory.adjust_stock,
+    dining_stock.adjust_stock,
     fields=(("ingredient_code", "ingredient"), "delta_units kind reason at"),
 )
 cmd_waste_add = hc.write(
-    dining_inventory.record_waste,
+    dining_stock.record_waste,
     fields=(("ingredient_code", "ingredient"), "units kind reason at"),
 )
 cmd_roster_add = hc.write(
