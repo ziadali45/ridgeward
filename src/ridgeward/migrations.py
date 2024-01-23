@@ -28,6 +28,7 @@ from ridgeward.migrations_lifts import LIFTS_MIGRATIONS
 from ridgeward.migrations_lodge import LODGE_MIGRATIONS
 from ridgeward.migrations_loyalty import LOYALTY_MIGRATIONS
 from ridgeward.migrations_ops import OPS_MIGRATIONS
+from ridgeward.migrations_ops_late import OPS_LATE_MIGRATIONS
 from ridgeward.migrations_parking import PARKING_MIGRATIONS
 from ridgeward.migrations_retail import RETAIL_MIGRATIONS
 from ridgeward.migrations_schedule import SCHEDULE_MIGRATIONS
@@ -42,6 +43,7 @@ from ridgeward.migrations_wellness import WELLNESS_MIGRATIONS
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     CORE_MIGRATIONS
     + OPS_MIGRATIONS
+    + OPS_LATE_MIGRATIONS
     + FIELD_MIGRATIONS
     + COMMAND_MIGRATIONS
     + FORECAST_MIGRATIONS
