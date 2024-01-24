@@ -19,7 +19,16 @@ from pathlib import Path
 import pytest
 
 from conftest import TEST_SECRET, Cli
-from ridgeward import __version__, auth, members, patients, safety, transfer, zones
+from ridgeward import (
+    __version__,
+    auth,
+    members,
+    patients,
+    safety,
+    safety_inspections,
+    transfer,
+    zones,
+)
 from ridgeward.cli import build_parser, main
 from ridgeward.errors import NotFoundError, RidgewardError, ValidationError
 from ridgeward.render import render, render_record, render_table
@@ -210,8 +219,8 @@ def test_not_found_codes_are_stable_and_exit_1(store: Store) -> None:
 
 
 def test_empty_summaries_report_exact_zeros(store: Store) -> None:
-    assert safety.overdue_signs(store.conn) == []
-    summary = safety.safety_summary(store.conn)
+    assert safety_inspections.overdue_signs(store.conn) == []
+    summary = safety_inspections.safety_summary(store.conn)
     assert summary["campaigns_by_status"] == {}
     assert summary["signs_by_status"] == {}
     assert summary["overdue_inspections"] == []

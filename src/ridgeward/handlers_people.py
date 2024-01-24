@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import safety, volunteers
+from ridgeward import safety, safety_inspections, volunteers
 
 cmd_volunteer_add = hc.write(
     volunteers.create_volunteer,
@@ -59,13 +59,13 @@ cmd_sign_list = hc.read(safety.list_signs, fields=(("zone_code", "zone"), "statu
 
 cmd_sign_show = hc.detail(
     safety.get_sign,
-    ("inspections", safety.list_inspections, None),
+    ("inspections", safety_inspections.list_inspections, None),
     negative=hc.value_negative("status", "needs_repair"),
 )
 
 
 cmd_sign_inspect = hc.write(
-    safety.inspect_sign,
+    safety_inspections.inspect_sign,
     fields=(
         ("sign_code", "sign"),
         "condition action",
@@ -75,8 +75,9 @@ cmd_sign_inspect = hc.write(
     ),
     negative=hc.value_negative("sign_status", "needs_repair"),
 )
-cmd_sign_inspections = hc.read(safety.list_inspections, positional="sign")
-cmd_sign_overdue = hc.read(safety.overdue_signs, negative=hc.rows_negative)
+cmd_sign_inspections = hc.read(safety_inspections.list_inspections, positional="sign")
+cmd_sign_overdue = hc.read(safety_inspections.overdue_signs, negative=hc.rows_negative)
 cmd_safety_summary = hc.read(
-    safety.safety_summary, negative=hc.keys_negative("overdue_inspections", "needs_repair")
+    safety_inspections.safety_summary,
+    negative=hc.keys_negative("overdue_inspections", "needs_repair"),
 )
