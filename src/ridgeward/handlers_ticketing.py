@@ -11,6 +11,7 @@ import argparse
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    ticket_gate_reports,
     ticket_gates,
     ticket_passes,
     ticket_products,
@@ -111,14 +112,14 @@ cmd_scan_list = hc.read(
 cmd_summary = hc.attention_read(ticket_reports.summary, "as_of")
 cmd_revenue = hc.read(ticket_reports.revenue, fields=("by from_on to_on",))
 cmd_gate_report = hc.read(
-    ticket_reports.gate_report,
+    ticket_gate_reports.gate_report,
     fields=("from_on to_on",),
     negative=hc.key_negative("refusals_total"),
 )
 cmd_expiring = hc.read(
-    ticket_reports.expiring, fields=("as_of within_days",), negative=hc.rows_negative
+    ticket_gate_reports.expiring, fields=("as_of within_days",), negative=hc.rows_negative
 )
-cmd_points_liability = hc.read(ticket_reports.points_liability, fields=("as_of",))
+cmd_points_liability = hc.read(ticket_gate_reports.points_liability, fields=("as_of",))
 
 
 cmd_product_show = hc.detail(
