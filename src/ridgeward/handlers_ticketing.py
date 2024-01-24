@@ -14,6 +14,7 @@ from ridgeward import (
     ticket_gates,
     ticket_passes,
     ticket_products,
+    ticket_refunds,
     ticket_reports,
     ticket_sales,
     ticket_scans,
@@ -87,7 +88,7 @@ cmd_sale_list = hc.read(
     fields=("channel", ("product_code", "product"), "from_on to_on search"),
 )
 cmd_sale_show = hc.read(ticket_sales.get_sale, positional="code")
-cmd_refund = hc.write(ticket_sales.refund_pass, positional="code", fields=("on reason",))
+cmd_refund = hc.write(ticket_refunds.refund_pass, positional="code", fields=("on reason",))
 
 
 def _scan_refused(payload: object, _args: argparse.Namespace) -> bool:
