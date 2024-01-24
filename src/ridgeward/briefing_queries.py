@@ -19,7 +19,7 @@ from ridgeward import (
     spa_bookings,
     spa_rooms,
     spa_water,
-    ticket_reports,
+    ticket_gate_reports,
     timeutil,
     tour_bookings,
 )
@@ -66,7 +66,7 @@ def as_of_moment(stamp: str) -> str:
 
 
 def refused_gates(conn: sqlite3.Connection, stamp: str) -> list[Row]:
-    gates = ticket_reports.gate_report(conn, from_on=stamp, to_on=stamp)["gates"]
+    gates = ticket_gate_reports.gate_report(conn, from_on=stamp, to_on=stamp)["gates"]
     if not isinstance(gates, list):
         return []
     return [gate for gate in gates if isinstance(gate, dict) and int(str(gate["refused"])) > 0]
