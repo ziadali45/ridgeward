@@ -15,10 +15,10 @@ anything all exit 1.
 from __future__ import annotations
 
 import sqlite3
+from functools import partial
 
-from ridgeward import dining_common as dc
 from ridgeward import dining_reports_common as drc
-from ridgeward import timeutil, validation
+from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.kids_common import (
     carer_counts,
     enrolled_children,
@@ -28,17 +28,7 @@ from ridgeward.kids_common import (
 )
 from ridgeward.vocab_kids import AGE_BANDS, ENROLMENT_STATUSES, REVENUE_GROUPINGS
 
-
-def _day_enrolment_sum(expr: str, condition: str = "") -> str:
-    """One enrolment aggregate over sessions on the day.
-
-    The expression and condition are literal fragments from the
-    summary definition below, never user input.
-    """
-    return (
-        f"(SELECT COALESCE(SUM({expr}), 0) FROM kids_enrolments e, d "
-        f"WHERE e.session_date = d.day{condition})"
-    )
+_day_enrolment_sum = partial(drc.day_sum, "kids_enrolments e", "e.session_date")
 
 
 _SUMMARY_SQL = (

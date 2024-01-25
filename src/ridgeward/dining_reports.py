@@ -15,9 +15,9 @@ exit 1 so the desk sees them in the exit code.
 
 from __future__ import annotations
 
-from ridgeward import dining_common as dc
 from ridgeward import dining_reports_common as drc
-from ridgeward import dining_venues, records, timeutil, validation
+from ridgeward import dining_venues, records
+from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.vocab_dining import RESERVATION_STATUSES, REVENUE_GROUPINGS, WASTE_KINDS
 
 _SUMMARY_SQL = (
