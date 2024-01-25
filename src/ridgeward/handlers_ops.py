@@ -13,7 +13,7 @@ from ridgeward import (
     conditions_reports,
     equipment,
     error_journal,
-    exports,
+    exports_render,
     incident_reports,
     incidents,
     observability,
@@ -160,11 +160,11 @@ cmd_audit_list = hc.read(audit.list_audit, fields=("entity limit",))
 
 def cmd_export(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     if args.format == "csv":
-        text = exports.export_csv(store.conn, args.kind)
+        text = exports_render.export_csv(store.conn, args.kind)
     else:
-        text = exports.export_json(store.conn, args.kind)
+        text = exports_render.export_json(store.conn, args.kind)
     if args.output:
-        exports.write_export(Path(args.output), text)
+        exports_render.write_export(Path(args.output), text)
         return {"written": args.output, "kind": args.kind, "format": args.format}, 0
     return text, 0
 
