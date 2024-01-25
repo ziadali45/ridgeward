@@ -17,6 +17,7 @@ from ridgeward import (
     lodge_folio,
     lodge_housekeeping,
     lodge_housekeeping_report,
+    lodge_housekeeping_status,
     lodge_reports,
     lodge_reservation_status,
     lodge_reservations,
@@ -140,7 +141,7 @@ cmd_housekeeping_list = hc.read(
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_housekeeping_status = hc.write(
-    lodge_housekeeping.set_task_status,
+    lodge_housekeeping_status.set_task_status,
     positional="code status",
     fields=("reason at actual_minutes", ("assigned_to", "assigned")),
 )
