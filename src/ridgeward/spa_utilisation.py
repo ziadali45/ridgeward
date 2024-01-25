@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import dining_common as dc
 from ridgeward import dining_reports_common as drc
+from ridgeward.dining_reports_common import dc
 from ridgeward.spa_shifts import shift_minutes_in_window
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import OPERATING_MINUTES_PER_DAY

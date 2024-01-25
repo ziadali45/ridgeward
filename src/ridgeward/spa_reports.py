@@ -21,10 +21,10 @@ exit 1.
 from __future__ import annotations
 
 import sqlite3
+from functools import partial
 
-from ridgeward import dining_common as dc
 from ridgeward import dining_reports_common as drc
-from ridgeward import validation
+from ridgeward.dining_reports_common import dc, validation
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import (
     BOOKING_STATUSES,
@@ -32,13 +32,7 @@ from ridgeward.vocab_spa import (
     ROOM_STATUSES,
 )
 
-
-def _booking_day_total(expr: str, condition: str = "") -> str:
-    """One booking aggregate over bookings starting on the day."""
-    return (
-        f"(SELECT COALESCE(SUM({expr}), 0) FROM spa_bookings b, d "
-        f"WHERE date(b.starts_at) = d.day{condition})"
-    )
+_booking_day_total = partial(drc.day_sum, "spa_bookings b", "date(b.starts_at)")
 
 
 _SUMMARY_SQL = (
