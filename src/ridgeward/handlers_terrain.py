@@ -15,6 +15,7 @@ from ridgeward import (
     terrain_closures,
     terrain_features,
     terrain_history,
+    terrain_inspections,
     terrain_repairs,
     terrain_reports,
 )
@@ -89,7 +90,7 @@ cmd_feature_list = hc.read(
 )
 cmd_feature_status = hc.write(terrain_features.set_feature_status, positional="code status")
 cmd_inspection_record = hc.write(
-    terrain_features.record_inspection,
+    terrain_inspections.record_inspection,
     fields=(
         ("feature_code", "feature"),
         ("member_code", "member"),
@@ -97,9 +98,9 @@ cmd_inspection_record = hc.write(
         hc.NOTES,
     ),
 )
-cmd_inspection_list = hc.read(terrain_features.list_inspections, positional="feature")
+cmd_inspection_list = hc.read(terrain_inspections.list_inspections, positional="feature")
 cmd_inspections_due = hc.read(
-    terrain_features.inspections_due, fields=("as_of",), negative=hc.rows_negative
+    terrain_inspections.inspections_due, fields=("as_of",), negative=hc.rows_negative
 )
 cmd_closure_add = hc.write(
     terrain_closures.create_closure,
@@ -144,7 +145,7 @@ def cmd_segment_show(store: Store, settings: Settings, args: argparse.Namespace)
 
 def cmd_feature_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     feature = terrain_features.get_feature(store.conn, args.code, as_of=args.as_of)
-    inspections = terrain_features.list_inspections(store.conn, args.code)
+    inspections = terrain_inspections.list_inspections(store.conn, args.code)
     feature["inspections"] = inspections
     feature["closures"] = terrain_closures.list_closures(store.conn, feature_code=args.code)
     feature.update(_history_stats(inspections))

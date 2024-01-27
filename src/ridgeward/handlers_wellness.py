@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import exposure, fatigue, readiness, standdowns, wellness, wellness_sleep
+from ridgeward import exposure, fatigue_flags, readiness, standdowns, wellness, wellness_sleep
 from ridgeward import handlers_common as hc
 
 
@@ -78,10 +78,10 @@ cmd_exposure_totals = hc.read(
 )
 cmd_exposure_zones = hc.read(exposure.exposure_by_zone, fields=("from_on to_on",))
 cmd_flags = hc.read(
-    fatigue.fatigue_flags, fields=("on_date max_hours_7d",), negative=hc.rows_negative
+    fatigue_flags.fatigue_flags, fields=("on_date max_hours_7d",), negative=hc.rows_negative
 )
 cmd_compliance = hc.read(
-    fatigue.compliance_report,
+    fatigue_flags.compliance_report,
     fields=("on_date", ("member_code", "member"), "violations_only"),
     negative=_any_violation,
 )

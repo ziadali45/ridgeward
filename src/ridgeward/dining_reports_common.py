@@ -11,8 +11,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
-from ridgeward import records, timeutil
+from ridgeward import dining_common as dc
+from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import as_of_date, ratio_round
+
+# Re-exported for the report modules, which state their SQL and
+# figures locally but share these mechanics under one import.
+__all__ = ["dc", "timeutil", "validation"]
 
 # The hooks every grouped-revenue caller may supply: derive one
 # entry in place, add exact totals, or adjust entries and totals
@@ -34,6 +39,20 @@ class RevenueWindow:
     grouping: str
     start: str | None
     end: str | None
+
+
+def day_sum(from_clause: str, day_expr: str, expr: str, condition: str = "") -> str:
+    """One day aggregate subquery over the summary's ``d`` day row.
+
+    Kids, spa, and tour summaries each state their from clause and
+    day expression once, beside their summary SQL; the expression
+    and condition are literal fragments from that definition,
+    never user input.
+    """
+    return (
+        f"(SELECT COALESCE(SUM({expr}), 0) FROM {from_clause}, d "
+        f"WHERE {day_expr} = d.day{condition})"
+    )
 
 
 def day_summary(

@@ -14,6 +14,7 @@ from ridgeward import (
     forecast_content,
     forecast_editing,
     forecast_evidence,
+    forecast_problems,
     forecast_publish,
     forecast_regions,
     forecast_reports,
@@ -81,9 +82,9 @@ cmd_evidence_add = hc.write(
     fields=("kind summary observed_at", ("source", "source", hc.text_or_blank)),
 )
 cmd_forecast_matrix = hc.read(forecast_reports.danger_matrix, fields=("at",))
-cmd_problem_summary = hc.read(forecast_reports.problem_summary, fields=("at",))
+cmd_problem_summary = hc.read(forecast_problems.problem_summary, fields=("at",))
 cmd_forecast_stale = hc.read(
-    forecast_reports.stale_regions, fields=("at",), negative=hc.key_negative("count")
+    forecast_problems.stale_regions, fields=("at",), negative=hc.key_negative("count")
 )
 cmd_forecast_diff = hc.read(forecast_evidence.diff_bulletins, positional="old new")
 cmd_forecast_expire = hc.write(

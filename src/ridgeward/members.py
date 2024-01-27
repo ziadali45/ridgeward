@@ -9,7 +9,6 @@ from ridgeward.errors import DuplicateError, ValidationError
 from ridgeward.store import Store
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
-CERT_FIELDS = ("member_code", "kind", "issued_on", "expires_on", "issuer", "cert_number")
 
 
 def _member_dict(row: records.Row) -> dict[str, object]:

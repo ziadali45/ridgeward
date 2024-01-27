@@ -11,9 +11,11 @@ import argparse
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    ticket_gate_reports,
     ticket_gates,
     ticket_passes,
     ticket_products,
+    ticket_refunds,
     ticket_reports,
     ticket_sales,
     ticket_scans,
@@ -87,7 +89,7 @@ cmd_sale_list = hc.read(
     fields=("channel", ("product_code", "product"), "from_on to_on search"),
 )
 cmd_sale_show = hc.read(ticket_sales.get_sale, positional="code")
-cmd_refund = hc.write(ticket_sales.refund_pass, positional="code", fields=("on reason",))
+cmd_refund = hc.write(ticket_refunds.refund_pass, positional="code", fields=("on reason",))
 
 
 def _scan_refused(payload: object, _args: argparse.Namespace) -> bool:
@@ -110,14 +112,14 @@ cmd_scan_list = hc.read(
 cmd_summary = hc.attention_read(ticket_reports.summary, "as_of")
 cmd_revenue = hc.read(ticket_reports.revenue, fields=("by from_on to_on",))
 cmd_gate_report = hc.read(
-    ticket_reports.gate_report,
+    ticket_gate_reports.gate_report,
     fields=("from_on to_on",),
     negative=hc.key_negative("refusals_total"),
 )
 cmd_expiring = hc.read(
-    ticket_reports.expiring, fields=("as_of within_days",), negative=hc.rows_negative
+    ticket_gate_reports.expiring, fields=("as_of within_days",), negative=hc.rows_negative
 )
-cmd_points_liability = hc.read(ticket_reports.points_liability, fields=("as_of",))
+cmd_points_liability = hc.read(ticket_gate_reports.points_liability, fields=("as_of",))
 
 
 cmd_product_show = hc.detail(

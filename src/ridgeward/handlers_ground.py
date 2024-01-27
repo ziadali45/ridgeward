@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import fleet, grooming, radio
+from ridgeward import fleet, fleet_fuel, fleet_maintenance, grooming, radio
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -18,7 +18,7 @@ cmd_vehicle_list = hc.read(fleet.list_vehicles, fields=("status kind",))
 cmd_vehicle_show = hc.read(fleet.get_vehicle, positional="code")
 cmd_vehicle_status = hc.write(fleet.set_vehicle_status, positional="code status")
 cmd_maintenance_schedule = hc.write(
-    fleet.schedule_maintenance,
+    fleet_maintenance.schedule_maintenance,
     fields=(
         ("vehicle_code", "vehicle"),
         "kind due_on due_odometer_km",
@@ -27,22 +27,22 @@ cmd_maintenance_schedule = hc.write(
     ),
 )
 cmd_maintenance_complete = hc.write(
-    fleet.complete_maintenance,
+    fleet_maintenance.complete_maintenance,
     positional="maintenance_id",
     fields=("cost_cents completed_on odometer_km",),
 )
 cmd_maintenance_list = hc.read(
-    fleet.list_maintenance, fields=(("vehicle_code", "vehicle"), "status")
+    fleet_maintenance.list_maintenance, fields=(("vehicle_code", "vehicle"), "status")
 )
 
 
 def cmd_maintenance_due(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    due = fleet.maintenance_due(store.conn, within_days=args.within_days)
+    due = fleet_maintenance.maintenance_due(store.conn, within_days=args.within_days)
     return due, 1 if any(entry["overdue"] for entry in due) else 0
 
 
 cmd_fuel_log = hc.write(
-    fleet.log_fuel,
+    fleet_fuel.log_fuel,
     fields=(
         ("vehicle_code", "vehicle"),
         "litres_tenths odometer_km cost_cents",
@@ -50,7 +50,7 @@ cmd_fuel_log = hc.write(
         "engine_hours",
     ),
 )
-cmd_fleet_summary = hc.read(fleet.fleet_summary, negative=hc.key_negative("due_now"))
+cmd_fleet_summary = hc.read(fleet_fuel.fleet_summary, negative=hc.key_negative("due_now"))
 cmd_grooming_add = hc.write(
     grooming.create_run,
     fields=(
