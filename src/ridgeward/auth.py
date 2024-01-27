@@ -34,7 +34,6 @@ from ridgeward.errors import AuthorizationError, ConflictError, NotFoundError, V
 from ridgeward.store import PrincipalLike, Store
 
 ROLES = ("admin", "operator", "viewer")
-MUTATING_ROLES = ("admin", "operator")
 SECRET_ENV_VAR = "RIDGEWARD_ACTOR_SECRET"
 NEW_SECRET_ENV_VAR = "RIDGEWARD_ACTOR_SECRET_NEW"
 MIN_SECRET_LENGTH = 12
