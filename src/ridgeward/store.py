@@ -41,7 +41,7 @@ class Store:
         # Authorization is enforced by default, fail closed: a store
         # writes only for an authenticated principal with a mutating
         # role, or during bootstrap of the first admin. The CLI arms
-        # the principal via auth.prepare; in-process callers must
+        # the principal via auth_verify.prepare; in-process callers must
         # bootstrap/authenticate the same way.
         self.auth_enforced = True
         self.bootstrap_open = False

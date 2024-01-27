@@ -17,7 +17,7 @@ from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import require_open_property
 from ridgeward.lodge_common import early_fee_cents, late_fee_cents, refresh_folio
 from ridgeward.lodge_folio import insert_charge
-from ridgeward.lodge_housekeeping import raise_turnover
+from ridgeward.lodge_housekeeping_status import raise_turnover
 from ridgeward.lodge_reservations import get_reservation, reservation_view
 from ridgeward.lodge_rooms import get_room
 from ridgeward.store import Store

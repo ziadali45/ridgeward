@@ -14,9 +14,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import dining_common as dc
 from ridgeward import dining_reports_common as drc
-from ridgeward import timeutil, validation
+from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import RESERVATION_STATUSES, REVENUE_GROUPINGS, ROOM_STATUSES
 

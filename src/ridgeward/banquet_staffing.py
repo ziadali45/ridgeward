@@ -20,8 +20,6 @@ from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import MAX_STAFF_COUNT
 
-_ROLES = ("servers", "bartenders", "chefs")
-
 
 def staffing_view(conn: records.Connection, booking: dict[str, object]) -> dict[str, object]:
     """Required, planned, and shortfall staffing for one booking."""
