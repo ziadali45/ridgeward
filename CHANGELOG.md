@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-25
+
 ### Added
 
 - Error tracking completed: the journal records the full leaf
