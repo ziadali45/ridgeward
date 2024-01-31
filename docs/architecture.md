@@ -34,10 +34,25 @@ vocab, timeutil, config  time parsing, settings
 - **One home for record mechanics.** Fetch-by-code, duplicate-code
   refusal, state-transition checks, and row mapping live in
   `records.py`; domain modules keep their literal SQL and rules.
-- **Observability.** Structured JSON logs on stderr (`--log-level`),
-  `health` checks with evidence, and `metrics` in text, JSON, or
-  Prometheus format. Logs carry event names and small fields only,
-  never database contents.
+- **Observability and error tracking.** Structured JSON logs on
+  stderr (`--log-level`), `health` checks with evidence, and
+  `metrics` in text, JSON, or Prometheus format. Logs carry event
+  names and small fields only, never database contents. Error
+  tracking is local and complete: every typed refusal and every
+  unexpected failure is journalled in `error_events` with its stable
+  code, exit code, full leaf command (for example `member show`),
+  actor, and a bounded message, on a best-effort basis that never
+  masks the original error. `errors list` filters by code, command,
+  actor, exit code, and a half-open time window; `errors summary`
+  counts by code, command, and actor with internal errors broken
+  out and each group's first/last sighting and active days stated;
+  `errors trend` gives the zero-filled daily series with its
+  days-with-errors count; `errors prune` is the audited
+  retention path. The morning briefing, `export errors`, the
+  `error_events_24h`/`internal_errors_7d` metrics gauges, and the
+  `error_tracking` block in `health` all read the same journal, so
+  no operational data leaves the database file for a third-party
+  tracker.
 - **Domain owns the rules.** Certification requirements, overlap
   conflicts, the incident state machine, closure/zone status coupling,
   and equipment check intervals are enforced in the domain modules, so
@@ -97,7 +112,7 @@ vocab, timeutil, config  time parsing, settings
 | `forecast_regions` / `forecast_bulletins` / `forecast_ratings` / `forecast_problems` / `forecast_evidence` | Avalanche forecast publication workflow |
 | `coverage_requirements` / `schedule_availability` / `rest_rules` / `schedule_plans` / `plan_assignments` | Scheduling inputs, rest rules, planner output |
 | `assets` / `purchase_orders` / `purchase_order_lines` / `recall_notices` / `recall_assets` / `warranty_claims` | Equipment lifecycle and depreciation |
-| `error_events` | Local journal of typed CLI refusals (code, command, exit code) |
+| `error_events` | Local error-tracking journal: code, exit code, leaf command, actor, message |
 | `boundary_segments` / `boundary_checks` / `boundary_repairs` | Ski-area boundary register, checks, repair tasks |
 | `terrain_features` / `feature_inspections` / `feature_closures` | Terrain-park features and inspection cadence |
 | `debriefs` / `debrief_attendees` / `debrief_lessons` / `debrief_actions` / `debrief_action_reviews` | Post-incident review and follow-up tracking |

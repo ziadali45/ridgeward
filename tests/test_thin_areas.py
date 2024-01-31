@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from conftest import TEST_SECRET, Cli, flags
-from ridgeward import auth, exports, incidents, patients, safety, transfer, zones
+from ridgeward import auth, exports, exports_render, incidents, patients, safety, transfer, zones
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
 
@@ -194,14 +194,14 @@ def test_import_field_type_refusals(store: Store) -> None:
 
 def test_every_export_kind_answers_on_empty_database(store: Store) -> None:
     for kind in exports.EXPORT_KINDS:
-        assert exports.export_records(store.conn, kind) == [], kind
-        payload = exports.export_json(store.conn, kind)
+        assert exports_render.export_records(store.conn, kind) == [], kind
+        payload = exports_render.export_json(store.conn, kind)
         assert f'"kind": "{kind}"' in payload
     with pytest.raises(RidgewardError) as empty_csv:
-        exports.export_csv(store.conn, "zones")
+        exports_render.export_csv(store.conn, "zones")
     assert empty_csv.value.code == "empty_export"
     with pytest.raises(RidgewardError) as bad_kind:
-        exports.export_records(store.conn, "spaceships")
+        exports_render.export_records(store.conn, "spaceships")
     assert bad_kind.value.code == "invalid_choice"
 
 

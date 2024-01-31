@@ -384,7 +384,7 @@ def test_error_export_and_overdue_debrief_in_briefing(cli: Cli) -> None:
     rows = _export(cli, "errors")
     assert len(rows) == 1
     assert rows[0]["code"] == "member_not_found"
-    assert rows[0]["command"] == "member"
+    assert rows[0]["command"] == "member show"
     assert rows[0]["exit_code"] == 1
 
     _resolve_incident(cli, "INC-02", "Lost skier", "moderate")

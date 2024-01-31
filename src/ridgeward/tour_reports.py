@@ -18,9 +18,10 @@ revenue window that refunded anything all exit 1.
 from __future__ import annotations
 
 import sqlite3
+from functools import partial
 
-from ridgeward import dining_common as dc
-from ridgeward import timeutil, validation
+from ridgeward import dining_reports_common as drc
+from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.tour_common import EQUIPMENT_OUTSTANDING, guests_subquery, unsigned_subquery
 from ridgeward.vocab_tour import (
     BOOKING_STATUSES,
@@ -29,18 +30,11 @@ from ridgeward.vocab_tour import (
     REVENUE_GROUPINGS,
 )
 
-
-def _day_booking_sum(expr: str, condition: str = "") -> str:
-    """One booking aggregate over departures starting on the day.
-
-    The expression and condition are literal fragments from the
-    summary definition below, never user input.
-    """
-    return (
-        f"(SELECT COALESCE(SUM({expr}), 0) FROM tour_bookings b "
-        "JOIN tour_departures t ON t.id = b.departure_id, d "
-        f"WHERE date(t.starts_at) = d.day{condition})"
-    )
+_day_booking_sum = partial(
+    drc.day_sum,
+    "tour_bookings b JOIN tour_departures t ON t.id = b.departure_id",
+    "date(t.starts_at)",
+)
 
 
 _SUMMARY_SQL = (
@@ -113,15 +107,15 @@ def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | N
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["departures_by_status_on_day"] = dc.status_counts(
+    report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["departures_by_status_on_day"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM tour_departures "
         "WHERE date(starts_at) = ? GROUP BY status",
         day_text,
         DEPARTURE_STATUSES,
     )
-    report["bookings_by_status_on_day"] = dc.status_counts(
+    report["bookings_by_status_on_day"] = drc.status_counts(
         conn,
         "SELECT b.status AS status, COUNT(*) AS n FROM tour_bookings b "
         "JOIN tour_departures t ON t.id = b.departure_id "

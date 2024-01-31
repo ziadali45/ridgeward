@@ -310,9 +310,12 @@ MIT. See [LICENSE](LICENSE).
 ## Health, metrics, and containers
 
 `ridgeward health` checks database integrity, foreign keys, and schema
-version with evidence attached. `ridgeward metrics` reports table counts
-and open-work gauges; `--format prometheus` emits Prometheus text
-exposition. The shipped `Dockerfile` runs as a non-root user, installs
+version with evidence attached, including recent error-tracking counts.
+`ridgeward metrics` reports table counts and open-work gauges;
+`--format prometheus` emits Prometheus text exposition. Error tracking
+is built in and local: every refusal and unexpected failure is
+journalled with its stable code, leaf command, and actor, and
+`ridgeward errors list|summary|trend|prune` is the triage surface. The shipped `Dockerfile` runs as a non-root user, installs
 from the committed `uv.lock`, stores the database on a `/data` volume,
 and healthchecks with `ridgeward health`. See `.env.example` for the
 environment variables.

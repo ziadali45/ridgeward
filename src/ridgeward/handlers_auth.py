@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import auth
+from ridgeward import auth, auth_verify
 from ridgeward.config import Settings
 from ridgeward.errors import ValidationError
 from ridgeward.handlers_common import Result, actor
@@ -48,4 +48,4 @@ def cmd_rotate(store: Store, _settings: Settings, args: argparse.Namespace) -> R
 
 
 def cmd_whoami(store: Store, _settings: Settings, _args: argparse.Namespace) -> Result:
-    return auth.whoami(store), 0
+    return auth_verify.whoami(store), 0

@@ -15,7 +15,9 @@ from ridgeward import (
     fleet_ops,
     fleet_reports,
     fleet_service,
+    fleet_wear,
     fleet_work,
+    fleet_work_lines,
 )
 from ridgeward import handlers_common as hc
 
@@ -67,11 +69,11 @@ cmd_work_list = hc.read(
 cmd_work_show = hc.read(fleet_work.show_work_order, positional="code")
 
 cmd_work_part_add = hc.write(
-    fleet_work.add_part, positional="code", fields=("name quantity unit_cents",)
+    fleet_work_lines.add_part, positional="code", fields=("name quantity unit_cents",)
 )
 
 cmd_work_labour_add = hc.write(
-    fleet_work.add_labour,
+    fleet_work_lines.add_labour,
     positional="code",
     fields=(
         "minutes rate_cents_per_hour",
@@ -115,7 +117,7 @@ cmd_inspection_list = hc.read(
 cmd_inspection_complete = hc.write(fleet_inspections.complete_inspection, positional="code")
 
 cmd_wear_add = hc.write(
-    fleet_ops.record_wear,
+    fleet_wear.record_wear,
     fields=(
         ("vehicle_code", "vehicle"),
         "component position remaining_tenths_mm limit_tenths_mm measured_on "
@@ -124,7 +126,7 @@ cmd_wear_add = hc.write(
     ),
 )
 cmd_wear_list = hc.read(
-    fleet_ops.list_wear,
+    fleet_wear.list_wear,
     fields=(("vehicle_code", "vehicle"), "component latest_only state"),
 )
 

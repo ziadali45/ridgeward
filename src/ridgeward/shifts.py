@@ -21,7 +21,6 @@ from ridgeward.errors import (
 from ridgeward.store import Store
 
 MAX_SHIFT_HOURS = 16
-ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "confirmed")
 
 
 _SHIFT_FIELDS_TEXT = "id code zone_code starts_at ends_at min_staff status notes assigned_count"

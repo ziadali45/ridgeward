@@ -21,7 +21,8 @@ from ridgeward.kids_common import (
     require_ratio,
     window_rows,
 )
-from ridgeward.kids_enrolments import authorised_pickup, get_enrolment
+from ridgeward.kids_enrolments import get_enrolment
+from ridgeward.kids_pickups import authorised_pickup
 from ridgeward.kids_rooms import get_room, require_open_room
 from ridgeward.store import Store
 from ridgeward.vocab_kids import ATTENDANCE_STATUSES

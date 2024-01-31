@@ -2,7 +2,16 @@
 
 from __future__ import annotations
 
-from ridgeward import avalanche, evacplans, liftevac, materials, searchareas, searchclues, searchops
+from ridgeward import (
+    avalanche,
+    avalanche_reports,
+    evacplans,
+    liftevac,
+    materials,
+    searchareas,
+    searchclues,
+    searchops,
+)
 from ridgeward import handlers_common as hc
 
 cmd_path_add = hc.write(
@@ -51,9 +60,11 @@ cmd_material_move = hc.write(
     ),
 )
 cmd_material_movements = hc.read(materials.list_movements, positional="stock", fields=("limit",))
-cmd_avalanche_summary = hc.read(avalanche.avalanche_summary, negative=hc.key_negative("low_stock"))
+cmd_avalanche_summary = hc.read(
+    avalanche_reports.avalanche_summary, negative=hc.key_negative("low_stock")
+)
 cmd_path_history = hc.read(
-    avalanche.path_history,
+    avalanche_reports.path_history,
     fields=(("path_code", "path"), "as_of stale_after_days"),
     negative=hc.key_negative("stale_count"),
 )

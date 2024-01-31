@@ -263,7 +263,13 @@ def summary(
     """
     import calendar
 
-    from ridgeward import commerce_exposure, commerce_loyalty, commerce_revenue
+    from ridgeward import (
+        commerce_exposure,
+        commerce_loyalty,
+        commerce_receivables,
+        commerce_refund_ageing,
+        commerce_revenue,
+    )
 
     anchor = cc.as_of_day(as_of)
     if from_on or to_on:
@@ -274,10 +280,10 @@ def summary(
         end = f"{anchor.year:04d}-{anchor.month:02d}-{last_day:02d}"
     day = cc.day_text(anchor)
     reconciled = commerce_revenue.reconciliation(conn, from_on=start, to_on=end)
-    refunds = commerce_revenue.refund_ageing(conn, as_of=day)
+    refunds = commerce_refund_ageing.refund_ageing(conn, as_of=day)
     deposits = commerce_exposure.deposit_exposure(conn, as_of=day)
-    receivables = commerce_exposure.receivables_ageing(conn, as_of=day)
-    unused = commerce_exposure.unused_value(conn, as_of=day)
+    receivables = commerce_receivables.receivables_ageing(conn, as_of=day)
+    unused = commerce_receivables.unused_value(conn, as_of=day)
     booked = pipeline(conn, as_of=day, months=6)
     loyalty = (
         commerce_loyalty.loyalty_movement(conn, from_on=start, to_on=end) if start and end else {}

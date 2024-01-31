@@ -36,7 +36,9 @@ _FIELDS_TEXT = (
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
-_transition = partial(gc.transition, table="guest_access_requests", entity="guest_access_request")
+_transition = partial(
+    records.audited_update, table="guest_access_requests", entity="guest_access_request"
+)
 get_request = records.code_getter(
     _SELECT + "WHERE a.code = ?", _FIELDS, "accessibility request", "access_request_not_found"
 )
@@ -242,12 +244,12 @@ def assign_guide(store: Store, actor: str, code: str, *, guide_code: str) -> dic
             store,
             actor,
             request,
-            "assign",
             {
                 "guide_member_id": guide_id,
                 "status": "assigned" if request["status"] == "requested" else request["status"],
             },
             {"code": request["code"], "guide_code": guide["code"]},
+            "assign",
         )
     return get_request(store.conn, code)
 
@@ -292,8 +294,8 @@ def advance_request(
             store,
             actor,
             request,
-            "advance",
             {"status": clean_status},
             {"code": request["code"], "from": request["status"], "to": clean_status},
+            "advance",
         )
     return get_request(store.conn, code)

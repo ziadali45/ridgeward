@@ -20,6 +20,7 @@ from pathlib import Path
 from ridgeward import (
     __version__,
     auth,
+    auth_verify,
     backup,
     error_journal,
     parser_asset,
@@ -44,6 +45,7 @@ from ridgeward import (
     parser_parking,
     parser_patrol,
     parser_people,
+    parser_radio_billing,
     parser_response,
     parser_retail,
     parser_schedule,
@@ -103,8 +105,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_field.add_snowpack_commands(sub)
     parser_field.add_fleet_commands(sub)
     parser_field.add_grooming_commands(sub)
-    parser_field.add_radio_commands(sub)
-    parser_field.add_billing_commands(sub)
+    parser_radio_billing.add_radio_commands(sub)
+    parser_radio_billing.add_billing_commands(sub)
     parser_people.add_volunteer_commands(sub)
     parser_people.add_safety_commands(sub)
     parser_command.add_command_commands(sub)
@@ -138,15 +140,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def command_path(args: argparse.Namespace) -> str:
+    """The full leaf command, e.g. ``member show`` rather than ``member``.
+
+    Error tracking and structured logs name the leaf so a refusal can
+    be traced to the exact command that produced it. The top-level
+    dest is ``command`` and each group adds one ``<group>_command``
+    dest; both are read from the parsed namespace, never from raw
+    argv, so flag values cannot leak into the recorded path.
+    """
+    parts = [str(args.command)] if args.command else []
+    parts.extend(
+        str(value)
+        for key, value in vars(args).items()
+        if key.endswith("_command") and isinstance(value, str) and value
+    )
+    return " ".join(parts)
+
+
 def _journal_best_effort(
-    store: Store | None,
-    logger: logging.Logger,
-    *,
-    code: str,
-    exit_code: int,
-    command: str,
-    actor: str,
-    message: str,
+    store: Store | None, logger: logging.Logger, event: error_journal.ErrorEvent
 ) -> None:
     """Record one error event, never masking the original error.
 
@@ -158,14 +171,7 @@ def _journal_best_effort(
     if store is None:
         return
     try:
-        error_journal.record(
-            store.conn,
-            code=code,
-            exit_code=exit_code,
-            command=command,
-            actor=actor,
-            message=message,
-        )
+        error_journal.record(store.conn, event)
     except Exception as journal_exc:
         log_event(
             logger,
@@ -180,11 +186,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     settings = resolve_settings(args.db, args.actor, args.json, log_level=args.log_level)
     logger = configure_logging(settings.log_level)
-    log_event(logger, logging.INFO, "command_started", command=args.command)
+    path = command_path(args)
+    log_event(logger, logging.INFO, "command_started", command=path)
     store: Store | None = None
     try:
         if args.restore:
-            auth.authorize_restore(
+            auth_verify.authorize_restore(
                 Path(args.source),
                 settings.actor,
                 auth.secret_from_environment(prompt=False),
@@ -199,19 +206,21 @@ def main(argv: list[str] | None = None) -> int:
         # Authenticate once and arm the store: after bootstrap every
         # mutation needs an authenticated actor with a mutating role,
         # enforced at the write-transaction boundary.
-        auth.prepare(store, settings.actor, auth.secret_from_environment(prompt=False))
+        auth_verify.prepare(store, settings.actor, auth.secret_from_environment(prompt=False))
         handler: Handler = args.handler
         payload, exit_code = handler(store, settings, args)
     except RidgewardError as exc:
-        log_event(logger, logging.INFO, "command_failed", command=args.command, error=exc.code)
+        log_event(logger, logging.INFO, "command_failed", command=path, error=exc.code)
         _journal_best_effort(
             store,
             logger,
-            code=exc.code,
-            exit_code=exc.exit_code,
-            command=str(args.command or ""),
-            actor=settings.actor or "",
-            message=exc.message,
+            error_journal.ErrorEvent(
+                code=exc.code,
+                exit_code=exc.exit_code,
+                command=path,
+                actor=settings.actor or "",
+                message=exc.message,
+            ),
         )
         if settings.json_output:
             print(render(exc.to_dict(), json_output=True), file=sys.stderr)
@@ -229,17 +238,19 @@ def main(argv: list[str] | None = None) -> int:
             logger,
             logging.ERROR,
             "command_internal_error",
-            command=args.command,
+            command=path,
             error=type(exc).__name__,
         )
         _journal_best_effort(
             store,
             logger,
-            code="internal_error",
-            exit_code=2,
-            command=str(args.command or ""),
-            actor=settings.actor or "",
-            message=f"internal error: {type(exc).__name__}",
+            error_journal.ErrorEvent(
+                code="internal_error",
+                exit_code=2,
+                command=path,
+                actor=settings.actor or "",
+                message=f"internal error: {type(exc).__name__}",
+            ),
         )
         if settings.json_output:
             print(
@@ -255,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if store is not None:
             store.close()
-    log_event(logger, logging.INFO, "command_finished", command=args.command, exit_code=exit_code)
+    log_event(logger, logging.INFO, "command_finished", command=path, exit_code=exit_code)
     if isinstance(payload, str):
         sys.stdout.write(payload)
     else:

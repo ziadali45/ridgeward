@@ -5,6 +5,26 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-25
+
+### Added
+
+- Error tracking completed: the journal records the full leaf
+  command, `errors list` filters by actor and exit code,
+  `errors summary` breaks out actors and internal errors,
+  `errors trend` reports the zero-filled daily series, metrics
+  gains `error_events_24h` and `internal_errors_7d` gauges, and
+  `health` carries an `error_tracking` evidence block.
+- `errors list --until` closes the half-open time window, summary
+  groups state first/last sighting and active days, and
+  `errors trend` counts days with errors and internal-error days.
+
+### Fixed
+
+- `errors list --command` no longer overwrites the recorded
+  top-level command, which blanked journal and log attribution
+  for every `errors` call.
+
 ## [0.13.0] - 2026-12-25
 
 ### Added

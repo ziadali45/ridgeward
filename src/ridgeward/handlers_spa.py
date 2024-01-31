@@ -15,6 +15,7 @@ from __future__ import annotations
 from ridgeward import handlers_common as hc
 from ridgeward import (
     spa_addons,
+    spa_booking_status,
     spa_bookings,
     spa_packages,
     spa_reports,
@@ -22,6 +23,7 @@ from ridgeward import (
     spa_shifts,
     spa_therapists,
     spa_treatments,
+    spa_utilisation,
     spa_water,
 )
 
@@ -111,7 +113,7 @@ cmd_booking_list = hc.read(
     ),
 )
 cmd_booking_status = hc.write(
-    spa_bookings.set_booking_status,
+    spa_booking_status.set_booking_status,
     positional="code status",
     fields=("reason", ("settled_at_text", "at")),
 )
@@ -150,8 +152,8 @@ cmd_revenue = hc.read(
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_utilisation = hc.attention_read(spa_reports.utilisation, "from_on to_on")
-cmd_quality = hc.attention_read(spa_reports.quality, "from_on to_on")
+cmd_utilisation = hc.attention_read(spa_utilisation.utilisation, "from_on to_on")
+cmd_quality = hc.attention_read(spa_utilisation.quality, "from_on to_on")
 
 
 cmd_booking_show = hc.detail(
