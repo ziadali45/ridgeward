@@ -15,9 +15,10 @@ anything all exit 1.
 from __future__ import annotations
 
 import sqlite3
+from functools import partial
 
-from ridgeward import dining_common as dc
-from ridgeward import timeutil, validation
+from ridgeward import dining_reports_common as drc
+from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.kids_common import (
     carer_counts,
     enrolled_children,
@@ -27,17 +28,7 @@ from ridgeward.kids_common import (
 )
 from ridgeward.vocab_kids import AGE_BANDS, ENROLMENT_STATUSES, REVENUE_GROUPINGS
 
-
-def _day_enrolment_sum(expr: str, condition: str = "") -> str:
-    """One enrolment aggregate over sessions on the day.
-
-    The expression and condition are literal fragments from the
-    summary definition below, never user input.
-    """
-    return (
-        f"(SELECT COALESCE(SUM({expr}), 0) FROM kids_enrolments e, d "
-        f"WHERE e.session_date = d.day{condition})"
-    )
+_day_enrolment_sum = partial(drc.day_sum, "kids_enrolments e", "e.session_date")
 
 
 _SUMMARY_SQL = (
@@ -95,8 +86,8 @@ _SUMMARY_FIELDS_TEXT = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
-    report["enrolments_by_status_on_day"] = dc.status_counts(
+    report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
+    report["enrolments_by_status_on_day"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM kids_enrolments WHERE session_date = ? GROUP BY status",
         day_text,
@@ -248,11 +239,11 @@ def revenue(
     }[grouping]
 
     def derive(entry: dict[str, object]) -> None:
-        entry["net_per_enrolment_cents"] = dc.per_unit(
+        entry["net_per_enrolment_cents"] = drc.per_unit(
             dc.num(entry, "net_cents"), dc.num(entry, "enrolments")
         )
 
-    return dc.grouped_revenue(
+    return drc.grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS enrolments, "
         "COALESCE(SUM(e.price_cents), 0) AS gross_cents, "
@@ -271,11 +262,9 @@ def revenue(
         "AND (? IS NULL OR e.session_date <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
         ("enrolments", *_MONEY_FIELDS),
-        grouping,
-        start,
-        end,
+        drc.RevenueWindow(grouping, start, end),
         derive=derive,
         extra=lambda totals: {
-            "net_per_enrolment_cents": dc.per_unit(totals["net_cents"], totals["enrolments"])
+            "net_per_enrolment_cents": drc.per_unit(totals["net_cents"], totals["enrolments"])
         },
     )

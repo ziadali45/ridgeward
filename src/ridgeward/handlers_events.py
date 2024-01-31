@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import (
+    event_checkin,
     event_entries,
+    event_lifecycle,
     event_officials,
     event_protests,
     event_register,
@@ -38,9 +40,11 @@ cmd_update = hc.write(
     positional="code",
     fields=("name entry_fee_cents capacity notes",),
 )
-cmd_status = hc.write(event_register.set_event_status, positional="code status", fields=("reason",))
+cmd_status = hc.write(
+    event_lifecycle.set_event_status, positional="code status", fields=("reason",)
+)
 cmd_course_set = hc.write(
-    event_register.set_course,
+    event_lifecycle.set_course,
     positional="code",
     fields=("course_name course_length_m course_vertical_m",),
 )
@@ -72,10 +76,10 @@ cmd_entry_list = hc.read(
     fields=(("event_code", "event"), "status category search"),
 )
 cmd_entry_withdraw = hc.write(
-    event_entries.withdraw_entry, positional="code", fields=("on reason",)
+    event_checkin.withdraw_entry, positional="code", fields=("on reason",)
 )
 cmd_check_in = hc.write(
-    event_entries.check_in, positional="code", fields=(("bib_number", "bib"), "at")
+    event_checkin.check_in, positional="code", fields=(("bib_number", "bib"), "at")
 )
 cmd_result_record = hc.write(
     event_results.record_result,

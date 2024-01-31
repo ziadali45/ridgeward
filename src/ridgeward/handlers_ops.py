@@ -10,9 +10,11 @@ from ridgeward import (
     backup,
     briefing,
     conditions,
+    conditions_reports,
     equipment,
     error_journal,
-    exports,
+    exports_render,
+    incident_reports,
     incidents,
     observability,
     reports,
@@ -68,13 +70,13 @@ cmd_incident_advance = hc.write(
 cmd_incident_lead = hc.write(incidents.assign_lead, positional="code member")
 cmd_incident_note = hc.write(incidents.add_note, positional="code note")
 cmd_incident_timeline_summary = hc.read(
-    incidents.timeline_summary,
+    incident_reports.timeline_summary,
     positional="code",
     fields=("gap_threshold_minutes",),
     negative=hc.key_negative("quiet_periods"),
 )
 cmd_incident_ageing = hc.read(
-    incidents.incident_ageing,
+    incident_reports.incident_ageing,
     fields=("as_of stale_after_minutes",),
     negative=hc.key_negative("stale_count"),
 )
@@ -123,12 +125,12 @@ cmd_closure_add = hc.write(
 cmd_closure_list = hc.read(conditions.list_closures, fields=(("zone_code", "zone"), "status"))
 cmd_closure_lift = hc.write(conditions.lift_closure, positional="closure_id")
 cmd_observation_trends = hc.read(
-    conditions.observation_trends,
+    conditions_reports.observation_trends,
     fields=("as_of days", ("zone_code", "zone")),
     negative=hc.key_negative("high_danger_count"),
 )
 cmd_closure_history = hc.read(
-    conditions.closure_history,
+    conditions_reports.closure_history,
     fields=("as_of", ("zone_code", "zone")),
     negative=hc.key_negative("overdue_count"),
 )
@@ -158,11 +160,11 @@ cmd_audit_list = hc.read(audit.list_audit, fields=("entity limit",))
 
 def cmd_export(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     if args.format == "csv":
-        text = exports.export_csv(store.conn, args.kind)
+        text = exports_render.export_csv(store.conn, args.kind)
     else:
-        text = exports.export_json(store.conn, args.kind)
+        text = exports_render.export_json(store.conn, args.kind)
     if args.output:
-        exports.write_export(Path(args.output), text)
+        exports_render.write_export(Path(args.output), text)
         return {"written": args.output, "kind": args.kind, "format": args.format}, 0
     return text, 0
 
@@ -186,10 +188,19 @@ def cmd_backup(store: Store, settings: Settings, args: argparse.Namespace) -> Re
     return backup.backup_database(store, Path(args.destination), force=args.force), 0
 
 
-cmd_errors_list = hc.read(error_journal.list_events, fields=("code command since limit",))
+cmd_errors_list = hc.read(
+    error_journal.list_events,
+    fields=(
+        "code since until limit",
+        ("command", "command_filter"),
+        ("actor", "actor_filter"),
+        ("exit_code", "exit_code_filter"),
+    ),
+)
 cmd_errors_summary = hc.read(
     error_journal.summary, fields=("days",), negative=hc.key_negative("total")
 )
+cmd_errors_trend = hc.read(error_journal.trend, fields=("days",), negative=hc.key_negative("total"))
 cmd_errors_prune = hc.write(error_journal.prune, fields=("older_than_days",))
 
 

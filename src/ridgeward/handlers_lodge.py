@@ -16,7 +16,10 @@ from ridgeward import (
     lodge_catalog,
     lodge_folio,
     lodge_housekeeping,
+    lodge_housekeeping_report,
+    lodge_housekeeping_status,
     lodge_reports,
+    lodge_reservation_status,
     lodge_reservations,
     lodge_rooms,
     lodge_stays,
@@ -105,7 +108,7 @@ cmd_reservation_list = hc.read(
     ),
 )
 cmd_reservation_status = hc.write(
-    lodge_reservations.set_reservation_status,
+    lodge_reservation_status.set_reservation_status,
     positional="code status",
     fields=("reason at",),
 )
@@ -138,7 +141,7 @@ cmd_housekeeping_list = hc.read(
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_housekeeping_status = hc.write(
-    lodge_housekeeping.set_task_status,
+    lodge_housekeeping_status.set_task_status,
     positional="code status",
     fields=("reason at actual_minutes", ("assigned_to", "assigned")),
 )
@@ -162,7 +165,9 @@ cmd_revenue = hc.read(
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_housekeeping_report = hc.attention_read(lodge_reports.housekeeping, "from_on to_on as_of")
+cmd_housekeeping_report = hc.attention_read(
+    lodge_housekeeping_report.housekeeping, "from_on to_on as_of"
+)
 
 
 cmd_reservation_show = hc.detail(

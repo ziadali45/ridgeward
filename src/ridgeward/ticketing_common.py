@@ -46,11 +46,6 @@ def age_on(birth_date: date, on: date) -> int:
     return years
 
 
-def optional_date(value: str | None, field: str) -> date | None:
-    """An optional ISO date flag, parsed strictly when present."""
-    return timeutil.parse_date(value, field) if value else None
-
-
 def require_band_age(age: int, band: str, minimum: int, maximum: int | None) -> None:
     """Refuse a holder whose age at sale falls outside the band."""
     if age < minimum or (maximum is not None and age > maximum):

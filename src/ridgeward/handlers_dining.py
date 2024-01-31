@@ -14,6 +14,8 @@ from ridgeward import (
     dining_inventory,
     dining_menus,
     dining_reports,
+    dining_stock,
+    dining_tab_items,
     dining_tab_money,
     dining_tabs,
     dining_venues,
@@ -96,7 +98,7 @@ cmd_tab_list = hc.read(
     dining_tabs.list_tabs, fields=(("venue_code", "venue"), "status from_on to_on search")
 )
 cmd_tab_item_add = hc.write(
-    dining_tabs.add_tab_item, fields=(("tab_code", "tab"), ("item_code", "item"), "quantity")
+    dining_tab_items.add_tab_item, fields=(("tab_code", "tab"), ("item_code", "item"), "quantity")
 )
 cmd_tab_adjust = hc.write(
     dining_tab_money.adjust_tab, positional="code", fields=("kind amount_cents reason at",)
@@ -122,11 +124,11 @@ cmd_ingredient_list = hc.read(
     negative=hc.flag_rows_negative("low_only"),
 )
 cmd_stock_adjust = hc.write(
-    dining_inventory.adjust_stock,
+    dining_stock.adjust_stock,
     fields=(("ingredient_code", "ingredient"), "delta_units kind reason at"),
 )
 cmd_waste_add = hc.write(
-    dining_inventory.record_waste,
+    dining_stock.record_waste,
     fields=(("ingredient_code", "ingredient"), "units kind reason at"),
 )
 cmd_roster_add = hc.write(
@@ -166,7 +168,7 @@ cmd_venue_show = hc.detail(
 
 cmd_tab_show = hc.detail(
     dining_tabs.get_tab,
-    ("lines", dining_tabs.tab_children, ("@id", "lines")),
-    ("adjustments", dining_tabs.tab_children, ("@id", "adjustments")),
-    ("payments", dining_tabs.tab_children, ("@id", "payments")),
+    ("lines", dining_tab_items.tab_children, ("@id", "lines")),
+    ("adjustments", dining_tab_items.tab_children, ("@id", "adjustments")),
+    ("payments", dining_tab_items.tab_children, ("@id", "payments")),
 )

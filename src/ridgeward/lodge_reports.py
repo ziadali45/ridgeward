@@ -14,15 +14,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import dining_common as dc
-from ridgeward import timeutil, validation
+from ridgeward import dining_reports_common as drc
+from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.ticketing_common import num
-from ridgeward.vocab_lodge import (
-    HOUSEKEEPING_KINDS,
-    RESERVATION_STATUSES,
-    REVENUE_GROUPINGS,
-    ROOM_STATUSES,
-)
+from ridgeward.vocab_lodge import RESERVATION_STATUSES, REVENUE_GROUPINGS, ROOM_STATUSES
 
 _SUMMARY_SQL = (
     "WITH d AS (SELECT ? AS day) SELECT "
@@ -65,14 +60,14 @@ _SUMMARY_FIELDS = (
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
-    report, day_text = dc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS)
-    report["rooms_by_status"] = dc.status_counts(
+    report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS)
+    report["rooms_by_status"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM lodge_rooms WHERE ? IS NOT NULL GROUP BY status",
         day_text,
         ROOM_STATUSES,
     )
-    report["reservations_by_status"] = dc.status_counts(
+    report["reservations_by_status"] = drc.status_counts(
         conn,
         "SELECT status, COUNT(*) AS n FROM lodge_reservations WHERE ? IS NOT NULL GROUP BY status",
         day_text,
@@ -93,7 +88,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 def _window(from_on: str | None, to_on: str | None) -> tuple[str, str, int]:
     """A report window with both ends stated, defaulting to today."""
     start, end = dc.window_bounds(from_on, to_on)
-    first, last = dc.window_span(start, end)
+    first, last = drc.window_span(start, end)
     return timeutil.format_date(first), timeutil.format_date(last), (last - first).days + 1
 
 
@@ -227,7 +222,7 @@ def revenue(
     def totals_derive(entries: list[dict[str, object]], totals: dict[str, int]) -> None:
         totals["net_cents"] = sum(num(entry, "net_cents") for entry in entries)
 
-    return dc.grouped_revenue(
+    return drc.grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS reservations, "
         "COALESCE(SUM(v.nights), 0) AS nights, "
@@ -249,113 +244,10 @@ def revenue(
         "WHERE (? IS NULL OR v.check_in_on >= ?) AND (? IS NULL OR v.check_in_on <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
         ("reservations", "nights", "guests", *_MONEY_FIELDS[:-1]),
-        grouping,
-        start,
-        end,
+        drc.RevenueWindow(grouping, start, end),
         derive=derive,
         totals_derive=totals_derive,
         extra=lambda totals: {
-            "net_per_night_cents": dc.per_unit(totals["net_cents"], totals["nights"])
+            "net_per_night_cents": drc.per_unit(totals["net_cents"], totals["nights"])
         },
     )
-
-
-def housekeeping(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    as_of: str | None = None,
-) -> dict[str, object]:
-    """Housekeeping load by kind over a due-date window.
-
-    Averages use actual minutes where recorded and fall back
-    to estimates nowhere: a task without actuals contributes
-    to counts but not to the average, so the figure never
-    invents work. Overdue and inspection-waiting tasks are
-    attention, because both block a room earning ``ready``.
-    """
-    start, end = dc.window_bounds(from_on, to_on)
-    day = timeutil.format_date(dc.as_of_date(as_of))
-    rows: list[dict[str, object]] = []
-    for row in conn.execute(
-        "SELECT kind, COUNT(*) AS tasks, "
-        "COALESCE(SUM(CASE WHEN status IN ('pending', 'in_progress') THEN 1 ELSE 0 END), 0) "
-        "AS open_tasks, "
-        "COALESCE(SUM(CASE WHEN status = 'cleaned' THEN 1 ELSE 0 END), 0) AS awaiting, "
-        "COALESCE(SUM(CASE WHEN status = 'inspected' THEN 1 ELSE 0 END), 0) AS inspected, "
-        "COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled, "
-        "COALESCE(SUM(inspection_attempts), 0) AS inspection_attempts, "
-        "COALESCE(SUM(estimated_minutes), 0) AS estimated_minutes, "
-        "COALESCE(SUM(actual_minutes), 0) AS actual_minutes, "
-        "COALESCE(SUM(CASE WHEN actual_minutes IS NOT NULL THEN 1 ELSE 0 END), 0) "
-        "AS timed_tasks, "
-        "COALESCE(SUM(CASE WHEN due_on < ? AND status IN "
-        "('pending', 'in_progress', 'cleaned') THEN 1 ELSE 0 END), 0) AS overdue "
-        "FROM lodge_housekeeping_tasks "
-        "WHERE (? IS NULL OR due_on >= ?) AND (? IS NULL OR due_on <= ?) "
-        "GROUP BY kind ORDER BY kind",
-        (day, start, start, end, end),
-    ).fetchall():
-        timed = int(row["timed_tasks"])
-        rows.append(
-            {
-                "kind": str(row["kind"]),
-                "tasks": int(row["tasks"]),
-                "open_tasks": int(row["open_tasks"]),
-                "awaiting_inspection": int(row["awaiting"]),
-                "inspected": int(row["inspected"]),
-                "cancelled": int(row["cancelled"]),
-                "inspection_attempts": int(row["inspection_attempts"]),
-                "estimated_minutes": int(row["estimated_minutes"]),
-                "actual_minutes": int(row["actual_minutes"]),
-                "timed_tasks": timed,
-                "avg_actual_minutes_x10": (
-                    dc.ratio_round(int(row["actual_minutes"]) * 10, timed) if timed else None
-                ),
-                "overdue": int(row["overdue"]),
-            }
-        )
-    by_kind = {str(row["kind"]): row for row in rows}
-    for kind in HOUSEKEEPING_KINDS:
-        by_kind.setdefault(
-            kind,
-            {
-                "kind": kind,
-                "tasks": 0,
-                "open_tasks": 0,
-                "awaiting_inspection": 0,
-                "inspected": 0,
-                "cancelled": 0,
-                "inspection_attempts": 0,
-                "estimated_minutes": 0,
-                "actual_minutes": 0,
-                "timed_tasks": 0,
-                "avg_actual_minutes_x10": None,
-                "overdue": 0,
-            },
-        )
-    ordered = [by_kind[kind] for kind in HOUSEKEEPING_KINDS]
-    overdue_total = sum(num(row, "overdue") for row in ordered)
-    awaiting_total = sum(num(row, "awaiting_inspection") for row in ordered)
-    return {
-        "from_on": start,
-        "to_on": end,
-        "as_of": day,
-        "rows": ordered,
-        "tasks_total": sum(num(row, "tasks") for row in ordered),
-        "inspected_total": sum(num(row, "inspected") for row in ordered),
-        "overdue_total": overdue_total,
-        "awaiting_inspection": awaiting_total,
-        "rooms_dirty": int(
-            conn.execute("SELECT COUNT(*) AS n FROM lodge_rooms WHERE status = 'dirty'").fetchone()[
-                "n"
-            ]
-        ),
-        "rooms_ready": int(
-            conn.execute("SELECT COUNT(*) AS n FROM lodge_rooms WHERE status = 'ready'").fetchone()[
-                "n"
-            ]
-        ),
-        "attention": overdue_total + awaiting_total,
-    }

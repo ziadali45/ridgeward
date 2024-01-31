@@ -180,9 +180,9 @@ def seed_open_incident(cli: Cli, code: str = "INC-01") -> object:
     )
 
 
-def answer(cli: Cli, expected: int, *args: str) -> object:
+def answer(cli: Cli, expected: int, *args: str, actor: str | None = ACTOR) -> object:
     """Run a command whose exit code is part of the answer."""
-    code, payload, err = cli.json(*args)
+    code, payload, err = cli.json(*args, actor=actor)
     assert code == expected, f"expected exit {expected}, got {code}: {err}"
     return payload
 

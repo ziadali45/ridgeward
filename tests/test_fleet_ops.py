@@ -65,7 +65,7 @@ def test_wear_refusals(fleet: Cli) -> None:
                     "remaining_tenths_mm": "50",
                     "limit_tenths_mm": "16",
                 },
-            )
+            ),
         ),
     )
 
@@ -93,7 +93,7 @@ def test_licence_register_and_duplicate_window(fleet: Cli) -> None:
                     "issued_on": "2026-01-01",
                     "expires_on": "2028-01-01",
                 },
-            )
+            ),
         ),
     )
     sled = seed_licence(fleet, "LIC-SLED", vehicle_kind="snowmobile", licence_number="SM-001")

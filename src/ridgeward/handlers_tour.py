@@ -14,7 +14,16 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import tour_bookings, tour_departures, tour_field, tour_products, tour_reports
+from ridgeward import (
+    tour_booking_status,
+    tour_bookings,
+    tour_departure_status,
+    tour_departures,
+    tour_field,
+    tour_incidents,
+    tour_products,
+    tour_reports,
+)
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -48,7 +57,7 @@ cmd_departure_list = hc.read(
     ),
 )
 cmd_departure_status = hc.write(
-    tour_departures.set_departure_status, positional="code status", fields=("reason",)
+    tour_departure_status.set_departure_status, positional="code status", fields=("reason",)
 )
 cmd_booking_add = hc.write(
     tour_bookings.create_booking,
@@ -66,12 +75,14 @@ cmd_booking_list = hc.read(
     fields=(("departure_code", "departure"), "status from_on to_on search"),
 )
 cmd_booking_cancel = hc.write(
-    tour_bookings.cancel_booking, positional="code", fields=("reason at",)
+    tour_booking_status.cancel_booking, positional="code", fields=("reason at",)
 )
-cmd_booking_waiver = hc.write(tour_bookings.sign_waiver, positional="code", fields=("at",))
-cmd_booking_check_in = hc.write(tour_bookings.check_in_booking, positional="code", fields=("at",))
+cmd_booking_waiver = hc.write(tour_booking_status.sign_waiver, positional="code", fields=("at",))
+cmd_booking_check_in = hc.write(
+    tour_booking_status.check_in_booking, positional="code", fields=("at",)
+)
 cmd_booking_no_show = hc.write(
-    tour_bookings.no_show_booking, positional="code", fields=("reason at",)
+    tour_booking_status.no_show_booking, positional="code", fields=("reason at",)
 )
 cmd_equipment_issue = hc.write(
     tour_field.issue_equipment,
@@ -90,7 +101,7 @@ cmd_equipment_list = hc.read(
     negative=hc.flag_rows_negative("outstanding_only"),
 )
 cmd_incident_add = hc.write(
-    tour_field.create_incident,
+    tour_incidents.create_incident,
     fields=(
         "code",
         ("departure_code", "departure"),
@@ -107,7 +118,7 @@ def _serious_incidents(payload: object, _args: argparse.Namespace) -> bool:
 
 
 cmd_incident_list = hc.read(
-    tour_field.list_incidents,
+    tour_incidents.list_incidents,
     fields=(("departure_code", "departure"), "kind severity from_on to_on"),
     negative=_serious_incidents,
 )
@@ -132,7 +143,7 @@ cmd_departure_show = hc.detail(
     tour_departures.get_departure,
     ("bookings", tour_bookings.list_bookings, "departure_code"),
     ("equipment", tour_field.list_equipment, "departure_code"),
-    ("incidents", tour_field.list_incidents, "departure_code"),
+    ("incidents", tour_incidents.list_incidents, "departure_code"),
 )
 
 

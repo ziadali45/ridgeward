@@ -11,7 +11,16 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from ridgeward import exposure, fatigue, members, records, standdowns, timeutil, wellness
+from ridgeward import (
+    exposure,
+    fatigue,
+    fatigue_flags,
+    members,
+    records,
+    standdowns,
+    timeutil,
+    wellness,
+)
 from ridgeward import vocab_wellness as vw
 from ridgeward.errors import ValidationError
 
@@ -98,7 +107,7 @@ def readiness_report(conn: records.Connection, *, on_date: str | None = None) ->
     roster = fatigue.active_members(conn)
     compliance = {
         str(row["member_code"]): row
-        for row in fatigue.compliance_report(conn, on_date=on.isoformat())
+        for row in fatigue_flags.compliance_report(conn, on_date=on.isoformat())
     }
     checkins = wellness.latest_checkins(
         conn, [records.record_id(member) for member in roster], on_or_before=on
@@ -182,7 +191,7 @@ def wellness_summary(
     for entry in exposure.exposure_totals(conn, from_on=start.isoformat(), to_on=end.isoformat()):
         for kind, minutes in records.int_dict(entry["by_kind"], "exposure by_kind").items():
             by_kind[kind] = by_kind.get(kind, 0) + minutes
-    violations = fatigue.compliance_report(conn, on_date=on.isoformat(), violations_only=True)
+    violations = fatigue_flags.compliance_report(conn, on_date=on.isoformat(), violations_only=True)
     readiness = readiness_report(conn, on_date=on.isoformat())
     return {
         "on_date": on.isoformat(),
@@ -205,7 +214,7 @@ def wellness_summary(
             covered * 10000 // rostered_count if rostered_count else 10000
         ),
         "missing_checkins": len(missing),
-        "flagged_members": len(fatigue.fatigue_flags(conn, on_date=on.isoformat())),
+        "flagged_members": len(fatigue_flags.fatigue_flags(conn, on_date=on.isoformat())),
         "active_standdowns": len(standdowns.active_on(conn, on_date=on.isoformat())),
         "exposure_minutes_by_kind": by_kind,
         "exposure_total_minutes": sum(by_kind.values()),

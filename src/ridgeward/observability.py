@@ -31,173 +31,7 @@ from ridgeward.dashboard_visitor import (
 )
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
-from ridgeward.records_tables import (
-    BANQUET_CODE_TABLES,
-    DINING_CODE_TABLES,
-    FLEET_CODE_TABLES,
-    KIDS_CODE_TABLES,
-    LODGE_CODE_TABLES,
-    LOYALTY_CODE_TABLES,
-    SPA_CODE_TABLES,
-    TOUR_CODE_TABLES,
-)
-
-# Tables counted by the metrics command. A closed allowlist: table names
-# are identifiers and cannot be bound parameters, so they never come from
-# user input.
-METRIC_TABLES = (
-    "members",
-    "certifications",
-    "zones",
-    "shifts",
-    "assignments",
-    "incidents",
-    "incident_events",
-    "equipment",
-    "equipment_checks",
-    "observations",
-    "closures",
-    "teams",
-    "team_members",
-    "dispatch_assignments",
-    "mutual_aid_requests",
-    "patients",
-    "assessments",
-    "treatments",
-    "handovers",
-    "control_paths",
-    "control_missions",
-    "material_stock",
-    "material_movements",
-    "evacuation_plans",
-    "evacuation_events",
-    "evacuation_batches",
-    "search_operations",
-    "search_areas",
-    "search_clues",
-    "courses",
-    "course_sessions",
-    "attendance",
-    "competency_signoffs",
-    "availability_blocks",
-    "pay_rates",
-    "audit_log",
-    "error_events",
-    "boundary_segments",
-    "boundary_checks",
-    "boundary_repairs",
-    "terrain_features",
-    "feature_inspections",
-    "feature_closures",
-    "debriefs",
-    "debrief_attendees",
-    "debrief_lessons",
-    "debrief_actions",
-    "debrief_action_reviews",
-    "wellness_checkins",
-    "exposure_logs",
-    "stand_downs",
-    "snow_guns",
-    "snow_sources",
-    "snow_source_adjustments",
-    "snow_windows",
-    "snow_runs",
-    "snow_service_tasks",
-    "facilities",
-    "building_systems",
-    "system_services",
-    "contractors",
-    "work_orders",
-    "facility_inspections",
-    "k9_dogs",
-    "k9_certifications",
-    "k9_training_sessions",
-    "k9_deployments",
-    "k9_vet_visits",
-    "k9_weight_logs",
-    "ticket_products",
-    "ticket_blackouts",
-    "ticket_gates",
-    "ticket_passes",
-    "ticket_sales",
-    "ticket_scans",
-    "lifts",
-    "lift_checks",
-    "lift_check_items",
-    "lift_defects",
-    "lift_inspections",
-    "lift_operations",
-    "lift_holds",
-    "school_instructors",
-    "lesson_products",
-    "lesson_bookings",
-    "lesson_students",
-    "rental_items",
-    "rentals",
-    "rental_damage",
-    "events",
-    "event_officials",
-    "event_entries",
-    "event_results",
-    "event_protests",
-    "guest_lost_items",
-    "guest_feedback",
-    "guest_access_requests",
-    "guest_groups",
-    # Every coded dining/tour table is counted; the tuples live in
-    # records so the names are stated once, and the uncoded child
-    # tables ride along beside them here.
-    *DINING_CODE_TABLES,
-    "dining_tab_lines",
-    "dining_tab_adjustments",
-    "dining_tab_payments",
-    "dining_stock_movements",
-    "dining_roster_shifts",
-    "parking_incidents",
-    "shuttle_runs",
-    "shuttle_schedules",
-    "shuttle_stops",
-    "shuttle_routes",
-    "parking_entries",
-    "parking_permits",
-    "parking_lots",
-    "retail_shops",
-    "retail_products",
-    "retail_sales",
-    "retail_sale_lines",
-    "retail_sale_payments",
-    "retail_returns",
-    "retail_stock_movements",
-    "retail_suppliers",
-    "retail_purchase_orders",
-    "retail_po_lines",
-    *TOUR_CODE_TABLES,
-    "tour_equipment_issues",
-    *KIDS_CODE_TABLES,
-    "kids_pickups",
-    "kids_carers",
-    "kids_attendance",
-    *SPA_CODE_TABLES,
-    "spa_booking_addons",
-    "spa_water_checks",
-    *FLEET_CODE_TABLES,
-    "fleet_service_completions",
-    "fleet_work_parts",
-    "fleet_work_labour",
-    "fleet_inspection_items",
-    "fleet_wear_measurements",
-    *LODGE_CODE_TABLES,
-    "lodge_folio_charges",
-    "lodge_folio_payments",
-    *BANQUET_CODE_TABLES,
-    "banquet_payments",
-    "banquet_menu_lines",
-    "banquet_tastings",
-    "banquet_vendors",
-    "banquet_staffing",
-    *LOYALTY_CODE_TABLES,
-    "loyalty_redemption_allocations",
-)
+from ridgeward.observability_tables import METRIC_TABLES
 
 
 class JsonLogFormatter(logging.Formatter):
@@ -257,6 +91,7 @@ def health(conn: sqlite3.Connection, db_path: Path) -> dict[str, object]:
     }
     healthy = all(checks.values())
     return {
+        "error_tracking": _error_tracking(conn),
         "status": "ok" if healthy else "degraded",
         "version": __version__,
         "database": str(db_path),
@@ -265,6 +100,39 @@ def health(conn: sqlite3.Connection, db_path: Path) -> dict[str, object]:
         "integrity": integrity,
         "foreign_key_violations": len(fk_violations),
         "checks": checks,
+    }
+
+
+def _error_tracking(conn: sqlite3.Connection) -> dict[str, object]:
+    """Recent journal evidence for the health answer.
+
+    Status stays about database usability; a spike of internal errors
+    is evidence an operator or scraper can alert on without turning
+    the container healthcheck into a bug detector. A database too
+    damaged to hold the journal still answers, with zeroes.
+    """
+    present = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'error_events'"
+    ).fetchone()
+    if present is None:
+        return {
+            "journal_present": False,
+            "events_7d": 0,
+            "internal_errors_24h": 0,
+            "last_internal_error_at": None,
+        }
+    row = conn.execute(
+        "SELECT (SELECT COUNT(*) FROM error_events "
+        "  WHERE at >= datetime('now', '-7 days')) AS events_7d, "
+        "(SELECT COUNT(*) FROM error_events WHERE code = 'internal_error' "
+        "  AND at >= datetime('now', '-1 day')) AS internal_24h, "
+        "(SELECT MAX(at) FROM error_events WHERE code = 'internal_error') AS last_internal"
+    ).fetchone()
+    return {
+        "journal_present": True,
+        "events_7d": int(row["events_7d"]),
+        "internal_errors_24h": int(row["internal_24h"]),
+        "last_internal_error_at": row["last_internal"],
     }
 
 
@@ -297,6 +165,10 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
         "  AS standdowns_active, "
         "(SELECT COUNT(*) FROM error_events "
         "  WHERE at >= datetime('now', '-7 days')) AS error_events_7d, "
+        "(SELECT COUNT(*) FROM error_events "
+        "  WHERE at >= datetime('now', '-1 day')) AS error_events_24h, "
+        "(SELECT COUNT(*) FROM error_events WHERE code = 'internal_error' "
+        "  AND at >= datetime('now', '-7 days')) AS internal_errors_7d, "
         "(SELECT COUNT(*) FROM snow_guns WHERE status = 'running') AS snow_guns_running, "
         "(SELECT COUNT(*) FROM facilities WHERE status = 'closed') AS facilities_closed, "
         "(SELECT COUNT(*) FROM work_orders "
@@ -346,6 +218,8 @@ def metrics(conn: sqlite3.Connection) -> dict[str, object]:
                 "debrief_actions_open",
                 "standdowns_active",
                 "error_events_7d",
+                "error_events_24h",
+                "internal_errors_7d",
                 "snow_guns_running",
                 "facilities_closed",
                 "work_orders_open",

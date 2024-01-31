@@ -31,7 +31,7 @@ _FIELDS_TEXT = (
 )
 _FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
-_transition = partial(gc.transition, table="guest_feedback", entity="guest_feedback")
+_transition = partial(records.audited_update, table="guest_feedback", entity="guest_feedback")
 
 
 def _feedback_dict(row: records.Row) -> dict[str, object]:
@@ -185,13 +185,13 @@ def respond_feedback(
             store,
             actor,
             feedback,
-            "respond",
             {
                 "status": "responded",
                 "responded_at": timeutil.format_datetime(responded),
                 "response_text": clean_response,
             },
             {"code": feedback["code"], "severity": feedback["severity"]},
+            "respond",
         )
     return get_feedback(store.conn, code)
 
@@ -224,7 +224,6 @@ def escalate_feedback(
             store,
             actor,
             feedback,
-            "escalate",
             {
                 "status": "escalated",
                 "escalation_level": level + 1,
@@ -232,6 +231,7 @@ def escalate_feedback(
                 "escalation_reason": clean_reason,
             },
             {"code": feedback["code"], "escalation_level": level + 1},
+            "escalate",
         )
     return get_feedback(store.conn, code)
 
@@ -276,12 +276,12 @@ def close_feedback(
             store,
             actor,
             feedback,
-            "close",
             {
                 "status": "closed",
                 "closed_at": timeutil.format_datetime(closed),
                 "satisfaction_score": score,
             },
             {"code": feedback["code"], "satisfaction_score": score},
+            "close",
         )
     return get_feedback(store.conn, code)

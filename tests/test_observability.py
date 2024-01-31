@@ -48,6 +48,8 @@ def test_metrics_counts_and_gauges(zone_cli: Cli) -> None:
         "debrief_actions_open": 0,
         "standdowns_active": 0,
         "error_events_7d": 0,
+        "error_events_24h": 0,
+        "internal_errors_7d": 0,
         "snow_guns_running": 0,
         "facilities_closed": 0,
         "work_orders_open": 0,
@@ -78,7 +80,7 @@ def test_structured_logging_on_stderr(zone_cli: Cli) -> None:
     assert "T-01" in out
     events = [json.loads(line) for line in err.strip().splitlines()]
     assert [event["event"] for event in events] == ["command_started", "command_finished"]
-    assert events[0]["command"] == "zone"
+    assert events[0]["command"] == "zone list"
     assert events[0]["level"] == "info"
     assert events[1]["exit_code"] == 0
     # Default level keeps stderr clean for the JSON error contract.
@@ -116,3 +118,14 @@ def test_metrics_prometheus_format(zone_cli: Cli) -> None:
     assert 'ridgeward_table_rows{table="zones"} 1' in out
     assert "ridgeward_open_incidents 0" in out
     assert "ridgeward_active_members 0" in out
+    assert "ridgeward_internal_errors_7d 0" in out
+
+
+def test_health_carries_error_tracking_evidence(zone_cli: Cli) -> None:
+    assert zone_cli.error("member", "show", "M-99") == "member_not_found"
+    payload = answer(zone_cli, 0, "health")
+    tracking = payload["error_tracking"]
+    assert tracking["journal_present"] is True
+    assert tracking["events_7d"] == 1
+    assert tracking["internal_errors_24h"] == 0
+    assert tracking["last_internal_error_at"] is None
