@@ -74,8 +74,6 @@ SPEND_SOURCES = (*REWARD_KINDS[:6], "lodging", "other_spend")
 BONUS_SOURCES = ("referral", "birthday", "survey", "check_in", "goodwill")
 EARN_SOURCES = (*SPEND_SOURCES, *BONUS_SOURCES)
 EARN_STATUSES = ("posted", "voided")
-# One base point per 100 cents of spend, before multipliers.
-CENTS_PER_BASE_POINT = 100
 MAX_SPEND_CENTS = 100_000_000
 MAX_BASE_POINTS = 1_000_000
 DEFAULT_EXPIRY_MONTHS = 24

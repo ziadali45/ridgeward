@@ -46,5 +46,3 @@ STANDDOWN_REASONS = ("fatigue", "illness", "injury", "personal", "other")
 STANDDOWN_STATUSES = ("active", "cleared", "expired")
 READINESS_LEVELS = ("green", "amber", "red")
 # Assignment statuses that count as duty for rest accounting. Declined
-# and no-show assignments never put the member on the mountain.
-DUTY_ASSIGNMENT_STATUSES = ("assigned", "confirmed", "completed")

@@ -35,7 +35,6 @@ CHECK_RESULTS = ("pass", "fail")
 # check passes, so a rope line is never signed off over open critical
 # work.
 REPAIR_PRIORITIES = ("low", "normal", "high", "critical")
-REPAIR_PRIORITY_RANK: dict[str, int] = {"critical": 0, "high": 1, "normal": 2, "low": 3}
 REPAIR_STATUSES = ("open", "in_progress", "done", "cancelled")
 REPAIR_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "open": ("in_progress", "done", "cancelled"),
@@ -79,4 +78,3 @@ CLOSURE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "completed": (),
     "cancelled": (),
 }
-CLOSURE_OPEN_STATUSES = ("scheduled", "active")
