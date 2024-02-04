@@ -95,11 +95,4 @@ MAX_WEAR_TENTHS_MM = 2_000
 
 LICENCE_STATUSES = ("active", "revoked")
 ASSIGNMENT_STATUSES = ("assigned", "released", "cancelled")
-# Assignments still holding the operator and the vehicle.
-ASSIGNMENT_LIVE_STATUSES = ("assigned",)
 MAX_ASSIGNMENT_HOURS = 24
-
-# Fuel consumption is reported scaled by one hundred so litres
-# per engine hour and litres per hundred kilometres stay exact
-# integers, rounded half up from the logged tenths.
-CONSUMPTION_SCALE = 100

@@ -201,7 +201,6 @@ EQUIPMENT_CHECK_INTERVAL_DAYS: dict[str, int] = {
 }
 
 OBSERVATION_KINDS = ("weather", "avalanche", "snowpack")
-DANGER_LEVELS = (1, 2, 3, 4, 5)
 
 CLOSURE_STATUSES = ("active", "lifted")
 CLOSURE_REASONS = (
@@ -217,7 +216,6 @@ CLOSURE_REASONS = (
 TEAM_KINDS = ("patrol", "rescue", "medical", "avalanche", "search", "lift")
 TEAM_STATUSES = ("active", "standby", "off_duty", "disbanded")
 TEAM_MEMBER_ROLES = ("lead", "medic", "patroller", "rope_tech", "searcher", "driver")
-TEAM_MEMBER_STATUSES = ("active", "removed")
 # Certifications a member must hold, valid on the joining date, per team role.
 TEAM_ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
     "lead": ("patrol", "first_aid"),
@@ -342,5 +340,3 @@ CLUE_SIGNIFICANCE = ("low", "medium", "high")
 ATTENDANCE_STATUSES = ("registered", "attended", "absent", "excused")
 SIGNOFF_RESULTS = ("pass", "fail")
 AVAILABILITY_KINDS = ("time_off", "unavailable")
-# Availability kinds that block shift assignment.
-BLOCKING_AVAILABILITY_KINDS = ("time_off", "unavailable")
