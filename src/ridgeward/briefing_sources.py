@@ -38,7 +38,7 @@ from ridgeward import (
     terrain_reports,
     tour_departures,
     wellness,
-    work_orders,
+    work_order_aging,
 )
 from ridgeward.briefing_queries import (
     Row,
@@ -130,7 +130,7 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
         ),
         (
             "facilities",
-            work_orders.overdue_work_orders(conn, as_of=stamp),
+            work_order_aging.overdue_work_orders(conn, as_of=stamp),
             "code",
             lambda o: f"work order at {o['facility_code']} overdue since {o['due_on']}",
         ),
