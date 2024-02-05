@@ -37,7 +37,7 @@ from ridgeward import (
     standdowns,
     terrain_reports,
     tour_departures,
-    wellness,
+    wellness_trends,
     work_order_aging,
 )
 from ridgeward.briefing_queries import (
@@ -112,7 +112,7 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
         ),
         (
             "wellness",
-            wellness.missing_checkins(conn, on_date=stamp),
+            wellness_trends.missing_checkins(conn, on_date=stamp),
             "member_code",
             lambda m: f"rostered on {m['shift_codes']} with no check-in",
         ),

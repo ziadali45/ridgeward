@@ -20,6 +20,7 @@ from ridgeward import (
     standdowns,
     timeutil,
     wellness,
+    wellness_trends,
 )
 from ridgeward import vocab_wellness as vw
 from ridgeward.errors import ValidationError
@@ -177,7 +178,7 @@ def wellness_summary(
         "AND s.status != 'cancelled' AND date(s.starts_at) = ?",
         (on.isoformat(),),
     ).fetchone()
-    missing = wellness.missing_checkins(conn, on_date=on.isoformat())
+    missing = wellness_trends.missing_checkins(conn, on_date=on.isoformat())
     rostered_count = int(rostered["n"])
     covered = rostered_count - len(missing)
     active_count = len(fatigue.active_members(conn))

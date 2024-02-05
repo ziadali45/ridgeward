@@ -9,7 +9,15 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import exposure, fatigue_flags, readiness, standdowns, wellness, wellness_sleep
+from ridgeward import (
+    exposure,
+    fatigue_flags,
+    readiness,
+    standdowns,
+    wellness,
+    wellness_sleep,
+    wellness_trends,
+)
 from ridgeward import handlers_common as hc
 
 
@@ -50,13 +58,13 @@ cmd_checkin_list = hc.read(
 )
 cmd_checkin_show = hc.read(wellness.get_checkin, positional="member_code", fields=("on_date",))
 cmd_checkin_history = hc.read(
-    wellness.checkin_history, positional="member_code", fields=("from_on to_on",)
+    wellness_trends.checkin_history, positional="member_code", fields=("from_on to_on",)
 )
 cmd_checkin_trends = hc.read(
-    wellness.checkin_trends, positional="member_code", fields=("from_on to_on",)
+    wellness_trends.checkin_trends, positional="member_code", fields=("from_on to_on",)
 )
 cmd_checkin_missing = hc.read(
-    wellness.missing_checkins, fields=("on_date",), negative=hc.rows_negative
+    wellness_trends.missing_checkins, fields=("on_date",), negative=hc.rows_negative
 )
 cmd_exposure_add = hc.write(
     exposure.add_exposure,
