@@ -38,12 +38,11 @@ _VENUE_SELECT = (
     "(SELECT COUNT(*) FROM dining_roster_shifts s WHERE s.venue_id = v.id) "
     "AS roster_shifts FROM dining_venues v JOIN zones z ON z.id = v.zone_id "
 )
-_VENUE_FIELDS_TEXT = (
+_VENUE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind zone_code seats status menus_count items_count "
     "available_items open_tabs live_reservations low_stock_items "
     "roster_shifts notes"
 )
-_VENUE_FIELDS: tuple[str, ...] = tuple(_VENUE_FIELDS_TEXT.split())
 
 
 get_venue = records.code_getter(

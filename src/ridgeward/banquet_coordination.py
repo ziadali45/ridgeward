@@ -30,8 +30,9 @@ from ridgeward.vocab_banquet import (
     VENDOR_STATUSES,
 )
 
-_VENDOR_FIELDS_TEXT = "id booking_code kind name contact fee_cents status notes"
-_VENDOR_FIELDS: tuple[str, ...] = tuple(_VENDOR_FIELDS_TEXT.split())
+_VENDOR_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id booking_code kind name contact fee_cents status notes"
+)
 _MILESTONE_SELECT = (
     "SELECT ms.*, b.code AS booking_code, b.client_name AS client_name, "
     "b.status AS booking_status, c.code AS coordinator_code "
@@ -39,11 +40,10 @@ _MILESTONE_SELECT = (
     "JOIN banquet_bookings b ON b.id = ms.booking_id "
     "LEFT JOIN banquet_coordinators c ON c.id = b.coordinator_id "
 )
-_MILESTONE_FIELDS_TEXT = (
+_MILESTONE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code booking_code client_name booking_status coordinator_code "
     "kind title due_on completed_at notes"
 )
-_MILESTONE_FIELDS: tuple[str, ...] = tuple(_MILESTONE_FIELDS_TEXT.split())
 
 
 def _milestone_dict(row: Row) -> dict[str, object]:

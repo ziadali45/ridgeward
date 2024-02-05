@@ -22,6 +22,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_reports_common as drc
+from ridgeward import records
 from ridgeward.banquet_common import deposit_schedule, required_staffing
 from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.ticketing_common import num
@@ -68,10 +69,9 @@ _SUMMARY_FIELDS_TEXT = (
     "payments_cents_on_day enquiries confirmed enquiries_without_coordinator "
     "pipeline_cents milestones_overdue invoices_settled vendor_fees_cents"
 )
-_MONEY_FIELDS_TEXT = (
+_MONEY_FIELDS: tuple[str, ...] = records.field_tuple(
     "rental_cents package_cents menu_cents total_cents paid_cents refund_cents fee_cents net_cents"
 )
-_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:

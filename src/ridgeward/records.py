@@ -16,6 +16,7 @@ from ridgeward.records_core import dict_list as dict_list
 from ridgeward.records_core import dict_value as dict_value
 from ridgeward.records_core import ensure_code_available as ensure_code_available
 from ridgeward.records_core import fetch_by_code as fetch_by_code
+from ridgeward.records_core import field_tuple as field_tuple
 from ridgeward.records_core import int_dict as int_dict
 from ridgeward.records_core import record_id as record_id
 from ridgeward.records_core import require_identifier as require_identifier
