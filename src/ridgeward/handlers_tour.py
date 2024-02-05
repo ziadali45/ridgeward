@@ -21,6 +21,7 @@ from ridgeward import (
     tour_departures,
     tour_field,
     tour_incidents,
+    tour_occupancy,
     tour_products,
     tour_reports,
 )
@@ -128,9 +129,9 @@ cmd_revenue = hc.read(
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_occupancy = hc.attention_read(tour_reports.occupancy, "from_on to_on")
+cmd_occupancy = hc.attention_read(tour_occupancy.occupancy, "from_on to_on")
 cmd_guide_load = hc.read(
-    tour_reports.guide_load, fields=("from_on to_on",), negative=hc.key_negative("overloaded")
+    tour_occupancy.guide_load, fields=("from_on to_on",), negative=hc.key_negative("overloaded")
 )
 
 
