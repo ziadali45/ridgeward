@@ -18,9 +18,9 @@ from ridgeward import (
     records,
     snowmaking_common,
     terrain_common,
+    ticket_blackouts,
     ticket_gates,
     ticket_passes,
-    ticket_products,
     ticketing_common,
     timeutil,
     validation,
@@ -84,7 +84,7 @@ def _verdict(
     if scan_day < timeutil.parse_stored_date(str(holder_pass["valid_from"])):
         return "not_yet_valid", False
     product_pk = _product_pk(conn, holder_pass)
-    if ticket_products.is_blackout(conn, product_pk, scan_day):
+    if ticket_blackouts.is_blackout(conn, product_pk, scan_day):
         return "blackout", False
     scope = holder_pass["zone_code"]
     if scope is not None and scope != gate["zone_code"]:
