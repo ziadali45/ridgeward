@@ -11,6 +11,7 @@ import argparse
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    ticket_blackouts,
     ticket_gate_reports,
     ticket_gates,
     ticket_passes,
@@ -40,15 +41,15 @@ cmd_product_update = hc.write(
     fields=("name price_cents status notes",),
 )
 cmd_blackout_add = hc.write(
-    ticket_products.add_blackout,
+    ticket_blackouts.add_blackout,
     fields=(("product_code", "product"), "blackout_on reason", hc.NOTES),
 )
 cmd_blackout_list = hc.read(
-    ticket_products.list_blackouts,
+    ticket_blackouts.list_blackouts,
     fields=(("product_code", "product"), "from_on to_on"),
 )
 cmd_blackout_remove = hc.write(
-    ticket_products.remove_blackout,
+    ticket_blackouts.remove_blackout,
     fields=(("product_code", "product"), "blackout_on"),
 )
 cmd_gate_add = hc.write(
@@ -123,7 +124,7 @@ cmd_points_liability = hc.read(ticket_gate_reports.points_liability, fields=("as
 
 
 cmd_product_show = hc.detail(
-    ticket_products.get_product, ("blackouts", ticket_products.list_blackouts, "product_code")
+    ticket_products.get_product, ("blackouts", ticket_blackouts.list_blackouts, "product_code")
 )
 
 
