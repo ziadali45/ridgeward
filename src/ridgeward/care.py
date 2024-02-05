@@ -17,10 +17,9 @@ VITAL_FIELDS = tuple(vocab.VITAL_RANGES)
 _CARE_OPEN_STATUSES = ("under_care", "transported")
 
 
-_HANDOVER_FIELDS_TEXT = (
+_HANDOVER_FIELDS: tuple[str, ...] = records.field_tuple(
     "id patient_code handed_over_at destination receiving_party transport_mode summary"
 )
-_HANDOVER_FIELDS: tuple[str, ...] = tuple(_HANDOVER_FIELDS_TEXT.split())
 
 
 def _open_patient(store: Store, patient_code: str) -> dict[str, object]:

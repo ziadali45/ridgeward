@@ -21,10 +21,9 @@ from ridgeward.vocab_dining import (
     WASTE_KINDS,
 )
 
-_MOVEMENT_FIELDS_TEXT = (
+_MOVEMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id ingredient_code venue_code kind delta_units stock_after cost_cents reason occurred_at"
 )
-_MOVEMENT_FIELDS: tuple[str, ...] = tuple(_MOVEMENT_FIELDS_TEXT.split())
 _MOVEMENT_SELECT = (
     "SELECT mv.*, g.code AS ingredient_code, v.code AS venue_code "
     "FROM dining_stock_movements mv "

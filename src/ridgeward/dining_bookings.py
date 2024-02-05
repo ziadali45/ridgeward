@@ -48,20 +48,20 @@ _RESERVATION_SELECT = (
     "AS tabs_opened FROM dining_reservations r "
     "JOIN dining_venues v ON v.id = r.venue_id "
 )
-_RESERVATION_FIELDS_TEXT = (
+_RESERVATION_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code venue_code guest_name party_size starts_at ends_at "
     "duration_minutes status contact status_reason venue_seats "
     "overlapping_party_size guest_no_shows tabs_opened notes"
 )
-_RESERVATION_FIELDS: tuple[str, ...] = tuple(_RESERVATION_FIELDS_TEXT.split())
 _ROSTER_SELECT = (
     "SELECT s.*, v.code AS venue_code, m.code AS member_code, "
     "m.name AS member_name FROM dining_roster_shifts s "
     "JOIN dining_venues v ON v.id = s.venue_id "
     "JOIN members m ON m.id = s.member_id "
 )
-_ROSTER_FIELDS_TEXT = "id venue_code member_code member_name role starts_at ends_at notes"
-_ROSTER_FIELDS: tuple[str, ...] = tuple(_ROSTER_FIELDS_TEXT.split())
+_ROSTER_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id venue_code member_code member_name role starts_at ends_at notes"
+)
 
 
 get_reservation = records.code_getter(

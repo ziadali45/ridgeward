@@ -21,8 +21,9 @@ from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import MAX_PAYMENT_CENTS, PAYMENT_KINDS, PAYMENT_METHODS
 
-_PAYMENT_FIELDS_TEXT = "id booking_code kind method amount_cents paid_on notes"
-_PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
+_PAYMENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id booking_code kind method amount_cents paid_on notes"
+)
 
 
 def list_payments(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:

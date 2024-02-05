@@ -21,11 +21,10 @@ _LESSON_SELECT = (
     "JOIN incidents i ON i.id = d.incident_id "
     "JOIN members r ON r.id = l.recorded_by_id "
 )
-_LESSON_FIELDS_TEXT = (
+_LESSON_FIELDS: tuple[str, ...] = records.field_tuple(
     "id debrief_code incident_code incident_severity category severity text "
     "recorded_by_code created_at"
 )
-_LESSON_FIELDS: tuple[str, ...] = tuple(_LESSON_FIELDS_TEXT.split())
 
 
 def add_lesson(
