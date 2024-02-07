@@ -15,6 +15,7 @@ from ridgeward import (
     fleet_ops,
     fleet_reports,
     fleet_service,
+    fleet_service_completion,
     fleet_wear,
     fleet_work,
     fleet_work_lines,
@@ -42,13 +43,13 @@ cmd_service_list = hc.read(
 )
 
 cmd_service_complete = hc.write(
-    fleet_service.complete_schedule,
+    fleet_service_completion.complete_schedule,
     positional="code",
     fields=("cost_cents done_on odometer_km engine_hours", hc.NOTES),
 )
 
 cmd_service_due = hc.read(
-    fleet_service.service_due,
+    fleet_service_completion.service_due,
     fields=(("vehicle_code", "vehicle"),),
     negative=hc.rows_negative,
 )
