@@ -44,13 +44,12 @@ _EVENT_SELECT = (
     "WHERE en.event_id = e.id) AS refunded_cents "
     "FROM events e JOIN zones z ON z.id = e.zone_id "
 )
-_EVENT_FIELDS_TEXT = (
+_EVENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind zone_code starts_at ends_at entry_fee_cents capacity status "
     "course_name course_length_m course_vertical_m protest_window_minutes "
     "confirmed_entries waitlisted_entries checked_in_entries resulted_entries "
     "open_protests officials_count gross_cents refunded_cents notes"
 )
-_EVENT_FIELDS: tuple[str, ...] = tuple(_EVENT_FIELDS_TEXT.split())
 
 
 def _event_dict(row: records.Row) -> dict[str, object]:

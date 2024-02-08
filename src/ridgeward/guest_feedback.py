@@ -24,12 +24,11 @@ from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
 _SELECT = "SELECT f.* FROM guest_feedback f "
-_FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code kind channel category severity guest_name contact summary received_at "
     "response_due_at resolution_due_at status responded_at response_text "
     "escalation_level escalated_at escalation_reason closed_at satisfaction_score notes"
 )
-_FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
 _transition = partial(records.audited_update, table="guest_feedback", entity="guest_feedback")
 

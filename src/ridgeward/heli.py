@@ -19,8 +19,9 @@ from ridgeward.store import Store
 _LZ_SELECT = (
     "SELECT lz.*, z.code AS zone_code FROM landing_zones lz LEFT JOIN zones z ON z.id = lz.zone_id "
 )
-_LZ_FIELDS_TEXT = "id code zone_code name elevation_m surface status max_weight_kg notes"
-_LZ_FIELDS: tuple[str, ...] = tuple(_LZ_FIELDS_TEXT.split())
+_LZ_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code zone_code name elevation_m surface status max_weight_kg notes"
+)
 _FLIGHT_SELECT = (
     "SELECT f.*, i.code AS incident_code, p.code AS pickup_lz_code, "
     "d.code AS dropoff_lz_code FROM flight_requests f "
@@ -28,12 +29,11 @@ _FLIGHT_SELECT = (
     "LEFT JOIN landing_zones p ON p.id = f.pickup_lz_id "
     "LEFT JOIN landing_zones d ON d.id = f.dropoff_lz_id "
 )
-_FLIGHT_FIELDS_TEXT = (
+_FLIGHT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code incident_code kind priority status patient_count pickup_lz_code "
     "dropoff_lz_code aircraft_weight_kg wind_kph visibility_m ceiling_m "
     "decision_reason requested_at launched_at completed_at notes"
 )
-_FLIGHT_FIELDS: tuple[str, ...] = tuple(_FLIGHT_FIELDS_TEXT.split())
 
 
 get_landing_zone = records.code_getter(

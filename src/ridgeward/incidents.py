@@ -15,11 +15,10 @@ _INCIDENT_SELECT = (
 )
 
 
-_INCIDENT_FIELDS_TEXT = (
+_INCIDENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code title severity status mechanism patient_count "
     "lead_member_code reported_at resolved_at description"
 )
-_INCIDENT_FIELDS: tuple[str, ...] = tuple(_INCIDENT_FIELDS_TEXT.split())
 _incident_dict = records.row_mapper(_INCIDENT_FIELDS)
 
 

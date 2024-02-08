@@ -13,11 +13,10 @@ from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 
 _RATING_FIELDS = ("id", "band", "level", "trend", "rationale")
-_PROBLEM_FIELDS_TEXT = (
+_PROBLEM_FIELDS: tuple[str, ...] = records.field_tuple(
     "id problem_type aspects elevation_min_m elevation_max_m likelihood "
     "destructive_size travel_advice"
 )
-_PROBLEM_FIELDS: tuple[str, ...] = tuple(_PROBLEM_FIELDS_TEXT.split())
 
 
 def parse_aspects(raw: str) -> str:
