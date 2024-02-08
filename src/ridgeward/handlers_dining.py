@@ -14,6 +14,7 @@ from ridgeward import (
     dining_inventory,
     dining_menus,
     dining_reports,
+    dining_roster,
     dining_stock,
     dining_tab_items,
     dining_tab_money,
@@ -132,7 +133,7 @@ cmd_waste_add = hc.write(
     fields=(("ingredient_code", "ingredient"), "units kind reason at"),
 )
 cmd_roster_add = hc.write(
-    dining_bookings.create_roster_shift,
+    dining_roster.create_roster_shift,
     fields=(
         ("venue_code", "venue"),
         ("member_code", "member"),
@@ -141,7 +142,7 @@ cmd_roster_add = hc.write(
     ),
 )
 cmd_roster_list = hc.read(
-    dining_bookings.list_roster_shifts,
+    dining_roster.list_roster_shifts,
     fields=(
         ("venue_code", "venue"),
         ("member_code", "member"),
@@ -161,7 +162,7 @@ cmd_venue_show = hc.detail(
     dining_venues.get_venue,
     ("menus", dining_menus.list_menus, "venue_code"),
     ("items", dining_menus.list_items, "venue_code"),
-    ("roster", dining_bookings.list_roster_shifts, "venue_code"),
+    ("roster", dining_roster.list_roster_shifts, "venue_code"),
     ("low_stock", dining_inventory.list_ingredients, ("venue_code", {"low_only": True})),
 )
 
