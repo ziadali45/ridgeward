@@ -22,11 +22,10 @@ _RESULT_SELECT = (
     "JOIN event_entries en ON en.id = r.entry_id "
     "JOIN events e ON e.id = r.event_id "
 )
-_RESULT_FIELDS_TEXT = (
+_RESULT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id entry_code entrant_name category bib_number event_code outcome "
     "finish_time_ms recorded_at amendments notes"
 )
-_RESULT_FIELDS: tuple[str, ...] = tuple(_RESULT_FIELDS_TEXT.split())
 
 
 def result_shape(outcome: str, finish_time_ms: int | None) -> int | None:

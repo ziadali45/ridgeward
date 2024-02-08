@@ -25,12 +25,11 @@ _INCIDENT_SELECT = (
     "JOIN kids_enrolments e ON e.id = i.enrolment_id "
     "JOIN kids_rooms r ON r.id = e.room_id "
 )
-_INCIDENT_FIELDS_TEXT = (
+_INCIDENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code enrolment_code child_name guardian_name session_date room_code "
     "kind severity occurred_at description action_taken parent_notified "
     "notified_at notes"
 )
-_INCIDENT_FIELDS: tuple[str, ...] = tuple(_INCIDENT_FIELDS_TEXT.split())
 
 
 def _incident_dict(row: records.Row) -> dict[str, object]:

@@ -23,12 +23,11 @@ _ENTRY_SELECT = (
     "e.status AS event_status, e.starts_at AS event_starts_at "
     "FROM event_entries en JOIN events e ON e.id = en.event_id "
 )
-_ENTRY_FIELDS_TEXT = (
+_ENTRY_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code event_code event_kind event_status entrant_name birth_date sex "
     "age_at_start category bib_number status fee_due_cents fee_paid_cents "
     "fee_refunded_cents entered_on checked_in_at withdrawn_on refund_reason notes"
 )
-_ENTRY_FIELDS: tuple[str, ...] = tuple(_ENTRY_FIELDS_TEXT.split())
 
 
 def _entry_dict(conn: records.Connection, row: records.Row) -> dict[str, object]:

@@ -30,11 +30,10 @@ _SELECT = (
     "LEFT JOIN rental_items i ON i.id = a.rental_item_id "
     "LEFT JOIN members m ON m.id = a.guide_member_id "
 )
-_FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code guest_name kind starts_at ends_at duration_minutes equipment_code "
     "equipment_kind guide_code guide_name companions needs status notes"
 )
-_FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
 _transition = partial(
     records.audited_update, table="guest_access_requests", entity="guest_access_request"

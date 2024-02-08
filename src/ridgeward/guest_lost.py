@@ -26,13 +26,12 @@ from ridgeward.store import Store
 _SELECT = (
     "SELECT i.*, z.code AS zone_code FROM guest_lost_items i JOIN zones z ON z.id = i.zone_id "
 )
-_FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code kind description distinguishing_detail zone_code found_at finder_name "
     "storage_location valuable estimated_value_cents retention_days retention_until "
     "status claimant_name claim_proof claimed_at returned_at disposed_on "
     "disposal_method supervisor_note notes"
 )
-_FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
 _transition = partial(records.audited_update, table="guest_lost_items", entity="guest_lost_item")
 

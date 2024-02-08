@@ -32,11 +32,10 @@ _CARER_SELECT = (
     "JOIN kids_rooms r ON r.id = c.room_id "
     "JOIN members m ON m.id = c.member_id "
 )
-_CARER_FIELDS_TEXT = (
+_CARER_FIELDS: tuple[str, ...] = records.field_tuple(
     "id room_code age_band member_code member_name duty_date role status "
     "signed_in_at signed_out_at notes"
 )
-_CARER_FIELDS: tuple[str, ...] = tuple(_CARER_FIELDS_TEXT.split())
 
 
 def _carer_dict(row: records.Row) -> dict[str, object]:

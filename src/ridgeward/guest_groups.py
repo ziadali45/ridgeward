@@ -22,12 +22,11 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
 _SELECT = "SELECT g.* FROM guest_groups g "
-_FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code kind name contact_name visit_on duration_hours headcount chaperone_count "
     "required_chaperones lunch_per_person_cents equipment_per_person_cents "
     "subtotal_cents discount_pct discount_cents total_cents status notes"
 )
-_FIELDS: tuple[str, ...] = tuple(_FIELDS_TEXT.split())
 
 _transition = partial(records.audited_update, table="guest_groups", entity="guest_group")
 

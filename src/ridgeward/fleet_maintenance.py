@@ -19,10 +19,9 @@ _MAINTENANCE_SELECT = (
     "SELECT m.*, v.code AS vehicle_code FROM maintenance_records m "
     "JOIN vehicles v ON v.id = m.vehicle_id "
 )
-_MAINTENANCE_FIELDS_TEXT = (
+_MAINTENANCE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id vehicle_code kind status due_on due_odometer_km completed_on cost_cents vendor notes"
 )
-_MAINTENANCE_FIELDS: tuple[str, ...] = tuple(_MAINTENANCE_FIELDS_TEXT.split())
 
 
 def schedule_maintenance(
