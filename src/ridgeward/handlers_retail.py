@@ -19,6 +19,7 @@ from ridgeward import (
     retail_receiving,
     retail_reports,
     retail_returns,
+    retail_sale_lines,
     retail_sales,
     retail_sales_settlement,
     retail_shops,
@@ -64,7 +65,7 @@ cmd_sale_add = hc.write(
     ),
 )
 cmd_sale_line_add = hc.write(
-    retail_sales.add_sale_line,
+    retail_sale_lines.add_sale_line,
     fields=(("sale_code", "sale"), ("product_code", "product"), "quantity at"),
 )
 cmd_sale_list = hc.read(
