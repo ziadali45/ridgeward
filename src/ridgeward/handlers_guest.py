@@ -9,7 +9,14 @@ summary while its attention count is non-zero.
 
 from __future__ import annotations
 
-from ridgeward import guest_access, guest_feedback, guest_groups, guest_lost, guest_reports
+from ridgeward import (
+    guest_access,
+    guest_feedback,
+    guest_groups,
+    guest_lost,
+    guest_lost_outcomes,
+    guest_reports,
+)
 from ridgeward import handlers_common as hc
 
 cmd_lost_add = hc.write(
@@ -32,15 +39,15 @@ cmd_lost_list = hc.read(
 )
 cmd_lost_show = hc.read(guest_lost.get_lost_item, positional="code", fields=("as_of",))
 cmd_lost_claim = hc.write(
-    guest_lost.claim_item,
+    guest_lost_outcomes.claim_item,
     positional="code",
     fields=(("claimant_name", "claimant"), "proof at"),
 )
 cmd_lost_return = hc.write(
-    guest_lost.return_item, positional="code", fields=("at supervisor_note",)
+    guest_lost_outcomes.return_item, positional="code", fields=("at supervisor_note",)
 )
 cmd_lost_dispose = hc.write(
-    guest_lost.dispose_item, positional="code", fields=("method on supervisor_note",)
+    guest_lost_outcomes.dispose_item, positional="code", fields=("method on supervisor_note",)
 )
 
 cmd_feedback_add = hc.write(
