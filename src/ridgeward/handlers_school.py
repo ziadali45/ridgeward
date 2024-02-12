@@ -16,6 +16,7 @@ from ridgeward import (
     school_rentals,
     school_reports,
     school_students,
+    school_workload,
 )
 
 cmd_instructor_add = hc.write(
@@ -106,8 +107,8 @@ cmd_rental_damage = hc.write(
 )
 cmd_summary = hc.attention_read(school_reports.summary, "on as_of")
 cmd_revenue = hc.read(school_reports.revenue, fields=(("group_by", "by"), "from_on to_on"))
-cmd_workload = hc.read(school_reports.workload, fields=("from_on to_on",))
-cmd_overdue = hc.read(school_reports.overdue, fields=("as_of",), negative=hc.rows_negative)
+cmd_workload = hc.read(school_workload.workload, fields=("from_on to_on",))
+cmd_overdue = hc.read(school_workload.overdue, fields=("as_of",), negative=hc.rows_negative)
 
 
 cmd_instructor_show = hc.detail(
