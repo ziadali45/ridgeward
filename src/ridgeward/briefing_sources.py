@@ -31,7 +31,7 @@ from ridgeward import (
     parking_incidents,
     parking_lots,
     retail_products,
-    school_reports,
+    school_workload,
     snow_service,
     snow_sources,
     standdowns,
@@ -172,7 +172,7 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
         ),
         (
             "school",
-            school_reports.overdue(conn, as_of=as_of_moment(stamp)),
+            school_workload.overdue(conn, as_of=as_of_moment(stamp)),
             "code",
             lambda rental: (
                 f"rental of {rental['item_code']} to {rental['customer_name']} "
