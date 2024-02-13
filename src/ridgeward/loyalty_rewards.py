@@ -39,12 +39,11 @@ _REWARD_SELECT = (
     "WHERE d.reward_id = r.id AND d.status = 'completed') AS value_redeemed_cents "
     "FROM loyalty_rewards r LEFT JOIN loyalty_tiers t ON t.id = r.min_tier_id "
 )
-_REWARD_FIELDS_TEXT = (
+_REWARD_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind points_cost value_cents min_tier_code "
     "min_threshold_points status status_reason redemptions_count "
     "points_redeemed value_redeemed_cents notes"
 )
-_REWARD_FIELDS: tuple[str, ...] = tuple(_REWARD_FIELDS_TEXT.split())
 
 
 def _reward_dict(row: records.Row) -> dict[str, object]:

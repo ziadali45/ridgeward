@@ -40,12 +40,11 @@ _RETURN_SELECT = (
     "JOIN retail_products p ON p.id = r.product_id "
     "LEFT JOIN retail_products x ON x.id = r.exchange_product_id "
 )
-_RETURN_FIELDS_TEXT = (
+_RETURN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code sale_code product_code quantity condition refund_cents "
     "exchange_product_code exchange_quantity exchange_cents net_cents "
     "method reason returned_at notes"
 )
-_RETURN_FIELDS: tuple[str, ...] = tuple(_RETURN_FIELDS_TEXT.split())
 
 get_return = records.code_getter(
     _RETURN_SELECT + "WHERE r.code = ?", _RETURN_FIELDS, "retail return", "return_not_found"

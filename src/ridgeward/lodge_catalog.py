@@ -45,11 +45,10 @@ _PROPERTY_SELECT = (
     "AND v.status IN ('held', 'confirmed', 'checked_in')) AS live_reservations "
     "FROM lodge_properties p "
 )
-_PROPERTY_FIELDS_TEXT = (
+_PROPERTY_FIELDS = records.field_tuple(
     "id code name kind status status_reason room_types rooms rooms_ready "
     "rooms_occupied live_reservations notes"
 )
-_PROPERTY_FIELDS = tuple(_PROPERTY_FIELDS_TEXT.split())
 get_property = dc.mapped_getter(
     _PROPERTY_SELECT + "WHERE p.code = ?",
     "lodge property",
@@ -111,11 +110,10 @@ _ROOM_TYPE_SELECT = (
     "WHERE v.room_type_id = t.id AND v.status != 'cancelled') AS booked_cents "
     "FROM lodge_room_types t JOIN lodge_properties p ON p.id = t.property_id "
 )
-_ROOM_TYPE_FIELDS_TEXT = (
+_ROOM_TYPE_FIELDS = records.field_tuple(
     "id code property_code name capacity base_rate_cents bed_kind status "
     "status_reason rooms rooms_ready seasons live_reservations booked_cents notes"
 )
-_ROOM_TYPE_FIELDS = tuple(_ROOM_TYPE_FIELDS_TEXT.split())
 get_room_type = dc.mapped_getter(
     _ROOM_TYPE_SELECT + "WHERE t.code = ?",
     "lodge room type",
@@ -196,8 +194,9 @@ _SEASON_SELECT = (
     "CAST(julianday(s.ends_on) - julianday(s.starts_on) + 1 AS INTEGER) AS days "
     "FROM lodge_rate_seasons s JOIN lodge_room_types t ON t.id = s.room_type_id "
 )
-_SEASON_FIELDS_TEXT = "id code room_type_code name starts_on ends_on days multiplier_bps notes"
-_SEASON_FIELDS = tuple(_SEASON_FIELDS_TEXT.split())
+_SEASON_FIELDS = records.field_tuple(
+    "id code room_type_code name starts_on ends_on days multiplier_bps notes"
+)
 
 
 def _season_dict(row: records.Row) -> dict[str, object]:
@@ -297,5 +296,3 @@ def list_seasons(
         ),
     ).fetchall()
     return [_season_dict(row) for row in rows]
-
-

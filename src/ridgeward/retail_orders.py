@@ -32,8 +32,9 @@ _SUPPLIER_SELECT = (
     "AND o.status != 'received') AS open_orders "
     "FROM retail_suppliers u "
 )
-_SUPPLIER_FIELDS_TEXT = "id code name contact lead_days status orders_count open_orders notes"
-_SUPPLIER_FIELDS: tuple[str, ...] = tuple(_SUPPLIER_FIELDS_TEXT.split())
+_SUPPLIER_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code name contact lead_days status orders_count open_orders notes"
+)
 
 get_supplier = records.code_getter(
     _SUPPLIER_SELECT + "WHERE u.code = ?", _SUPPLIER_FIELDS, "retail supplier", "supplier_not_found"
@@ -56,17 +57,15 @@ _ORDER_SELECT = (
     "JOIN retail_suppliers u ON u.id = o.supplier_id "
     "JOIN retail_shops s ON s.id = o.shop_id "
 )
-_ORDER_FIELDS_TEXT = (
+_ORDER_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code supplier_code shop_code status expected_on line_count "
     "units_ordered units_received expected_cost_cents received_cost_cents "
     "expected_received_cents notes"
 )
-_ORDER_FIELDS: tuple[str, ...] = tuple(_ORDER_FIELDS_TEXT.split())
-_PO_LINE_FIELDS_TEXT = (
+_PO_LINE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id order_code product_code quantity_ordered quantity_received "
     "unit_cost_cents received_cost_cents"
 )
-_PO_LINE_FIELDS: tuple[str, ...] = tuple(_PO_LINE_FIELDS_TEXT.split())
 
 
 def _order_dict(row: records.Row) -> dict[str, object]:

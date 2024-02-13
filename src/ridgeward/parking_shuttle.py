@@ -44,24 +44,25 @@ _ROUTE_SELECT = (
     "AS passengers_boarded "
     "FROM shuttle_routes r "
 )
-_ROUTE_FIELDS_TEXT = (
+_ROUTE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name origin destination status stops_count schedules_count "
     "runs_count runs_completed passengers_boarded notes"
 )
-_ROUTE_FIELDS: tuple[str, ...] = tuple(_ROUTE_FIELDS_TEXT.split())
 _STOP_SELECT = (
     "SELECT s.*, r.code AS route_code, l.code AS lot_code "
     "FROM shuttle_stops s JOIN shuttle_routes r ON r.id = s.route_id "
     "LEFT JOIN parking_lots l ON l.id = s.lot_id "
 )
-_STOP_FIELDS_TEXT = "id code route_code lot_code name sequence minute_offset notes"
-_STOP_FIELDS: tuple[str, ...] = tuple(_STOP_FIELDS_TEXT.split())
+_STOP_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code route_code lot_code name sequence minute_offset notes"
+)
 _SCHEDULE_SELECT = (
     "SELECT sc.*, r.code AS route_code FROM shuttle_schedules sc "
     "JOIN shuttle_routes r ON r.id = sc.route_id "
 )
-_SCHEDULE_FIELDS_TEXT = "id code route_code day_kind first_minute last_minute headway_minutes notes"
-_SCHEDULE_FIELDS: tuple[str, ...] = tuple(_SCHEDULE_FIELDS_TEXT.split())
+_SCHEDULE_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code route_code day_kind first_minute last_minute headway_minutes notes"
+)
 
 
 def get_route(conn: records.Connection, code: str) -> dict[str, object]:
