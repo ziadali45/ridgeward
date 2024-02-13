@@ -15,8 +15,9 @@ from ridgeward.store import Store
 _PATIENT_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM patients p JOIN incidents i ON i.id = p.incident_id "
 )
-_PATIENT_FIELDS_TEXT = "id code incident_code age_band triage status complaint allergies notes"
-_PATIENT_FIELDS: tuple[str, ...] = tuple(_PATIENT_FIELDS_TEXT.split())
+_PATIENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code incident_code age_band triage status complaint allergies notes"
+)
 
 
 def _patient_dict(row: records.Row) -> dict[str, object]:

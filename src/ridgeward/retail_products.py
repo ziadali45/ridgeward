@@ -40,11 +40,10 @@ _PRODUCT_SELECT = (
     "WHERE mv.product_id = p.id) AS movements_count "
     "FROM retail_products p JOIN retail_shops s ON s.id = p.shop_id "
 )
-_PRODUCT_FIELDS_TEXT = (
+_PRODUCT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code shop_code name category price_cents cost_cents tax_bps "
     "stock_units reorder_point status units_sold units_returned movements_count notes"
 )
-_PRODUCT_FIELDS: tuple[str, ...] = tuple(_PRODUCT_FIELDS_TEXT.split())
 
 
 def _product_dict(row: records.Row) -> dict[str, object]:

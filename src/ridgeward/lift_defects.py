@@ -20,11 +20,10 @@ _DEFECT_SELECT = (
     "FROM lift_defects d JOIN lifts l ON l.id = d.lift_id "
     "JOIN members m ON m.id = d.reported_by_id "
 )
-_DEFECT_FIELDS_TEXT = (
+_DEFECT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code lift_code title severity status reported_by_code reported_at "
     "resolved_at resolution notes"
 )
-_DEFECT_FIELDS: tuple[str, ...] = tuple(_DEFECT_FIELDS_TEXT.split())
 _SEVERITY_ORDER = (
     "CASE d.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END"
 )
