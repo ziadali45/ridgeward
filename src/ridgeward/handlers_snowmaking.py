@@ -12,6 +12,7 @@ from ridgeward import (
     snow_guns,
     snow_production,
     snow_reports,
+    snow_run_lifecycle,
     snow_runs,
     snow_service,
     snow_sources,
@@ -82,13 +83,13 @@ cmd_run_plan = hc.write(
         hc.NOTES,
     ),
 )
-cmd_run_start = hc.write(snow_runs.start_run, positional="code", fields=("at",))
+cmd_run_start = hc.write(snow_run_lifecycle.start_run, positional="code", fields=("at",))
 cmd_run_complete = hc.write(
     snow_production.complete_run,
     positional="code",
     fields=("ended_at wet_bulb_c_x10 water_litres energy_kwh_x10 snow_depth_cm",),
 )
-cmd_run_cancel = hc.write(snow_runs.cancel_run, positional="code")
+cmd_run_cancel = hc.write(snow_run_lifecycle.cancel_run, positional="code")
 cmd_run_record = hc.write(
     snow_production.record_run,
     fields=(
