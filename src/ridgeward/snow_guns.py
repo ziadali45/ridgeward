@@ -35,12 +35,11 @@ _GUN_SELECT = (
     "WHERE r.gun_id = g.id AND r.status = 'completed') AS last_run_ended_at "
     "FROM snow_guns g JOIN zones z ON z.id = g.zone_id "
 )
-_GUN_FIELDS_TEXT = (
+_GUN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code name kind status rated_flow_lpm installed_on runs_total "
     "completed_runs total_water_litres total_energy_kwh_x10 total_snow_depth_cm "
     "open_service_tasks open_critical_service last_run_ended_at notes"
 )
-_GUN_FIELDS: tuple[str, ...] = tuple(_GUN_FIELDS_TEXT.split())
 
 
 def _gun_dict(row: records.Row) -> dict[str, object]:

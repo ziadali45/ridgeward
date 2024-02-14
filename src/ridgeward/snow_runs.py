@@ -39,12 +39,11 @@ _RUN_SELECT = (
     "JOIN members m ON m.id = r.operator_id "
     "LEFT JOIN snow_windows w ON w.id = r.window_id "
 )
-_RUN_FIELDS_TEXT = (
+_RUN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code gun_code zone_code source_code operator_code window_code status "
     "starts_at ends_at actual_started_at actual_ended_at planned_water_litres "
     "wet_bulb_c_x10 water_litres energy_kwh_x10 snow_depth_cm notes"
 )
-_RUN_FIELDS: tuple[str, ...] = tuple(_RUN_FIELDS_TEXT.split())
 
 
 def effective_interval(run: dict[str, object]) -> tuple[datetime, datetime]:
