@@ -28,11 +28,10 @@ _ITEM_SELECT = (
     "AND r.status = 'out' ORDER BY r.id LIMIT 1) AS current_rental_code "
     "FROM rental_items i "
 )
-_ITEM_FIELDS_TEXT = (
+_ITEM_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code kind size status daily_rate_cents rentals_total rentals_returned "
     "revenue_cents damage_cents_total current_rental_code notes"
 )
-_ITEM_FIELDS: tuple[str, ...] = tuple(_ITEM_FIELDS_TEXT.split())
 _RENTAL_SELECT = (
     "SELECT r.*, i.code AS item_code, i.kind AS item_kind, "
     "i.size AS item_size, b.code AS booking_code, "
@@ -41,12 +40,11 @@ _RENTAL_SELECT = (
     "FROM rentals r JOIN rental_items i ON i.id = r.item_id "
     "LEFT JOIN lesson_bookings b ON b.id = r.booking_id "
 )
-_RENTAL_FIELDS_TEXT = (
+_RENTAL_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code item_code item_kind item_size booking_code customer_name status "
     "out_at due_at in_at daily_rate_cents periods charge_cents damage_cents "
     "damage_reports total_cents notes"
 )
-_RENTAL_FIELDS: tuple[str, ...] = tuple(_RENTAL_FIELDS_TEXT.split())
 _DAMAGE_FIELDS = ("id", "description", "charge_cents", "reported_at")
 
 get_item = records.code_getter(

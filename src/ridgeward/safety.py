@@ -15,18 +15,18 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
-_CAMPAIGN_FIELDS_TEXT = "id code name theme status starts_on ends_on audience notes"
-_CAMPAIGN_FIELDS: tuple[str, ...] = tuple(_CAMPAIGN_FIELDS_TEXT.split())
+_CAMPAIGN_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code name theme status starts_on ends_on audience notes"
+)
 _SIGN_SELECT = (
     "SELECT s.*, z.code AS zone_code, c.code AS campaign_code FROM signs s "
     "JOIN zones z ON z.id = s.zone_id "
     "LEFT JOIN safety_campaigns c ON c.id = s.campaign_id "
 )
-_SIGN_FIELDS_TEXT = (
+_SIGN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code campaign_code kind message status condition "
     "installed_on last_inspected_on next_due_on notes"
 )
-_SIGN_FIELDS: tuple[str, ...] = tuple(_SIGN_FIELDS_TEXT.split())
 DEFAULT_INSPECTION_INTERVAL_DAYS = 90
 
 

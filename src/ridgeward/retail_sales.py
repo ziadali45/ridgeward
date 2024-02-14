@@ -37,19 +37,18 @@ _SALE_SELECT = (
     "(SELECT COUNT(*) FROM retail_returns r WHERE r.sale_id = v.id) AS returns_count "
     "FROM retail_sales v JOIN retail_shops s ON s.id = v.shop_id "
 )
-_SALE_FIELDS_TEXT = (
+_SALE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code shop_code customer_name status discount_pct discount_reason "
     "opened_at completed_at void_reason paid_cents line_count units "
     "refunded_cents returns_count notes"
 )
-_SALE_FIELDS: tuple[str, ...] = tuple(_SALE_FIELDS_TEXT.split())
-_LINE_FIELDS_TEXT = (
+_LINE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id sale_code product_code product_name category quantity "
     "unit_price_cents unit_cost_cents tax_bps"
 )
-_LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
-_PAYMENT_FIELDS_TEXT = "id sale_code method amount_cents reference paid_at"
-_PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
+_PAYMENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id sale_code method amount_cents reference paid_at"
+)
 
 
 def _line_dict(row: records.Row, discount_pct: int) -> dict[str, object]:

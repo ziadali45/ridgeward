@@ -39,12 +39,11 @@ _SHOP_SELECT = (
     "AND o.status != 'received') AS open_orders "
     "FROM retail_shops s JOIN zones z ON z.id = s.zone_id "
 )
-_SHOP_FIELDS_TEXT = (
+_SHOP_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind zone_code status products_count active_products "
     "stocked_products stock_units_total stock_cost_cents low_stock_products "
     "open_sales open_orders notes"
 )
-_SHOP_FIELDS: tuple[str, ...] = tuple(_SHOP_FIELDS_TEXT.split())
 
 get_shop = records.code_getter(
     _SHOP_SELECT + "WHERE s.code = ?", _SHOP_FIELDS, "retail shop", "shop_not_found"

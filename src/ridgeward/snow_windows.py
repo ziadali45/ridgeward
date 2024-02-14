@@ -26,11 +26,10 @@ _WINDOW_SELECT = (
     "AND r.status != 'cancelled') AS guns_planned "
     "FROM snow_windows w "
 )
-_WINDOW_FIELDS_TEXT = (
+_WINDOW_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code starts_at ends_at wet_bulb_c_x10 wind_kmh open_planned_runs "
     "completed_runs guns_planned notes"
 )
-_WINDOW_FIELDS: tuple[str, ...] = tuple(_WINDOW_FIELDS_TEXT.split())
 
 
 def _window_dict(row: records.Row) -> dict[str, object]:
