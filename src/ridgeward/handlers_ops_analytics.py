@@ -14,6 +14,7 @@ from ridgeward import (
     ops_lift_reports,
     ops_people_reports,
     ops_people_training,
+    ops_response_aid,
     ops_response_reports,
     ops_snow_reports,
 )
@@ -82,7 +83,7 @@ cmd_radio_channel_health = hc.attention_read(
 cmd_volunteer_retention = hc.attention_read(
     ops_response_reports.volunteer_retention, "as_of quiet_days"
 )
-cmd_mutual_aid_lead_times = hc.attention_read(ops_response_reports.mutual_aid_lead_times, "as_of")
+cmd_mutual_aid_lead_times = hc.attention_read(ops_response_aid.mutual_aid_lead_times, "as_of")
 cmd_evacuation_performance = hc.attention_read(
-    ops_response_reports.evacuation_performance, "from_on to_on"
+    ops_response_aid.evacuation_performance, "from_on to_on"
 )
