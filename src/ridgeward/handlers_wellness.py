@@ -11,6 +11,7 @@ import argparse
 
 from ridgeward import (
     exposure,
+    exposure_reports,
     fatigue_flags,
     readiness,
     standdowns,
@@ -81,10 +82,10 @@ cmd_exposure_list = hc.read(
     fields=(("member_code", "member"), hc.ZONE, "kind from_on to_on min_minutes"),
 )
 cmd_exposure_totals = hc.read(
-    exposure.exposure_totals,
+    exposure_reports.exposure_totals,
     fields=("from_on to_on", ("member_code", "member")),
 )
-cmd_exposure_zones = hc.read(exposure.exposure_by_zone, fields=("from_on to_on",))
+cmd_exposure_zones = hc.read(exposure_reports.exposure_by_zone, fields=("from_on to_on",))
 cmd_flags = hc.read(
     fatigue_flags.fatigue_flags, fields=("on_date max_hours_7d",), negative=hc.rows_negative
 )
