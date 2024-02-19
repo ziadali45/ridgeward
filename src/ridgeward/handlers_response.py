@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import care, dispatch, dispatch_reports, mutual, patients, teams
+from ridgeward import (
+    care,
+    dispatch,
+    dispatch_reports,
+    mutual,
+    patient_followup_report,
+    patients,
+    teams,
+)
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
@@ -91,7 +99,7 @@ cmd_patient_status = hc.write(
 cmd_patient_summary = hc.read(patients.patient_summary)
 cmd_patient_outcomes = hc.read(patients.patient_outcomes, fields=("from_at to_at",))
 cmd_patient_followups = hc.read(
-    patients.patient_followups,
+    patient_followup_report.patient_followups,
     fields=("as_of stale_after_minutes",),
     negative=hc.key_negative("stale_count"),
 )
