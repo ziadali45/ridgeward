@@ -132,9 +132,7 @@ def test_list_until_bounds_the_window(cli: Cli) -> None:
     assert past == []
     future = cli.ok("errors", "list", *flags(until="2999-01-01T00:00"))
     assert isinstance(future, list) and len(future) == 2
-    windowed = cli.ok(
-        "errors", "list", *flags(since="2000-01-01T00:00", until="2999-01-01T00:00")
-    )
+    windowed = cli.ok("errors", "list", *flags(since="2000-01-01T00:00", until="2999-01-01T00:00"))
     assert isinstance(windowed, list) and len(windowed) == 2
     bad = cli.validation_error(
         "errors", "list", *flags(since="2999-01-01T00:00", until="2000-01-01T00:00")
