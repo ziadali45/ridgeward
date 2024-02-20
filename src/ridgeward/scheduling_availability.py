@@ -14,6 +14,7 @@ from ridgeward.store import Store
 
 AVAILABILITY_FIELDS = ("id", "member_code", "on_date", "kind", "start_time", "end_time", "notes")
 
+
 def _availability_dict(row: records.Row) -> dict[str, object]:
     return records.row_dict(row, AVAILABILITY_FIELDS)
 
