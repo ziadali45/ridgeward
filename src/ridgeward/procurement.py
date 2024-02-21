@@ -15,13 +15,13 @@ from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
-_ORDER_FIELDS_TEXT = "id code vendor ordered_on expected_on status sent_on cancelled_on notes"
-_ORDER_FIELDS: tuple[str, ...] = tuple(_ORDER_FIELDS_TEXT.split())
-_LINE_FIELDS_TEXT = (
+_ORDER_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code vendor ordered_on expected_on status sent_on cancelled_on notes"
+)
+_LINE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id line_number description kind quantity unit_cost_cents "
     "received_quantity outstanding_quantity line_total_cents received_cents"
 )
-_LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
 _LINE_SELECT = (
     "SELECT l.*, ROW_NUMBER() OVER (ORDER BY l.id) AS line_number, "
     "l.quantity - l.received_quantity AS outstanding_quantity, "

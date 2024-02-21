@@ -21,8 +21,9 @@ _LOG_SELECT = (
     "JOIN radio_channels c ON c.id = l.channel_id "
     "LEFT JOIN incidents i ON i.id = l.incident_id "
 )
-_LOG_FIELDS_TEXT = "id channel_code incident_code logged_at from_call to_call kind message"
-_LOG_FIELDS: tuple[str, ...] = tuple(_LOG_FIELDS_TEXT.split())
+_LOG_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id channel_code incident_code logged_at from_call to_call kind message"
+)
 _CHECK_FIELDS = ("id", "channel_code", "member_code", "checked_at", "result", "location")
 # VHF/UHF style frequency in MHz with up to four decimals, e.g. 146.520.
 FREQUENCY_PATTERN = re.compile(r"^\d{2,3}\.\d{1,4}$")

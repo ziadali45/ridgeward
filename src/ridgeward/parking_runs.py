@@ -24,12 +24,11 @@ _RUN_SELECT = (
     "JOIN shuttle_routes r ON r.id = ru.route_id "
     "JOIN members m ON m.id = ru.driver_member_id "
 )
-_RUN_FIELDS_TEXT = (
+_RUN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code route_code driver_code driver_name vehicle_code "
     "scheduled_start scheduled_end actual_start actual_end status seats "
     "boarded alighted delay_minutes notes"
 )
-_RUN_FIELDS: tuple[str, ...] = tuple(_RUN_FIELDS_TEXT.split())
 
 
 def _run_dict(row: records.Row) -> dict[str, object]:

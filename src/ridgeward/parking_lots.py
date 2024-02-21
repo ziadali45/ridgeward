@@ -46,13 +46,12 @@ _LOT_SELECT = (
     "AND i.status = 'open') AS incidents_open "
     "FROM parking_lots l JOIN zones z ON z.id = l.zone_id "
 )
-_LOT_FIELDS_TEXT = (
+_LOT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name zone_code capacity ev_spaces accessible_spaces status "
     "hourly_cents overstay_cents_per_hour lost_ticket_fee_cents "
     "grace_minutes max_stay_minutes occupancy ev_inside accessible_inside "
     "standard_inside permits_active incidents_open notes"
 )
-_LOT_FIELDS: tuple[str, ...] = tuple(_LOT_FIELDS_TEXT.split())
 
 
 def _lot_dict(row: records.Row) -> dict[str, object]:

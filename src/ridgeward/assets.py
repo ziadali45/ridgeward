@@ -18,14 +18,13 @@ _ASSET_SELECT = (
     "LEFT JOIN equipment e ON e.id = a.equipment_id "
     "LEFT JOIN zones z ON z.id = a.zone_id "
 )
-_ASSET_FIELDS_TEXT = (
+_ASSET_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code equipment_code name kind manufacturer model serial_number "
     "acquired_on purchase_cost_cents salvage_cents useful_life_months "
     "depreciation_method warranty_months status zone_code retired_on "
     "retirement_reason disposed_on disposal_proceeds_cents gain_loss_cents "
     "notes"
 )
-_ASSET_FIELDS: tuple[str, ...] = tuple(_ASSET_FIELDS_TEXT.split())
 
 
 def _enrich(asset: dict[str, object], as_of: date) -> dict[str, object]:

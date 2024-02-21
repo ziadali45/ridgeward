@@ -53,7 +53,6 @@ MAX_AGE_MONTHS = 143
 LATE_BLOCK_MINUTES = 15
 
 ENROLMENT_STATUSES = ("enrolled", "cancelled")
-ENROLMENT_LIVE_STATUSES = ("enrolled",)
 # The second live child of one guardian on one day earns 10
 # percent off, the third and later 15; the first pays full.
 SIBLING_DISCOUNT_PCT = 10

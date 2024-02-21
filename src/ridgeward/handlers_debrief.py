@@ -14,6 +14,7 @@ import argparse
 from ridgeward import (
     debrief_action_reviews,
     debrief_actions,
+    debrief_ageing,
     debrief_attendance,
     debrief_lessons,
     debrief_reports,
@@ -137,12 +138,12 @@ cmd_coverage = hc.read(
 )
 cmd_facilitator_load = hc.read(debrief_reports.facilitator_load)
 cmd_action_ageing = hc.read(
-    debrief_reports.action_ageing,
+    debrief_ageing.action_ageing,
     fields=("as_of",),
     negative=hc.key_negative("urgent_overdue_count"),
 )
 cmd_lesson_linkage = hc.read(
-    debrief_reports.lesson_linkage,
+    debrief_ageing.lesson_linkage,
     negative=hc.key_negative("unlinked_serious_count"),
 )
 

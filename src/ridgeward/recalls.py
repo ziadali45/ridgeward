@@ -12,11 +12,10 @@ from ridgeward import assets, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
-_RECALL_FIELDS_TEXT = (
+_RECALL_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code manufacturer model serial_prefix serial_from serial_to severity "
     "issued_on status description cleared_on"
 )
-_RECALL_FIELDS: tuple[str, ...] = tuple(_RECALL_FIELDS_TEXT.split())
 get_recall = records.code_getter(
     "SELECT * FROM recall_notices WHERE code = ?",
     _RECALL_FIELDS,

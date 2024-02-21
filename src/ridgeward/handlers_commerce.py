@@ -17,6 +17,7 @@ from ridgeward import (
     commerce_cohorts_money,
     commerce_exposure,
     commerce_forward,
+    commerce_guest_impact,
     commerce_loyalty,
     commerce_people,
     commerce_receivables,
@@ -71,7 +72,7 @@ cmd_school_yield = hc.attention_read(commerce_people.school_yield, "from_on to_o
 
 cmd_rental_yield = hc.attention_read(commerce_people.rental_yield, "from_on to_on")
 
-cmd_guest_impact = hc.attention_read(commerce_people.guest_impact, "from_on to_on")
+cmd_guest_impact = hc.attention_read(commerce_guest_impact.guest_impact, "from_on to_on")
 
 cmd_deposit_exposure = hc.attention_read(commerce_exposure.deposit_exposure, "as_of")
 

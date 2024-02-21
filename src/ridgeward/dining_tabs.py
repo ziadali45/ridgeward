@@ -42,12 +42,11 @@ _TAB_SELECT = (
     "FROM dining_tabs t JOIN dining_venues v ON v.id = t.venue_id "
     "LEFT JOIN dining_reservations r ON r.id = t.reservation_id "
 )
-_TAB_FIELDS_TEXT = (
+_TAB_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code venue_code reservation_code guest_name table_label covers "
     "status tax_bps tip_cents opened_at closed_at void_reason "
     "subtotal_cents comp_cents paid_cents line_count item_quantity notes"
 )
-_TAB_FIELDS: tuple[str, ...] = tuple(_TAB_FIELDS_TEXT.split())
 
 
 def _tab_dict(row: records.Row) -> dict[str, object]:

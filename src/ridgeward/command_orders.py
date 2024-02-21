@@ -16,10 +16,9 @@ _ORDER_SELECT = (
     "SELECT o.*, p.code AS post_code FROM resource_orders o "
     "JOIN command_posts p ON p.id = o.post_id "
 )
-_ORDER_FIELDS_TEXT = (
+_ORDER_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code post_code kind description quantity priority status needed_by filled_at notes"
 )
-_ORDER_FIELDS: tuple[str, ...] = tuple(_ORDER_FIELDS_TEXT.split())
 
 
 get_order = records.code_getter(

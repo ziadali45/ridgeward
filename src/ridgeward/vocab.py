@@ -3,7 +3,9 @@
 These tuples are the single home for every enumerated value stored in the
 database. The CLI choices, the validators, and the documentation all read
 from here so they cannot drift apart. Forecast, scheduling, and asset vocabularies are defined in
-``vocab_ops`` and field-operations vocabularies in ``vocab_field``;
+``vocab_ops``, field-operations vocabularies in ``vocab_field``,
+and avalanche, evacuation, and search vocabularies in
+``vocab_rescue``;
 both are re-exported below, so this module stays the one namespace
 every call site reads.
 """
@@ -119,6 +121,24 @@ from ridgeward.vocab_ops import SCHEDULE_ROLES as SCHEDULE_ROLES
 from ridgeward.vocab_ops import WARRANTY_STATUSES as WARRANTY_STATUSES
 from ridgeward.vocab_ops import WARRANTY_TRANSITIONS as WARRANTY_TRANSITIONS
 from ridgeward.vocab_ops import WEEKDAY_CODES as WEEKDAY_CODES
+from ridgeward.vocab_rescue import CLUE_KINDS as CLUE_KINDS
+from ridgeward.vocab_rescue import CLUE_SIGNIFICANCE as CLUE_SIGNIFICANCE
+from ridgeward.vocab_rescue import CONTROL_METHODS as CONTROL_METHODS
+from ridgeward.vocab_rescue import CONTROL_PATH_STATUSES as CONTROL_PATH_STATUSES
+from ridgeward.vocab_rescue import EVAC_EVENT_STATUSES as EVAC_EVENT_STATUSES
+from ridgeward.vocab_rescue import EVAC_EVENT_TRANSITIONS as EVAC_EVENT_TRANSITIONS
+from ridgeward.vocab_rescue import EVAC_PLAN_STATUSES as EVAC_PLAN_STATUSES
+from ridgeward.vocab_rescue import MATERIAL_KINDS as MATERIAL_KINDS
+from ridgeward.vocab_rescue import MISSION_RESULTS as MISSION_RESULTS
+from ridgeward.vocab_rescue import MISSION_STATUSES as MISSION_STATUSES
+from ridgeward.vocab_rescue import MISSION_TRANSITIONS as MISSION_TRANSITIONS
+from ridgeward.vocab_rescue import MOVEMENT_KINDS as MOVEMENT_KINDS
+from ridgeward.vocab_rescue import MOVEMENT_SIGNS as MOVEMENT_SIGNS
+from ridgeward.vocab_rescue import SEARCH_AREA_STATUSES as SEARCH_AREA_STATUSES
+from ridgeward.vocab_rescue import SEARCH_AREA_TRANSITIONS as SEARCH_AREA_TRANSITIONS
+from ridgeward.vocab_rescue import SEARCH_METHODS as SEARCH_METHODS
+from ridgeward.vocab_rescue import SEARCH_STATUSES as SEARCH_STATUSES
+from ridgeward.vocab_rescue import SEARCH_TRANSITIONS as SEARCH_TRANSITIONS
 
 MEMBER_ROLES = ("patroller", "medic", "dispatcher", "lead", "candidate")
 MEMBER_STATUSES = ("active", "leave", "inactive")
@@ -201,7 +221,6 @@ EQUIPMENT_CHECK_INTERVAL_DAYS: dict[str, int] = {
 }
 
 OBSERVATION_KINDS = ("weather", "avalanche", "snowpack")
-DANGER_LEVELS = (1, 2, 3, 4, 5)
 
 CLOSURE_STATUSES = ("active", "lifted")
 CLOSURE_REASONS = (
@@ -217,7 +236,6 @@ CLOSURE_REASONS = (
 TEAM_KINDS = ("patrol", "rescue", "medical", "avalanche", "search", "lift")
 TEAM_STATUSES = ("active", "standby", "off_duty", "disbanded")
 TEAM_MEMBER_ROLES = ("lead", "medic", "patroller", "rope_tech", "searcher", "driver")
-TEAM_MEMBER_STATUSES = ("active", "removed")
 # Certifications a member must hold, valid on the joining date, per team role.
 TEAM_ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
     "lead": ("patrol", "first_aid"),
@@ -289,58 +307,7 @@ VITAL_RANGES: dict[str, tuple[int, int]] = {
     "glucose_mg_dl": (10, 1000),
 }
 
-CONTROL_PATH_STATUSES = ("active", "retired")
-CONTROL_METHODS = ("hand_charge", "remote_system", "ski_cut", "cornice_drop", "other")
-MISSION_STATUSES = ("planned", "in_progress", "completed", "aborted")
-MISSION_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planned": ("in_progress", "aborted"),
-    "in_progress": ("completed", "aborted"),
-    "completed": (),
-    "aborted": (),
-}
-MISSION_RESULTS = ("no_release", "small_release", "large_release", "partial_release", "unknown")
-MATERIAL_KINDS = ("control_charge", "detonator", "booster", "fuse", "remote_unit_battery", "other")
-MOVEMENT_KINDS = ("received", "issued", "used", "returned", "destroyed", "adjusted")
-# Sign each movement kind applies to stock on hand. "adjusted" carries its
-# own signed quantity (stocktake correction) and is handled separately.
-MOVEMENT_SIGNS: dict[str, int] = {
-    "received": 1,
-    "issued": -1,
-    "used": -1,
-    "returned": 1,
-    "destroyed": -1,
-}
-
-EVAC_PLAN_STATUSES = ("active", "retired")
-EVAC_EVENT_STATUSES = ("in_progress", "completed", "cancelled")
-EVAC_EVENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "in_progress": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-
-SEARCH_STATUSES = ("planning", "active", "suspended", "completed", "cancelled")
-SEARCH_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planning": ("active", "cancelled"),
-    "active": ("suspended", "completed", "cancelled"),
-    "suspended": ("active", "completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-SEARCH_AREA_STATUSES = ("pending", "assigned", "searching", "cleared", "excluded")
-SEARCH_AREA_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "pending": ("assigned", "excluded"),
-    "assigned": ("searching", "pending", "excluded"),
-    "searching": ("cleared", "assigned"),
-    "cleared": (),
-    "excluded": (),
-}
-SEARCH_METHODS = ("grid", "contour", "trail", "water", "air", "canine", "probe_line", "other")
-CLUE_KINDS = ("track", "clothing", "equipment", "sighting", "sound", "signal", "other")
-CLUE_SIGNIFICANCE = ("low", "medium", "high")
 
 ATTENDANCE_STATUSES = ("registered", "attended", "absent", "excused")
 SIGNOFF_RESULTS = ("pass", "fail")
 AVAILABILITY_KINDS = ("time_off", "unavailable")
-# Availability kinds that block shift assignment.
-BLOCKING_AVAILABILITY_KINDS = ("time_off", "unavailable")

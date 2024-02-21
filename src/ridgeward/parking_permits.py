@@ -35,12 +35,11 @@ _PERMIT_SELECT = (
     "AND e.status = 'inside') AS entries_inside "
     "FROM parking_permits p LEFT JOIN parking_lots l ON l.id = p.lot_id "
 )
-_PERMIT_FIELDS_TEXT = (
+_PERMIT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code kind plate holder_name lot_code valid_from valid_until "
     "price_cents sold_on status refund_cents refunded_on refund_reason "
     "entries_count entries_inside notes"
 )
-_PERMIT_FIELDS: tuple[str, ...] = tuple(_PERMIT_FIELDS_TEXT.split())
 
 
 def _permit_dict(row: records.Row, on: date) -> dict[str, object]:

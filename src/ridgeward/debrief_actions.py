@@ -30,12 +30,11 @@ _ACTION_SELECT = (
     "JOIN incidents i ON i.id = d.incident_id "
     "JOIN members o ON o.id = x.owner_id "
 )
-_ACTION_FIELDS_TEXT = (
+_ACTION_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code debrief_code incident_code lesson_id title owner_code due_on "
     "priority status completed_on evidence drop_reason latest_verdict "
     "last_reviewed_at review_count created_at"
 )
-_ACTION_FIELDS: tuple[str, ...] = tuple(_ACTION_FIELDS_TEXT.split())
 
 
 def _enrich(action: dict[str, object], as_of: date) -> dict[str, object]:

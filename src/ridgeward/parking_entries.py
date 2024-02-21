@@ -28,13 +28,12 @@ _ENTRY_SELECT = (
     "FROM parking_entries e JOIN parking_lots l ON l.id = e.lot_id "
     "LEFT JOIN parking_permits p ON p.id = e.permit_id "
 )
-_ENTRY_FIELDS_TEXT = (
+_ENTRY_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code lot_code permit_code plate space_kind status entered_at "
     "exited_at duration_minutes base_cents overstay_minutes "
     "overstay_hours overstay_cents lost_ticket lost_ticket_cents "
     "fee_cents notes"
 )
-_ENTRY_FIELDS: tuple[str, ...] = tuple(_ENTRY_FIELDS_TEXT.split())
 
 
 def _entry_dict(row: records.Row) -> dict[str, object]:

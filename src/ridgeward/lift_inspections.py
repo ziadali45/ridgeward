@@ -23,8 +23,9 @@ _INSPECTION_SELECT = (
     "FROM lift_inspections i JOIN lifts l ON l.id = i.lift_id "
     "JOIN members m ON m.id = i.inspector_id "
 )
-_INSPECTION_FIELDS_TEXT = "id lift_code inspector_code kind inspected_on result next_due_on notes"
-_INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
+_INSPECTION_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id lift_code inspector_code kind inspected_on result next_due_on notes"
+)
 
 
 def record_inspection(
