@@ -31,14 +31,14 @@ from ridgeward import (
     parking_incidents,
     parking_lots,
     retail_products,
-    school_reports,
+    school_workload,
     snow_service,
     snow_sources,
     standdowns,
     terrain_reports,
     tour_departures,
-    wellness,
-    work_orders,
+    wellness_trends,
+    work_order_aging,
 )
 from ridgeward.briefing_queries import (
     Row,
@@ -112,7 +112,7 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
         ),
         (
             "wellness",
-            wellness.missing_checkins(conn, on_date=stamp),
+            wellness_trends.missing_checkins(conn, on_date=stamp),
             "member_code",
             lambda m: f"rostered on {m['shift_codes']} with no check-in",
         ),
@@ -130,7 +130,7 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
         ),
         (
             "facilities",
-            work_orders.overdue_work_orders(conn, as_of=stamp),
+            work_order_aging.overdue_work_orders(conn, as_of=stamp),
             "code",
             lambda o: f"work order at {o['facility_code']} overdue since {o['due_on']}",
         ),
@@ -172,7 +172,7 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
         ),
         (
             "school",
-            school_reports.overdue(conn, as_of=as_of_moment(stamp)),
+            school_workload.overdue(conn, as_of=as_of_moment(stamp)),
             "code",
             lambda rental: (
                 f"rental of {rental['item_code']} to {rental['customer_name']} "

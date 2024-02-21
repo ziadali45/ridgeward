@@ -38,12 +38,11 @@ _PROGRAMME_SELECT = (
     "WHERE e.programme_id = p.id) AS net_revenue_cents "
     "FROM kids_programmes p "
 )
-_PROGRAMME_FIELDS_TEXT = (
+_PROGRAMME_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind price_cents min_age_months max_age_months "
     "start_minute end_minute late_fee_cents status enrolments_count "
     "live_enrolments net_revenue_cents notes"
 )
-_PROGRAMME_FIELDS: tuple[str, ...] = tuple(_PROGRAMME_FIELDS_TEXT.split())
 
 
 def _programme_dict(row: records.Row) -> dict[str, object]:

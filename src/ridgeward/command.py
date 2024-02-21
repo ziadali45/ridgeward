@@ -20,14 +20,16 @@ _POST_SELECT = (
     "SELECT p.*, i.code AS incident_code FROM command_posts p "
     "JOIN incidents i ON i.id = p.incident_id "
 )
-_POST_FIELDS_TEXT = "id code incident_code name location status established_at demobilized_at notes"
-_POST_FIELDS: tuple[str, ...] = tuple(_POST_FIELDS_TEXT.split())
+_POST_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code incident_code name location status established_at demobilized_at notes"
+)
 _ROLE_SELECT = (
     "SELECT r.*, p.code AS post_code, m.code AS member_code FROM command_roles r "
     "JOIN command_posts p ON p.id = r.post_id LEFT JOIN members m ON m.id = r.member_id "
 )
-_ROLE_FIELDS_TEXT = "id post_code role member_code agency assigned_at relieved_at notes"
-_ROLE_FIELDS: tuple[str, ...] = tuple(_ROLE_FIELDS_TEXT.split())
+_ROLE_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id post_code role member_code agency assigned_at relieved_at notes"
+)
 
 get_post = records.code_getter(
     _POST_SELECT + "WHERE p.code = ?", _POST_FIELDS, "command post", "command_post_not_found"

@@ -39,11 +39,10 @@ _CAMPAIGN_SELECT = (
     "WHERE e.campaign_id = c.id AND e.status = 'posted') AS members_count "
     "FROM loyalty_campaigns c "
 )
-_CAMPAIGN_FIELDS_TEXT = (
+_CAMPAIGN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name source_kind multiplier_bps starts_on ends_on status "
     "status_reason earns_count points_posted members_count notes"
 )
-_CAMPAIGN_FIELDS: tuple[str, ...] = tuple(_CAMPAIGN_FIELDS_TEXT.split())
 
 
 def _campaign_dict(row: records.Row) -> dict[str, object]:

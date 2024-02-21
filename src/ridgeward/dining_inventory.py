@@ -36,12 +36,11 @@ _INGREDIENT_SELECT = (
     "('waste', 'spoilage', 'breakage', 'expired')) AS wasted_cents_total "
     "FROM dining_ingredients g JOIN dining_venues v ON v.id = g.venue_id "
 )
-_INGREDIENT_FIELDS_TEXT = (
+_INGREDIENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code venue_code name unit stock_units par_units "
     "cost_cents_per_unit movements_count wasted_units_total "
     "wasted_cents_total notes"
 )
-_INGREDIENT_FIELDS: tuple[str, ...] = tuple(_INGREDIENT_FIELDS_TEXT.split())
 
 
 def _ingredient_dict(row: records.Row) -> dict[str, object]:

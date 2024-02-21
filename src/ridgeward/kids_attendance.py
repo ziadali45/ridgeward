@@ -36,12 +36,11 @@ _ATTENDANCE_SELECT = (
     "JOIN kids_enrolments e ON e.id = a.enrolment_id "
     "JOIN kids_rooms r ON r.id = a.room_id "
 )
-_ATTENDANCE_FIELDS_TEXT = (
+_ATTENDANCE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id enrolment_code child_name guardian_name allergies medical_notes "
     "session_date room_code age_band status checked_in_at checked_out_at "
     "pickup_name minutes_present late_minutes late_blocks late_fee_cents notes"
 )
-_ATTENDANCE_FIELDS: tuple[str, ...] = tuple(_ATTENDANCE_FIELDS_TEXT.split())
 
 
 def _get_attendance(conn: records.Connection, attendance_pk: int) -> dict[str, object]:

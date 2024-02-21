@@ -31,11 +31,10 @@ _MEMBER_SELECT = (
     "AND r.status = 'completed') AS redemptions_count "
     "FROM loyalty_members m "
 )
-_MEMBER_FIELDS_TEXT = (
+_MEMBER_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name email pass_code enrolled_on status status_reason "
     "earns_count redemptions_count notes"
 )
-_MEMBER_FIELDS: tuple[str, ...] = tuple(_MEMBER_FIELDS_TEXT.split())
 
 get_member = records.code_getter(
     _MEMBER_SELECT + "WHERE m.code = ?",

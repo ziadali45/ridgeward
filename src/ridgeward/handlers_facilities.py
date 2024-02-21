@@ -16,6 +16,7 @@ from ridgeward import (
     facility_contractors,
     facility_inspections,
     facility_reports,
+    work_order_aging,
     work_orders,
 )
 from ridgeward import handlers_common as hc
@@ -122,10 +123,10 @@ cmd_work_advance = hc.write(
     ),
 )
 cmd_work_overdue = hc.read(
-    work_orders.overdue_work_orders, fields=OVERDUE_FIELDS, negative=hc.rows_negative
+    work_order_aging.overdue_work_orders, fields=OVERDUE_FIELDS, negative=hc.rows_negative
 )
 cmd_work_aging = hc.read(
-    work_orders.aging_report, fields=("as_of",), negative=hc.key_negative("overdue_count")
+    work_order_aging.aging_report, fields=("as_of",), negative=hc.key_negative("overdue_count")
 )
 cmd_inspection_record = hc.write(
     facility_inspections.record_inspection,

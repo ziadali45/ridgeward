@@ -44,12 +44,11 @@ _SPACE_SELECT = (
     "WHERE b.space_id = s.id AND b.status != 'cancelled') AS booked_cents "
     "FROM banquet_spaces s "
 )
-_SPACE_FIELDS_TEXT = (
+_SPACE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind seated_capacity standing_capacity theatre_capacity "
     "cabaret_capacity rental_cents status status_reason bookings_count "
     "live_bookings live_guests booked_cents notes"
 )
-_SPACE_FIELDS: tuple[str, ...] = tuple(_SPACE_FIELDS_TEXT.split())
 _CAPACITY_FIELDS = tuple(LAYOUT_CAPACITY_COLUMNS[layout] for layout in LAYOUTS)
 
 

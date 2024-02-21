@@ -23,8 +23,9 @@ from ridgeward.store import Store
 MAX_SHIFT_HOURS = 16
 
 
-_SHIFT_FIELDS_TEXT = "id code zone_code starts_at ends_at min_staff status notes assigned_count"
-_SHIFT_FIELDS: tuple[str, ...] = tuple(_SHIFT_FIELDS_TEXT.split())
+_SHIFT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code zone_code starts_at ends_at min_staff status notes assigned_count"
+)
 _shift_dict = records.row_mapper(_SHIFT_FIELDS)
 
 

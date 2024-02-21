@@ -13,7 +13,15 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import k9_common, k9_dogs, k9_health, records, timeutil, validation, vocab_k9
+from ridgeward import (
+    k9_certifications,
+    k9_common,
+    k9_health,
+    records,
+    timeutil,
+    validation,
+    vocab_k9,
+)
 
 _READINESS_SQL = (
     "SELECT d.code AS dog_code, d.status AS dog_status, "
@@ -160,7 +168,7 @@ def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, 
     unready_operational = [
         row["dog_code"] for row in judged if row["dog_status"] == "operational" and not row["ready"]
     ]
-    expiring = k9_dogs.expiring_certifications(conn, as_of=stamp)
+    expiring = k9_certifications.expiring_certifications(conn, as_of=stamp)
     vet_overdue = k9_health.overdue_vet(conn, as_of=stamp)
     return {
         "as_of": stamp,

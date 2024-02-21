@@ -25,11 +25,10 @@ _MISSION_SELECT = (
     "JOIN members lead ON lead.id = m.lead_member_id "
 )
 _PATH_FIELDS = ("id", "code", "zone_code", "name", "status", "aspect", "notes")
-_MISSION_FIELDS_TEXT = (
+_MISSION_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code path_code zone_code lead_member_code method status planned_at "
     "started_at completed_at result crown_depth_cm release_width_m notes"
 )
-_MISSION_FIELDS: tuple[str, ...] = tuple(_MISSION_FIELDS_TEXT.split())
 
 
 get_path = records.code_getter(

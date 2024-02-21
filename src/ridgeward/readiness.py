@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from ridgeward import (
-    exposure,
+    exposure_reports,
     fatigue,
     fatigue_flags,
     members,
@@ -20,6 +20,7 @@ from ridgeward import (
     standdowns,
     timeutil,
     wellness,
+    wellness_trends,
 )
 from ridgeward import vocab_wellness as vw
 from ridgeward.errors import ValidationError
@@ -177,7 +178,7 @@ def wellness_summary(
         "AND s.status != 'cancelled' AND date(s.starts_at) = ?",
         (on.isoformat(),),
     ).fetchone()
-    missing = wellness.missing_checkins(conn, on_date=on.isoformat())
+    missing = wellness_trends.missing_checkins(conn, on_date=on.isoformat())
     rostered_count = int(rostered["n"])
     covered = rostered_count - len(missing)
     active_count = len(fatigue.active_members(conn))
@@ -188,7 +189,9 @@ def wellness_summary(
         (on.isoformat(),),
     ).fetchone()
     by_kind: dict[str, int] = {}
-    for entry in exposure.exposure_totals(conn, from_on=start.isoformat(), to_on=end.isoformat()):
+    for entry in exposure_reports.exposure_totals(
+        conn, from_on=start.isoformat(), to_on=end.isoformat()
+    ):
         for kind, minutes in records.int_dict(entry["by_kind"], "exposure by_kind").items():
             by_kind[kind] = by_kind.get(kind, 0) + minutes
     violations = fatigue_flags.compliance_report(conn, on_date=on.isoformat(), violations_only=True)

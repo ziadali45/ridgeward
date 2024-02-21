@@ -50,6 +50,16 @@ def require_identifier(value: str, label: str = "column") -> str:
     return value
 
 
+def field_tuple(text: str) -> tuple[str, ...]:
+    """The field names one register declares, in declaration order.
+
+    Registers state their row shape once as a space-separated list;
+    this is the one place that list becomes the tuple row_dict and
+    the listing mechanics consume.
+    """
+    return tuple(text.split())
+
+
 def row_dict(row: sqlite3.Row, fields: tuple[str, ...]) -> dict[str, object]:
     return {field: row[field] for field in fields}
 

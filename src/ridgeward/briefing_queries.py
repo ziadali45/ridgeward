@@ -13,7 +13,7 @@ import sqlite3
 from ridgeward import (
     dining_venues,
     event_register,
-    fleet_service,
+    fleet_service_completion,
     kids_reports,
     retail_orders,
     spa_bookings,
@@ -168,4 +168,4 @@ def unconfirmed_spa(conn: sqlite3.Connection, stamp: str) -> list[Row]:
 
 def overdue_service(conn: sqlite3.Connection) -> list[Row]:
     """Fleet service schedules at or past their meter interval."""
-    return [row for row in fleet_service.service_due(conn) if row["state"] == "overdue"]
+    return [row for row in fleet_service_completion.service_due(conn) if row["state"] == "overdue"]

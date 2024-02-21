@@ -42,7 +42,7 @@ _ENROLMENT_SELECT = (
     "JOIN kids_programmes p ON p.id = e.programme_id "
     "JOIN kids_rooms r ON r.id = e.room_id "
 )
-_ENROLMENT_FIELDS_TEXT = (
+_ENROLMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code programme_code programme_kind room_code age_band child_name "
     "birth_date session_date age_months guardian_name guardian_contact "
     "allergies medical_notes status price_cents discount_pct discount_cents "
@@ -50,7 +50,6 @@ _ENROLMENT_FIELDS_TEXT = (
     "cancellation_fee_cents refund_cents cancel_reason cancelled_at "
     "pickups_count attendance_status notes"
 )
-_ENROLMENT_FIELDS: tuple[str, ...] = tuple(_ENROLMENT_FIELDS_TEXT.split())
 
 get_enrolment = records.code_getter(
     _ENROLMENT_SELECT + "WHERE e.code = ?",

@@ -18,8 +18,9 @@ _TRAINING_SELECT = (
     "FROM k9_training_sessions t JOIN k9_dogs d ON d.id = t.dog_id "
     "JOIN members h ON h.id = t.handler_id "
 )
-_TRAINING_FIELDS_TEXT = "id dog_code handler_code on_date kind duration_minutes result notes"
-_TRAINING_FIELDS: tuple[str, ...] = tuple(_TRAINING_FIELDS_TEXT.split())
+_TRAINING_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id dog_code handler_code on_date kind duration_minutes result notes"
+)
 
 
 def add_training(

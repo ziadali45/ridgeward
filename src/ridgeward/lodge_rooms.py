@@ -39,11 +39,10 @@ _ROOM_SELECT = (
     "JOIN lodge_properties p ON p.id = r.property_id "
     "JOIN lodge_room_types t ON t.id = r.room_type_id "
 )
-_ROOM_FIELDS_TEXT = (
+_ROOM_FIELDS = records.field_tuple(
     "id code property_code room_type_code capacity base_rate_cents floor "
     "status status_reason open_tasks stays current_reservation notes"
 )
-_ROOM_FIELDS = tuple(_ROOM_FIELDS_TEXT.split())
 
 
 def _room_dict(row: records.Row) -> dict[str, object]:
@@ -151,5 +150,3 @@ update_room = updater(
     set_fields=(("features", ROOM_FEATURES),),
     precheck=_room_precheck,
 )
-
-

@@ -21,11 +21,10 @@ _OP_SELECT = (
     "FROM search_operations o JOIN members lead ON lead.id = o.lead_member_id "
     "LEFT JOIN incidents i ON i.id = o.incident_id "
 )
-_OP_FIELDS_TEXT = (
+_OP_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code incident_code lead_member_code status subject_description "
     "started_at ended_at area_count areas_done notes"
 )
-_OP_FIELDS: tuple[str, ...] = tuple(_OP_FIELDS_TEXT.split())
 
 
 get_operation = records.code_getter(

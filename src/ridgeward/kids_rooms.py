@@ -28,11 +28,10 @@ _ROOM_SELECT = (
     "AND e.status = 'enrolled') AS live_enrolments "
     "FROM kids_rooms r JOIN zones z ON z.id = r.zone_id "
 )
-_ROOM_FIELDS_TEXT = (
+_ROOM_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name zone_code age_band capacity status status_reason "
     "present_children live_enrolments notes"
 )
-_ROOM_FIELDS: tuple[str, ...] = tuple(_ROOM_FIELDS_TEXT.split())
 
 
 def _room_dict(row: records.Row) -> dict[str, object]:

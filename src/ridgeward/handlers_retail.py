@@ -14,11 +14,13 @@ import argparse
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    retail_order_lines,
     retail_orders,
     retail_products,
     retail_receiving,
     retail_reports,
     retail_returns,
+    retail_sale_lines,
     retail_sales,
     retail_sales_settlement,
     retail_shops,
@@ -64,7 +66,7 @@ cmd_sale_add = hc.write(
     ),
 )
 cmd_sale_line_add = hc.write(
-    retail_sales.add_sale_line,
+    retail_sale_lines.add_sale_line,
     fields=(("sale_code", "sale"), ("product_code", "product"), "quantity at"),
 )
 cmd_sale_list = hc.read(
@@ -105,7 +107,7 @@ cmd_po_add = hc.write(
     fields=("code", ("supplier_code", "supplier"), ("shop_code", "shop"), "expected_on", hc.NOTES),
 )
 cmd_po_line_add = hc.write(
-    retail_orders.add_order_line,
+    retail_order_lines.add_order_line,
     fields=(("order_code", "order"), ("product_code", "product"), "quantity unit_cost_cents"),
 )
 cmd_po_list = hc.read(

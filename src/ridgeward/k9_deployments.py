@@ -23,11 +23,10 @@ _DEPLOY_SELECT = (
     "JOIN incidents i ON i.id = p.incident_id "
     "JOIN members h ON h.id = p.handler_id "
 )
-_DEPLOY_FIELDS_TEXT = (
+_DEPLOY_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code dog_code incident_code incident_status handler_code "
     "substitute_reason deployed_at returned_at outcome area_searched_m2 notes"
 )
-_DEPLOY_FIELDS: tuple[str, ...] = tuple(_DEPLOY_FIELDS_TEXT.split())
 
 
 def _deploy_dict(row: records.Row) -> dict[str, object]:
