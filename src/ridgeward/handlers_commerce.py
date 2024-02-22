@@ -20,6 +20,7 @@ from ridgeward import (
     commerce_guest_impact,
     commerce_loyalty,
     commerce_people,
+    commerce_pipeline,
     commerce_receivables,
     commerce_refund_ageing,
     commerce_revenue,
@@ -80,7 +81,7 @@ cmd_receivables_ageing = hc.attention_read(commerce_receivables.receivables_agei
 
 cmd_unused_value = hc.attention_read(commerce_receivables.unused_value, "as_of point_value_cents")
 
-cmd_pipeline = hc.attention_read(commerce_forward.pipeline, "as_of months")
+cmd_pipeline = hc.attention_read(commerce_pipeline.pipeline, "as_of months")
 
 cmd_lead_time = hc.attention_read(commerce_forward.lead_time, "from_on to_on")
 
