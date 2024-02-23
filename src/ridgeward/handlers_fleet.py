@@ -10,6 +10,7 @@ in handlers_ground beside grooming and radio.
 from __future__ import annotations
 
 from ridgeward import (
+    fleet_assignments,
     fleet_common,
     fleet_inspections,
     fleet_ops,
@@ -146,7 +147,7 @@ cmd_licence_list = hc.read(
 )
 
 cmd_operator_assign = hc.write(
-    fleet_ops.assign_operator,
+    fleet_assignments.assign_operator,
     fields=(
         "code",
         ("vehicle_code", "vehicle"),
@@ -157,7 +158,7 @@ cmd_operator_assign = hc.write(
     ),
 )
 cmd_operator_list = hc.read(
-    fleet_ops.list_assignments,
+    fleet_assignments.list_assignments,
     fields=(("vehicle_code", "vehicle"), ("member_code", "member"), "status on"),
 )
 
