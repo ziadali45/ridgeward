@@ -18,6 +18,7 @@ from ridgeward import (
     banquet_spaces,
     lodge_catalog,
     lodge_rooms,
+    lodge_seasons,
     loyalty_campaigns,
     loyalty_members,
     loyalty_rewards,
@@ -70,7 +71,7 @@ ROUND12_IMPORTERS: dict[str, _Importer] = {
     "lodgeseasons": _register_importer(
         ef.LODGE_SEASON_FIELDS,
         "lodge rate season",
-        lodge_catalog.create_season,
+        lodge_seasons.create_season,
         "code room_type_code name starts_on ends_on multiplier_bps! notes",
     ),
     "banquetspaces": _gated(
