@@ -15,6 +15,7 @@ from ridgeward import (
     commerce_capacity_gates,
     commerce_cohorts,
     commerce_cohorts_money,
+    commerce_discounts,
     commerce_exposure,
     commerce_forward,
     commerce_guest_impact,
@@ -34,7 +35,7 @@ cmd_reconciliation = hc.attention_read(commerce_revenue.reconciliation, "from_on
 cmd_refund_ageing = hc.attention_read(commerce_refund_ageing.refund_ageing, "as_of area")
 
 cmd_discount_leakage = hc.attention_read(
-    commerce_revenue.discount_leakage, "from_on to_on threshold_bps"
+    commerce_discounts.discount_leakage, "from_on to_on threshold_bps"
 )
 
 cmd_cancellation = hc.attention_read(commerce_cohorts.cancellation, "from_on to_on threshold_bps")
