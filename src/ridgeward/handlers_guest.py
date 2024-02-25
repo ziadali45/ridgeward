@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ridgeward import (
     guest_access,
+    guest_access_lifecycle,
     guest_feedback,
     guest_groups,
     guest_lost,
@@ -103,10 +104,10 @@ cmd_access_list = hc.read(
 )
 cmd_access_show = hc.read(guest_access.get_request, positional="code")
 cmd_access_assign = hc.write(
-    guest_access.assign_guide, positional="code", fields=(("guide_code", "guide"),)
+    guest_access_lifecycle.assign_guide, positional="code", fields=(("guide_code", "guide"),)
 )
 cmd_access_advance = hc.write(
-    guest_access.advance_request, positional="code", fields=("status at",)
+    guest_access_lifecycle.advance_request, positional="code", fields=("status at",)
 )
 
 cmd_group_add = hc.write(
