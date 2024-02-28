@@ -15,7 +15,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
-from ridgeward.lodge_common import refresh_folio
+from ridgeward.lodge_folio_totals import refresh_folio
 from ridgeward.lodge_reservations import get_reservation, reservation_view
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
