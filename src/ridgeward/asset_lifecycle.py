@@ -9,7 +9,8 @@ over a quarantined asset."""
 from __future__ import annotations
 
 from ridgeward import records, timeutil, validation, vocab
-from ridgeward.assets import get_asset, open_recall_codes
+from ridgeward.asset_reports import open_recall_codes
+from ridgeward.assets import get_asset
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
