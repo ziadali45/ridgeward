@@ -27,6 +27,7 @@ from ridgeward import (
     commerce_revenue,
     commerce_yield,
     commerce_yield_day,
+    commerce_yield_parking,
 )
 from ridgeward import handlers_common as hc
 
@@ -58,7 +59,7 @@ cmd_spa_yield = hc.attention_read(commerce_yield_day.spa_yield, "from_on to_on")
 
 cmd_tour_yield = hc.attention_read(commerce_yield_day.tour_yield, "from_on to_on")
 
-cmd_parking_yield = hc.attention_read(commerce_yield_day.parking_yield, "from_on to_on")
+cmd_parking_yield = hc.attention_read(commerce_yield_parking.parking_yield, "from_on to_on")
 
 cmd_dining_yield = hc.attention_read(commerce_capacity.dining_yield, "from_on to_on")
 
