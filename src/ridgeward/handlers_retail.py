@@ -24,6 +24,7 @@ from ridgeward import (
     retail_sales,
     retail_sales_settlement,
     retail_shops,
+    retail_shrinkage,
     retail_stock,
 )
 from ridgeward.config import Settings
@@ -122,7 +123,7 @@ cmd_po_receive = hc.write(
 cmd_summary = hc.attention_read(retail_reports.summary, "as_of")
 cmd_revenue = hc.read(retail_reports.revenue, fields=("by from_on to_on",))
 cmd_shrinkage = hc.attention_read(
-    retail_reports.shrinkage_report, ("shop_code", "shop"), "from_on to_on"
+    retail_shrinkage.shrinkage_report, ("shop_code", "shop"), "from_on to_on"
 )
 
 
