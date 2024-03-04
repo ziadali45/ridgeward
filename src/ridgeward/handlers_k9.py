@@ -16,6 +16,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     k9_certifications,
     k9_common,
+    k9_deployment_reports,
     k9_deployments,
     k9_dogs,
     k9_health,
@@ -97,7 +98,7 @@ cmd_deploy_close = hc.write(
     fields=("returned_at outcome area_searched_m2",),
 )
 cmd_deploy_list = hc.read(
-    k9_deployments.list_deployments,
+    k9_deployment_reports.list_deployments,
     fields=(
         ("dog_code", "dog"),
         ("incident_code", "incident"),
@@ -105,7 +106,7 @@ cmd_deploy_list = hc.read(
     ),
 )
 cmd_deploy_show = hc.read(k9_deployments.get_deployment, positional="code")
-cmd_deploy_stats = hc.read(k9_deployments.deployment_stats, fields=("from_on to_on",))
+cmd_deploy_stats = hc.read(k9_deployment_reports.deployment_stats, fields=("from_on to_on",))
 
 cmd_vet_add = hc.write(
     k9_health.add_vet_visit,
@@ -153,6 +154,6 @@ def cmd_dog_show(store: Store, settings: Settings, args: argparse.Namespace) -> 
     dog["vet_due_on"] = timeutil.format_date(due) if due else None
     dog["vet_visits"] = k9_health.list_vet_visits(store.conn, dog_code=args.code)
     dog["weights"] = k9_health.list_weights(store.conn, args.code)
-    dog["deployments"] = k9_deployments.list_deployments(store.conn, dog_code=args.code)
+    dog["deployments"] = k9_deployment_reports.list_deployments(store.conn, dog_code=args.code)
     dog["training"] = k9_training.list_training(store.conn, dog_code=args.code)
     return dog, 0

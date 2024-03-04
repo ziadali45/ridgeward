@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from ridgeward import (
     guest_access,
+    guest_access_lifecycle,
     guest_feedback,
+    guest_group_changes,
     guest_groups,
     guest_lost,
     guest_lost_outcomes,
@@ -103,10 +105,10 @@ cmd_access_list = hc.read(
 )
 cmd_access_show = hc.read(guest_access.get_request, positional="code")
 cmd_access_assign = hc.write(
-    guest_access.assign_guide, positional="code", fields=(("guide_code", "guide"),)
+    guest_access_lifecycle.assign_guide, positional="code", fields=(("guide_code", "guide"),)
 )
 cmd_access_advance = hc.write(
-    guest_access.advance_request, positional="code", fields=("status at",)
+    guest_access_lifecycle.advance_request, positional="code", fields=("status at",)
 )
 
 cmd_group_add = hc.write(
@@ -123,7 +125,7 @@ cmd_group_add = hc.write(
 cmd_group_list = hc.read(guest_groups.list_groups, fields=("status kind from_on to_on search",))
 cmd_group_show = hc.read(guest_groups.get_group, positional="code")
 cmd_group_update = hc.write(
-    guest_groups.update_group,
+    guest_group_changes.update_group,
     positional="code",
     fields=(
         "headcount chaperone_count lunch_per_person_cents equipment_per_person_cents visit_on",
@@ -131,7 +133,9 @@ cmd_group_update = hc.write(
         "notes",
     ),
 )
-cmd_group_advance = hc.write(guest_groups.advance_group, positional="code status", fields=("on",))
+cmd_group_advance = hc.write(
+    guest_group_changes.advance_group, positional="code status", fields=("on",)
+)
 
 cmd_summary = hc.attention_read(guest_reports.summary, "as_of")
 cmd_sla_report = hc.read(guest_reports.sla_report, fields=("as_of",), negative=hc.rows_negative)

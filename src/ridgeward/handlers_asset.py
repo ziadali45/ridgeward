@@ -9,7 +9,15 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import asset_lifecycle, assets, procurement, procurement_receiving, recalls, warranty
+from ridgeward import (
+    asset_lifecycle,
+    asset_reports,
+    assets,
+    procurement,
+    procurement_receiving,
+    recalls,
+    warranty,
+)
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.store import Store
@@ -35,9 +43,9 @@ cmd_asset_list = hc.read(
         "fully_depreciated as_of search",
     ),
 )
-cmd_asset_schedule = hc.read(assets.asset_schedule, positional="code")
+cmd_asset_schedule = hc.read(asset_reports.asset_schedule, positional="code")
 cmd_asset_portfolio = hc.read(
-    assets.portfolio, fields=("as_of",), negative=hc.key_negative("quarantined")
+    asset_reports.portfolio, fields=("as_of",), negative=hc.key_negative("quarantined")
 )
 cmd_asset_retire = hc.write(
     asset_lifecycle.retire_asset, positional="code", fields=("reason retired_on",)
@@ -120,7 +128,7 @@ cmd_warranty_advance = hc.write(
 
 cmd_asset_show = hc.detail(
     assets.get_asset,
-    ("open_recalls", assets.open_recall_codes, "@id"),
+    ("open_recalls", asset_reports.open_recall_codes, "@id"),
     ("warranty_claims", warranty.claims_for_asset, None),
     getter_fields=("as_of",),
 )

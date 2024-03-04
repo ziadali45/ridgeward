@@ -6,6 +6,7 @@ import argparse
 
 from ridgeward import (
     care,
+    care_handovers,
     dispatch,
     dispatch_reports,
     mutual,
@@ -89,7 +90,7 @@ cmd_patient_show = hc.detail(
     patients.get_patient,
     ("assessments", care.list_assessments, None),
     ("treatments", care.list_treatments, None),
-    ("handovers", care.list_handovers, None),
+    ("handovers", care_handovers.list_handovers, None),
 )
 
 
@@ -143,11 +144,11 @@ cmd_treatment_add = hc.write(
 )
 cmd_treatment_list = hc.read(care.list_treatments, positional="patient")
 cmd_handover_add = hc.write(
-    care.record_handover,
+    care_handovers.record_handover,
     fields=(
         ("patient_code", "patient"),
         "destination receiving_party transport_mode handed_over_at",
         hc.blank("summary"),
     ),
 )
-cmd_handover_list = hc.read(care.list_handovers, positional="patient")
+cmd_handover_list = hc.read(care_handovers.list_handovers, positional="patient")
