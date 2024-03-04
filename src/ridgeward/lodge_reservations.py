@@ -16,13 +16,8 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_catalog import get_property, get_room_type, require_open_property
-from ridgeward.lodge_common import (
-    deposit_due_cents,
-    folio_totals,
-    nightly_rates,
-    register,
-    require_inventory,
-)
+from ridgeward.lodge_common import deposit_due_cents, nightly_rates, register, require_inventory
+from ridgeward.lodge_folio_totals import folio_totals
 from ridgeward.register_lists import window_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num

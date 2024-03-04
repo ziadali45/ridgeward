@@ -13,6 +13,7 @@ from ridgeward import (
     rest_rules,
     schedule_lifecycle,
     schedule_plan,
+    schedule_reports,
     scheduling,
     scheduling_availability,
 )
@@ -69,10 +70,8 @@ cmd_plan_approve = hc.write(
     negative=hc.key_negative("unfilled"),
 )
 cmd_plan_discard = hc.write(schedule_lifecycle.discard_plan, positional="code")
-cmd_plan_fairness = hc.read(schedule_lifecycle.fairness_report, positional="code")
-cmd_plan_gaps = hc.read(
-    schedule_lifecycle.gaps_report, positional="code", negative=hc.rows_negative
-)
+cmd_plan_fairness = hc.read(schedule_reports.fairness_report, positional="code")
+cmd_plan_gaps = hc.read(schedule_reports.gaps_report, positional="code", negative=hc.rows_negative)
 
 
 def cmd_plan_explain(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
@@ -87,5 +86,5 @@ def cmd_plan_explain(store: Store, settings: Settings, args: argparse.Namespace)
 
 
 def cmd_plan_coverage(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    rows = schedule_lifecycle.coverage_report(store.conn, args.code)
+    rows = schedule_reports.coverage_report(store.conn, args.code)
     return rows, 1 if any(int(str(row["unfilled"])) for row in rows) else 0

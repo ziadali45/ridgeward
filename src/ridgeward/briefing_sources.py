@@ -11,7 +11,6 @@ rule -- lives in ``briefing``.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable
 
 from ridgeward import (
     briefing_sources_round12,
@@ -41,7 +40,7 @@ from ridgeward import (
     work_order_aging,
 )
 from ridgeward.briefing_queries import (
-    Row,
+    Source,
     as_of_moment,
     closed_detail,
     closed_unexpectedly,
@@ -59,15 +58,8 @@ from ridgeward.briefing_queries import (
     vet_detail,
 )
 
-_Row = Row
-_Detail = Callable[[_Row], str]
-# One attention source: area label, its problem rows, the row key
-# naming the item, and how the row reads as a detail line. Order is
-# the order a duty lead scans: terrain first, then people, then plant.
-_Source = tuple[str, list[_Row], str, _Detail]
 
-
-def sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
+def sources(conn: sqlite3.Connection, stamp: str) -> list[Source]:
     expired = facility_contractors.expired_insurance(conn, as_of=stamp)
     lifts_down = [
         lift
