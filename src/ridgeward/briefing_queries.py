@@ -9,6 +9,7 @@ table a duty lead scans.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 
 from ridgeward import (
     dining_venues,
@@ -25,6 +26,11 @@ from ridgeward import (
 )
 
 Row = dict[str, object]
+Detail = Callable[[Row], str]
+# One attention source: area label, its problem rows, the row key
+# naming the item, and how the row reads as a detail line. Order is
+# the order a duty lead scans: terrain first, then people, then plant.
+Source = tuple[str, list[Row], str, Detail]
 
 
 def fatigue_detail(flag: Row) -> str:
