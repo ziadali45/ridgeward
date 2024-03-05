@@ -10,6 +10,7 @@ from __future__ import annotations
 from ridgeward import handlers_common as hc
 from ridgeward import (
     ops_facility_reports,
+    ops_fleet_forecast,
     ops_fleet_reports,
     ops_lift_reports,
     ops_people_reports,
@@ -60,10 +61,10 @@ cmd_fleet_fuel_anomalies = hc.attention_read(
 )
 cmd_fleet_work_backlog = hc.attention_read(ops_fleet_reports.fleet_work_backlog, "as_of")
 cmd_fleet_parts_labour_mix = hc.attention_read(
-    ops_fleet_reports.fleet_parts_labour_mix, "from_on to_on"
+    ops_fleet_forecast.fleet_parts_labour_mix, "from_on to_on"
 )
 cmd_fleet_maintenance_forecast = hc.attention_read(
-    ops_fleet_reports.fleet_maintenance_forecast, "as_of within_days"
+    ops_fleet_forecast.fleet_maintenance_forecast, "as_of within_days"
 )
 cmd_cert_expiry_forecast = hc.attention_read(
     ops_people_reports.cert_expiry_forecast, "as_of within_days"
