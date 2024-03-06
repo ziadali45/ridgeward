@@ -18,6 +18,7 @@ from ridgeward import (
     ops_people_training,
     ops_response_aid,
     ops_response_reports,
+    ops_snow_bands,
     ops_snow_reports,
 )
 
@@ -39,8 +40,8 @@ cmd_snow_source_endurance = hc.attention_read(
     ops_snow_reports.snow_source_endurance, "as_of lookback_days"
 )
 cmd_snow_plan_adherence = hc.attention_read(ops_snow_reports.snow_plan_adherence, "from_on to_on")
-cmd_snow_wetbulb_bands = hc.attention_read(ops_snow_reports.snow_wetbulb_bands, "from_on to_on")
-cmd_snow_gun_idle = hc.attention_read(ops_snow_reports.snow_gun_idle, "as_of idle_days")
+cmd_snow_wetbulb_bands = hc.attention_read(ops_snow_bands.snow_wetbulb_bands, "from_on to_on")
+cmd_snow_gun_idle = hc.attention_read(ops_snow_bands.snow_gun_idle, "as_of idle_days")
 cmd_facility_backlog_value = hc.attention_read(ops_facility_reports.facility_backlog_value, "as_of")
 cmd_facility_cost_variance = hc.attention_read(
     ops_facility_reports.facility_cost_variance, "from_on to_on"
