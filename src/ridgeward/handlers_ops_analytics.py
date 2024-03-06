@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    ops_facility_procurement,
     ops_facility_reports,
     ops_fleet_forecast,
     ops_fleet_reports,
@@ -48,10 +49,10 @@ cmd_facility_inspection_forecast = hc.attention_read(
     ops_facility_reports.facility_inspection_forecast, "as_of within_days"
 )
 cmd_asset_warranty_horizon = hc.attention_read(
-    ops_facility_reports.asset_warranty_horizon, "as_of within_days"
+    ops_facility_procurement.asset_warranty_horizon, "as_of within_days"
 )
 cmd_procurement_vendor_scorecard = hc.attention_read(
-    ops_facility_reports.procurement_vendor_scorecard, "as_of"
+    ops_facility_procurement.procurement_vendor_scorecard, "as_of"
 )
 cmd_fleet_cost_per_hour_trend = hc.attention_read(
     ops_fleet_reports.fleet_cost_per_hour_trend, "from_on to_on"
