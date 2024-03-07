@@ -13,6 +13,7 @@ from ridgeward import (
     ops_facility_reports,
     ops_fleet_forecast,
     ops_fleet_reports,
+    ops_lift_forecast,
     ops_lift_reports,
     ops_people_reports,
     ops_people_training,
@@ -28,10 +29,10 @@ cmd_lift_check_reliability = hc.attention_read(
     ops_lift_reports.lift_check_reliability, "from_on to_on"
 )
 cmd_lift_inspection_forecast = hc.attention_read(
-    ops_lift_reports.lift_inspection_forecast, "as_of within_days"
+    ops_lift_forecast.lift_inspection_forecast, "as_of within_days"
 )
 cmd_lift_capacity_exposure = hc.attention_read(
-    ops_lift_reports.lift_capacity_exposure, "from_on to_on"
+    ops_lift_forecast.lift_capacity_exposure, "from_on to_on"
 )
 cmd_snow_gun_efficiency = hc.attention_read(
     ops_snow_reports.snow_gun_efficiency, "from_on to_on max_litres_per_cm"
