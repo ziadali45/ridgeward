@@ -16,7 +16,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.parking_common import clean_plate
 from ridgeward.parking_lots import get_lot
-from ridgeward.register_lists import incident_listing
+from ridgeward.register_incidents import incident_listing
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     INCIDENT_KINDS,
