@@ -12,7 +12,11 @@ from ridgeward import records, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError
-from ridgeward.event_register import _audit_status, _course_shape, get_event
+from ridgeward.event_register import (
+    _course_shape,
+    get_event,
+)
+from ridgeward.event_updates import _audit_status
 from ridgeward.store import Store
 
 
