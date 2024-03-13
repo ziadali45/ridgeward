@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import fleet, fleet_fuel, fleet_maintenance, grooming, radio
+from ridgeward import fleet, fleet_fuel, fleet_maintenance, grooming, radio, radio_checks
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -97,7 +97,7 @@ cmd_radio_log_list = hc.read(
     fields=(("channel_code", "channel"), ("incident_code", "incident"), "kind limit"),
 )
 cmd_radio_check_add = hc.write(
-    radio.record_check,
+    radio_checks.record_check,
     fields=(
         ("channel_code", "channel"),
         ("member_code", "member"),
@@ -109,5 +109,7 @@ cmd_radio_check_add = hc.write(
 )
 cmd_radio_check_list = hc.read(radio.list_checks, fields=(("member_code", "member"), "result"))
 cmd_radio_summary = hc.read(
-    radio.radio_summary, fields=("stale_hours",), negative=hc.key_negative("unreachable_members")
+    radio_checks.radio_summary,
+    fields=("stale_hours",),
+    negative=hc.key_negative("unreachable_members"),
 )
