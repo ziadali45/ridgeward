@@ -16,6 +16,7 @@ from ridgeward import (
     facility_contractors,
     facility_inspections,
     facility_reports,
+    facility_updates,
     work_order_aging,
     work_orders,
 )
@@ -59,10 +60,10 @@ cmd_add = hc.write(
 cmd_list = hc.read(facilities.list_facilities, fields=("status kind", hc.ZONE, "search"))
 cmd_show = hc.read(facilities.facility_detail, positional=CODE, fields=("as_of",))
 cmd_status = hc.write(
-    facilities.set_facility_status, positional=CODE, fields=("status", _blank("reason"))
+    facility_updates.set_facility_status, positional=CODE, fields=("status", _blank("reason"))
 )
 cmd_update = hc.write(
-    facilities.update_facility,
+    facility_updates.update_facility,
     positional=CODE,
     fields=("name capacity", hc.ZONE, "clear_zone notes"),
 )
