@@ -54,8 +54,7 @@ def _blank(name: str) -> tuple[str, str, Callable[[object], object]]:
 
 cmd_add = hc.write(
     facilities.create_facility,
-    positional=CODE,
-    fields=("name kind", hc.ZONE, "status capacity opened_on", hc.NOTES),
+    fields=("code name kind", hc.ZONE, "status capacity opened_on", hc.NOTES),
 )
 cmd_list = hc.read(facilities.list_facilities, fields=("status kind", hc.ZONE, "search"))
 cmd_show = hc.read(facilities.facility_detail, positional=CODE, fields=("as_of",))
