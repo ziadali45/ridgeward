@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 from typing import NamedTuple
 
 from ridgeward import dining_common as dc
-from ridgeward import members, records, timeutil, validation
+from ridgeward import dining_status, members, records, timeutil, validation
 from ridgeward.declared_creates import declared_creator, update_factory
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -228,7 +228,7 @@ class StemRegisters:
             statuses, required_for, action = status_spec
             raw_status = values.get("status")
             raw_reason = values.get("reason")
-            clean_status, clean_reason = dc.status_reason(
+            clean_status, clean_reason = dining_status.status_reason(
                 raw_status if isinstance(raw_status, str) else None,
                 statuses,
                 raw_reason if isinstance(raw_reason, str) else None,

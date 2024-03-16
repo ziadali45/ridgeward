@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation
+from ridgeward import dining_status, records, timeutil, validation
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -186,7 +186,7 @@ def set_reservation_status(
     desk argues from later -- while a no-show reason is optional
     colour on a guest who simply never arrived.
     """
-    clean_status, clean_reason = dc.required_status_reason(
+    clean_status, clean_reason = dining_status.required_status_reason(
         status,
         RESERVATION_STATUSES,
         reason,
