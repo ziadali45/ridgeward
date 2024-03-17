@@ -5,24 +5,9 @@ and listing them; post creation and status stay there."""
 
 from __future__ import annotations
 
-from ridgeward import (
-    members,
-    records,
-    timeutil,
-    validation,
-    vocab,
-)
-from ridgeward.command import (
-    _ROLE_FIELDS,
-    _ROLE_SELECT,
-    get_post,
-    require_active_post,
-)
-from ridgeward.errors import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-)
+from ridgeward import members, records, timeutil, validation, vocab
+from ridgeward.command import _ROLE_FIELDS, _ROLE_SELECT, get_post, require_active_post
+from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store
 
 

@@ -9,10 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from ridgeward import validation
-from ridgeward.dining_common import (
-    moment,
-    require_reason,
-)
+from ridgeward.dining_common import moment, require_reason
 from ridgeward.errors import EnvironmentError_
 
 

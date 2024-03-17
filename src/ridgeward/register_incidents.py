@@ -7,14 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ridgeward import (
-    records,
-    validation,
-)
-from ridgeward.register_lists import (
-    _reject_unknown,
-    window_rows,
-)
+from ridgeward import records, validation
+from ridgeward.register_lists import _reject_unknown, window_rows
 
 
 def incident_rows(
