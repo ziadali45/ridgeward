@@ -7,19 +7,10 @@ stay there."""
 from __future__ import annotations
 
 from ridgeward import guest_common as gc
-from ridgeward import (
-    timeutil,
-    validation,
-)
+from ridgeward import timeutil, validation
 from ridgeward import vocab_guest as vocab
-from ridgeward.errors import (
-    ConflictError,
-    ValidationError,
-)
-from ridgeward.guest_feedback import (
-    _transition,
-    get_feedback,
-)
+from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.guest_feedback import _transition, get_feedback
 from ridgeward.store import Store
 
 

@@ -5,17 +5,9 @@ facility record; registration and hold rules stay there."""
 
 from __future__ import annotations
 
-from ridgeward import (
-    records,
-    timeutil,
-    validation,
-    zones,
-)
+from ridgeward import records, timeutil, validation, zones
 from ridgeward import vocab_facilities as vocab
-from ridgeward.errors import (
-    ConflictError,
-    ValidationError,
-)
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.facilities import (
     apply_facility_status,
     critical_failure_open,

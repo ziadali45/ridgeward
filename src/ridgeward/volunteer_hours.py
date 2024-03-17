@@ -5,24 +5,10 @@ summary; enrolment and onboarding stay there."""
 
 from __future__ import annotations
 
-from ridgeward import (
-    records,
-    timeutil,
-    validation,
-    vocab,
-    zones,
-)
-from ridgeward.errors import (
-    ConflictError,
-    ValidationError,
-)
+from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
-from ridgeward.volunteers import (
-    _HOURS_FIELDS,
-    _HOURS_SELECT,
-    MAX_DAILY_MINUTES,
-    get_volunteer,
-)
+from ridgeward.volunteers import _HOURS_FIELDS, _HOURS_SELECT, MAX_DAILY_MINUTES, get_volunteer
 
 
 def log_hours(

@@ -8,21 +8,12 @@ from __future__ import annotations
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import (
-    fleet,
-    members,
-    records,
-    timeutil,
-    validation,
-)
+from ridgeward import fleet, members, records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.tour_departures import get_departure
 from ridgeward.tour_products import require_active_product
-from ridgeward.vocab_tour import (
-    DEPARTURE_OCCUPYING_STATUSES,
-    VEHICLE_PRODUCT_KIND,
-)
+from ridgeward.vocab_tour import DEPARTURE_OCCUPYING_STATUSES, VEHICLE_PRODUCT_KIND
 
 
 def _require_vehicle(
