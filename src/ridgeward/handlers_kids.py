@@ -18,6 +18,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     kids_attendance,
     kids_carers,
+    kids_enrolment_cancel,
     kids_enrolments,
     kids_incidents,
     kids_pickups,
@@ -78,7 +79,7 @@ cmd_enrolment_list = hc.read(
     fields=(("programme_code", "programme"), ("room_code", "room"), "status from_on to_on search"),
 )
 cmd_enrolment_cancel = hc.write(
-    kids_enrolments.cancel_enrolment, positional="code", fields=("reason at",)
+    kids_enrolment_cancel.cancel_enrolment, positional="code", fields=("reason at",)
 )
 cmd_pickup_add = hc.write(
     kids_pickups.add_pickup,
