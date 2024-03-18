@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import lift_checks, lift_inspections, lifts_common, lifts_operations, terrain_common
+from ridgeward import lift_checks, lift_inspections, lift_moves, lifts_common, terrain_common
 from ridgeward import vocab_lifts as vocab
 
 _MINUTES = (
@@ -81,8 +81,8 @@ def downtime(
     to_on: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift operating, hold, and running minutes over a period."""
-    start, end = lifts_operations.period_params(from_on, to_on)
-    lift_pk = lifts_operations.lift_pk(conn, lift_code)
+    start, end = lift_moves.period_params(from_on, to_on)
+    lift_pk = lift_moves.lift_pk(conn, lift_code)
     operation_minutes = _MINUTES.format(start="o.opened_at", end="o.closed_at")
     hold_minutes = _MINUTES.format(start="h.started_at", end="h.ended_at")
     rows = conn.execute(
@@ -147,8 +147,8 @@ def wind_holds(
     lift_code: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift wind-hold totals over a period; only lifts held."""
-    start, end = lifts_operations.period_params(from_on, to_on)
-    lift_pk = lifts_operations.lift_pk(conn, lift_code)
+    start, end = lift_moves.period_params(from_on, to_on)
+    lift_pk = lift_moves.lift_pk(conn, lift_code)
     hold_minutes = _MINUTES.format(start="h.started_at", end="h.ended_at")
     rows = conn.execute(
         "SELECT l.code AS lift_code, l.wind_limit_kmh, COUNT(*) AS holds, "

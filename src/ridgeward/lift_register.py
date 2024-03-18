@@ -9,7 +9,7 @@ while a critical defect is open or the latest inspection failed.
 
 from __future__ import annotations
 
-from ridgeward import lifts_common, lifts_operations, records, validation, zones
+from ridgeward import lift_moves, lifts_common, records, validation, zones
 from ridgeward import vocab_lifts as vocab
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError
@@ -122,7 +122,7 @@ def set_lift_status(store: Store, actor: str, code: str, status: str) -> dict[st
                 f"lift {lift['code']} still has open defects; resolve them before retiring",
                 code="lift_has_open_defects",
             )
-        lifts_operations.set_status(store, actor, lift, clean_status, reason="manual")
+        lift_moves.set_status(store, actor, lift, clean_status, reason="manual")
     return get_lift(store.conn, code)
 
 
