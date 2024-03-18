@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import lifts_common, members, records, timeutil, validation
+from ridgeward import lifts_common, lifts_operations, members, records, timeutil, validation
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -55,7 +55,7 @@ def record_inspection(
         lift = lifts_common.get_lift(store.conn, lift_code, as_of=on_day)
         lifts_common.require_not_retired(lift, "be inspected")
         inspector_pk = members.active_member_id(store.conn, inspector_code, "inspector")
-        inspection_id = lifts_common.insert_event(
+        inspection_id = lifts_operations.insert_event(
             store,
             actor,
             "record",
@@ -81,7 +81,7 @@ def record_inspection(
                     "so the operating day closes at an exact time",
                     code="missing_field",
                 )
-            lifts_common.safety_stop(
+            lifts_operations.safety_stop(
                 store,
                 actor,
                 lift,
@@ -91,7 +91,7 @@ def record_inspection(
             )
         elif lift["status"] == "closed":
             target = "maintenance" if int(str(lift["open_critical_defects"])) else "standby"
-            lifts_common.set_status(store, actor, lift, target, reason="inspection_passed")
+            lifts_operations.set_status(store, actor, lift, target, reason="inspection_passed")
     row = store.conn.execute(_INSPECTION_SELECT + "WHERE i.id = ?", (inspection_id,)).fetchone()
     return records.row_dict(row, _INSPECTION_FIELDS)
 
@@ -103,7 +103,7 @@ def list_inspections(
     kind: str | None = None,
     result: str | None = None,
 ) -> list[dict[str, object]]:
-    lift_pk = lifts_common.lift_pk(conn, lift_code)
+    lift_pk = lifts_operations.lift_pk(conn, lift_code)
     clean_kind = validation.optional_choice(kind, "kind", vocab.INSPECTION_KINDS)
     clean_result = validation.optional_choice(result, "result", vocab.INSPECTION_RESULTS)
     return records.list_rows(

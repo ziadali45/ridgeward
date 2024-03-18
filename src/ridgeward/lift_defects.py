@@ -10,7 +10,7 @@ report, so the record shows what was actually done.
 
 from __future__ import annotations
 
-from ridgeward import lifts_common, members, records, timeutil, validation
+from ridgeward import lifts_common, lifts_operations, members, records, timeutil, validation
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -75,7 +75,7 @@ def create_defect(
             clean_code,
         )
         if clean_severity == "critical":
-            lifts_common.safety_stop(
+            lifts_operations.safety_stop(
                 store, actor, lift, to_status="maintenance", at=when, reason="critical_defect"
             )
     return get_defect(store.conn, clean_code)
@@ -90,7 +90,7 @@ def list_defects(
     open_only: bool = False,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    lift_pk = lifts_common.lift_pk(conn, lift_code)
+    lift_pk = lifts_operations.lift_pk(conn, lift_code)
     clean_status = validation.optional_choice(status, "status", vocab.DEFECT_STATUSES)
     clean_severity = validation.optional_choice(severity, "severity", vocab.DEFECT_SEVERITIES)
     pattern = validation.search_pattern(search)
@@ -150,7 +150,7 @@ def advance_defect(
         if clean_status == "resolved" and defect["severity"] == "critical":
             lift = lifts_common.get_lift(store.conn, str(defect["lift_code"]), as_of=when.date())
             if lift["status"] == "maintenance" and int(str(lift["open_critical_defects"])) == 0:
-                lifts_common.set_status(
+                lifts_operations.set_status(
                     store, actor, lift, "standby", reason="critical_defect_resolved"
                 )
     return get_defect(store.conn, code)
