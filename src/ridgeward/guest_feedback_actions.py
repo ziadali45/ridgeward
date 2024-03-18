@@ -6,6 +6,8 @@ stay there."""
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from ridgeward import guest_common as gc
 from ridgeward import timeutil, validation
 from ridgeward import vocab_guest as vocab
@@ -20,6 +22,11 @@ def _require_open(feedback: dict[str, object], action: str) -> None:
             f"guest feedback {feedback['code']} is closed and cannot be {action}",
             code="feedback_closed",
         )
+
+
+def _not_before_received(feedback: dict[str, object], moment: datetime) -> None:
+    """An action cannot predate the report it answers."""
+    gc.require_not_before(moment, gc.stored_datetime(feedback["received_at"]), "at", "received_at")
 
 
 def respond_feedback(
@@ -42,9 +49,7 @@ def respond_feedback(
                 f"at {feedback['responded_at']}",
                 code="already_responded",
             )
-        gc.require_not_before(
-            responded, gc.stored_datetime(feedback["received_at"]), "at", "received_at"
-        )
+        _not_before_received(feedback, responded)
         _transition(
             store,
             actor,
@@ -81,9 +86,7 @@ def escalate_feedback(
                 f"level {vocab.MAX_ESCALATION_LEVEL}",
                 code="escalation_limit_reached",
             )
-        gc.require_not_before(
-            escalated, gc.stored_datetime(feedback["received_at"]), "at", "received_at"
-        )
+        _not_before_received(feedback, escalated)
         _transition(
             store,
             actor,
@@ -124,9 +127,7 @@ def close_feedback(
                 f"complaint {feedback['code']} cannot close before a response is recorded",
                 code="response_required",
             )
-        gc.require_not_before(
-            closed, gc.stored_datetime(feedback["received_at"]), "at", "received_at"
-        )
+        _not_before_received(feedback, closed)
         if feedback["responded_at"] is not None:
             gc.require_not_before(
                 closed, gc.stored_datetime(feedback["responded_at"]), "at", "responded_at"
