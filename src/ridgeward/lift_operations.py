@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ridgeward import lifts_common, lifts_operations, members, records, timeutil, validation
+from ridgeward import lift_moves, lifts_common, members, records, timeutil, validation
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -108,7 +108,7 @@ def open_lift(
                 f"{lift['wind_limit_kmh']} km/h limit",
                 code="wind_over_limit",
             )
-        operation_id = lifts_operations.insert_event(
+        operation_id = lift_moves.insert_event(
             store,
             actor,
             "open",
@@ -123,7 +123,7 @@ def open_lift(
             ),
             {"lift": lift["code"], "operator": operator_code, "wind_kmh": wind},
         )
-        lifts_operations.set_status(store, actor, lift, "operating", reason="opened")
+        lift_moves.set_status(store, actor, lift, "operating", reason="opened")
     return _fetch_operation(store.conn, operation_id)
 
 
@@ -140,8 +140,8 @@ def close_lift(
     with store.write_transaction():
         lift = lifts_common.get_lift(store.conn, code, as_of=when.date())
         row = _open_operation_row(store.conn, lift)
-        lifts_operations.close_open_operation(store, actor, lift, at=when, reason=clean_reason)
-        lifts_operations.set_status(store, actor, lift, "standby", reason="closed")
+        lift_moves.close_open_operation(store, actor, lift, at=when, reason=clean_reason)
+        lift_moves.set_status(store, actor, lift, "standby", reason="closed")
         operation_id = int(row["id"])
     return _fetch_operation(store.conn, operation_id)
 
@@ -170,7 +170,7 @@ def hold_lift(
             raise ConflictError(
                 f"lift {lift['code']} is already on wind hold", code="lift_already_held"
             )
-        hold_id = lifts_operations.insert_event(
+        hold_id = lift_moves.insert_event(
             store,
             actor,
             "hold",
@@ -245,8 +245,8 @@ def list_operations(
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> list[dict[str, object]]:
-    start, end = lifts_operations.period_params(from_on, to_on)
-    lift_pk = lifts_operations.lift_pk(conn, lift_code)
+    start, end = lift_moves.period_params(from_on, to_on)
+    lift_pk = lift_moves.lift_pk(conn, lift_code)
     clean_status = validation.optional_choice(status, "status", vocab.OPERATION_STATUSES)
     rows = conn.execute(
         _OPERATION_SELECT + "WHERE (? IS NULL OR o.lift_id = ?) AND (? IS NULL OR o.status = ?) "
