@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import fleet, fleet_fuel, fleet_maintenance, grooming, radio, radio_checks
+from ridgeward import (
+    fleet,
+    fleet_fuel,
+    fleet_maintenance,
+    grooming,
+    grooming_plans,
+    radio,
+    radio_checks,
+)
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -71,11 +79,11 @@ cmd_grooming_advance = hc.write(
     fields=("at pass_count fuel_litres_tenths",),
 )
 cmd_grooming_plan_set = hc.write(
-    grooming.set_plan, fields=(("zone_code", "zone"), "weekday target_time pattern priority")
+    grooming_plans.set_plan, fields=(("zone_code", "zone"), "weekday target_time pattern priority")
 )
-cmd_grooming_plan_list = hc.read(grooming.list_plans, fields=("weekday",))
+cmd_grooming_plan_list = hc.read(grooming_plans.list_plans, fields=("weekday",))
 cmd_grooming_summary = hc.read(
-    grooming.grooming_summary, negative=hc.key_negative("open_trails_not_groomed_48h")
+    grooming_plans.grooming_summary, negative=hc.key_negative("open_trails_not_groomed_48h")
 )
 cmd_channel_add = hc.write(
     radio.create_channel, fields=("code name frequency purpose status", hc.NOTES)
