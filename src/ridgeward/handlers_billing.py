@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import billing, payments, rates
+from ridgeward import billing, billing_lines, payments, rates
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.store import Store
@@ -34,7 +34,7 @@ cmd_invoice_add = hc.write(
     ),
 )
 cmd_invoice_line_add = hc.write(
-    billing.add_line,
+    billing_lines.add_line,
     fields=(
         ("invoice_code", "invoice"),
         "service description quantity unit_rate_cents",
@@ -58,7 +58,7 @@ cmd_billing_summary = hc.read(billing.billing_summary, negative=hc.key_negative(
 
 cmd_invoice_show = hc.detail(
     billing.get_invoice,
-    ("lines", billing.list_lines, None),
+    ("lines", billing_lines.list_lines, None),
     negative=hc.key_negative("overdue"),
 )
 
