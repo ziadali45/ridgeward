@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import snowpack, telemetry, weather_alerts
+from ridgeward import snowpack, snowpack_tests, telemetry, weather_alerts
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -69,7 +69,7 @@ cmd_pit_list = hc.read(snowpack.list_pits, fields=(("zone_code", "zone"), "aspec
 cmd_pit_show = hc.detail(
     snowpack.get_pit,
     ("layers", snowpack.list_layers, None),
-    ("stability_tests", snowpack.list_stability_tests, None),
+    ("stability_tests", snowpack_tests.list_stability_tests, None),
 )
 
 
@@ -83,11 +83,11 @@ cmd_layer_add = hc.write(
 )
 cmd_layer_list = hc.read(snowpack.list_layers, positional="pit")
 cmd_stability_add = hc.write(
-    snowpack.add_stability_test,
+    snowpack_tests.add_stability_test,
     fields=(("pit_code", "pit"), "kind result score fracture_depth_cm", hc.NOTES),
     negative=hc.value_negative("result", "propagation"),
 )
-cmd_stability_list = hc.read(snowpack.list_stability_tests, positional="pit")
+cmd_stability_list = hc.read(snowpack_tests.list_stability_tests, positional="pit")
 cmd_pit_summary = hc.read(
-    snowpack.pit_summary, positional="pit", negative=hc.key_negative("propagation_seen")
+    snowpack_tests.pit_summary, positional="pit", negative=hc.key_negative("propagation_seen")
 )
