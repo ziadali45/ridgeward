@@ -68,9 +68,9 @@ cmd_enrolment_add = hc.write(
         ("child_name", "child"),
         "birth_date session_date",
         ("guardian_name", "guardian"),
-        ("guardian_contact", "guardian_contact", hc.text_or_blank),
-        ("allergies", "allergies", hc.text_or_blank),
-        ("medical_notes", "medical_notes", hc.text_or_blank),
+        hc.blank("guardian_contact"),
+        hc.blank("allergies"),
+        hc.blank("medical_notes"),
         hc.NOTES,
     ),
 )
@@ -86,7 +86,7 @@ cmd_pickup_add = hc.write(
     fields=(
         ("enrolment_code", "enrolment"),
         "name relationship",
-        ("phone", "phone", hc.text_or_blank),
+        hc.blank("phone"),
         hc.NOTES,
     ),
 )
@@ -129,7 +129,7 @@ cmd_incident_add = hc.write(
         "code",
         ("enrolment_code", "enrolment"),
         "kind severity description occurred_at",
-        ("action_taken", "action_taken", hc.text_or_blank),
+        hc.blank("action_taken"),
         "parent_notified",
         hc.NOTES,
     ),

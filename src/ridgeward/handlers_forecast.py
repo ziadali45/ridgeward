@@ -63,7 +63,7 @@ cmd_bulletin_supersede = hc.write(
 cmd_rating_set = hc.write(
     forecast_content.set_rating,
     positional="code",
-    fields=("band level trend", ("rationale", "rationale", hc.text_or_blank)),
+    fields=("band level trend", hc.blank("rationale")),
 )
 cmd_problem_add = hc.write(
     forecast_content.add_problem,
@@ -79,7 +79,7 @@ cmd_problem_remove = hc.write(forecast_content.remove_problem, positional="code 
 cmd_evidence_add = hc.write(
     forecast_evidence.add_evidence,
     positional="code",
-    fields=("kind summary observed_at", ("source", "source", hc.text_or_blank)),
+    fields=("kind summary observed_at", hc.blank("source")),
 )
 cmd_forecast_matrix = hc.read(forecast_reports.danger_matrix, fields=("at",))
 cmd_problem_summary = hc.read(forecast_problems.problem_summary, fields=("at",))

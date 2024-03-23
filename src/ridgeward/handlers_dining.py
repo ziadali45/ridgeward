@@ -108,7 +108,7 @@ cmd_tab_split = hc.read(dining_tab_money.split_tab, positional="code", fields=("
 cmd_tab_pay = hc.write(
     dining_tab_money.pay_tab,
     positional="code",
-    fields=("amount_cents method", ("reference", "reference", hc.text_or_blank), "paid_at"),
+    fields=("amount_cents method", hc.blank("reference"), "paid_at"),
 )
 cmd_ingredient_add = hc.write(
     dining_inventory.create_ingredient,

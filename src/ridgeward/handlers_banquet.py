@@ -99,7 +99,7 @@ cmd_booking_add = hc.write(
         ("client_name", "client"),
         "starts_at ends_at kind layout guests",
         ("coordinator_code", "coordinator"),
-        ("contact", "contact", hc.text_or_blank),
+        hc.blank("contact"),
         hc.NOTES,
     ),
 )
@@ -143,7 +143,7 @@ cmd_vendor_add = hc.write(
     fields=(
         ("booking_code", "booking"),
         "kind name fee_cents status",
-        ("contact", "contact", hc.text_or_blank),
+        hc.blank("contact"),
         hc.NOTES,
     ),
 )

@@ -68,7 +68,7 @@ cmd_booking_add = hc.write(
         ("departure_code", "departure"),
         ("guest_name", "guest"),
         "party_size ability_level youngest_age waiver_signed",
-        ("contact", "contact", hc.text_or_blank),
+        hc.blank("contact"),
         hc.NOTES,
     ),
 )
