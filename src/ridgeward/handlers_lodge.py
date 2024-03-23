@@ -96,7 +96,7 @@ cmd_reservation_add = hc.write(
         ("room_type_code", "room_type"),
         ("guest_name", "guest"),
         "check_in_on check_out_on party_size deposit_cents deposit_method",
-        ("contact", "contact", hc.text_or_blank),
+        hc.blank("contact"),
         hc.NOTES,
     ),
 )
@@ -155,7 +155,7 @@ cmd_payment_add = hc.write(
     fields=(
         ("reservation_code", "reservation"),
         "method amount_cents",
-        ("reference", "reference", hc.text_or_blank),
+        hc.blank("reference"),
         hc.NOTES,
     ),
 )

@@ -76,7 +76,7 @@ cmd_sale_list = hc.read(
 cmd_sale_pay = hc.write(
     retail_sales_settlement.pay_sale,
     positional="code",
-    fields=("amount_cents method", ("reference", "reference", hc.text_or_blank), "paid_at"),
+    fields=("amount_cents method", hc.blank("reference"), "paid_at"),
 )
 cmd_sale_void = hc.write(
     retail_sales_settlement.void_sale, positional="code", fields=("reason at",)
@@ -101,7 +101,7 @@ cmd_stock_adjust = hc.write(
 )
 cmd_supplier_add = hc.write(
     retail_orders.create_supplier,
-    fields=("code name", ("contact", "contact", hc.text_or_blank), "lead_days status", hc.NOTES),
+    fields=("code name", hc.blank("contact"), "lead_days status", hc.NOTES),
 )
 cmd_po_add = hc.write(
     retail_orders.create_order,

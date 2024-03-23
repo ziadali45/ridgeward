@@ -87,7 +87,7 @@ cmd_deploy_add = hc.write(
         ("dog_code", "dog"),
         ("incident_code", "incident"),
         "deployed_at handler_code",
-        ("substitute_reason", "substitute_reason", hc.text_or_blank),
+        hc.blank("substitute_reason"),
         "returned_at outcome area_searched_m2",
         hc.NOTES,
     ),

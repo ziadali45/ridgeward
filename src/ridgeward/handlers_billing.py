@@ -29,7 +29,7 @@ cmd_invoice_add = hc.write(
         "code",
         ("payer_name", "payer"),
         ("incident_code", "incident"),
-        ("payer_email", "payer_email", hc.text_or_blank),
+        hc.blank("payer_email"),
         hc.NOTES,
     ),
 )
@@ -50,7 +50,7 @@ cmd_invoice_pay = hc.write(
     fields=(
         ("invoice_code", "invoice"),
         "amount_cents method paid_at",
-        ("reference", "reference", hc.text_or_blank),
+        hc.blank("reference"),
     ),
 )
 cmd_billing_summary = hc.read(billing.billing_summary, negative=hc.key_negative("overdue_invoices"))

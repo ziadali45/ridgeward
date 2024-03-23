@@ -80,7 +80,7 @@ cmd_work_labour_add = hc.write(
     fields=(
         "minutes rate_cents_per_hour",
         ("member_code", "member"),
-        ("mechanic", "mechanic", hc.text_or_blank),
+        hc.blank("mechanic"),
         "worked_on",
     ),
 )
@@ -153,7 +153,7 @@ cmd_operator_assign = hc.write(
         ("vehicle_code", "vehicle"),
         ("member_code", "member"),
         "starts_at ends_at",
-        ("purpose", "purpose", hc.text_or_blank),
+        hc.blank("purpose"),
         hc.NOTES,
     ),
 )
