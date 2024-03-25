@@ -17,6 +17,7 @@ from ridgeward import (
     incident_reports,
     incidents,
     observability,
+    observability_metrics,
     reports,
     transfer,
 )
@@ -40,9 +41,9 @@ def cmd_health(store: Store, settings: Settings, args: argparse.Namespace) -> Re
 
 
 def cmd_metrics(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    payload = observability.metrics(store.conn)
+    payload = observability_metrics.metrics(store.conn)
     if args.format == "prometheus":
-        return observability.render_prometheus(payload), 0
+        return observability_metrics.render_prometheus(payload), 0
     return payload, 0
 
 
