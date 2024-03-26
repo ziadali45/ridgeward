@@ -18,7 +18,8 @@ from datetime import date, datetime, timedelta
 
 from ridgeward import members, records, timeutil
 from ridgeward.register_lists import window_rows
-from ridgeward.stem_registers import StemRegisters, audit_status
+from ridgeward.stem_registers import StemRegisters
+from ridgeward.stem_status import audit_status
 
 __all__ = ["StemRegisters", "audit_status", "window_rows"]
 from ridgeward import dining_status

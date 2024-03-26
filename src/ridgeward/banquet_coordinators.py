@@ -18,7 +18,7 @@ from ridgeward import records, validation
 from ridgeward.banquet_common import creator, updater
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
-from ridgeward.stem_registers import unique_member
+from ridgeward.stem_status import unique_member
 from ridgeward.vocab_banquet import (
     COORDINATOR_SPECIALTIES,
     COORDINATOR_STATUSES,

@@ -5,7 +5,7 @@ from datetime import datetime
 
 import pytest
 
-from ridgeward import records, tour_common
+from ridgeward import records, stem_status, tour_common
 from ridgeward.errors import ValidationError
 
 
@@ -71,11 +71,10 @@ def test_overlap_guard_binds_occupying_statuses() -> None:
 def test_stem_audit_status_refuses_bad_table_before_writing() -> None:
     from typing import cast
 
-    from ridgeward import stem_registers
     from ridgeward.store import Store
 
     with pytest.raises(ValidationError) as caught:
-        stem_registers.audit_status(
+        stem_status.audit_status(
             cast(Store, object()),
             "dispatch",
             record={"id": 1, "code": "D-01", "status": "planned"},
