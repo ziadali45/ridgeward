@@ -15,11 +15,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.dining_inventory import get_ingredient
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
-from ridgeward.vocab_dining import (
-    ADJUSTMENT_MOVEMENT_KINDS,
-    MAX_STOCK_UNITS,
-    WASTE_KINDS,
-)
+from ridgeward.vocab_dining import ADJUSTMENT_MOVEMENT_KINDS, MAX_STOCK_UNITS, WASTE_KINDS
 
 _MOVEMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id ingredient_code venue_code kind delta_units stock_after cost_cents reason occurred_at"

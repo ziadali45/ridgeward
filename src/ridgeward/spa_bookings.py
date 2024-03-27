@@ -28,12 +28,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import window_listing
-from ridgeward.spa_common import (
-    booking_money,
-    buffered_end,
-    register,
-    require_pool_ready,
-)
+from ridgeward.spa_common import booking_money, buffered_end, register, require_pool_ready
 from ridgeward.spa_packages import require_redeemable, take_session
 from ridgeward.spa_rooms import get_room, require_open_room, room_capacity
 from ridgeward.spa_shifts import require_shift_cover

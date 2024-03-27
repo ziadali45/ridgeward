@@ -6,7 +6,7 @@ import sqlite3
 from collections.abc import Callable, Mapping
 
 from ridgeward import dining_common as dc
-from ridgeward import records, validation
+from ridgeward import dining_status, records, validation
 from ridgeward.store import Store
 
 _REQUIRED = object()
@@ -184,7 +184,7 @@ def update_factory(
         with store.write_transaction():
             record = getter(store.conn, code)
             for name, _choices in set_fields:
-                record = dc.comparable_set(record, name)
+                record = dining_status.comparable_set(record, name)
             if transform is not None:
                 record = transform(store, record)
             if guard is not None:

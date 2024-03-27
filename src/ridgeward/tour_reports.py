@@ -23,11 +23,7 @@ from functools import partial
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, timeutil, validation
 from ridgeward.tour_common import EQUIPMENT_OUTSTANDING
-from ridgeward.vocab_tour import (
-    BOOKING_STATUSES,
-    DEPARTURE_STATUSES,
-    REVENUE_GROUPINGS,
-)
+from ridgeward.vocab_tour import BOOKING_STATUSES, DEPARTURE_STATUSES, REVENUE_GROUPINGS
 
 _day_booking_sum = partial(
     drc.day_sum,

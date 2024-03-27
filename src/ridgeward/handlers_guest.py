@@ -13,6 +13,7 @@ from ridgeward import (
     guest_access,
     guest_access_lifecycle,
     guest_feedback,
+    guest_feedback_actions,
     guest_group_changes,
     guest_groups,
     guest_lost,
@@ -69,15 +70,15 @@ cmd_feedback_list = hc.read(
 )
 cmd_feedback_show = hc.read(guest_feedback.get_feedback, positional="code")
 cmd_feedback_respond = hc.write(
-    guest_feedback.respond_feedback,
+    guest_feedback_actions.respond_feedback,
     positional="code",
     fields=(("response_text", "response"), "at"),
 )
 cmd_feedback_escalate = hc.write(
-    guest_feedback.escalate_feedback, positional="code", fields=("reason at",)
+    guest_feedback_actions.escalate_feedback, positional="code", fields=("reason at",)
 )
 cmd_feedback_close = hc.write(
-    guest_feedback.close_feedback,
+    guest_feedback_actions.close_feedback,
     positional="code",
     fields=("at satisfaction_score",),
 )

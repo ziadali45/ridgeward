@@ -2,7 +2,8 @@
 
 These tuples are the single home for every enumerated value stored in the
 database. The CLI choices, the validators, and the documentation all read
-from here so they cannot drift apart. Forecast, scheduling, and asset vocabularies are defined in
+from here so they cannot drift apart. Patrol vocabularies are defined in ``vocab_patrol``;
+forecast, scheduling, and asset vocabularies in
 ``vocab_ops``, field-operations vocabularies in ``vocab_field``,
 and avalanche, evacuation, and search vocabularies in
 ``vocab_rescue``;
@@ -121,6 +122,27 @@ from ridgeward.vocab_ops import SCHEDULE_ROLES as SCHEDULE_ROLES
 from ridgeward.vocab_ops import WARRANTY_STATUSES as WARRANTY_STATUSES
 from ridgeward.vocab_ops import WARRANTY_TRANSITIONS as WARRANTY_TRANSITIONS
 from ridgeward.vocab_ops import WEEKDAY_CODES as WEEKDAY_CODES
+from ridgeward.vocab_patrol import ASSIGNMENT_ROLES as ASSIGNMENT_ROLES
+from ridgeward.vocab_patrol import ASSIGNMENT_STATUSES as ASSIGNMENT_STATUSES
+from ridgeward.vocab_patrol import CERTIFICATION_KINDS as CERTIFICATION_KINDS
+from ridgeward.vocab_patrol import CHECK_RESULTS as CHECK_RESULTS
+from ridgeward.vocab_patrol import CLOSURE_REASONS as CLOSURE_REASONS
+from ridgeward.vocab_patrol import CLOSURE_STATUSES as CLOSURE_STATUSES
+from ridgeward.vocab_patrol import EQUIPMENT_CHECK_INTERVAL_DAYS as EQUIPMENT_CHECK_INTERVAL_DAYS
+from ridgeward.vocab_patrol import EQUIPMENT_KINDS as EQUIPMENT_KINDS
+from ridgeward.vocab_patrol import EQUIPMENT_STATUSES as EQUIPMENT_STATUSES
+from ridgeward.vocab_patrol import INCIDENT_MECHANISMS as INCIDENT_MECHANISMS
+from ridgeward.vocab_patrol import INCIDENT_SEVERITIES as INCIDENT_SEVERITIES
+from ridgeward.vocab_patrol import INCIDENT_STATUSES as INCIDENT_STATUSES
+from ridgeward.vocab_patrol import INCIDENT_TRANSITIONS as INCIDENT_TRANSITIONS
+from ridgeward.vocab_patrol import MEMBER_ROLES as MEMBER_ROLES
+from ridgeward.vocab_patrol import MEMBER_STATUSES as MEMBER_STATUSES
+from ridgeward.vocab_patrol import OBSERVATION_KINDS as OBSERVATION_KINDS
+from ridgeward.vocab_patrol import ROLE_REQUIRED_CERTIFICATIONS as ROLE_REQUIRED_CERTIFICATIONS
+from ridgeward.vocab_patrol import SHIFT_STATUSES as SHIFT_STATUSES
+from ridgeward.vocab_patrol import ZONE_DIFFICULTIES as ZONE_DIFFICULTIES
+from ridgeward.vocab_patrol import ZONE_KINDS as ZONE_KINDS
+from ridgeward.vocab_patrol import ZONE_STATUSES as ZONE_STATUSES
 from ridgeward.vocab_rescue import CLUE_KINDS as CLUE_KINDS
 from ridgeward.vocab_rescue import CLUE_SIGNIFICANCE as CLUE_SIGNIFICANCE
 from ridgeward.vocab_rescue import CONTROL_METHODS as CONTROL_METHODS
@@ -139,99 +161,6 @@ from ridgeward.vocab_rescue import SEARCH_AREA_TRANSITIONS as SEARCH_AREA_TRANSI
 from ridgeward.vocab_rescue import SEARCH_METHODS as SEARCH_METHODS
 from ridgeward.vocab_rescue import SEARCH_STATUSES as SEARCH_STATUSES
 from ridgeward.vocab_rescue import SEARCH_TRANSITIONS as SEARCH_TRANSITIONS
-
-MEMBER_ROLES = ("patroller", "medic", "dispatcher", "lead", "candidate")
-MEMBER_STATUSES = ("active", "leave", "inactive")
-
-CERTIFICATION_KINDS = (
-    "patrol",
-    "first_aid",
-    "advanced_medical",
-    "avalanche_level_1",
-    "avalanche_level_2",
-    "rope_rescue",
-    "lift_evacuation",
-    "dispatch",
-)
-
-ZONE_KINDS = ("trail", "lift", "bowl", "road", "building", "terrain_park")
-ZONE_DIFFICULTIES = ("green", "blue", "black", "double_black", "unrated")
-ZONE_STATUSES = ("open", "hold", "closed")
-
-SHIFT_STATUSES = ("planned", "confirmed", "completed", "cancelled")
-ASSIGNMENT_ROLES = ("lead", "patroller", "medic", "dispatcher")
-ASSIGNMENT_STATUSES = ("assigned", "confirmed", "declined", "completed", "no_show")
-
-# Certifications a member must hold, valid on the shift date, to take a role.
-ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
-    "lead": ("patrol", "first_aid"),
-    "patroller": ("patrol",),
-    "medic": ("first_aid", "advanced_medical"),
-    "dispatcher": ("dispatch",),
-}
-
-INCIDENT_SEVERITIES = ("minor", "moderate", "serious", "critical")
-INCIDENT_STATUSES = ("reported", "dispatched", "on_scene", "transporting", "resolved", "cancelled")
-# The incident state machine. Terminal states map to the empty tuple.
-INCIDENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "reported": ("dispatched", "cancelled"),
-    "dispatched": ("on_scene", "cancelled"),
-    "on_scene": ("transporting", "resolved", "cancelled"),
-    "transporting": ("resolved", "cancelled"),
-    "resolved": (),
-    "cancelled": (),
-}
-INCIDENT_MECHANISMS = (
-    "fall",
-    "collision",
-    "medical",
-    "avalanche",
-    "lift_incident",
-    "lost_person",
-    "equipment_failure",
-    "other",
-)
-
-EQUIPMENT_KINDS = (
-    "toboggan",
-    "aed",
-    "oxygen",
-    "radio",
-    "splint_kit",
-    "avalanche_kit",
-    "rope_kit",
-    "snowmobile",
-    "backboard",
-    "first_aid_kit",
-)
-EQUIPMENT_STATUSES = ("in_service", "out_of_service", "retired")
-CHECK_RESULTS = ("pass", "fail")
-# Days between routine checks, by equipment kind.
-EQUIPMENT_CHECK_INTERVAL_DAYS: dict[str, int] = {
-    "toboggan": 30,
-    "aed": 30,
-    "oxygen": 30,
-    "radio": 90,
-    "splint_kit": 90,
-    "avalanche_kit": 90,
-    "rope_kit": 180,
-    "snowmobile": 30,
-    "backboard": 180,
-    "first_aid_kit": 30,
-}
-
-OBSERVATION_KINDS = ("weather", "avalanche", "snowpack")
-
-CLOSURE_STATUSES = ("active", "lifted")
-CLOSURE_REASONS = (
-    "avalanche_risk",
-    "weather",
-    "maintenance",
-    "incident",
-    "grooming",
-    "competition",
-    "other",
-)
 
 TEAM_KINDS = ("patrol", "rescue", "medical", "avalanche", "search", "lift")
 TEAM_STATUSES = ("active", "standby", "off_duty", "disbanded")

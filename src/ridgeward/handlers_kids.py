@@ -18,6 +18,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     kids_attendance,
     kids_carers,
+    kids_enrolment_cancel,
     kids_enrolments,
     kids_incidents,
     kids_pickups,
@@ -67,9 +68,9 @@ cmd_enrolment_add = hc.write(
         ("child_name", "child"),
         "birth_date session_date",
         ("guardian_name", "guardian"),
-        ("guardian_contact", "guardian_contact", hc.text_or_blank),
-        ("allergies", "allergies", hc.text_or_blank),
-        ("medical_notes", "medical_notes", hc.text_or_blank),
+        hc.blank("guardian_contact"),
+        hc.blank("allergies"),
+        hc.blank("medical_notes"),
         hc.NOTES,
     ),
 )
@@ -78,14 +79,14 @@ cmd_enrolment_list = hc.read(
     fields=(("programme_code", "programme"), ("room_code", "room"), "status from_on to_on search"),
 )
 cmd_enrolment_cancel = hc.write(
-    kids_enrolments.cancel_enrolment, positional="code", fields=("reason at",)
+    kids_enrolment_cancel.cancel_enrolment, positional="code", fields=("reason at",)
 )
 cmd_pickup_add = hc.write(
     kids_pickups.add_pickup,
     fields=(
         ("enrolment_code", "enrolment"),
         "name relationship",
-        ("phone", "phone", hc.text_or_blank),
+        hc.blank("phone"),
         hc.NOTES,
     ),
 )
@@ -128,7 +129,7 @@ cmd_incident_add = hc.write(
         "code",
         ("enrolment_code", "enrolment"),
         "kind severity description occurred_at",
-        ("action_taken", "action_taken", hc.text_or_blank),
+        hc.blank("action_taken"),
         "parent_notified",
         hc.NOTES,
     ),

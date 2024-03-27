@@ -26,7 +26,7 @@ cmd_asset_add = hc.write(
     assets.create_asset,
     fields=(
         "code name kind manufacturer",
-        ("model", "model", hc.text_or_blank),
+        hc.blank("model"),
         "serial_number acquired_on purchase_cost_cents salvage_cents useful_life_months",
         ("depreciation_method", "method"),
         "warranty_months",
@@ -79,7 +79,7 @@ cmd_order_receive = hc.write(
         "quantity received_on",
         ("serial_numbers", "serials", hc.split_csv),
         "asset_prefix manufacturer",
-        ("model", "model", hc.text_or_blank),
+        hc.blank("model"),
         hc.ZONE,
         "salvage_cents useful_life_months",
         ("depreciation_method", "method"),
@@ -96,12 +96,12 @@ cmd_recall_add = hc.write(
     recalls.issue_recall,
     fields=(
         "code manufacturer",
-        ("model", "model", hc.text_or_blank),
-        ("serial_prefix", "serial_prefix", hc.text_or_blank),
-        ("serial_from", "serial_from", hc.text_or_blank),
-        ("serial_to", "serial_to", hc.text_or_blank),
+        hc.blank("model"),
+        hc.blank("serial_prefix"),
+        hc.blank("serial_from"),
+        hc.blank("serial_to"),
         "severity issued_on",
-        ("description", "description", hc.text_or_blank),
+        hc.blank("description"),
     ),
     negative=hc.key_negative("quarantined_count"),
 )
@@ -122,7 +122,7 @@ cmd_warranty_file = hc.write(
 cmd_warranty_advance = hc.write(
     warranty.advance_claim,
     positional="code",
-    fields=("status", ("note", "note", hc.text_or_blank), "on cost_covered_cents"),
+    fields=("status", hc.blank("note"), "on cost_covered_cents"),
 )
 
 

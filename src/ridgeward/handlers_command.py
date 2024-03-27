@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import command, command_orders, command_periods, heli, heli_flights, heli_legs
+from ridgeward import (
+    command,
+    command_orders,
+    command_periods,
+    command_roles,
+    heli,
+    heli_flights,
+    heli_legs,
+)
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -18,11 +26,11 @@ cmd_post_list = hc.read(command.list_posts, fields=("status", ("incident_code", 
 cmd_post_show = hc.read(command.get_post, positional="code")
 cmd_post_status = hc.write(command.set_post_status, positional="code status")
 cmd_role_assign = hc.write(
-    command.assign_role,
+    command_roles.assign_role,
     fields=(("post_code", "post"), "role", ("member_code", "member"), hc.blank("agency"), hc.NOTES),
 )
-cmd_role_relieve = hc.write(command.relieve_role, fields=(("post_code", "post"), "role"))
-cmd_role_list = hc.read(command.list_roles, positional="post", fields=("include_relieved",))
+cmd_role_relieve = hc.write(command_roles.relieve_role, fields=(("post_code", "post"), "role"))
+cmd_role_list = hc.read(command_roles.list_roles, positional="post", fields=("include_relieved",))
 cmd_period_add = hc.write(
     command_periods.add_period, fields=(("post_code", "post"), "starts_at ends_at")
 )

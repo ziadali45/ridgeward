@@ -99,7 +99,7 @@ cmd_booking_add = hc.write(
         ("guest_conditions", "conditions", hc.split_csv),
         "member_discount",
         ("package_code", "package"),
-        ("contact", "contact", hc.text_or_blank),
+        hc.blank("contact"),
         hc.NOTES,
     ),
 )

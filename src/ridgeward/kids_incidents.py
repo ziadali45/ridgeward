@@ -13,7 +13,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.kids_enrolments import get_enrolment
-from ridgeward.register_lists import incident_listing
+from ridgeward.register_incidents import incident_listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import INCIDENT_KINDS, INCIDENT_SEVERITIES
 

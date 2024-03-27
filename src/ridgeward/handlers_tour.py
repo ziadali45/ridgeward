@@ -17,6 +17,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     tour_booking_status,
     tour_bookings,
+    tour_departure_create,
     tour_departure_status,
     tour_departures,
     tour_field,
@@ -39,7 +40,7 @@ cmd_product_update = hc.write(
     fields=("name duration_minutes capacity price_cents min_age ability_level status notes",),
 )
 cmd_departure_add = hc.write(
-    tour_departures.create_departure,
+    tour_departure_create.create_departure,
     fields=(
         "code",
         ("product_code", "product"),
@@ -67,7 +68,7 @@ cmd_booking_add = hc.write(
         ("departure_code", "departure"),
         ("guest_name", "guest"),
         "party_size ability_level youngest_age waiver_signed",
-        ("contact", "contact", hc.text_or_blank),
+        hc.blank("contact"),
         hc.NOTES,
     ),
 )

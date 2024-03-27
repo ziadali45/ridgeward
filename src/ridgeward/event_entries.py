@@ -12,7 +12,7 @@ an entry races under the number it was checked in with.
 
 from __future__ import annotations
 
-from ridgeward import event_register, records, timeutil, validation
+from ridgeward import event_register, event_updates, records, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, DuplicateError, ValidationError
@@ -167,7 +167,7 @@ def add_entry(
             ),
             {"code": clean_code, "event": event["code"], "status": status, "paid_cents": paid},
         )
-        event_register.sync_capacity_status(store, actor, event)
+        event_updates.sync_capacity_status(store, actor, event)
     return get_entry(store.conn, clean_code)
 
 

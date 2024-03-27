@@ -44,7 +44,7 @@ cmd_check_record = hc.write(
         ("segment_code", "segment"),
         ("member_code", "member"),
         "result checked_at",
-        ("condition_notes", "condition_notes", hc.text_or_blank),
+        hc.blank("condition_notes"),
     ),
 )
 cmd_check_list = hc.read(terrain_boundary_checks.list_checks, positional="segment")

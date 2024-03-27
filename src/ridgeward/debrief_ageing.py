@@ -7,11 +7,7 @@ debrief_reports."""
 
 from __future__ import annotations
 
-from ridgeward import (
-    records,
-    timeutil,
-    vocab_debrief,
-)
+from ridgeward import records, timeutil, vocab_debrief
 
 
 def action_ageing(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
