@@ -28,11 +28,10 @@ _SERVICE_SELECT = (
     "JOIN snow_guns g ON g.id = t.gun_id JOIN zones z ON z.id = g.zone_id "
     "LEFT JOIN members m ON m.id = t.assigned_member_id "
 )
-_SERVICE_FIELDS_TEXT = (
+_SERVICE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code gun_code zone_code title priority status assigned_member_code "
     "opened_on due_on completed_on notes"
 )
-_SERVICE_FIELDS: tuple[str, ...] = tuple(_SERVICE_FIELDS_TEXT.split())
 _PRIORITY_ORDER = (
     "CASE t.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END"
 )

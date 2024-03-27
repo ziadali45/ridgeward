@@ -22,6 +22,7 @@ from ridgeward import (
     lodge_reservation_status,
     lodge_reservations,
     lodge_rooms,
+    lodge_seasons,
     lodge_stays,
 )
 
@@ -76,7 +77,7 @@ cmd_room_update = hc.write(
     ),
 )
 cmd_season_add = hc.write(
-    lodge_catalog.create_season,
+    lodge_seasons.create_season,
     fields=(
         "code",
         ("room_type_code", "room_type"),
@@ -85,7 +86,7 @@ cmd_season_add = hc.write(
     ),
 )
 cmd_season_list = hc.read(
-    lodge_catalog.list_seasons,
+    lodge_seasons.list_seasons,
     fields=(("room_type_code", "room_type"), "from_on to_on"),
 )
 cmd_reservation_add = hc.write(
@@ -95,7 +96,7 @@ cmd_reservation_add = hc.write(
         ("room_type_code", "room_type"),
         ("guest_name", "guest"),
         "check_in_on check_out_on party_size deposit_cents deposit_method",
-        ("contact", "contact", hc.text_or_blank),
+        hc.blank("contact"),
         hc.NOTES,
     ),
 )
@@ -154,7 +155,7 @@ cmd_payment_add = hc.write(
     fields=(
         ("reservation_code", "reservation"),
         "method amount_cents",
-        ("reference", "reference", hc.text_or_blank),
+        hc.blank("reference"),
         hc.NOTES,
     ),
 )

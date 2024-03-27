@@ -16,7 +16,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.parking_common import clean_plate
 from ridgeward.parking_lots import get_lot
-from ridgeward.register_lists import incident_listing
+from ridgeward.register_incidents import incident_listing
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
     INCIDENT_KINDS,
@@ -31,11 +31,10 @@ _INCIDENT_SELECT = (
     "FROM parking_incidents i JOIN parking_lots l ON l.id = i.lot_id "
     "LEFT JOIN parking_entries e ON e.id = i.entry_id "
 )
-_INCIDENT_FIELDS_TEXT = (
+_INCIDENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code lot_code entry_code plate kind severity status occurred_at "
     "description tow_company tow_fee_cents resolved_at resolution notes"
 )
-_INCIDENT_FIELDS: tuple[str, ...] = tuple(_INCIDENT_FIELDS_TEXT.split())
 
 
 def get_incident(conn: records.Connection, code: str) -> dict[str, object]:

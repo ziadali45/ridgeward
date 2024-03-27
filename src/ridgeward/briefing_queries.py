@@ -9,11 +9,12 @@ table a duty lead scans.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 
 from ridgeward import (
     dining_venues,
     event_register,
-    fleet_service,
+    fleet_service_completion,
     kids_reports,
     retail_orders,
     spa_bookings,
@@ -25,6 +26,11 @@ from ridgeward import (
 )
 
 Row = dict[str, object]
+Detail = Callable[[Row], str]
+# One attention source: area label, its problem rows, the row key
+# naming the item, and how the row reads as a detail line. Order is
+# the order a duty lead scans: terrain first, then people, then plant.
+Source = tuple[str, list[Row], str, Detail]
 
 
 def fatigue_detail(flag: Row) -> str:
@@ -168,4 +174,4 @@ def unconfirmed_spa(conn: sqlite3.Connection, stamp: str) -> list[Row]:
 
 def overdue_service(conn: sqlite3.Connection) -> list[Row]:
     """Fleet service schedules at or past their meter interval."""
-    return [row for row in fleet_service.service_due(conn) if row["state"] == "overdue"]
+    return [row for row in fleet_service_completion.service_due(conn) if row["state"] == "overdue"]

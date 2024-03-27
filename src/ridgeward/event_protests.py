@@ -24,11 +24,10 @@ _PROTEST_SELECT = (
     "JOIN events e ON e.id = pr.event_id "
     "JOIN event_entries en ON en.id = pr.entry_id "
 )
-_PROTEST_FIELDS_TEXT = (
+_PROTEST_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code event_code entry_code entrant_name filed_by filed_at grounds status "
     "decided_at decision_notes amended_outcome amended_finish_time_ms notes"
 )
-_PROTEST_FIELDS: tuple[str, ...] = tuple(_PROTEST_FIELDS_TEXT.split())
 
 
 def get_protest(conn: records.Connection, code: str) -> dict[str, object]:

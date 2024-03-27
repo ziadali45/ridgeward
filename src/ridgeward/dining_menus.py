@@ -40,21 +40,19 @@ _MENU_SELECT = (
     "WHERE i.menu_id = m.id) AS priciest_cents "
     "FROM dining_menus m JOIN dining_venues v ON v.id = m.venue_id "
 )
-_MENU_FIELDS_TEXT = (
+_MENU_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code venue_code name service starts_minute ends_minute "
     "items_count available_items cheapest_cents priciest_cents notes"
 )
-_MENU_FIELDS: tuple[str, ...] = tuple(_MENU_FIELDS_TEXT.split())
 _ITEM_SELECT = (
     "SELECT i.*, m.code AS menu_code, m.service AS service, "
     "v.code AS venue_code FROM dining_items i "
     "JOIN dining_menus m ON m.id = i.menu_id "
     "JOIN dining_venues v ON v.id = m.venue_id "
 )
-_ITEM_FIELDS_TEXT = (
+_ITEM_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code menu_code venue_code service name category price_cents prep_minutes notes"
 )
-_ITEM_FIELDS: tuple[str, ...] = tuple(_ITEM_FIELDS_TEXT.split())
 # Default service windows in minutes after midnight: breakfast
 # 07:00-11:00, lunch 11:00-15:30, dinner 17:00-22:00, bar
 # 11:00-23:00, all day 07:00-22:00. A menu may state its own.

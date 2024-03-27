@@ -9,7 +9,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.register_lists import incident_listing
+from ridgeward.register_incidents import incident_listing
 from ridgeward.store import Store
 from ridgeward.tour_departures import get_departure
 from ridgeward.vocab_tour import INCIDENT_KINDS, INCIDENT_SEVERITIES, MAX_TURNAROUND_MINUTES

@@ -18,6 +18,7 @@ from ridgeward import (
     event_register,
     event_reports,
     event_results,
+    event_updates,
 )
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
@@ -36,7 +37,7 @@ cmd_add = hc.write(
 )
 cmd_list = hc.read(event_register.list_events, fields=("status kind", hc.ZONE, "search"))
 cmd_update = hc.write(
-    event_register.update_event,
+    event_updates.update_event,
     positional="code",
     fields=("name entry_fee_cents capacity notes",),
 )

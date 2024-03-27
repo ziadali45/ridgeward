@@ -12,6 +12,7 @@ import argparse
 from ridgeward import handlers_common as hc
 from ridgeward import (
     terrain_boundary,
+    terrain_boundary_checks,
     terrain_closures,
     terrain_features,
     terrain_history,
@@ -38,17 +39,17 @@ cmd_segment_list = hc.read(
 )
 cmd_segment_status = hc.write(terrain_boundary.set_segment_status, positional="code status")
 cmd_check_record = hc.write(
-    terrain_boundary.record_check,
+    terrain_boundary_checks.record_check,
     fields=(
         ("segment_code", "segment"),
         ("member_code", "member"),
         "result checked_at",
-        ("condition_notes", "condition_notes", hc.text_or_blank),
+        hc.blank("condition_notes"),
     ),
 )
-cmd_check_list = hc.read(terrain_boundary.list_checks, positional="segment")
+cmd_check_list = hc.read(terrain_boundary_checks.list_checks, positional="segment")
 cmd_checks_overdue = hc.read(
-    terrain_boundary.overdue_checks, fields=("as_of",), negative=hc.rows_negative
+    terrain_boundary_checks.overdue_checks, fields=("as_of",), negative=hc.rows_negative
 )
 cmd_repair_add = hc.write(
     terrain_repairs.create_repair,
@@ -136,7 +137,7 @@ def _history_stats(rows: list[dict[str, object]]) -> dict[str, object]:
 
 def cmd_segment_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
     segment = terrain_boundary.get_segment(store.conn, args.code, as_of=args.as_of)
-    checks = terrain_boundary.list_checks(store.conn, args.code)
+    checks = terrain_boundary_checks.list_checks(store.conn, args.code)
     segment["checks"] = checks
     segment["repairs"] = terrain_repairs.list_repairs(store.conn, segment_code=args.code)
     segment.update(_history_stats(checks))

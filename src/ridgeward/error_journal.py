@@ -212,9 +212,7 @@ def trend(conn: records.Connection, *, days: int = 14) -> dict[str, object]:
         "total": sum(int(str(entry["events"])) for entry in series),
         "busiest_day": busiest["day"] if int(str(busiest["events"])) else None,
         "days_with_errors": sum(1 for entry in series if int(str(entry["events"]))),
-        "internal_error_days": sum(
-            1 for entry in series if int(str(entry["internal_errors"]))
-        ),
+        "internal_error_days": sum(1 for entry in series if int(str(entry["internal_errors"]))),
         "series": series,
     }
 

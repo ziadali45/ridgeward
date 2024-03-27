@@ -17,16 +17,9 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import MONEY_KEYS, line_money, margin_bps, refuse
-from ridgeward.retail_products import get_product
 from ridgeward.retail_shops import get_shop
-from ridgeward.retail_stock import move_stock
 from ridgeward.store import Store
-from ridgeward.vocab_retail import (
-    MAX_DISCOUNT_PCT,
-    MAX_LINE_QUANTITY,
-    SALE_STATUSES,
-    STAFF_DISCOUNT_PCT,
-)
+from ridgeward.vocab_retail import MAX_DISCOUNT_PCT, SALE_STATUSES, STAFF_DISCOUNT_PCT
 
 _SALE_SELECT = (
     "SELECT v.*, s.code AS shop_code, "
@@ -40,19 +33,18 @@ _SALE_SELECT = (
     "(SELECT COUNT(*) FROM retail_returns r WHERE r.sale_id = v.id) AS returns_count "
     "FROM retail_sales v JOIN retail_shops s ON s.id = v.shop_id "
 )
-_SALE_FIELDS_TEXT = (
+_SALE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code shop_code customer_name status discount_pct discount_reason "
     "opened_at completed_at void_reason paid_cents line_count units "
     "refunded_cents returns_count notes"
 )
-_SALE_FIELDS: tuple[str, ...] = tuple(_SALE_FIELDS_TEXT.split())
-_LINE_FIELDS_TEXT = (
+_LINE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id sale_code product_code product_name category quantity "
     "unit_price_cents unit_cost_cents tax_bps"
 )
-_LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
-_PAYMENT_FIELDS_TEXT = "id sale_code method amount_cents reference paid_at"
-_PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
+_PAYMENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id sale_code method amount_cents reference paid_at"
+)
 
 
 def _line_dict(row: records.Row, discount_pct: int) -> dict[str, object]:
@@ -200,109 +192,3 @@ def sale_payments(conn: records.Connection, sale_pk: int) -> list[dict[str, obje
         (sale_pk,),
     ).fetchall()
     return [records.row_dict(row, _PAYMENT_FIELDS) for row in rows]
-
-
-def add_sale_line(
-    store: Store,
-    actor: str,
-    *,
-    sale_code: str,
-    product_code: str,
-    quantity: int = 1,
-    at: str | None = None,
-) -> dict[str, object]:
-    """Ring a product onto an open sale at today's shelf price.
-
-    Stock leaves the shelf now, in the same transaction, so two
-    tills cannot sell the same last unit. Ringing the same
-    product again at the same snapshot grows the existing line;
-    after a reprice it starts a second line at the new price.
-    """
-    clean_quantity = validation.require_int(
-        quantity, "quantity", minimum=1, maximum=MAX_LINE_QUANTITY
-    )
-    occurred = dc.moment(at, "at")
-    with store.write_transaction():
-        sale = get_sale(store.conn, sale_code)
-        require_open_sale(sale, "take new lines")
-        product = get_product(store.conn, product_code)
-        if product["shop_code"] != sale["shop_code"]:
-            refuse(
-                f"product {product['code']} belongs to {product['shop_code']},"
-                f"sale {sale['code']} is at {sale['shop_code']}",
-                "product_wrong_shop",
-            )
-        if product["status"] != "active":
-            refuse(
-                f"product {product['code']} is discontinued at {product['shop_code']}",
-                "product_discontinued",
-            )
-        move_stock(
-            store,
-            actor,
-            product,
-            "sale",
-            -clean_quantity,
-            ref_code=str(sale["code"]),
-            occurred_text=timeutil.format_datetime(occurred),
-        )
-        existing = store.conn.execute(
-            "SELECT id, quantity FROM retail_sale_lines WHERE sale_id = ? "
-            "AND product_id = ? AND unit_price_cents = ? AND unit_cost_cents = ? "
-            "AND tax_bps = ?",
-            (
-                sale["id"],
-                product["id"],
-                product["price_cents"],
-                product["cost_cents"],
-                product["tax_bps"],
-            ),
-        ).fetchone()
-        if existing is not None:
-            merged = int(existing["quantity"]) + clean_quantity
-            if merged > MAX_LINE_QUANTITY:
-                refuse(
-                    f"line quantity {merged} exceeds {MAX_LINE_QUANTITY}", "line_quantity_exceeded"
-                )
-            store.conn.execute(
-                "UPDATE retail_sale_lines SET quantity = ?, updated_at = ? WHERE id = ?",
-                (merged, timeutil.now_stamp(), existing["id"]),
-            )
-            line_pk = int(existing["id"])
-            store.audit(
-                actor,
-                "update",
-                "retail_sale_line",
-                line_pk,
-                {"sale": sale["code"], "product": product["code"], "quantity": merged},
-            )
-        else:
-            line_pk = store.insert_audited(
-                actor,
-                "create",
-                "retail_sale_line",
-                "INSERT INTO retail_sale_lines(sale_id, product_id, product_code, "
-                "product_name, category, quantity, unit_price_cents, "
-                "unit_cost_cents, tax_bps, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    sale["id"],
-                    product["id"],
-                    product["code"],
-                    product["name"],
-                    product["category"],
-                    clean_quantity,
-                    product["price_cents"],
-                    product["cost_cents"],
-                    product["tax_bps"],
-                    timeutil.now_stamp(),
-                    timeutil.now_stamp(),
-                ),
-                {"sale": sale["code"], "product": product["code"], "quantity": clean_quantity},
-            )
-        fresh = get_sale(store.conn, str(sale["code"]))
-        line = next(item for item in sale_lines(store.conn, fresh) if item["id"] == line_pk)
-    line["sale_total_cents"] = fresh["total_cents"]
-    line["sale_balance_cents"] = fresh["balance_cents"]
-    line["stock_units"] = get_product(store.conn, product_code)["stock_units"]
-    return line

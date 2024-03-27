@@ -21,6 +21,7 @@ _REVIEW_SELECT = (
 )
 _REVIEW_FIELDS = ("id", "action_code", "reviewer_code", "reviewed_at", "verdict", "note")
 
+
 def overdue_actions(conn: records.Connection, *, as_of: str | None = None) -> dict[str, object]:
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     actions = list_actions(conn, as_of=timeutil.format_date(when))

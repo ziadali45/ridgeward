@@ -155,26 +155,24 @@ class _Options(TypedDict, total=False):
     negative: Negative | None
 
 
-def write(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
-    """A mutation handler: actor first, then the declared bindings."""
-    return _handler(
-        call,
-        mutate=True,
-        positional=options.get("positional", ""),
-        fields=options.get("fields", ()),
-        negative=options.get("negative"),
-    )
+def _declared(mutate: bool) -> Callable[..., Handler]:
+    """A declared handler factory: write resolves the actor first,
+    read passes the connection; both forward the declared bindings."""
+
+    def declare(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
+        return _handler(
+            call,
+            mutate=mutate,
+            positional=options.get("positional", ""),
+            fields=options.get("fields", ()),
+            negative=options.get("negative"),
+        )
+
+    return declare
 
 
-def read(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
-    """A query handler: the connection, then the declared bindings."""
-    return _handler(
-        call,
-        mutate=False,
-        positional=options.get("positional", ""),
-        fields=options.get("fields", ()),
-        negative=options.get("negative"),
-    )
+write = _declared(True)
+read = _declared(False)
 
 
 # A detail attachment: payload key, child call, and how the parent

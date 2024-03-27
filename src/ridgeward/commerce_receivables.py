@@ -13,7 +13,7 @@ import sqlite3
 from ridgeward import commerce_common as cc
 from ridgeward import dining_common as dc
 from ridgeward import timeutil
-from ridgeward.lodge_common import folio_totals
+from ridgeward.lodge_folio_totals import folio_totals
 from ridgeward.retail_common import line_money
 from ridgeward.vocab_commerce import AGE_BUCKETS
 

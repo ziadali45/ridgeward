@@ -15,7 +15,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
-from ridgeward.lodge_common import refresh_folio
+from ridgeward.lodge_folio_totals import refresh_folio
 from ridgeward.lodge_reservations import get_reservation, reservation_view
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -27,10 +27,12 @@ from ridgeward.vocab_lodge import (
     PAYMENT_METHODS,
 )
 
-_CHARGE_FIELDS_TEXT = "id reservation_code kind description quantity unit_cents total_cents notes"
-_CHARGE_FIELDS = tuple(_CHARGE_FIELDS_TEXT.split())
-_PAYMENT_FIELDS_TEXT = "id reservation_code purpose method amount_cents reference notes"
-_PAYMENT_FIELDS = tuple(_PAYMENT_FIELDS_TEXT.split())
+_CHARGE_FIELDS = records.field_tuple(
+    "id reservation_code kind description quantity unit_cents total_cents notes"
+)
+_PAYMENT_FIELDS = records.field_tuple(
+    "id reservation_code purpose method amount_cents reference notes"
+)
 _CHARGEABLE = ("held", "confirmed", "checked_in")
 
 

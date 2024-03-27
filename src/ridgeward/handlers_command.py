@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import command, command_orders, command_periods, heli, heli_legs
+from ridgeward import (
+    command,
+    command_orders,
+    command_periods,
+    command_roles,
+    heli,
+    heli_flights,
+    heli_legs,
+)
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -18,11 +26,11 @@ cmd_post_list = hc.read(command.list_posts, fields=("status", ("incident_code", 
 cmd_post_show = hc.read(command.get_post, positional="code")
 cmd_post_status = hc.write(command.set_post_status, positional="code status")
 cmd_role_assign = hc.write(
-    command.assign_role,
+    command_roles.assign_role,
     fields=(("post_code", "post"), "role", ("member_code", "member"), hc.blank("agency"), hc.NOTES),
 )
-cmd_role_relieve = hc.write(command.relieve_role, fields=(("post_code", "post"), "role"))
-cmd_role_list = hc.read(command.list_roles, positional="post", fields=("include_relieved",))
+cmd_role_relieve = hc.write(command_roles.relieve_role, fields=(("post_code", "post"), "role"))
+cmd_role_list = hc.read(command_roles.list_roles, positional="post", fields=("include_relieved",))
 cmd_period_add = hc.write(
     command_periods.add_period, fields=(("post_code", "post"), "starts_at ends_at")
 )
@@ -98,7 +106,9 @@ def cmd_flight_list(store: Store, settings: Settings, args: argparse.Namespace) 
 
 
 cmd_flight_show = hc.read(heli.get_flight, positional="code")
-cmd_flight_advance = hc.write(heli.advance_flight, fields=("code status", hc.blank("reason")))
+cmd_flight_advance = hc.write(
+    heli_flights.advance_flight, fields=("code status", hc.blank("reason"))
+)
 cmd_leg_add = hc.write(
     heli_legs.add_leg,
     fields=(("flight_code", "flight"), "kind started_at ended_at load_kg", hc.NOTES),
@@ -108,7 +118,7 @@ cmd_leg_list = hc.read(heli_legs.list_legs, positional="flight")
 
 
 def cmd_heli_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    summary = heli.heli_summary(store.conn)
+    summary = heli_flights.heli_summary(store.conn)
     flights = summary["flights_by_status"]
     open_count = 0
     if isinstance(flights, dict):

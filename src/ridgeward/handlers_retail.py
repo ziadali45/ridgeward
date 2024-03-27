@@ -14,14 +14,17 @@ import argparse
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    retail_order_lines,
     retail_orders,
     retail_products,
     retail_receiving,
     retail_reports,
     retail_returns,
+    retail_sale_lines,
     retail_sales,
     retail_sales_settlement,
     retail_shops,
+    retail_shrinkage,
     retail_stock,
 )
 from ridgeward.config import Settings
@@ -64,7 +67,7 @@ cmd_sale_add = hc.write(
     ),
 )
 cmd_sale_line_add = hc.write(
-    retail_sales.add_sale_line,
+    retail_sale_lines.add_sale_line,
     fields=(("sale_code", "sale"), ("product_code", "product"), "quantity at"),
 )
 cmd_sale_list = hc.read(
@@ -73,7 +76,7 @@ cmd_sale_list = hc.read(
 cmd_sale_pay = hc.write(
     retail_sales_settlement.pay_sale,
     positional="code",
-    fields=("amount_cents method", ("reference", "reference", hc.text_or_blank), "paid_at"),
+    fields=("amount_cents method", hc.blank("reference"), "paid_at"),
 )
 cmd_sale_void = hc.write(
     retail_sales_settlement.void_sale, positional="code", fields=("reason at",)
@@ -98,14 +101,14 @@ cmd_stock_adjust = hc.write(
 )
 cmd_supplier_add = hc.write(
     retail_orders.create_supplier,
-    fields=("code name", ("contact", "contact", hc.text_or_blank), "lead_days status", hc.NOTES),
+    fields=("code name", hc.blank("contact"), "lead_days status", hc.NOTES),
 )
 cmd_po_add = hc.write(
     retail_orders.create_order,
     fields=("code", ("supplier_code", "supplier"), ("shop_code", "shop"), "expected_on", hc.NOTES),
 )
 cmd_po_line_add = hc.write(
-    retail_orders.add_order_line,
+    retail_order_lines.add_order_line,
     fields=(("order_code", "order"), ("product_code", "product"), "quantity unit_cost_cents"),
 )
 cmd_po_list = hc.read(
@@ -120,7 +123,7 @@ cmd_po_receive = hc.write(
 cmd_summary = hc.attention_read(retail_reports.summary, "as_of")
 cmd_revenue = hc.read(retail_reports.revenue, fields=("by from_on to_on",))
 cmd_shrinkage = hc.attention_read(
-    retail_reports.shrinkage_report, ("shop_code", "shop"), "from_on to_on"
+    retail_shrinkage.shrinkage_report, ("shop_code", "shop"), "from_on to_on"
 )
 
 

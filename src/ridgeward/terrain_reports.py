@@ -12,6 +12,7 @@ import sqlite3
 
 from ridgeward import (
     terrain_boundary,
+    terrain_boundary_checks,
     terrain_common,
     terrain_features,
     terrain_inspections,
@@ -113,7 +114,7 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
                 "ORDER BY z.code"
             ).fetchall()
         ],
-        "overdue_checks": len(terrain_boundary.overdue_checks(conn, as_of=stamp)),
+        "overdue_checks": len(terrain_boundary_checks.overdue_checks(conn, as_of=stamp)),
         "overdue_inspections": len(terrain_inspections.inspections_due(conn, as_of=stamp)),
         "overdue_repairs": len(overdue_repairs),
     }
@@ -221,7 +222,7 @@ def sweep(conn: sqlite3.Connection, *, as_of: str | None = None) -> list[dict[st
                 "due_on": repair["due_on"],
             }
         )
-    for segment in terrain_boundary.overdue_checks(conn, as_of=stamp):
+    for segment in terrain_boundary_checks.overdue_checks(conn, as_of=stamp):
         items.append(
             {
                 "band": 1,

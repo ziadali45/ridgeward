@@ -12,12 +12,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import forecast_regions, vocab
-from ridgeward.forecast_reports_common import (
-    _coverage,
-    _current_row,
-    _last_published,
-    _moment,
-)
+from ridgeward.forecast_reports_common import _coverage, _current_row, _last_published, _moment
 
 
 def stale_regions(conn: sqlite3.Connection, *, at: str | None = None) -> dict[str, object]:

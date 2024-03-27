@@ -10,7 +10,7 @@ report, so the record shows what was actually done.
 
 from __future__ import annotations
 
-from ridgeward import lifts_common, members, records, timeutil, validation
+from ridgeward import lift_moves, lifts_common, members, records, timeutil, validation
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -20,11 +20,10 @@ _DEFECT_SELECT = (
     "FROM lift_defects d JOIN lifts l ON l.id = d.lift_id "
     "JOIN members m ON m.id = d.reported_by_id "
 )
-_DEFECT_FIELDS_TEXT = (
+_DEFECT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code lift_code title severity status reported_by_code reported_at "
     "resolved_at resolution notes"
 )
-_DEFECT_FIELDS: tuple[str, ...] = tuple(_DEFECT_FIELDS_TEXT.split())
 _SEVERITY_ORDER = (
     "CASE d.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END"
 )
@@ -76,7 +75,7 @@ def create_defect(
             clean_code,
         )
         if clean_severity == "critical":
-            lifts_common.safety_stop(
+            lift_moves.safety_stop(
                 store, actor, lift, to_status="maintenance", at=when, reason="critical_defect"
             )
     return get_defect(store.conn, clean_code)
@@ -91,7 +90,7 @@ def list_defects(
     open_only: bool = False,
     search: str | None = None,
 ) -> list[dict[str, object]]:
-    lift_pk = lifts_common.lift_pk(conn, lift_code)
+    lift_pk = lift_moves.lift_pk(conn, lift_code)
     clean_status = validation.optional_choice(status, "status", vocab.DEFECT_STATUSES)
     clean_severity = validation.optional_choice(severity, "severity", vocab.DEFECT_SEVERITIES)
     pattern = validation.search_pattern(search)
@@ -151,7 +150,7 @@ def advance_defect(
         if clean_status == "resolved" and defect["severity"] == "critical":
             lift = lifts_common.get_lift(store.conn, str(defect["lift_code"]), as_of=when.date())
             if lift["status"] == "maintenance" and int(str(lift["open_critical_defects"])) == 0:
-                lifts_common.set_status(
+                lift_moves.set_status(
                     store, actor, lift, "standby", reason="critical_defect_resolved"
                 )
     return get_defect(store.conn, code)

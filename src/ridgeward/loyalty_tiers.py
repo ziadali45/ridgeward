@@ -39,11 +39,10 @@ _TIER_SELECT = (
     "WHERE e.tier_code = t.code AND e.status = 'posted') AS points_posted "
     "FROM loyalty_tiers t "
 )
-_TIER_FIELDS_TEXT = (
+_TIER_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name threshold_points earn_multiplier_bps status status_reason "
     "gated_rewards earns_posted points_posted notes"
 )
-_TIER_FIELDS: tuple[str, ...] = tuple(_TIER_FIELDS_TEXT.split())
 
 
 def _tier_dict(row: records.Row) -> dict[str, object]:

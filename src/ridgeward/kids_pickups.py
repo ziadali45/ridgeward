@@ -17,8 +17,9 @@ from ridgeward.kids_enrolments import get_enrolment
 from ridgeward.store import Store
 from ridgeward.vocab_kids import PICKUP_RELATIONSHIPS, PICKUP_STATUSES
 
-_PICKUP_FIELDS_TEXT = "id enrolment_code name relationship phone status notes"
-_PICKUP_FIELDS: tuple[str, ...] = tuple(_PICKUP_FIELDS_TEXT.split())
+_PICKUP_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id enrolment_code name relationship phone status notes"
+)
 _PICKUP_SELECT = (
     "SELECT k.*, e.code AS enrolment_code FROM kids_pickups k "
     "JOIN kids_enrolments e ON e.id = k.enrolment_id "
