@@ -30,11 +30,7 @@ from ridgeward.tour_common import (
     window_rows,
 )
 from ridgeward.tour_products import get_product
-from ridgeward.vocab_tour import (
-    DEPARTURE_STATUSES,
-    GUIDE_CERTIFICATIONS,
-    PRODUCT_KINDS,
-)
+from ridgeward.vocab_tour import DEPARTURE_STATUSES, GUIDE_CERTIFICATIONS, PRODUCT_KINDS
 
 _DEPARTURE_SELECT = (
     "SELECT d.*, p.code AS product_code, p.name AS product_name, "

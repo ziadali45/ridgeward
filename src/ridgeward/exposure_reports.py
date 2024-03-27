@@ -8,13 +8,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from ridgeward import (
-    members,
-    records,
-    timeutil,
-    wellness,
-    wellness_sleep,
-)
+from ridgeward import members, records, timeutil, wellness, wellness_sleep
 from ridgeward.exposure import _EXPOSURE_SELECT
 
 

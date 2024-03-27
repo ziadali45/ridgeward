@@ -17,12 +17,7 @@ from typing import TYPE_CHECKING
 
 from ridgeward import timeutil, validation
 from ridgeward.errors import ValidationError
-from ridgeward.records_core import (
-    record_id,
-    require_identifier,
-    require_status,
-    require_transition,
-)
+from ridgeward.records_core import record_id, require_identifier, require_status, require_transition
 
 if TYPE_CHECKING:
     from ridgeward.store import Store

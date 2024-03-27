@@ -10,12 +10,7 @@ never reached directly from requested.
 from __future__ import annotations
 
 from ridgeward import guest_common as gc
-from ridgeward import (
-    members,
-    records,
-    timeutil,
-    validation,
-)
+from ridgeward import members, records, timeutil, validation
 from ridgeward import vocab_guest as vocab
 from ridgeward.errors import ConflictError
 from ridgeward.guest_access import _require_no_overlap, _transition, get_request

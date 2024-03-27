@@ -11,10 +11,7 @@ from ridgeward.retail_common import refuse
 from ridgeward.retail_orders import get_order, order_lines
 from ridgeward.retail_products import get_product
 from ridgeward.store import Store
-from ridgeward.vocab_retail import (
-    MAX_COST_CENTS,
-    MAX_ORDER_QUANTITY,
-)
+from ridgeward.vocab_retail import MAX_COST_CENTS, MAX_ORDER_QUANTITY
 
 
 def add_order_line(
