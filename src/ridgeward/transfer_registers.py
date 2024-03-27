@@ -25,11 +25,7 @@ from ridgeward import (
     zones,
 )
 from ridgeward import export_fields as ef
-from ridgeward.transfer_fields import (
-    _Importer,
-    _register_importer,
-    gated_importer,
-)
+from ridgeward.transfer_fields import _Importer, _register_importer, gated_importer
 from ridgeward.transfer_registers_guest import GUEST_IMPORTERS
 from ridgeward.transfer_registers_ops import OPS_IMPORTERS
 from ridgeward.transfer_registers_round12 import ROUND12_IMPORTERS

@@ -18,11 +18,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.dining_venues import get_venue
 from ridgeward.store import Store
-from ridgeward.vocab_dining import (
-    INGREDIENT_UNITS,
-    MAX_STOCK_UNITS,
-    MAX_UNIT_COST_CENTS,
-)
+from ridgeward.vocab_dining import INGREDIENT_UNITS, MAX_STOCK_UNITS, MAX_UNIT_COST_CENTS
 
 _INGREDIENT_SELECT = (
     "SELECT g.*, v.code AS venue_code, "

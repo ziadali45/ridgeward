@@ -32,10 +32,7 @@ from ridgeward.tour_money import fee_terms as fee_terms
 from ridgeward.tour_money import notice_cancellation as notice_cancellation
 from ridgeward.tour_money import settle_status as settle_status
 from ridgeward.tour_money import settled_canceller as settled_canceller
-from ridgeward.vocab_tour import (
-    GUIDE_CERTIFICATIONS,
-    LOSS_FEE_CENTS,
-)
+from ridgeward.vocab_tour import GUIDE_CERTIFICATIONS, LOSS_FEE_CENTS
 
 
 def require_no_overlap(

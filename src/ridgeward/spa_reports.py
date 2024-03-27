@@ -26,11 +26,7 @@ from functools import partial
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
 from ridgeward.ticketing_common import num
-from ridgeward.vocab_spa import (
-    BOOKING_STATUSES,
-    REVENUE_GROUPINGS,
-    ROOM_STATUSES,
-)
+from ridgeward.vocab_spa import BOOKING_STATUSES, REVENUE_GROUPINGS, ROOM_STATUSES
 
 _booking_day_total = partial(drc.day_sum, "spa_bookings b", "date(b.starts_at)")
 

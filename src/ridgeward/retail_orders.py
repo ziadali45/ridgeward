@@ -18,11 +18,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import refuse
 from ridgeward.retail_shops import get_shop
 from ridgeward.store import Store
-from ridgeward.vocab_retail import (
-    MAX_LEAD_DAYS,
-    ORDER_STATUSES,
-    SUPPLIER_STATUSES,
-)
+from ridgeward.vocab_retail import MAX_LEAD_DAYS, ORDER_STATUSES, SUPPLIER_STATUSES
 
 _SUPPLIER_SELECT = (
     "SELECT u.*, "

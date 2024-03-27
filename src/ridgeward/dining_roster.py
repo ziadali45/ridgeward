@@ -11,10 +11,7 @@ from ridgeward import members, records, snowmaking_common, timeutil, validation
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
-from ridgeward.vocab_dining import (
-    MAX_ROSTER_SHIFT_HOURS,
-    ROSTER_ROLES,
-)
+from ridgeward.vocab_dining import MAX_ROSTER_SHIFT_HOURS, ROSTER_ROLES
 
 _ROSTER_SELECT = (
     "SELECT s.*, v.code AS venue_code, m.code AS member_code, "

@@ -19,11 +19,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import MONEY_KEYS, line_money, margin_bps, refuse
 from ridgeward.retail_shops import get_shop
 from ridgeward.store import Store
-from ridgeward.vocab_retail import (
-    MAX_DISCOUNT_PCT,
-    SALE_STATUSES,
-    STAFF_DISCOUNT_PCT,
-)
+from ridgeward.vocab_retail import MAX_DISCOUNT_PCT, SALE_STATUSES, STAFF_DISCOUNT_PCT
 
 _SALE_SELECT = (
     "SELECT v.*, s.code AS shop_code, "
