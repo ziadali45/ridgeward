@@ -6,13 +6,7 @@ snow_runs."""
 
 from __future__ import annotations
 
-from ridgeward import (
-    records,
-    snow_guns,
-    snow_windows,
-    timeutil,
-    vocab_snowmaking,
-)
+from ridgeward import records, snow_guns, snow_windows, timeutil, vocab_snowmaking
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.snow_runs import get_run, require_no_overlap, stop_gun
 from ridgeward.store import Store

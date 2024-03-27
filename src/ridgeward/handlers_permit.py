@@ -32,7 +32,7 @@ cmd_permit_issue = hc.write(
         ("trailhead_code", "trailhead"),
         ("leader_name", "leader"),
         "contact party_size route starts_on expected_return_at",
-        ("vehicle_plate", "vehicle_plate", hc.text_or_blank),
+        hc.blank("vehicle_plate"),
         hc.NOTES,
     ),
 )

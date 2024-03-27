@@ -14,9 +14,7 @@ from ridgeward.retail_products import get_product
 from ridgeward.retail_sales import get_sale, require_open_sale, sale_lines
 from ridgeward.retail_stock import move_stock
 from ridgeward.store import Store
-from ridgeward.vocab_retail import (
-    MAX_LINE_QUANTITY,
-)
+from ridgeward.vocab_retail import MAX_LINE_QUANTITY
 
 
 def add_sale_line(

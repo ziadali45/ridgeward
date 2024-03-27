@@ -11,44 +11,11 @@ from collections.abc import Callable, Mapping
 from typing import NamedTuple
 
 from ridgeward import dining_common as dc
-from ridgeward import members, records, timeutil, validation
+from ridgeward import dining_status, records, validation
 from ridgeward.declared_creates import declared_creator, update_factory
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ValidationError
+from ridgeward.stem_status import audit_status
 from ridgeward.store import Store
-
-
-def audit_status(
-    store: Store,
-    actor: str,
-    *,
-    record: dict[str, object],
-    table: str,
-    entity: str,
-    status: str,
-    reason: str,
-    extra: dict[str, object] | None = None,
-) -> None:
-    """Move one coded row's status and reason, audited with actor.
-
-    The table name comes only from literal call sites in the tour
-    modules and is identifier-checked; every value travels as a
-    bound parameter. Runs inside the caller's write transaction,
-    so a departure cancellation and the booking refunds it
-    cascades into commit together.
-    """
-    records.require_identifier(table, "table")
-    store.conn.execute(
-        f"UPDATE {table} SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
-        (status, reason, timeutil.now_stamp(), record["id"]),
-    )
-    detail: dict[str, object] = {
-        "code": record["code"],
-        "from": record["status"],
-        "to": status,
-        "reason": reason,
-    }
-    detail.update(extra or {})
-    store.audit(actor, "status", entity, int(str(record["id"])), detail)
 
 
 class StemMechanics(NamedTuple):
@@ -228,7 +195,7 @@ class StemRegisters:
             statuses, required_for, action = status_spec
             raw_status = values.get("status")
             raw_reason = values.get("reason")
-            clean_status, clean_reason = dc.status_reason(
+            clean_status, clean_reason = dining_status.status_reason(
                 raw_status if isinstance(raw_status, str) else None,
                 statuses,
                 raw_reason if isinstance(raw_reason, str) else None,
@@ -298,26 +265,3 @@ class StemRegisters:
             )
 
         return declared_creator(getter, fields, columns, insert, **options)  # type: ignore[arg-type]
-
-
-def unique_member(
-    table: str, label: str, error_code: str, duplicate_code: str, role: str
-) -> Callable[[Store, dict[str, object]], None]:
-    """Prepare step linking one active member, once per register."""
-    records.require_identifier(table, "table")
-
-    def prepare(store: Store, cleaned: dict[str, object]) -> None:
-        member = members.active_member(
-            store.conn, str(cleaned["member_code"]), label, error_code=error_code
-        )
-        existing = store.conn.execute(
-            f"SELECT code FROM {table} WHERE member_id = ?", (records.record_id(member),)
-        ).fetchone()
-        if existing is not None:
-            raise ConflictError(
-                f"member {member['code']} is already {role} {existing['code']}",
-                code=duplicate_code,
-            )
-        cleaned["member_id"] = records.record_id(member)
-
-    return prepare

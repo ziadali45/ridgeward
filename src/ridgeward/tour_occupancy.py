@@ -12,9 +12,7 @@ import sqlite3
 from ridgeward.dining_reports_common import dc
 from ridgeward.tour_common import guests_subquery, unsigned_subquery
 from ridgeward.tour_reports import _window
-from ridgeward.vocab_tour import (
-    MAX_GUIDE_MINUTES_PER_DAY,
-)
+from ridgeward.vocab_tour import MAX_GUIDE_MINUTES_PER_DAY
 
 
 def occupancy(

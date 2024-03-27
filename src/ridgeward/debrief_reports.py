@@ -11,13 +11,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import (
-    debrief_action_reviews,
-    debrief_lessons,
-    records,
-    timeutil,
-    vocab_debrief,
-)
+from ridgeward import debrief_action_reviews, debrief_lessons, records, timeutil, vocab_debrief
 from ridgeward.errors import ValidationError
 
 

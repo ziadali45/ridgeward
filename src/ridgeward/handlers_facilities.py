@@ -8,7 +8,6 @@ insurance, summary attention) exit 1 so scripts can gate on them.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
 
 from ridgeward import (
     building_systems,
@@ -16,6 +15,7 @@ from ridgeward import (
     facility_contractors,
     facility_inspections,
     facility_reports,
+    facility_updates,
     work_order_aging,
     work_orders,
 )
@@ -47,22 +47,17 @@ CONTRACTOR = ("contractor_code", "contractor")
 OVERDUE_FIELDS = ("as_of", FACILITY)
 
 
-def _blank(name: str) -> tuple[str, str, Callable[[object], object]]:
-    return (name, name, hc.text_or_blank)
-
-
 cmd_add = hc.write(
     facilities.create_facility,
-    positional=CODE,
-    fields=("name kind", hc.ZONE, "status capacity opened_on", hc.NOTES),
+    fields=("code name kind", hc.ZONE, "status capacity opened_on", hc.NOTES),
 )
 cmd_list = hc.read(facilities.list_facilities, fields=("status kind", hc.ZONE, "search"))
 cmd_show = hc.read(facilities.facility_detail, positional=CODE, fields=("as_of",))
 cmd_status = hc.write(
-    facilities.set_facility_status, positional=CODE, fields=("status", _blank("reason"))
+    facility_updates.set_facility_status, positional=CODE, fields=("status", hc.blank("reason"))
 )
 cmd_update = hc.write(
-    facilities.update_facility,
+    facility_updates.update_facility,
     positional=CODE,
     fields=("name capacity", hc.ZONE, "clear_zone notes"),
 )
@@ -116,9 +111,9 @@ cmd_work_advance = hc.write(
     positional=CODE,
     fields=(
         "status",
-        _blank("blocked_reason"),
+        hc.blank("blocked_reason"),
         "actual_cost_cents",
-        _blank("completion_note"),
+        hc.blank("completion_note"),
         "completed_on",
     ),
 )
@@ -149,8 +144,8 @@ cmd_contractor_add = hc.write(
     positional=CODE,
     fields=(
         "name trade insurance_expires_on",
-        _blank("email"),
-        _blank("phone"),
+        hc.blank("email"),
+        hc.blank("phone"),
         "status",
         hc.NOTES,
     ),

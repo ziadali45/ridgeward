@@ -10,13 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import (
-    forecast,
-    forecast_content,
-    forecast_evidence,
-    forecast_regions,
-    vocab,
-)
+from ridgeward import forecast, forecast_content, forecast_evidence, forecast_regions, vocab
 from ridgeward.forecast_reports_common import (
     _coverage,
     _current_row,
