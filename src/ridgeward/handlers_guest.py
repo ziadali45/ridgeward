@@ -9,7 +9,17 @@ summary while its attention count is non-zero.
 
 from __future__ import annotations
 
-from ridgeward import guest_access, guest_feedback, guest_groups, guest_lost, guest_reports
+from ridgeward import (
+    guest_access,
+    guest_access_lifecycle,
+    guest_feedback,
+    guest_feedback_actions,
+    guest_group_changes,
+    guest_groups,
+    guest_lost,
+    guest_lost_outcomes,
+    guest_reports,
+)
 from ridgeward import handlers_common as hc
 
 cmd_lost_add = hc.write(
@@ -32,15 +42,15 @@ cmd_lost_list = hc.read(
 )
 cmd_lost_show = hc.read(guest_lost.get_lost_item, positional="code", fields=("as_of",))
 cmd_lost_claim = hc.write(
-    guest_lost.claim_item,
+    guest_lost_outcomes.claim_item,
     positional="code",
     fields=(("claimant_name", "claimant"), "proof at"),
 )
 cmd_lost_return = hc.write(
-    guest_lost.return_item, positional="code", fields=("at supervisor_note",)
+    guest_lost_outcomes.return_item, positional="code", fields=("at supervisor_note",)
 )
 cmd_lost_dispose = hc.write(
-    guest_lost.dispose_item, positional="code", fields=("method on supervisor_note",)
+    guest_lost_outcomes.dispose_item, positional="code", fields=("method on supervisor_note",)
 )
 
 cmd_feedback_add = hc.write(
@@ -60,15 +70,15 @@ cmd_feedback_list = hc.read(
 )
 cmd_feedback_show = hc.read(guest_feedback.get_feedback, positional="code")
 cmd_feedback_respond = hc.write(
-    guest_feedback.respond_feedback,
+    guest_feedback_actions.respond_feedback,
     positional="code",
     fields=(("response_text", "response"), "at"),
 )
 cmd_feedback_escalate = hc.write(
-    guest_feedback.escalate_feedback, positional="code", fields=("reason at",)
+    guest_feedback_actions.escalate_feedback, positional="code", fields=("reason at",)
 )
 cmd_feedback_close = hc.write(
-    guest_feedback.close_feedback,
+    guest_feedback_actions.close_feedback,
     positional="code",
     fields=("at satisfaction_score",),
 )
@@ -96,10 +106,10 @@ cmd_access_list = hc.read(
 )
 cmd_access_show = hc.read(guest_access.get_request, positional="code")
 cmd_access_assign = hc.write(
-    guest_access.assign_guide, positional="code", fields=(("guide_code", "guide"),)
+    guest_access_lifecycle.assign_guide, positional="code", fields=(("guide_code", "guide"),)
 )
 cmd_access_advance = hc.write(
-    guest_access.advance_request, positional="code", fields=("status at",)
+    guest_access_lifecycle.advance_request, positional="code", fields=("status at",)
 )
 
 cmd_group_add = hc.write(
@@ -116,7 +126,7 @@ cmd_group_add = hc.write(
 cmd_group_list = hc.read(guest_groups.list_groups, fields=("status kind from_on to_on search",))
 cmd_group_show = hc.read(guest_groups.get_group, positional="code")
 cmd_group_update = hc.write(
-    guest_groups.update_group,
+    guest_group_changes.update_group,
     positional="code",
     fields=(
         "headcount chaperone_count lunch_per_person_cents equipment_per_person_cents visit_on",
@@ -124,7 +134,9 @@ cmd_group_update = hc.write(
         "notes",
     ),
 )
-cmd_group_advance = hc.write(guest_groups.advance_group, positional="code status", fields=("on",))
+cmd_group_advance = hc.write(
+    guest_group_changes.advance_group, positional="code status", fields=("on",)
+)
 
 cmd_summary = hc.attention_read(guest_reports.summary, "as_of")
 cmd_sla_report = hc.read(guest_reports.sla_report, fields=("as_of",), negative=hc.rows_negative)

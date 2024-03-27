@@ -16,12 +16,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
-from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil
 from ridgeward.register_lists import window_rows
-from ridgeward.stem_registers import StemRegisters, audit_status
+from ridgeward.stem_registers import StemRegisters
+from ridgeward.stem_status import audit_status
 
 __all__ = ["StemRegisters", "audit_status", "window_rows"]
+from ridgeward import dining_status
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.tour_money import booking_money as booking_money
@@ -31,10 +32,7 @@ from ridgeward.tour_money import fee_terms as fee_terms
 from ridgeward.tour_money import notice_cancellation as notice_cancellation
 from ridgeward.tour_money import settle_status as settle_status
 from ridgeward.tour_money import settled_canceller as settled_canceller
-from ridgeward.vocab_tour import (
-    GUIDE_CERTIFICATIONS,
-    LOSS_FEE_CENTS,
-)
+from ridgeward.vocab_tour import GUIDE_CERTIFICATIONS, LOSS_FEE_CENTS
 
 
 def require_no_overlap(
@@ -238,7 +236,7 @@ def booking_status_setter(
         settled_at_text: str | None = None,
         reason: str | None = None,
     ) -> dict[str, object]:
-        clean_status, clean_reason, settled_at = dc.booking_status_prologue(
+        clean_status, clean_reason, settled_at = dining_status.booking_status_prologue(
             status, statuses, reason, settled_at_text
         )
         extra: dict[str, object] = {}

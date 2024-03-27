@@ -8,6 +8,7 @@ from ridgeward import (
     evacplans,
     liftevac,
     materials,
+    search_reports,
     searchareas,
     searchclues,
     searchops,
@@ -122,7 +123,7 @@ cmd_search_op_list = hc.read(searchops.list_operations, fields=("status",))
 cmd_search_op_show = hc.detail(
     searchops.get_operation,
     ("areas", searchareas.list_areas, "operation_code"),
-    ("summary", searchops.operation_summary, None),
+    ("summary", search_reports.operation_summary, None),
 )
 
 
@@ -167,9 +168,9 @@ cmd_search_clue_add = hc.write(
 cmd_search_clue_list = hc.read(
     searchclues.list_clues, positional="operation", fields=("significance",)
 )
-cmd_search_summary = hc.read(searchops.operation_summary, positional="operation")
+cmd_search_summary = hc.read(search_reports.operation_summary, positional="operation")
 cmd_search_gaps = hc.read(
-    searchops.operation_gaps,
+    search_reports.operation_gaps,
     positional="operation",
     negative=hc.key_negative("attention_count"),
 )

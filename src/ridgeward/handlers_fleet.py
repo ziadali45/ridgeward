@@ -10,11 +10,13 @@ in handlers_ground beside grooming and radio.
 from __future__ import annotations
 
 from ridgeward import (
+    fleet_assignments,
     fleet_common,
     fleet_inspections,
     fleet_ops,
     fleet_reports,
     fleet_service,
+    fleet_service_completion,
     fleet_wear,
     fleet_work,
     fleet_work_lines,
@@ -42,13 +44,13 @@ cmd_service_list = hc.read(
 )
 
 cmd_service_complete = hc.write(
-    fleet_service.complete_schedule,
+    fleet_service_completion.complete_schedule,
     positional="code",
     fields=("cost_cents done_on odometer_km engine_hours", hc.NOTES),
 )
 
 cmd_service_due = hc.read(
-    fleet_service.service_due,
+    fleet_service_completion.service_due,
     fields=(("vehicle_code", "vehicle"),),
     negative=hc.rows_negative,
 )
@@ -78,7 +80,7 @@ cmd_work_labour_add = hc.write(
     fields=(
         "minutes rate_cents_per_hour",
         ("member_code", "member"),
-        ("mechanic", "mechanic", hc.text_or_blank),
+        hc.blank("mechanic"),
         "worked_on",
     ),
 )
@@ -145,18 +147,18 @@ cmd_licence_list = hc.read(
 )
 
 cmd_operator_assign = hc.write(
-    fleet_ops.assign_operator,
+    fleet_assignments.assign_operator,
     fields=(
         "code",
         ("vehicle_code", "vehicle"),
         ("member_code", "member"),
         "starts_at ends_at",
-        ("purpose", "purpose", hc.text_or_blank),
+        hc.blank("purpose"),
         hc.NOTES,
     ),
 )
 cmd_operator_list = hc.read(
-    fleet_ops.list_assignments,
+    fleet_assignments.list_assignments,
     fields=(("vehicle_code", "vehicle"), ("member_code", "member"), "status on"),
 )
 

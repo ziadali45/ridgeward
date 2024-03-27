@@ -49,7 +49,7 @@ cmd_member_add = hc.write(
     loyalty_members.create_member,
     fields=(
         "code name",
-        ("email", "email", hc.text_or_blank),
+        hc.blank("email"),
         ("pass_code", "pass"),
         "enrolled_on",
         hc.NOTES,
@@ -119,7 +119,7 @@ cmd_earn_add = hc.write(
         ("member_code", "member"),
         ("source_kind", "source"),
         "spend_cents base_points earned_on expiry_months",
-        ("reference", "reference", hc.text_or_blank),
+        hc.blank("reference"),
         hc.NOTES,
     ),
 )

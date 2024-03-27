@@ -68,7 +68,6 @@ DEPARTURE_TRANSITIONS: dict[str, tuple[str, ...]] = {
 # Statuses that still hold the guide (and vehicle) for overlap
 # purposes, including a tour already out or already run.
 DEPARTURE_OCCUPYING_STATUSES = ("scheduled", "confirmed", "weather_hold", "departed", "completed")
-DEPARTURE_LIVE_STATUSES = ("scheduled", "confirmed", "weather_hold")
 
 BOOKING_STATUSES = ("booked", "checked_in", "no_show", "cancelled")
 # Checked-in guests are on the manifest and cannot cancel; a

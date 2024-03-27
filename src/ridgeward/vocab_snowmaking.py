@@ -70,7 +70,6 @@ RUN_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "completed": (),
     "cancelled": (),
 }
-RUN_CONFLICT_STATUSES = ("planned", "started", "completed")
 MAX_RUN_HOURS = 24
 MAX_WATER_LITRES = 100_000_000
 MAX_ENERGY_KWH_X10 = 10_000_000
@@ -80,7 +79,6 @@ MAX_SNOW_DEPTH_CM = 200
 # maintenance: the gun returns to ready only when the last open
 # critical task closes.
 SERVICE_PRIORITIES = ("low", "normal", "high", "critical")
-SERVICE_PRIORITY_RANK: dict[str, int] = {"critical": 0, "high": 1, "normal": 2, "low": 3}
 SERVICE_STATUSES = ("open", "in_progress", "done", "cancelled")
 SERVICE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "open": ("in_progress", "done", "cancelled"),

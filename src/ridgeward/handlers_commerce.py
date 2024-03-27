@@ -15,15 +15,19 @@ from ridgeward import (
     commerce_capacity_gates,
     commerce_cohorts,
     commerce_cohorts_money,
+    commerce_discounts,
     commerce_exposure,
     commerce_forward,
+    commerce_guest_impact,
     commerce_loyalty,
     commerce_people,
+    commerce_pipeline,
     commerce_receivables,
     commerce_refund_ageing,
     commerce_revenue,
     commerce_yield,
     commerce_yield_day,
+    commerce_yield_parking,
 )
 from ridgeward import handlers_common as hc
 
@@ -32,7 +36,7 @@ cmd_reconciliation = hc.attention_read(commerce_revenue.reconciliation, "from_on
 cmd_refund_ageing = hc.attention_read(commerce_refund_ageing.refund_ageing, "as_of area")
 
 cmd_discount_leakage = hc.attention_read(
-    commerce_revenue.discount_leakage, "from_on to_on threshold_bps"
+    commerce_discounts.discount_leakage, "from_on to_on threshold_bps"
 )
 
 cmd_cancellation = hc.attention_read(commerce_cohorts.cancellation, "from_on to_on threshold_bps")
@@ -55,7 +59,7 @@ cmd_spa_yield = hc.attention_read(commerce_yield_day.spa_yield, "from_on to_on")
 
 cmd_tour_yield = hc.attention_read(commerce_yield_day.tour_yield, "from_on to_on")
 
-cmd_parking_yield = hc.attention_read(commerce_yield_day.parking_yield, "from_on to_on")
+cmd_parking_yield = hc.attention_read(commerce_yield_parking.parking_yield, "from_on to_on")
 
 cmd_dining_yield = hc.attention_read(commerce_capacity.dining_yield, "from_on to_on")
 
@@ -71,7 +75,7 @@ cmd_school_yield = hc.attention_read(commerce_people.school_yield, "from_on to_o
 
 cmd_rental_yield = hc.attention_read(commerce_people.rental_yield, "from_on to_on")
 
-cmd_guest_impact = hc.attention_read(commerce_people.guest_impact, "from_on to_on")
+cmd_guest_impact = hc.attention_read(commerce_guest_impact.guest_impact, "from_on to_on")
 
 cmd_deposit_exposure = hc.attention_read(commerce_exposure.deposit_exposure, "as_of")
 
@@ -79,7 +83,7 @@ cmd_receivables_ageing = hc.attention_read(commerce_receivables.receivables_agei
 
 cmd_unused_value = hc.attention_read(commerce_receivables.unused_value, "as_of point_value_cents")
 
-cmd_pipeline = hc.attention_read(commerce_forward.pipeline, "as_of months")
+cmd_pipeline = hc.attention_read(commerce_pipeline.pipeline, "as_of months")
 
 cmd_lead_time = hc.attention_read(commerce_forward.lead_time, "from_on to_on")
 

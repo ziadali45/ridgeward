@@ -25,10 +25,9 @@ _MOVEMENT_SELECT = (
     "JOIN retail_products p ON p.id = mv.product_id "
     "JOIN retail_shops s ON s.id = p.shop_id "
 )
-_MOVEMENT_FIELDS_TEXT = (
+_MOVEMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id product_code shop_code kind delta_units stock_after cost_cents reason ref_code occurred_at"
 )
-_MOVEMENT_FIELDS: tuple[str, ...] = tuple(_MOVEMENT_FIELDS_TEXT.split())
 
 
 def move_stock(

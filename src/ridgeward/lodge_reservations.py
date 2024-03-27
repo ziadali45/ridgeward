@@ -16,13 +16,8 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_catalog import get_property, get_room_type, require_open_property
-from ridgeward.lodge_common import (
-    deposit_due_cents,
-    folio_totals,
-    nightly_rates,
-    register,
-    require_inventory,
-)
+from ridgeward.lodge_common import deposit_due_cents, nightly_rates, register, require_inventory
+from ridgeward.lodge_folio_totals import folio_totals
 from ridgeward.register_lists import window_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -38,7 +33,7 @@ _RES_SELECT = (
     "JOIN lodge_room_types t ON t.id = v.room_type_id "
     "LEFT JOIN lodge_rooms r ON r.id = v.room_id "
 )
-_RES_FIELDS_TEXT = (
+_RES_FIELDS = records.field_tuple(
     "id code property_code room_type_code room_code guest_name contact party_size "
     "check_in_on check_out_on nights base_rate_cents first_night_cents "
     "last_night_cents room_total_cents deposit_due_cents deposit_paid_cents "
@@ -46,7 +41,6 @@ _RES_FIELDS_TEXT = (
     "late_fee_cents checked_in_at checked_out_at settled_at folio_status "
     "guest_no_shows notes"
 )
-_RES_FIELDS = tuple(_RES_FIELDS_TEXT.split())
 
 
 def _res_dict(row: records.Row) -> dict[str, object]:

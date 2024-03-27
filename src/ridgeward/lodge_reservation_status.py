@@ -7,16 +7,11 @@ included."""
 from __future__ import annotations
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, tour_common, validation
+from ridgeward import dining_status, records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_room_type, require_open_property
-from ridgeward.lodge_common import (
-    cancellation_terms,
-    move_status,
-    no_show_terms,
-    refresh_folio,
-    require_inventory,
-)
+from ridgeward.lodge_common import cancellation_terms, move_status, no_show_terms, require_inventory
+from ridgeward.lodge_folio_totals import refresh_folio
 from ridgeward.lodge_reservations import get_reservation, reservation_view
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -98,7 +93,7 @@ def set_reservation_status(
             "check-in and check-out have their own commands",
             code="invalid_state_transition",
         )
-    _, clean_reason = dc.status_reason(
+    _, clean_reason = dining_status.status_reason(
         clean_status,
         RESERVATION_STATUSES,
         reason,

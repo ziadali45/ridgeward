@@ -29,13 +29,12 @@ _BULLETIN_SELECT = (
     "LEFT JOIN forecast_bulletins old ON old.id = b.supersedes_id "
     "LEFT JOIN forecast_bulletins new ON new.id = b.superseded_by_id "
 )
-_BULLETIN_FIELDS_TEXT = (
+_BULLETIN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code region_code region_name region_status region_id author_id "
     "author_code reviewer_code valid_from valid_until status headline summary "
     "no_problem_statement supersedes_code superseded_by_code published_at "
     "overall_danger notes"
 )
-_BULLETIN_FIELDS: tuple[str, ...] = tuple(_BULLETIN_FIELDS_TEXT.split())
 
 _fetch_bulletin = records.code_getter(
     _BULLETIN_SELECT + "WHERE b.code = ?", _BULLETIN_FIELDS, "bulletin", "bulletin_not_found"

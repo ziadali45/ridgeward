@@ -18,8 +18,9 @@ _OFFICIAL_SELECT = (
     "m.name AS member_name FROM event_officials o "
     "JOIN events e ON e.id = o.event_id JOIN members m ON m.id = o.member_id "
 )
-_OFFICIAL_FIELDS_TEXT = "id event_code member_code member_name role notes"
-_OFFICIAL_FIELDS: tuple[str, ...] = tuple(_OFFICIAL_FIELDS_TEXT.split())
+_OFFICIAL_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id event_code member_code member_name role notes"
+)
 
 
 def _mutable_event(store: Store, event_code: str, role: str) -> tuple[str, dict[str, object]]:

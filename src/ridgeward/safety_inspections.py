@@ -22,8 +22,9 @@ from ridgeward.safety import (
 )
 from ridgeward.store import Store
 
-_INSPECTION_FIELDS_TEXT = "id sign_code inspector_code inspected_on condition action notes"
-_INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
+_INSPECTION_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id sign_code inspector_code inspected_on condition action notes"
+)
 
 
 def inspect_sign(

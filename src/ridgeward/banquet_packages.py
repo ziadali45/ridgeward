@@ -42,11 +42,10 @@ _PACKAGE_SELECT = (
     "WHERE b.package_id = p.id AND b.status != 'cancelled') AS booked_cents "
     "FROM banquet_packages p "
 )
-_PACKAGE_FIELDS_TEXT = (
+_PACKAGE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind per_head_cents minimum_guests status "
     "bookings_count live_bookings live_guests booked_cents notes"
 )
-_PACKAGE_FIELDS: tuple[str, ...] = tuple(_PACKAGE_FIELDS_TEXT.split())
 # Retiring is terminal: an active package may retire, never return.
 _PACKAGE_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
 

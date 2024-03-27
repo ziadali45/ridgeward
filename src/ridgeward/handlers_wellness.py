@@ -9,7 +9,16 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import exposure, fatigue_flags, readiness, standdowns, wellness, wellness_sleep
+from ridgeward import (
+    exposure,
+    exposure_reports,
+    fatigue_flags,
+    readiness,
+    standdowns,
+    wellness,
+    wellness_sleep,
+    wellness_trends,
+)
 from ridgeward import handlers_common as hc
 
 
@@ -50,13 +59,13 @@ cmd_checkin_list = hc.read(
 )
 cmd_checkin_show = hc.read(wellness.get_checkin, positional="member_code", fields=("on_date",))
 cmd_checkin_history = hc.read(
-    wellness.checkin_history, positional="member_code", fields=("from_on to_on",)
+    wellness_trends.checkin_history, positional="member_code", fields=("from_on to_on",)
 )
 cmd_checkin_trends = hc.read(
-    wellness.checkin_trends, positional="member_code", fields=("from_on to_on",)
+    wellness_trends.checkin_trends, positional="member_code", fields=("from_on to_on",)
 )
 cmd_checkin_missing = hc.read(
-    wellness.missing_checkins, fields=("on_date",), negative=hc.rows_negative
+    wellness_trends.missing_checkins, fields=("on_date",), negative=hc.rows_negative
 )
 cmd_exposure_add = hc.write(
     exposure.add_exposure,
@@ -73,10 +82,10 @@ cmd_exposure_list = hc.read(
     fields=(("member_code", "member"), hc.ZONE, "kind from_on to_on min_minutes"),
 )
 cmd_exposure_totals = hc.read(
-    exposure.exposure_totals,
+    exposure_reports.exposure_totals,
     fields=("from_on to_on", ("member_code", "member")),
 )
-cmd_exposure_zones = hc.read(exposure.exposure_by_zone, fields=("from_on to_on",))
+cmd_exposure_zones = hc.read(exposure_reports.exposure_by_zone, fields=("from_on to_on",))
 cmd_flags = hc.read(
     fatigue_flags.fatigue_flags, fields=("on_date max_hours_7d",), negative=hc.rows_negative
 )

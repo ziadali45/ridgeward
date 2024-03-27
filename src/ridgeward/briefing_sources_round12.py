@@ -11,7 +11,6 @@ balance. Composition lives in ``briefing``.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable
 
 from ridgeward import (
     banquet_bookings,
@@ -23,15 +22,13 @@ from ridgeward import (
     loyalty_reports,
     timeutil,
 )
+from ridgeward.briefing_queries import Row, Source
 from ridgeward.loyalty_common import account_states
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_loyalty import EXPIRY_WARNING_DAYS
 
-_Row = dict[str, object]
-_Source = tuple[str, list[_Row], str, Callable[[_Row], str]]
 
-
-def _overdue_milestones(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
+def _overdue_milestones(conn: sqlite3.Connection, stamp: str) -> list[Row]:
     """Incomplete milestones due before the date on live bookings."""
     rows = conn.execute(
         "SELECT ms.code, ms.kind, ms.due_on, b.code AS booking_code "
@@ -43,11 +40,11 @@ def _overdue_milestones(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
     return [dict(row) for row in rows]
 
 
-def _held_balances(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
+def _held_balances(conn: sqlite3.Connection, stamp: str) -> list[Row]:
     """Suspended or closed loyalty members still holding points."""
     day = timeutil.parse_stored_date(stamp)
     states = account_states(conn, day)
-    rows: list[_Row] = []
+    rows: list[Row] = []
     for member in loyalty_members.list_members(conn):
         if member["status"] not in ("suspended", "closed"):
             continue
@@ -58,7 +55,7 @@ def _held_balances(conn: sqlite3.Connection, stamp: str) -> list[_Row]:
     return rows
 
 
-def round12_sources(conn: sqlite3.Connection, stamp: str) -> list[_Source]:
+def round12_sources(conn: sqlite3.Connection, stamp: str) -> list[Source]:
     """Lodge, banquet, and loyalty attention, in scan order."""
     expiring = loyalty_reports.expiry_report(conn, as_of=stamp, within_days=EXPIRY_WARNING_DAYS)[
         "lots"

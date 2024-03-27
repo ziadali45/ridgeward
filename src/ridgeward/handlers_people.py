@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import safety, safety_inspections, volunteers
+from ridgeward import safety, safety_inspections, volunteer_hours, volunteers
 
 cmd_volunteer_add = hc.write(
     volunteers.create_volunteer,
@@ -24,7 +24,7 @@ cmd_volunteer_update = hc.write(
 cmd_volunteer_status = hc.write(volunteers.set_volunteer_status, positional="code status")
 cmd_volunteer_list = hc.read(volunteers.list_volunteers, fields=("status",))
 cmd_volunteer_hours_log = hc.write(
-    volunteers.log_hours,
+    volunteer_hours.log_hours,
     fields=(
         ("volunteer_code", "volunteer"),
         "worked_on minutes activity",
@@ -33,9 +33,9 @@ cmd_volunteer_hours_log = hc.write(
     ),
 )
 cmd_volunteer_hours_list = hc.read(
-    volunteers.list_hours, fields=(("volunteer_code", "volunteer"), "activity")
+    volunteer_hours.list_hours, fields=(("volunteer_code", "volunteer"), "activity")
 )
-cmd_volunteer_summary = hc.read(volunteers.volunteer_summary)
+cmd_volunteer_summary = hc.read(volunteer_hours.volunteer_summary)
 cmd_campaign_add = hc.write(
     safety.create_campaign,
     fields=("code name theme starts_on ends_on status", hc.blank("audience"), hc.NOTES),

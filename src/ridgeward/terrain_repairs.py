@@ -13,6 +13,7 @@ from ridgeward import (
     members,
     records,
     terrain_boundary,
+    terrain_boundary_checks,
     terrain_common,
     timeutil,
     validation,
@@ -180,7 +181,7 @@ def advance_repair(
             )
         if clean_status == "done":
             segment = terrain_boundary.get_segment(store.conn, str(repair["segment_code"]))
-            latest = terrain_boundary.latest_check(store.conn, records.record_id(segment))
+            latest = terrain_boundary_checks.latest_check(store.conn, records.record_id(segment))
             rechecked = (
                 latest is not None
                 and latest["result"] == "pass"

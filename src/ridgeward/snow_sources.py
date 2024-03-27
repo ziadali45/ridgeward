@@ -23,18 +23,18 @@ _SOURCE_SELECT = (
     "WHERE a.source_id = s.id AND a.kind = 'refill') AS total_refilled_litres "
     "FROM snow_sources s "
 )
-_SOURCE_FIELDS_TEXT = (
+_SOURCE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name capacity_litres level_litres refill_lpm low_level_pct "
     "adjustments_total total_drawn_litres total_refilled_litres notes"
 )
-_SOURCE_FIELDS: tuple[str, ...] = tuple(_SOURCE_FIELDS_TEXT.split())
 _ADJUSTMENT_SELECT = (
     "SELECT a.*, s.code AS source_code, r.code AS run_code "
     "FROM snow_source_adjustments a JOIN snow_sources s ON s.id = a.source_id "
     "LEFT JOIN snow_runs r ON r.id = a.run_id "
 )
-_ADJUSTMENT_FIELDS_TEXT = "id source_code run_code kind litres reason at level_after_litres"
-_ADJUSTMENT_FIELDS: tuple[str, ...] = tuple(_ADJUSTMENT_FIELDS_TEXT.split())
+_ADJUSTMENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id source_code run_code kind litres reason at level_after_litres"
+)
 
 
 def _source_dict(row: records.Row) -> dict[str, object]:

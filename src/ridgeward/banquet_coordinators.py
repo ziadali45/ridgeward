@@ -18,7 +18,7 @@ from ridgeward import records, validation
 from ridgeward.banquet_common import creator, updater
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
-from ridgeward.stem_registers import unique_member
+from ridgeward.stem_status import unique_member
 from ridgeward.vocab_banquet import (
     COORDINATOR_SPECIALTIES,
     COORDINATOR_STATUSES,
@@ -40,11 +40,10 @@ _COORDINATOR_SELECT = (
     "WHERE b.coordinator_id = c.id AND ms.completed_at IS NULL) AS open_milestones "
     "FROM banquet_coordinators c JOIN members m ON m.id = c.member_id "
 )
-_COORDINATOR_FIELDS_TEXT = (
+_COORDINATOR_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code member_code member_name member_status status "
     "bookings_count live_bookings live_guests open_milestones notes"
 )
-_COORDINATOR_FIELDS: tuple[str, ...] = tuple(_COORDINATOR_FIELDS_TEXT.split())
 
 
 def _coordinator_dict(row: records.Row) -> dict[str, object]:

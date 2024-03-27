@@ -90,7 +90,6 @@ BOOKING_TRANSITIONS: dict[str, tuple[str, ...]] = {
 BOOKING_OCCUPYING_STATUSES = ("booked", "confirmed", "completed", "no_show")
 BOOKING_LIVE_STATUSES = ("booked", "confirmed")
 MAX_PARTY_SIZE = 12
-DISCOUNT_KINDS = ("none", "member", "package")
 MEMBER_DISCOUNT_PCT = 10
 # Cancellation fee tiers on whole hours before the start: free
 # at 48 or more, a quarter from 24, half inside the last day.

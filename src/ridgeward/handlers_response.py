@@ -4,7 +4,16 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import care, dispatch, dispatch_reports, mutual, patients, teams
+from ridgeward import (
+    care,
+    care_handovers,
+    dispatch,
+    dispatch_reports,
+    mutual,
+    patient_followup_report,
+    patients,
+    teams,
+)
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
@@ -81,7 +90,7 @@ cmd_patient_show = hc.detail(
     patients.get_patient,
     ("assessments", care.list_assessments, None),
     ("treatments", care.list_treatments, None),
-    ("handovers", care.list_handovers, None),
+    ("handovers", care_handovers.list_handovers, None),
 )
 
 
@@ -91,7 +100,7 @@ cmd_patient_status = hc.write(
 cmd_patient_summary = hc.read(patients.patient_summary)
 cmd_patient_outcomes = hc.read(patients.patient_outcomes, fields=("from_at to_at",))
 cmd_patient_followups = hc.read(
-    patients.patient_followups,
+    patient_followup_report.patient_followups,
     fields=("as_of stale_after_minutes",),
     negative=hc.key_negative("stale_count"),
 )
@@ -135,11 +144,11 @@ cmd_treatment_add = hc.write(
 )
 cmd_treatment_list = hc.read(care.list_treatments, positional="patient")
 cmd_handover_add = hc.write(
-    care.record_handover,
+    care_handovers.record_handover,
     fields=(
         ("patient_code", "patient"),
         "destination receiving_party transport_mode handed_over_at",
         hc.blank("summary"),
     ),
 )
-cmd_handover_list = hc.read(care.list_handovers, positional="patient")
+cmd_handover_list = hc.read(care_handovers.list_handovers, positional="patient")

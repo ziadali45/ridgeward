@@ -130,6 +130,5 @@ MAX_CHARGE_QUANTITY = 100
 MAX_CHARGE_UNIT_CENTS = 1_000_000
 PAYMENT_METHODS = ("card", "cash", "bank_transfer", "voucher")
 MAX_PAYMENT_CENTS = 10_000_000
-FOLIO_STATUSES = ("open", "settled")
 
 REVENUE_GROUPINGS = ("property", "room_type", "day")

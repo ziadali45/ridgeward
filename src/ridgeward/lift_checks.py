@@ -9,7 +9,7 @@ non-critical items are recorded on the check but do not block.
 
 from __future__ import annotations
 
-from ridgeward import lifts_common, members, records, timeutil, validation
+from ridgeward import lift_moves, lifts_common, members, records, timeutil, validation
 from ridgeward.errors import NotFoundError
 from ridgeward.store import Store
 
@@ -18,10 +18,9 @@ _CHECK_SELECT = (
     "FROM lift_checks c JOIN lifts l ON l.id = c.lift_id "
     "JOIN members m ON m.id = c.checker_id "
 )
-_CHECK_FIELDS_TEXT = (
+_CHECK_FIELDS: tuple[str, ...] = records.field_tuple(
     "id lift_code checker_code checked_at result critical_failures failed_items notes"
 )
-_CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
 _ITEM_FIELDS = ("item", "critical", "result")
 
 
@@ -67,7 +66,7 @@ def record_check(
         lift = lifts_common.get_lift(store.conn, lift_code, as_of=when.date())
         lifts_common.require_not_retired(lift, "be checked")
         checker_pk = members.active_member_id(store.conn, checker_code, "checker")
-        check_id = lifts_common.insert_event(
+        check_id = lift_moves.insert_event(
             store,
             actor,
             "record",
@@ -93,7 +92,7 @@ def record_check(
                 (check_id, item, int(critical), item_result),
             )
         if critical_failures:
-            lifts_common.safety_stop(
+            lift_moves.safety_stop(
                 store, actor, lift, to_status="maintenance", at=when, reason="check_failed"
             )
     return get_check(store.conn, check_id)
@@ -107,8 +106,8 @@ def list_checks(
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> list[dict[str, object]]:
-    start, end = lifts_common.period_params(from_on, to_on)
-    lift_pk = lifts_common.lift_pk(conn, lift_code)
+    start, end = lift_moves.period_params(from_on, to_on)
+    lift_pk = lift_moves.lift_pk(conn, lift_code)
     clean_result = validation.optional_choice(result, "result", ("pass", "fail"))
     return records.list_rows(
         conn,

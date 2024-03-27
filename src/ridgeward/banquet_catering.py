@@ -30,10 +30,12 @@ from ridgeward.vocab_banquet import (
     TASTING_OUTCOMES,
 )
 
-_MENU_FIELDS_TEXT = "id booking_code course name per_head_cents guests total_cents notes"
-_MENU_FIELDS: tuple[str, ...] = tuple(_MENU_FIELDS_TEXT.split())
-_TASTING_FIELDS_TEXT = "id booking_code scheduled_on attendees fee_cents outcome notes"
-_TASTING_FIELDS: tuple[str, ...] = tuple(_TASTING_FIELDS_TEXT.split())
+_MENU_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id booking_code course name per_head_cents guests total_cents notes"
+)
+_TASTING_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id booking_code scheduled_on attendees fee_cents outcome notes"
+)
 
 
 def list_menu_lines(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:

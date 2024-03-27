@@ -8,7 +8,7 @@ creation and listing stay in ``event_entries``.
 
 from __future__ import annotations
 
-from ridgeward import event_register, records, timeutil, validation
+from ridgeward import event_register, event_updates, records, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, ValidationError
@@ -81,7 +81,7 @@ def withdraw_entry(
         )
         if held_spot:
             promoted = _promote_head(store, actor, event)
-        event_register.sync_capacity_status(store, actor, event)
+        event_updates.sync_capacity_status(store, actor, event)
     result = get_entry(store.conn, code)
     result["refund_cents_this_withdrawal"] = refund
     result["promoted_entry"] = promoted["code"] if promoted else None

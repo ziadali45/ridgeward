@@ -58,7 +58,6 @@ CHECK_ITEMS: tuple[tuple[str, bool], ...] = (
     ("communication", False),
 )
 CHECK_ITEM_NAMES = tuple(name for name, _critical in CHECK_ITEMS)
-CRITICAL_CHECK_ITEMS = tuple(name for name, critical in CHECK_ITEMS if critical)
 CHECK_RESULTS = ("pass", "fail")
 
 # Defects: severity decides whether the lift stops. A critical defect
@@ -66,14 +65,12 @@ CHECK_RESULTS = ("pass", "fail")
 # resolving the last open critical returns a maintenance lift to
 # standby, from where the daily gates decide about operating.
 DEFECT_SEVERITIES = ("low", "normal", "high", "critical")
-DEFECT_SEVERITY_RANK: dict[str, int] = {"critical": 0, "high": 1, "normal": 2, "low": 3}
 DEFECT_STATUSES = ("open", "in_progress", "resolved")
 DEFECT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "open": ("in_progress", "resolved"),
     "in_progress": ("resolved",),
     "resolved": (),
 }
-DEFECT_OPEN_STATUSES = ("open", "in_progress")
 
 # Periodic inspections. The next due date is exact days after the
 # inspection date (monthly 30, annual 365) so due arithmetic never
@@ -89,4 +86,3 @@ INSPECTION_STATES = ("current", "overdue", "failed", "never")
 # Operating days and wind holds. One open day per lift, one active
 # hold per day; holds are the downtime the reports measure.
 OPERATION_STATUSES = ("open", "closed")
-MAX_OPERATION_MINUTES = 20 * 60

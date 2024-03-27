@@ -14,8 +14,9 @@ from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
-_VEHICLE_FIELDS_TEXT = "id code name kind status odometer_km engine_hours acquired_on notes"
-_VEHICLE_FIELDS: tuple[str, ...] = tuple(_VEHICLE_FIELDS_TEXT.split())
+_VEHICLE_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code name kind status odometer_km engine_hours acquired_on notes"
+)
 
 
 get_vehicle = records.code_getter(
