@@ -10,7 +10,8 @@ from conftest import TEST_SECRET
 from ridgeward import audit, auth, members
 from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
-from ridgeward.store import Store, split_statements
+from ridgeward.store import Store
+from ridgeward.store_migrations import split_statements
 
 
 @pytest.fixture()
