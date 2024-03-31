@@ -22,6 +22,7 @@ from ridgeward import (
     auth,
     auth_verify,
     backup,
+    cli_journal,
     error_journal,
     parser_asset,
     parser_auth,
@@ -140,53 +141,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def command_path(args: argparse.Namespace) -> str:
-    """The full leaf command, e.g. ``member show`` rather than ``member``.
-
-    Error tracking and structured logs name the leaf so a refusal can
-    be traced to the exact command that produced it. The top-level
-    dest is ``command`` and each group adds one ``<group>_command``
-    dest; both are read from the parsed namespace, never from raw
-    argv, so flag values cannot leak into the recorded path.
-    """
-    parts = [str(args.command)] if args.command else []
-    parts.extend(
-        str(value)
-        for key, value in vars(args).items()
-        if key.endswith("_command") and isinstance(value, str) and value
-    )
-    return " ".join(parts)
-
-
-def _journal_best_effort(
-    store: Store | None, logger: logging.Logger, event: error_journal.ErrorEvent
-) -> None:
-    """Record one error event, never masking the original error.
-
-    The journal is best-effort evidence: if the write itself fails
-    -- a locked or damaged database is exactly when errors matter
-    -- the failure is logged by exception type only and the
-    original error still renders with its own code and exit.
-    """
-    if store is None:
-        return
-    try:
-        error_journal.record(store.conn, event)
-    except Exception as journal_exc:
-        log_event(
-            logger,
-            logging.WARNING,
-            "error_journal_failed",
-            error=type(journal_exc).__name__,
-        )
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     settings = resolve_settings(args.db, args.actor, args.json, log_level=args.log_level)
     logger = configure_logging(settings.log_level)
-    path = command_path(args)
+    path = cli_journal.command_path(args)
     log_event(logger, logging.INFO, "command_started", command=path)
     store: Store | None = None
     try:
@@ -211,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
         payload, exit_code = handler(store, settings, args)
     except RidgewardError as exc:
         log_event(logger, logging.INFO, "command_failed", command=path, error=exc.code)
-        _journal_best_effort(
+        cli_journal.journal_best_effort(
             store,
             logger,
             error_journal.ErrorEvent(
@@ -241,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
             command=path,
             error=type(exc).__name__,
         )
-        _journal_best_effort(
+        cli_journal.journal_best_effort(
             store,
             logger,
             error_journal.ErrorEvent(
