@@ -12,6 +12,7 @@ from __future__ import annotations
 from ridgeward import (
     dining_bookings,
     dining_inventory,
+    dining_menu_items,
     dining_menus,
     dining_reports,
     dining_roster,
@@ -36,7 +37,7 @@ cmd_menu_add = hc.write(
 )
 cmd_menu_list = hc.read(dining_menus.list_menus, fields=(("venue_code", "venue"), "service search"))
 cmd_item_add = hc.write(
-    dining_menus.create_item,
+    dining_menu_items.create_item,
     fields=(
         "code",
         ("menu_code", "menu"),
@@ -48,7 +49,7 @@ cmd_item_add = hc.write(
     ),
 )
 cmd_item_list = hc.read(
-    dining_menus.list_items,
+    dining_menu_items.list_items,
     fields=(
         ("venue_code", "venue"),
         ("menu_code", "menu"),
@@ -56,7 +57,7 @@ cmd_item_list = hc.read(
     ),
 )
 cmd_item_update = hc.write(
-    dining_menus.update_item,
+    dining_menu_items.update_item,
     positional="code",
     fields=(
         "name category price_cents prep_minutes",
@@ -161,7 +162,7 @@ cmd_waste_report = hc.read(
 cmd_venue_show = hc.detail(
     dining_venues.get_venue,
     ("menus", dining_menus.list_menus, "venue_code"),
-    ("items", dining_menus.list_items, "venue_code"),
+    ("items", dining_menu_items.list_items, "venue_code"),
     ("roster", dining_roster.list_roster_shifts, "venue_code"),
     ("low_stock", dining_inventory.list_ingredients, ("venue_code", {"low_only": True})),
 )
