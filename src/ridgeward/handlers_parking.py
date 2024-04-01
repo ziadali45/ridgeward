@@ -17,6 +17,7 @@ from ridgeward import (
     parking_reports,
     parking_revenue,
     parking_runs,
+    parking_schedules,
     parking_shuttle,
 )
 
@@ -93,7 +94,7 @@ cmd_stop_list = hc.read(
     fields=(("route_code", "route"), ("lot_code", "lot"), "search"),
 )
 cmd_schedule_add = hc.write(
-    parking_shuttle.create_schedule,
+    parking_schedules.create_schedule,
     fields=(
         "code",
         ("route_code", "route"),
