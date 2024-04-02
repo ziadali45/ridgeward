@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, tour_common, validation
+from ridgeward import records, stem_booking_status, timeutil, tour_common, validation
 from ridgeward.banquet_bookings import check_holds, get_booking
 from ridgeward.banquet_common import (
     booking_money,
@@ -230,7 +230,7 @@ def _complete_guard(booking: dict[str, object], settled_at: datetime, starts: da
         )
 
 
-set_booking_status = tour_common.booking_status_setter(
+set_booking_status = stem_booking_status.booking_status_setter(
     get_booking,
     BOOKING_STATUSES,
     BOOKING_TRANSITIONS,
