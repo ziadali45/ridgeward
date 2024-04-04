@@ -21,6 +21,7 @@ from ridgeward import (
     dining_tab_money,
     dining_tabs,
     dining_venues,
+    dining_waste,
 )
 from ridgeward import handlers_common as hc
 
@@ -153,7 +154,7 @@ cmd_roster_list = hc.read(
 cmd_summary = hc.attention_read(dining_reports.summary, "as_of")
 cmd_revenue = hc.read(dining_reports.revenue, fields=("by from_on to_on",))
 cmd_waste_report = hc.read(
-    dining_reports.waste_report,
+    dining_waste.waste_report,
     fields=(("venue_code", "venue"), "from_on to_on"),
     negative=hc.key_negative("waste_cents_total"),
 )
