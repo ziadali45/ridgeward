@@ -109,7 +109,7 @@ def facility_summary(
     spend = spend_report(conn, from_on=from_on, to_on=to_on, as_of=as_of)
     spend_by_code = {
         str(row["facility_code"]): int(str(row["total_cents"]))
-        for row in _dict_rows(spend["by_facility"])
+        for row in records.dict_list(spend["by_facility"], "spend by_facility")
     }
     overdue_service_counts = _count_by_facility(
         building_systems.overdue_services(conn, as_of=as_of)
@@ -203,7 +203,3 @@ def _count_by_facility(rows: list[dict[str, object]]) -> dict[str, int]:
         code = str(row["facility_code"])
         counts[code] = counts.get(code, 0) + 1
     return counts
-
-
-def _dict_rows(value: object) -> list[dict[str, object]]:
-    return records.dict_list(value, "spend by_facility")
