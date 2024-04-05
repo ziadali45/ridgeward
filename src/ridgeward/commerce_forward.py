@@ -149,6 +149,7 @@ def summary(
         commerce_receivables,
         commerce_refund_ageing,
         commerce_revenue,
+        commerce_unused,
     )
 
     anchor = cc.as_of_day(as_of)
@@ -163,7 +164,7 @@ def summary(
     refunds = commerce_refund_ageing.refund_ageing(conn, as_of=day)
     deposits = commerce_exposure.deposit_exposure(conn, as_of=day)
     receivables = commerce_receivables.receivables_ageing(conn, as_of=day)
-    unused = commerce_receivables.unused_value(conn, as_of=day)
+    unused = commerce_unused.unused_value(conn, as_of=day)
     booked = pipeline(conn, as_of=day, months=6)
     loyalty = (
         commerce_loyalty.loyalty_movement(conn, from_on=start, to_on=end) if start and end else {}
