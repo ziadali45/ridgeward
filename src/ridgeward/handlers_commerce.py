@@ -25,6 +25,7 @@ from ridgeward import (
     commerce_receivables,
     commerce_refund_ageing,
     commerce_revenue,
+    commerce_unused,
     commerce_yield,
     commerce_yield_day,
     commerce_yield_parking,
@@ -81,7 +82,7 @@ cmd_deposit_exposure = hc.attention_read(commerce_exposure.deposit_exposure, "as
 
 cmd_receivables_ageing = hc.attention_read(commerce_receivables.receivables_ageing, "as_of")
 
-cmd_unused_value = hc.attention_read(commerce_receivables.unused_value, "as_of point_value_cents")
+cmd_unused_value = hc.attention_read(commerce_unused.unused_value, "as_of point_value_cents")
 
 cmd_pipeline = hc.attention_read(commerce_pipeline.pipeline, "as_of months")
 
