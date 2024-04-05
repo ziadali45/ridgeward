@@ -21,7 +21,7 @@ import sqlite3
 from functools import partial
 
 from ridgeward import dining_reports_common as drc
-from ridgeward.dining_reports_common import dc, timeutil, validation
+from ridgeward.dining_reports_common import dc, validation
 from ridgeward.tour_common import EQUIPMENT_OUTSTANDING
 from ridgeward.vocab_tour import BOOKING_STATUSES, DEPARTURE_STATUSES, REVENUE_GROUPINGS
 
@@ -93,14 +93,6 @@ _MONEY_FIELDS_TEXT = (
 _MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
-def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
-    start_day, end_day = dc.date_range(from_on, to_on)
-    return (
-        timeutil.format_date(start_day) if start_day else None,
-        timeutil.format_date(end_day) if end_day else None,
-    )
-
-
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
     report, day_text = drc.day_summary(conn, as_of, _SUMMARY_SQL, _SUMMARY_FIELDS_TEXT)
     report["departures_by_status_on_day"] = drc.status_counts(
@@ -145,7 +137,7 @@ def revenue(
     equipment loss fees ride alongside the group that earned them.
     """
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
-    start, end = _window(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     group_sql = {"product": "p.code", "kind": "p.kind", "day": "date(t.starts_at)"}[grouping]
     rows = conn.execute(
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "

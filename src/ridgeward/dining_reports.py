@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from ridgeward import dining_reports_common as drc
 from ridgeward import records
-from ridgeward.dining_reports_common import dc, timeutil, validation
+from ridgeward.dining_reports_common import dc, validation
 from ridgeward.vocab_dining import RESERVATION_STATUSES, REVENUE_GROUPINGS
 
 _SUMMARY_SQL = (
@@ -164,9 +164,7 @@ def revenue(
     venue's takings and its spoilage argue side by side.
     """
     grouping = validation.require_choice(by, "by", REVENUE_GROUPINGS)
-    start_day, end_day = dc.date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = dc.window_bounds(from_on, to_on)
     buckets: dict[str, dict[str, int]] = {}
     for tab in _paid_tab_money(conn, start, end):
         key = str(tab["venue_code"] if grouping == "venue" else tab["closed_day"])

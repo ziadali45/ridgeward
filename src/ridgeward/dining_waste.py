@@ -8,7 +8,7 @@ in it. Day summary and revenue stay in ``dining_reports``.
 from __future__ import annotations
 
 from ridgeward import dining_venues, records
-from ridgeward.dining_reports_common import dc, timeutil
+from ridgeward.dining_reports_common import dc
 from ridgeward.vocab_dining import WASTE_KINDS
 
 
@@ -21,9 +21,7 @@ def waste_report(
 ) -> dict[str, object]:
     """Waste, spoilage, breakage, and expiry by venue and kind."""
     venue_pk = records.record_id(dining_venues.get_venue(conn, venue_code)) if venue_code else None
-    start_day, end_day = dc.date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = dc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT v.code AS venue_code, mv.kind AS kind, COUNT(*) AS events, "
         "SUM(-mv.delta_units) AS units, SUM(mv.cost_cents) AS cost_cents "
