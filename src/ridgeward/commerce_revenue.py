@@ -128,7 +128,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "kids",
         "session_date",
-        areas.revenue_leaf(areas.kids_reports.revenue, grouping="programme"),
+        areas.revenue_leaf(areas.kids_revenue.revenue, grouping="programme"),
         ("total_cents",),
         "refund_cents",
         "net_cents",
