@@ -128,9 +128,7 @@ def shuttle_report(
     to_on: str | None = None,
 ) -> dict[str, object]:
     """Runs, passengers, and delay per route against its schedules."""
-    start_day, end_day = dc.date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = dc.window_bounds(from_on, to_on)
     routes = (
         [parking_shuttle.get_route(conn, route_code)]
         if route_code

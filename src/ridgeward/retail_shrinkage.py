@@ -9,7 +9,7 @@ stock movements themselves rather than from sales money.
 from __future__ import annotations
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil
+from ridgeward import records
 from ridgeward.retail_shops import get_shop
 from ridgeward.vocab_retail import SHRINKAGE_KINDS
 
@@ -28,9 +28,7 @@ def shrinkage_report(
     record itself and shown as ``damaged_units`` alongside.
     """
     shop_pk = records.record_id(get_shop(conn, shop_code)) if shop_code else None
-    start_day, end_day = dc.date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = dc.window_bounds(from_on, to_on)
     kinds = ", ".join(f"'{kind}'" for kind in SHRINKAGE_KINDS)
     rows = conn.execute(
         "SELECT s.code AS shop_code, mv.kind AS kind, COUNT(*) AS events, "

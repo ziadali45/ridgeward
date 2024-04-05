@@ -133,9 +133,7 @@ def list_params(
     comparison. Building that tuple here keeps the shape in one
     place instead of re-derived at every list endpoint.
     """
-    start_day, end_day = date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = window_bounds(from_on, to_on)
     params: list[object] = []
     for key in keys:
         params.extend((key, key))
