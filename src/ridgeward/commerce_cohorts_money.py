@@ -180,7 +180,7 @@ _DAILY_ASKS: tuple[
     ),
     (
         "kids",
-        areas.revenue_leaf(areas.kids_reports.revenue, grouping="day"),
+        areas.revenue_leaf(areas.kids_revenue.revenue, grouping="day"),
         "net_cents",
     ),
 )
