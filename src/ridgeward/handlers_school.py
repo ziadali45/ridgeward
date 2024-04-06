@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from ridgeward import handlers_common as hc
 from ridgeward import (
+    school_booking_status,
     school_bookings,
     school_instructors,
     school_products,
@@ -61,8 +62,10 @@ cmd_booking_list = hc.read(
         "from_on to_on search",
     ),
 )
-cmd_booking_advance = hc.write(school_bookings.advance_booking, positional="code status")
-cmd_booking_cancel = hc.write(school_bookings.cancel_booking, positional="code", fields=("at",))
+cmd_booking_advance = hc.write(school_booking_status.advance_booking, positional="code status")
+cmd_booking_cancel = hc.write(
+    school_booking_status.cancel_booking, positional="code", fields=("at",)
+)
 cmd_student_add = hc.write(
     school_students.add_student,
     fields=(
