@@ -15,6 +15,7 @@ from ridgeward import (
     commerce_capacity_gates,
     commerce_cohorts,
     commerce_cohorts_money,
+    commerce_daily,
     commerce_discounts,
     commerce_exposure,
     commerce_forward,
@@ -46,7 +47,7 @@ cmd_payment_mix = hc.attention_read(
     commerce_cohorts_money.payment_mix, "from_on to_on cash_threshold_bps"
 )
 
-cmd_daily_series = hc.attention_read(commerce_cohorts_money.daily_series, "from_on to_on")
+cmd_daily_series = hc.attention_read(commerce_daily.daily_series, "from_on to_on")
 
 cmd_lodge_yield = hc.attention_read(commerce_yield.lodge_yield, "from_on to_on")
 
