@@ -46,6 +46,7 @@ from ridgeward import (
     parser_parking,
     parser_patrol,
     parser_people,
+    parser_permit,
     parser_radio_billing,
     parser_response,
     parser_retail,
@@ -112,7 +113,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_people.add_safety_commands(sub)
     parser_command.add_command_commands(sub)
     parser_command.add_heli_commands(sub)
-    parser_command.add_permit_commands(sub)
+    parser_permit.add_permit_commands(sub)
     parser_forecast.add_forecast_commands(sub)
     parser_schedule.add_schedule_commands(sub)
     parser_asset.add_asset_commands(sub)
