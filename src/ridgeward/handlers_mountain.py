@@ -7,6 +7,7 @@ from ridgeward import (
     avalanche_reports,
     evacplans,
     liftevac,
+    liftevac_queries,
     materials,
     search_reports,
     searchareas,
@@ -92,8 +93,8 @@ cmd_evac_start = hc.write(
         hc.NOTES,
     ),
 )
-cmd_evac_list = hc.read(liftevac.list_events, fields=("status",))
-cmd_evac_show = hc.read(liftevac.get_event, positional="code")
+cmd_evac_list = hc.read(liftevac_queries.list_events, fields=("status",))
+cmd_evac_show = hc.read(liftevac_queries.get_event, positional="code")
 cmd_evac_batch = hc.write(
     liftevac.record_batch,
     fields=(
@@ -106,7 +107,7 @@ cmd_evac_batch = hc.write(
 cmd_evac_advance = hc.write(
     liftevac.advance_event, positional="code status", fields=("at", hc.blank("note"))
 )
-cmd_evac_summary = hc.read(liftevac.evac_summary)
+cmd_evac_summary = hc.read(liftevac_queries.evac_summary)
 cmd_search_op_add = hc.write(
     searchops.create_operation,
     fields=(
