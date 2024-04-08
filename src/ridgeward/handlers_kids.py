@@ -24,6 +24,7 @@ from ridgeward import (
     kids_pickups,
     kids_programmes,
     kids_reports,
+    kids_revenue,
     kids_rooms,
 )
 from ridgeward.config import Settings
@@ -159,7 +160,7 @@ cmd_ratio_report = hc.read(
     kids_reports.ratio, fields=("as_of",), negative=hc.key_negative("breaches")
 )
 cmd_revenue = hc.read(
-    kids_reports.revenue,
+    kids_revenue.revenue,
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )

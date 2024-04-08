@@ -16,6 +16,7 @@ from ridgeward import (
     facility_inspections,
     facility_reports,
     facility_updates,
+    facility_workload,
     work_order_aging,
     work_orders,
 )
@@ -163,7 +164,7 @@ cmd_summary = hc.read(
 )
 cmd_spend = hc.read(facility_reports.spend_report, fields=("from_on to_on as_of",))
 cmd_contractor_workload = hc.read(
-    facility_reports.contractor_workload,
+    facility_workload.contractor_workload,
     fields=("from_on to_on as_of",),
     negative=_workload_negative,
 )

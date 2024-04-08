@@ -22,14 +22,6 @@ _MINUTES_SQL = (
 _GROUP_KEYS = {"zone": "z.code", "gun": "g.code", "day": "date(r.actual_started_at)"}
 
 
-def _range_params(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
-    start_day, end_day = snowmaking_common.date_range(from_on, to_on)
-    return (
-        timeutil.format_date(start_day) if start_day else None,
-        timeutil.format_date(end_day) if end_day else None,
-    )
-
-
 def _totals_row(row: records.Row, key: str | None) -> dict[str, object]:
     minutes = int(row["minutes"])
     water = int(row["water_litres"])
@@ -57,7 +49,7 @@ def production(
 ) -> list[dict[str, object]]:
     """Completed production grouped by zone, gun, or start day."""
     grouping = validation.require_choice(by, "by", vocab_snowmaking.PRODUCTION_GROUPINGS)
-    start_stamp, end_stamp = _range_params(from_on, to_on)
+    start_stamp, end_stamp = snowmaking_common.window_bounds(from_on, to_on)
     rows = conn.execute(
         f"SELECT {_GROUP_KEYS[grouping]} AS group_key, COUNT(*) AS runs, "
         f"COALESCE(SUM({_MINUTES_SQL}), 0) AS minutes, "
@@ -79,7 +71,7 @@ def season(
     conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Season totals over completed runs, with a per-kind breakdown."""
-    start_stamp, end_stamp = _range_params(from_on, to_on)
+    start_stamp, end_stamp = snowmaking_common.window_bounds(from_on, to_on)
     row = conn.execute(
         f"SELECT COUNT(*) AS runs, COALESCE(SUM({_MINUTES_SQL}), 0) AS minutes, "
         "COALESCE(SUM(r.water_litres), 0) AS water_litres, "
