@@ -18,9 +18,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol
 
-from ridgeward import audit, timeutil
+from ridgeward import audit, store_migrations, timeutil
 from ridgeward.errors import AuthorizationError, DatabaseNotInitializedError, EnvironmentError_
-from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
 
 
 class PrincipalLike(Protocol):
@@ -72,9 +71,9 @@ class Store:
         conn.execute("PRAGMA busy_timeout = 5000")
         self._conn = conn
         if create:
-            self._migrate()
+            store_migrations.migrate(self)
         else:
-            self._verify_schema()
+            store_migrations.verify_schema(self)
         self._tighten_permissions()
         return self
 
@@ -99,59 +98,6 @@ class Store:
         if row is None:
             return 0
         return int(row["value"])
-
-    def _table_names(self) -> set[str]:
-        rows = self.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
-        return {str(row["name"]) for row in rows}
-
-    def _verify_schema(self) -> None:
-        tables = self._table_names()
-        if "meta" not in tables:
-            raise DatabaseNotInitializedError(
-                f"{self.db_path} is not a Ridgeward database; run 'ridgeward init' first"
-            )
-        version = self.schema_version()
-        if version > SCHEMA_VERSION:
-            raise EnvironmentError_(
-                f"database schema version {version} is newer than this tool "
-                f"supports ({SCHEMA_VERSION}); upgrade Ridgeward"
-            )
-        if version < SCHEMA_VERSION:
-            self._migrate()
-
-    def _migrate(self) -> None:
-        versions = [version for version, _ in MIGRATIONS]
-        if versions != list(range(1, len(versions) + 1)):
-            raise EnvironmentError_("migration list is not contiguous")
-        tables = self._table_names()
-        current = self.schema_version() if "meta" in tables else 0
-        # Migrations are schema mechanics, not domain mutations: they
-        # run before any principal can exist.
-        self._migrating = True
-        try:
-            self._apply_migrations(current)
-        finally:
-            self._migrating = False
-
-    def _apply_migrations(self, current: int) -> None:
-        for version, sql in MIGRATIONS:
-            if version <= current:
-                continue
-            with self.write_transaction():
-                # executescript would commit the transaction first, so run
-                # statements individually to keep the migration atomic.
-                for statement in split_statements(sql):
-                    self.conn.execute(statement)
-                self.conn.execute(
-                    "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
-                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    (str(version),),
-                )
-                if version == 1:
-                    self.conn.execute(
-                        "INSERT OR IGNORE INTO meta(key, value) VALUES('created_at', ?)",
-                        (timeutil.now_stamp(),),
-                    )
 
     def audit(
         self,
@@ -303,25 +249,3 @@ class Store:
             raise
         else:
             self.conn.execute(f"RELEASE SAVEPOINT {name}")
-
-
-def split_statements(sql: str) -> list[str]:
-    """Split migration SQL into complete statements.
-
-    Uses sqlite3.complete_statement, so semicolons inside string
-    literals or trigger bodies do not split a statement early the way
-    a literal text split would. A trailing fragment without a closing
-    semicolon is returned as its own statement so it fails loudly at
-    execution instead of being dropped.
-    """
-    statements: list[str] = []
-    buffer = ""
-    for line in sql.splitlines(keepends=True):
-        buffer += line
-        if sqlite3.complete_statement(buffer):
-            if buffer.strip():
-                statements.append(buffer.strip())
-            buffer = ""
-    if buffer.strip():
-        statements.append(buffer.strip())
-    return statements

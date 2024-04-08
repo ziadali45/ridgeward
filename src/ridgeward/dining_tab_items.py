@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.dining_menus import get_item
+from ridgeward.dining_menu_items import get_item
 from ridgeward.dining_tabs import get_tab, require_open_tab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

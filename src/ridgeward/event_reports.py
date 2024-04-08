@@ -183,9 +183,7 @@ def revenue(
 ) -> dict[str, object]:
     """Exact-cent entry revenue; refunds stay with their entry."""
     grouping = validation.require_choice(by, "by", vocab.REVENUE_GROUPINGS)
-    start_day, end_day = snowmaking_common.date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = snowmaking_common.window_bounds(from_on, to_on)
     key_sql = _REVENUE_KEYS[grouping]
     rows = conn.execute(
         f"SELECT {key_sql} AS grp, COUNT(*) AS entries, "

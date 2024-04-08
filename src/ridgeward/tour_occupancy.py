@@ -11,7 +11,6 @@ import sqlite3
 
 from ridgeward.dining_reports_common import dc
 from ridgeward.tour_common import guests_subquery, unsigned_subquery
-from ridgeward.tour_reports import _window
 from ridgeward.vocab_tour import MAX_GUIDE_MINUTES_PER_DAY
 
 
@@ -19,7 +18,7 @@ def occupancy(
     conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Per-departure fullness in a window, cancelled tours aside."""
-    start, end = _window(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT t.code AS departure_code, p.code AS product_code, "
         "p.kind AS product_kind, t.starts_at AS starts_at, "
@@ -86,7 +85,7 @@ def guide_load(
     conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Tour minutes and guests per guide per day, overloads flagged."""
-    start, end = _window(from_on, to_on)
+    start, end = dc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT m.code AS guide_code, m.name AS guide_name, "
         "date(t.starts_at) AS day, COUNT(*) AS departures, "
