@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import competency, members, roster, shifts, training, zones
+from ridgeward import competency, members, roster, shift_assignments, shifts, training, zones
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -48,16 +48,16 @@ cmd_shift_add = hc.write(
 cmd_shift_list = hc.read(shifts.list_shifts, fields=(("zone_code", "zone"), "status from_at to_at"))
 
 
-cmd_shift_show = hc.detail(shifts.get_shift, ("roster", shifts.shift_roster, None))
+cmd_shift_show = hc.detail(shifts.get_shift, ("roster", shift_assignments.shift_roster, None))
 
 
 cmd_shift_status = hc.write(shifts.set_shift_status, positional="code status")
 cmd_shift_assign = hc.write(
-    shifts.assign_member,
+    shift_assignments.assign_member,
     fields=(("shift_code", "shift"), ("member_code", "member"), ("assignment_role", "role")),
 )
 cmd_shift_assignment_status = hc.write(
-    shifts.set_assignment_status,
+    shift_assignments.set_assignment_status,
     fields=(("shift_code", "shift"), ("member_code", "member"), "status"),
 )
 cmd_course_add = hc.write(
