@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import permits, trailheads
+from ridgeward import permit_status, permits, trailheads
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
@@ -38,9 +38,11 @@ cmd_permit_issue = hc.write(
 )
 cmd_permit_list = hc.read(permits.list_permits, fields=("status", ("trailhead_code", "trailhead")))
 cmd_permit_show = hc.read(permits.get_permit, positional="code")
-cmd_permit_advance = hc.write(permits.advance_permit, fields=("code status members_returned",))
+cmd_permit_advance = hc.write(
+    permit_status.advance_permit, fields=("code status members_returned",)
+)
 cmd_permit_partial = hc.write(
-    permits.record_partial_return,
+    permit_status.record_partial_return,
     fields=("code members_returned",),
     negative=hc.always_negative,
 )
