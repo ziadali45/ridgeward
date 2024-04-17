@@ -20,6 +20,7 @@ from ridgeward import (
     banquet_invoice,
     banquet_packages,
     banquet_payments,
+    banquet_pipeline,
     banquet_reports,
     banquet_spaces,
     banquet_staffing,
@@ -165,7 +166,7 @@ cmd_revenue = hc.read(
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
-cmd_pipeline = hc.attention_read(banquet_reports.pipeline, "from_on to_on as_of")
+cmd_pipeline = hc.attention_read(banquet_pipeline.pipeline, "from_on to_on as_of")
 
 
 cmd_booking_show = hc.detail(
