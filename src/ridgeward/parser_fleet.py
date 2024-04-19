@@ -2,10 +2,8 @@
 
 The base register leaves (vehicle, maintenance, fuel, summary)
 live in parser_field; these workshop leaves join the same
-``fleet`` group through the spec language shared with the terrain
-parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_fleet choice
-tuple, ``--flag:flag`` a boolean switch, bare tokens positionals.
+``fleet`` group as data rows in the spec language that
+``parser_terrain`` documents.
 """
 
 from __future__ import annotations

@@ -1,9 +1,7 @@
 """Argument definitions for the spa group.
 
-Each leaf is one data row in the spec language shared with the
-terrain parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_spa choice
-tuple, ``--flag:flag`` a boolean switch, bare tokens positionals.
+Spa leaves are data rows in the spec language documented
+in ``parser_terrain``.
 """
 
 from __future__ import annotations
