@@ -1,9 +1,7 @@
 """Argument definitions for the guest-services group.
 
-Each leaf is one data row in the spec language shared with the
-terrain parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_guest choice
-tuple, ``--flag:flag`` a boolean switch, bare tokens positionals.
+Guest-services leaves are data rows in the spec language documented
+in ``parser_terrain``.
 """
 
 from __future__ import annotations
