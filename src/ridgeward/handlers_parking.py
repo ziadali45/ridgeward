@@ -15,6 +15,7 @@ from ridgeward import (
     parking_incidents,
     parking_lots,
     parking_permits,
+    parking_refund,
     parking_reports,
     parking_revenue,
     parking_runs,
@@ -62,7 +63,7 @@ cmd_permit_list = hc.read(
     fields=("kind status", ("lot_code", "lot"), "plate active_only as_of search"),
 )
 cmd_permit_refund = hc.write(
-    parking_permits.refund_permit, positional="code", fields=("refund_on reason",)
+    parking_refund.refund_permit, positional="code", fields=("refund_on reason",)
 )
 cmd_entry_add = hc.write(
     parking_entries.create_entry,
