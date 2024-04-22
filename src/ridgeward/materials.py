@@ -191,19 +191,10 @@ def record_movement(
     return _movement_dict(row)
 
 
-def _movement_dict(row: records.Row) -> dict[str, object]:
-    fields = (
-        "id",
-        "stock_code",
-        "movement_kind",
-        "quantity",
-        "balance_after",
-        "mission_code",
-        "moved_at",
-        "recorded_by",
-        "note",
-    )
-    return records.row_dict(row, fields)
+_MOVEMENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id stock_code movement_kind quantity balance_after mission_code moved_at recorded_by note"
+)
+_movement_dict = records.row_mapper(_MOVEMENT_FIELDS)
 
 
 def list_movements(
