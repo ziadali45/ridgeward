@@ -18,8 +18,8 @@ from ridgeward import (
     lodge_housekeeping,
     lodge_reservations,
     lodge_rooms,
+    loyalty_liability,
     loyalty_members,
-    loyalty_reports,
     timeutil,
 )
 from ridgeward.briefing_queries import Row, Source
@@ -57,7 +57,7 @@ def _held_balances(conn: sqlite3.Connection, stamp: str) -> list[Row]:
 
 def round12_sources(conn: sqlite3.Connection, stamp: str) -> list[Source]:
     """Lodge, banquet, and loyalty attention, in scan order."""
-    expiring = loyalty_reports.expiry_report(conn, as_of=stamp, within_days=EXPIRY_WARNING_DAYS)[
+    expiring = loyalty_liability.expiry_report(conn, as_of=stamp, within_days=EXPIRY_WARNING_DAYS)[
         "lots"
     ]
     return [
