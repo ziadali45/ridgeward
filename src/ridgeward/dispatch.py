@@ -20,20 +20,10 @@ _DISPATCH_SELECT = (
 _OPEN = "('assigned', 'en_route', 'on_scene', 'returning')"
 
 
-def _dispatch_dict(row: records.Row) -> dict[str, object]:
-    fields = (
-        "id",
-        "code",
-        "incident_code",
-        "team_code",
-        "status",
-        "assigned_at",
-        "en_route_at",
-        "on_scene_at",
-        "completed_at",
-        "notes",
-    )
-    return {field: row[field] for field in fields}
+_DISPATCH_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code incident_code team_code status assigned_at en_route_at on_scene_at completed_at notes"
+)
+_dispatch_dict = records.row_mapper(_DISPATCH_FIELDS)
 
 
 def get_dispatch(conn: records.Connection, code: str) -> dict[str, object]:
