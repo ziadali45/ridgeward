@@ -19,6 +19,7 @@ from ridgeward import (
     terrain_inspections,
     terrain_repairs,
     terrain_reports,
+    terrain_sweep,
 )
 from ridgeward.config import Settings
 from ridgeward.store import Store
@@ -171,7 +172,7 @@ cmd_repair_assign = hc.write(
 )
 cmd_closure_show = hc.read(terrain_closures.get_closure, positional="code")
 cmd_closure_sync = hc.write(terrain_closures.sync_closures, fields=("on",))
-cmd_sweep = hc.read(terrain_reports.sweep, fields=("as_of",), negative=hc.rows_negative)
+cmd_sweep = hc.read(terrain_sweep.sweep, fields=("as_of",), negative=hc.rows_negative)
 cmd_workload = hc.read(terrain_history.workload, fields=("as_of days",))
 cmd_closure_history = hc.read(
     terrain_history.closure_history,

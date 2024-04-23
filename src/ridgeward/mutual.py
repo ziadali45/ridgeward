@@ -12,20 +12,10 @@ _MUTUAL_SELECT = (
 )
 
 
-def _mutual_dict(row: records.Row) -> dict[str, object]:
-    fields = (
-        "id",
-        "code",
-        "incident_code",
-        "agency",
-        "kind",
-        "requested_count",
-        "status",
-        "requested_at",
-        "needed_by",
-        "notes",
-    )
-    return {field: row[field] for field in fields}
+_MUTUAL_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code incident_code agency kind requested_count status requested_at needed_by notes"
+)
+_mutual_dict = records.row_mapper(_MUTUAL_FIELDS)
 
 
 def get_mutual_aid(conn: records.Connection, code: str) -> dict[str, object]:

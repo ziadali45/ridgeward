@@ -2,10 +2,8 @@
 
 The ``lift`` namespace already carries evacuation plans and events;
 operations leaves join it rather than splitting lift commands across
-two groups. Each leaf is one data row in the spec language shared
-with the terrain parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_lifts choice tuple,
-``--flag:flag`` a boolean switch, bare tokens positionals.
+two groups. Lift operations leaves are data rows in the spec language documented
+in ``parser_terrain``.
 """
 
 from __future__ import annotations

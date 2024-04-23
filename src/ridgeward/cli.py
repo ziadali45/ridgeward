@@ -29,6 +29,7 @@ from ridgeward import (
     parser_banquet,
     parser_command,
     parser_commerce,
+    parser_core,
     parser_debrief,
     parser_dining,
     parser_events,
@@ -86,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.set_defaults(handler=None, creates_db=False, restore=False)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    parser_ops.add_core_commands(sub)
+    parser_core.add_core_commands(sub)
     parser_patrol.add_member_commands(sub)
     parser_patrol.add_zone_commands(sub)
     parser_patrol.add_shift_commands(sub)

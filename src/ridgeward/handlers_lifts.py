@@ -15,6 +15,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     lift_checks,
     lift_defects,
+    lift_holds,
     lift_inspections,
     lift_operations,
     lift_register,
@@ -110,8 +111,8 @@ cmd_open = hc.write(
     fields=(("operator_code", "operator"), "at wind_kmh", hc.NOTES),
 )
 cmd_close = hc.write(lift_operations.close_lift, positional="code", fields=("at reason",))
-cmd_hold = hc.write(lift_operations.hold_lift, positional="code", fields=("wind_kmh reason at",))
-cmd_resume = hc.write(lift_operations.resume_lift, positional="code", fields=("at",))
+cmd_hold = hc.write(lift_holds.hold_lift, positional="code", fields=("wind_kmh reason at",))
+cmd_resume = hc.write(lift_holds.resume_lift, positional="code", fields=("at",))
 cmd_log_list = hc.read(
     lift_operations.list_operations,
     fields=(("lift_code", "lift"), "status from_on to_on"),

@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from ridgeward import records, schedule_plan, scheduling, shifts, timeutil, vocab
+from ridgeward import records, schedule_plan, scheduling, shift_assignments, shifts, timeutil, vocab
 from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.store import Store
 
@@ -98,7 +98,7 @@ def approve_plan(store: Store, actor: str, code: str, *, force: bool = False) ->
                 (plan["id"], group["requirement_id"], group["on_date"]),
             ).fetchall()
             for seat in filled:
-                shifts.assign_member(
+                shift_assignments.assign_member(
                     store,
                     actor,
                     shift_code=shift_code,

@@ -15,6 +15,7 @@ from ridgeward import (
     assets,
     procurement,
     procurement_receiving,
+    recall_clear,
     recalls,
     warranty,
 )
@@ -107,7 +108,7 @@ cmd_recall_add = hc.write(
 )
 cmd_recall_list = hc.read(recalls.list_recalls, fields=("status severity",))
 cmd_recall_clear = hc.write(
-    recalls.clear_recall,
+    recall_clear.clear_recall,
     positional="code",
     fields=("note", ("asset_code", "asset"), "cleared_on"),
 )
@@ -135,6 +136,6 @@ cmd_asset_show = hc.detail(
 
 
 def cmd_recall_affected(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    rows = recalls.affected_assets(store.conn, args.code)
+    rows = recall_clear.affected_assets(store.conn, args.code)
     quarantined = [row for row in rows if row["asset_status"] == "quarantined"]
     return rows, 1 if quarantined else 0

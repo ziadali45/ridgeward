@@ -4,7 +4,16 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import competency, members, roster, shifts, training, zones
+from ridgeward import (
+    competency,
+    members,
+    roster,
+    roster_payroll,
+    shift_assignments,
+    shifts,
+    training,
+    zones,
+)
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
@@ -48,16 +57,16 @@ cmd_shift_add = hc.write(
 cmd_shift_list = hc.read(shifts.list_shifts, fields=(("zone_code", "zone"), "status from_at to_at"))
 
 
-cmd_shift_show = hc.detail(shifts.get_shift, ("roster", shifts.shift_roster, None))
+cmd_shift_show = hc.detail(shifts.get_shift, ("roster", shift_assignments.shift_roster, None))
 
 
 cmd_shift_status = hc.write(shifts.set_shift_status, positional="code status")
 cmd_shift_assign = hc.write(
-    shifts.assign_member,
+    shift_assignments.assign_member,
     fields=(("shift_code", "shift"), ("member_code", "member"), ("assignment_role", "role")),
 )
 cmd_shift_assignment_status = hc.write(
-    shifts.set_assignment_status,
+    shift_assignments.set_assignment_status,
     fields=(("shift_code", "shift"), ("member_code", "member"), "status"),
 )
 cmd_course_add = hc.write(
@@ -109,12 +118,13 @@ cmd_availability_add = hc.write(
 cmd_availability_list = hc.read(roster.list_availability, fields=(("member_code", "member"),))
 cmd_availability_remove = hc.write(roster.remove_availability, positional="block_id")
 cmd_pay_rate_set = hc.write(
-    roster.set_pay_rate, fields=(("member_code", "member"), "hourly_rate_cents effective_from")
+    roster_payroll.set_pay_rate,
+    fields=(("member_code", "member"), "hourly_rate_cents effective_from"),
 )
-cmd_pay_rate_list = hc.read(roster.list_pay_rates, fields=(("member_code", "member"),))
+cmd_pay_rate_list = hc.read(roster_payroll.list_pay_rates, fields=(("member_code", "member"),))
 
 
 def cmd_payroll_report(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    rows = roster.payroll_summary(store.conn, from_at=args.from_at, to_at=args.to_at)
+    rows = roster_payroll.payroll_summary(store.conn, from_at=args.from_at, to_at=args.to_at)
     missing_rate = any(row["gross_cents"] is None for row in rows)
     return rows, 1 if missing_rate else 0

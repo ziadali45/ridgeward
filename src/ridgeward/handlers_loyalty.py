@@ -15,6 +15,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     loyalty_campaigns,
     loyalty_earns,
+    loyalty_liability,
     loyalty_members,
     loyalty_redemptions,
     loyalty_reports,
@@ -158,5 +159,5 @@ cmd_redeem_cancel = hc.write(
 cmd_statement = hc.read(loyalty_statement.statement, positional="code", fields=("from_on to_on",))
 cmd_summary = hc.attention_read(loyalty_reports.summary, "as_of")
 cmd_tier_report = hc.attention_read(loyalty_reports.tier_report, "as_of")
-cmd_liability = hc.attention_read(loyalty_reports.liability, "as_of point_value_cents")
-cmd_expiry_report = hc.attention_read(loyalty_reports.expiry_report, "as_of within_days")
+cmd_liability = hc.attention_read(loyalty_liability.liability, "as_of point_value_cents")
+cmd_expiry_report = hc.attention_read(loyalty_liability.expiry_report, "as_of within_days")

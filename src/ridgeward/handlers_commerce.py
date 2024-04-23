@@ -20,6 +20,7 @@ from ridgeward import (
     commerce_exposure,
     commerce_forward,
     commerce_guest_impact,
+    commerce_kids_yield,
     commerce_loyalty,
     commerce_people,
     commerce_pipeline,
@@ -71,7 +72,7 @@ cmd_ticket_yield = hc.attention_read(commerce_capacity_gates.ticket_yield, "by f
 
 cmd_event_fill = hc.attention_read(commerce_capacity_gates.event_fill, "from_on to_on")
 
-cmd_kids_yield = hc.attention_read(commerce_capacity_gates.kids_yield, "from_on to_on")
+cmd_kids_yield = hc.attention_read(commerce_kids_yield.kids_yield, "from_on to_on")
 
 cmd_school_yield = hc.attention_read(commerce_people.school_yield, "from_on to_on")
 
