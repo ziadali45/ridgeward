@@ -32,7 +32,7 @@ def unused_value(
     from datetime import timedelta
 
     from ridgeward import validation
-    from ridgeward.loyalty_reports import liability
+    from ridgeward.loyalty_liability import liability
 
     anchor = cc.as_of_day(as_of)
     day = cc.day_text(anchor)

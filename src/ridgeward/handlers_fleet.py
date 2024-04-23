@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ridgeward import (
     fleet_assignments,
+    fleet_availability,
     fleet_common,
     fleet_inspections,
     fleet_ops,
@@ -162,7 +163,7 @@ cmd_operator_list = hc.read(
     fields=(("vehicle_code", "vehicle"), ("member_code", "member"), "status on"),
 )
 
-cmd_availability = hc.attention_read(fleet_reports.availability_report, "kind")
+cmd_availability = hc.attention_read(fleet_availability.availability_report, "kind")
 
 cmd_cost_report = hc.read(
     fleet_reports.cost_report,
