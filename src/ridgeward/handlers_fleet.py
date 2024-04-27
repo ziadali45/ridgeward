@@ -20,6 +20,7 @@ from ridgeward import (
     fleet_service_completion,
     fleet_wear,
     fleet_work,
+    fleet_work_close,
     fleet_work_lines,
 )
 from ridgeward import handlers_common as hc
@@ -87,7 +88,7 @@ cmd_work_labour_add = hc.write(
 )
 
 cmd_work_close = hc.write(
-    fleet_work.close_work_order,
+    fleet_work_close.close_work_order,
     positional="code",
     fields=("resolution none_parts none_labour closed_on",),
 )
