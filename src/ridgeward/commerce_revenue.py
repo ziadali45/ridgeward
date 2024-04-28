@@ -74,7 +74,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "lodge",
         "check_in_on",
-        areas.revenue_leaf(areas.lodge_reports.revenue, grouping="property"),
+        areas.revenue_leaf(areas.lodge_revenue.revenue, grouping="property"),
         ("room_cents", "charges_cents", "fee_cents"),
         "refund_cents",
         "net_cents",
