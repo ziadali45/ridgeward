@@ -17,6 +17,7 @@ from ridgeward import (
     records,
     rest_rules,
     schedule_candidates,
+    schedule_verdicts,
     scheduling,
     timeutil,
     validation,
@@ -168,7 +169,7 @@ def _fill_slot(
     planned_before: dict[str, int] = {}
     counts = dict.fromkeys(vocab.PLAN_REJECTION_CATEGORIES, 0)
     for member in inputs.members:
-        category, preferred, detail = schedule_candidates.evaluate_candidate(
+        category, preferred, detail = schedule_verdicts.evaluate_candidate(
             inputs, member, slot, rule
         )
         member_pk = int(str(member["id"]))
