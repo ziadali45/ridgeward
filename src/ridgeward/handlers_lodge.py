@@ -21,6 +21,7 @@ from ridgeward import (
     lodge_reports,
     lodge_reservation_status,
     lodge_reservations,
+    lodge_revenue,
     lodge_rooms,
     lodge_seasons,
     lodge_stays,
@@ -162,7 +163,7 @@ cmd_payment_add = hc.write(
 cmd_summary = hc.attention_read(lodge_reports.summary, "as_of")
 cmd_occupancy = hc.attention_read(lodge_reports.occupancy, "from_on to_on")
 cmd_revenue = hc.read(
-    lodge_reports.revenue,
+    lodge_revenue.revenue,
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
