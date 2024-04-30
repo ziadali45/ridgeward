@@ -13,6 +13,7 @@ from ridgeward import (
     fleet_assignments,
     fleet_availability,
     fleet_common,
+    fleet_inspection_complete,
     fleet_inspections,
     fleet_ops,
     fleet_reports,
@@ -118,7 +119,7 @@ cmd_inspection_list = hc.read(
     fleet_inspections.list_inspections,
     fields=(("vehicle_code", "vehicle"), "status result"),
 )
-cmd_inspection_complete = hc.write(fleet_inspections.complete_inspection, positional="code")
+cmd_inspection_complete = hc.write(fleet_inspection_complete.complete_inspection, positional="code")
 
 cmd_wear_add = hc.write(
     fleet_wear.record_wear,
