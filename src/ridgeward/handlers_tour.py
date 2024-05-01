@@ -20,6 +20,7 @@ from ridgeward import (
     tour_departure_create,
     tour_departure_status,
     tour_departures,
+    tour_equipment_returns,
     tour_field,
     tour_incidents,
     tour_occupancy,
@@ -91,7 +92,7 @@ cmd_equipment_issue = hc.write(
     fields=(("booking_code", "booking"), "beacon shovel probe at", hc.NOTES),
 )
 cmd_equipment_return = hc.write(
-    tour_field.return_equipment,
+    tour_equipment_returns.return_equipment,
     fields=(
         ("booking_code", "booking"),
         "beacon_returned shovel_returned probe_returned beacon_lost shovel_lost probe_lost at",
