@@ -18,6 +18,7 @@ from ridgeward import (
     parking_refund,
     parking_reports,
     parking_revenue,
+    parking_run_completion,
     parking_runs,
     parking_schedules,
     parking_shuttle,
@@ -123,7 +124,7 @@ cmd_run_list = hc.read(
     ),
 )
 cmd_run_complete = hc.write(
-    parking_runs.complete_run,
+    parking_run_completion.complete_run,
     positional="code",
     fields=("actual_start actual_end boarded alighted cancelled",),
 )
