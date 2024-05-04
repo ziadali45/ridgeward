@@ -14,6 +14,7 @@ from ridgeward import (
     asset_reports,
     assets,
     procurement,
+    procurement_order_flow,
     procurement_receiving,
     recall_clear,
     recalls,
@@ -71,7 +72,9 @@ cmd_order_line = hc.write(
         "description kind quantity unit_cost_cents",
     ),
 )
-cmd_order_advance = hc.write(procurement.advance_order, positional="code", fields=("status on",))
+cmd_order_advance = hc.write(
+    procurement_order_flow.advance_order, positional="code", fields=("status on",)
+)
 cmd_order_receive = hc.write(
     procurement_receiving.receive_line,
     fields=(
@@ -89,7 +92,7 @@ cmd_order_receive = hc.write(
 )
 cmd_order_show = hc.read(procurement.get_order, positional="code")
 cmd_order_list = hc.read(
-    procurement.list_orders,
+    procurement_order_flow.list_orders,
     fields=("status vendor overdue_only",),
     negative=hc.flag_rows_negative("overdue_only"),
 )
