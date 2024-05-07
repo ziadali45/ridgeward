@@ -15,6 +15,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     lodge_catalog,
     lodge_folio,
+    lodge_folio_payments,
     lodge_housekeeping,
     lodge_housekeeping_report,
     lodge_housekeeping_status,
@@ -152,7 +153,7 @@ cmd_charge_add = hc.write(
     fields=(("reservation_code", "reservation"), "kind description quantity unit_cents", hc.NOTES),
 )
 cmd_payment_add = hc.write(
-    lodge_folio.add_payment,
+    lodge_folio_payments.add_payment,
     fields=(
         ("reservation_code", "reservation"),
         "method amount_cents",
