@@ -6,12 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from ridgeward import handlers_snowmaking as h
 from ridgeward import vocab_snowmaking
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import spec_adder
 
 _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
     (
@@ -161,14 +160,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_snowmaking_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    add_spec_group(
-        sub,
-        name="snowmaking",
-        help_text="snow guns, water sources, weather windows, production runs",
-        dest="snowmaking_command",
-        leaves=_LEAVES,
-        vocab=vocab_snowmaking,
-    )
+add_snowmaking_commands = spec_adder(
+    "snowmaking",
+    "snow guns, water sources, weather windows, production runs",
+    _LEAVES,
+    vocab_snowmaking,
+)

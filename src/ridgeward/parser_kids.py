@@ -6,12 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from ridgeward import handlers_kids as h
 from ridgeward import vocab_kids
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import spec_adder
 
 _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
     (
@@ -181,14 +180,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_kids_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    add_spec_group(
-        sub,
-        name="kids",
-        help_text="childcare and kids club: rooms, programmes, enrolments, care, reports",
-        dest="kids_command",
-        leaves=_LEAVES,
-        vocab=vocab_kids,
-    )
+add_kids_commands = spec_adder(
+    "kids",
+    "childcare and kids club: rooms, programmes, enrolments, care, reports",
+    _LEAVES,
+    vocab_kids,
+)
