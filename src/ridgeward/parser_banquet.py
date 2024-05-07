@@ -9,12 +9,11 @@ positionals.
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from ridgeward import handlers_banquet as h
 from ridgeward import vocab_banquet
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import spec_adder
 
 _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
     (
@@ -177,12 +176,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_banquet_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    add_spec_group(
-        sub,
-        name="banquet",
-        help_text="weddings and banquets: spaces, packages, bookings, deposits",
-        dest="banquet_command",
-        leaves=_LEAVES,
-        vocab=vocab_banquet,
-    )
+add_banquet_commands = spec_adder(
+    "banquet",
+    "weddings and banquets: spaces, packages, bookings, deposits",
+    _LEAVES,
+    vocab_banquet,
+)

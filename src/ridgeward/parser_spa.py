@@ -6,12 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from ridgeward import handlers_spa as h
 from ridgeward import vocab_spa
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import spec_adder
 
 _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
     (
@@ -166,12 +165,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_spa_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    add_spec_group(
-        sub,
-        name="spa",
-        help_text="spa and wellness: rooms, treatments, therapists, bookings, pools",
-        dest="spa_command",
-        leaves=_LEAVES,
-        vocab=vocab_spa,
-    )
+add_spa_commands = spec_adder(
+    "spa",
+    "spa and wellness: rooms, treatments, therapists, bookings, pools",
+    _LEAVES,
+    vocab_spa,
+)

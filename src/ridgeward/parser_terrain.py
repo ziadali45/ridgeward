@@ -11,6 +11,7 @@ choice positional).
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from typing import Any
 
 from ridgeward import handlers_terrain as h
@@ -204,32 +205,34 @@ def add_spec_argument(leaf: argparse.ArgumentParser, token: str, vocab: Any) -> 
     leaf.add_argument(name, **kwargs)
 
 
-def add_spec_group(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-    *,
+def spec_adder(
     name: str,
     help_text: str,
-    dest: str,
     leaves: tuple[tuple[str, str, Any, str], ...],
     vocab: Any,
-) -> None:
-    group = sub.add_parser(name, help=help_text)
-    g = group.add_subparsers(dest=dest, required=True)
-    for leaf_name, leaf_help, handler, spec in leaves:
-        leaf = g.add_parser(leaf_name, help=leaf_help)
-        for token in spec.split():
-            add_spec_argument(leaf, token, vocab)
-        leaf.set_defaults(handler=handler)
+) -> Callable[[argparse._SubParsersAction[argparse.ArgumentParser]], None]:
+    """One spec group's adder, bound to its leaves and vocab.
+
+    Every spec group states only its name, help, leaves, and
+    vocab module; the dest is always ``<name>_command``, so
+    that convention lives here instead of in every parser.
+    """
+
+    def add(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+        group = sub.add_parser(name, help=help_text)
+        g = group.add_subparsers(dest=f"{name}_command", required=True)
+        for leaf_name, leaf_help, handler, spec in leaves:
+            leaf = g.add_parser(leaf_name, help=leaf_help)
+            for token in spec.split():
+                add_spec_argument(leaf, token, vocab)
+            leaf.set_defaults(handler=handler)
+
+    return add
 
 
-def add_terrain_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    add_spec_group(
-        sub,
-        name="terrain",
-        help_text="ski-area boundary segments and terrain-park features",
-        dest="terrain_command",
-        leaves=_LEAVES,
-        vocab=vocab_terrain,
-    )
+add_terrain_commands = spec_adder(
+    "terrain",
+    "ski-area boundary segments and terrain-park features",
+    _LEAVES,
+    vocab_terrain,
+)

@@ -6,12 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from ridgeward import handlers_tour as h
 from ridgeward import vocab_tour
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import spec_adder
 
 _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
     (
@@ -152,14 +151,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_tour_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    add_spec_group(
-        sub,
-        name="tour",
-        help_text="guided and snowcat tours: products, departures, bookings, kit, reports",
-        dest="tour_command",
-        leaves=_LEAVES,
-        vocab=vocab_tour,
-    )
+add_tour_commands = spec_adder(
+    "tour",
+    "guided and snowcat tours: products, departures, bookings, kit, reports",
+    _LEAVES,
+    vocab_tour,
+)
