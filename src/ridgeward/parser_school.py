@@ -6,13 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-from typing import Any
-
 from ridgeward import handlers_school as h
 from ridgeward import vocab_school
-from ridgeward.parser_terrain import spec_adder
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "instructor-add",
         "register an active member as an instructor",
