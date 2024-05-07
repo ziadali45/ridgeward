@@ -6,13 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-from typing import Any
-
 from ridgeward import handlers_parking as h
 from ridgeward import vocab_parking
-from ridgeward.parser_terrain import spec_adder
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "lot-add",
         "register a lot in a zone: capacity, EV/accessible mix, rates",

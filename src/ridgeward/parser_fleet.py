@@ -9,13 +9,12 @@ live in parser_field; these workshop leaves join the same
 from __future__ import annotations
 
 import argparse
-from typing import Any
 
 from ridgeward import handlers_fleet as h
 from ridgeward import vocab_fleet
-from ridgeward.parser_terrain import add_spec_argument
+from ridgeward.parser_terrain import Leaf, add_spec_leaves
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "vehicle-reading",
         "record exact odometer and engine-hour readings",
@@ -167,8 +166,4 @@ def add_fleet_workshop_commands(
     f_sub: argparse._SubParsersAction[argparse.ArgumentParser],
 ) -> None:
     """Attach the workshop leaves to the existing fleet group."""
-    for leaf_name, leaf_help, handler, spec in _LEAVES:
-        leaf = f_sub.add_parser(leaf_name, help=leaf_help)
-        for token in spec.split():
-            add_spec_argument(leaf, token, vocab_fleet)
-        leaf.set_defaults(handler=handler)
+    add_spec_leaves(f_sub, _LEAVES, vocab_fleet)

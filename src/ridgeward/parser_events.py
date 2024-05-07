@@ -8,13 +8,11 @@ tokens positionals.
 
 from __future__ import annotations
 
-from typing import Any
-
 from ridgeward import handlers_events as h
 from ridgeward import vocab_events
-from ridgeward.parser_terrain import spec_adder
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "add",
         "draft an event: kind, zone, start and end, fee, capacity",

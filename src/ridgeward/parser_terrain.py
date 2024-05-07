@@ -17,7 +17,9 @@ from typing import Any
 from ridgeward import handlers_terrain as h
 from ridgeward import vocab_terrain
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+Leaf = tuple[str, str, Any, str]
+
+_LEAVES: tuple[Leaf, ...] = (
     (
         "segment-add",
         "register a boundary segment in a zone",
@@ -205,10 +207,23 @@ def add_spec_argument(leaf: argparse.ArgumentParser, token: str, vocab: Any) -> 
     leaf.add_argument(name, **kwargs)
 
 
+def add_spec_leaves(
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    leaves: tuple[Leaf, ...],
+    vocab: Any,
+) -> None:
+    """Attach spec leaves to an existing subparsers action."""
+    for leaf_name, leaf_help, handler, spec in leaves:
+        leaf = sub.add_parser(leaf_name, help=leaf_help)
+        for token in spec.split():
+            add_spec_argument(leaf, token, vocab)
+        leaf.set_defaults(handler=handler)
+
+
 def spec_adder(
     name: str,
     help_text: str,
-    leaves: tuple[tuple[str, str, Any, str], ...],
+    leaves: tuple[Leaf, ...],
     vocab: Any,
 ) -> Callable[[argparse._SubParsersAction[argparse.ArgumentParser]], None]:
     """One spec group's adder, bound to its leaves and vocab.
@@ -220,12 +235,7 @@ def spec_adder(
 
     def add(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         group = sub.add_parser(name, help=help_text)
-        g = group.add_subparsers(dest=f"{name}_command", required=True)
-        for leaf_name, leaf_help, handler, spec in leaves:
-            leaf = g.add_parser(leaf_name, help=leaf_help)
-            for token in spec.split():
-                add_spec_argument(leaf, token, vocab)
-            leaf.set_defaults(handler=handler)
+        add_spec_leaves(group.add_subparsers(dest=f"{name}_command", required=True), leaves, vocab)
 
     return add
 
