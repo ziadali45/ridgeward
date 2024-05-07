@@ -10,6 +10,7 @@ from ridgeward import (
     command_periods,
     command_roles,
     heli,
+    heli_flight_create,
     heli_flights,
     heli_legs,
 )
@@ -88,7 +89,7 @@ cmd_lz_list = hc.read(heli.list_landing_zones, fields=("status",))
 cmd_lz_show = hc.read(heli.get_landing_zone, positional="code")
 cmd_lz_status = hc.write(heli.set_landing_zone_status, positional="code status")
 cmd_flight_add = hc.write(
-    heli.create_flight,
+    heli_flight_create.create_flight,
     fields=(
         "code kind",
         ("incident_code", "incident"),
