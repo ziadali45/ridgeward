@@ -18,7 +18,7 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lodge_catalog import get_property, get_room_type, require_open_property
 from ridgeward.lodge_common import deposit_due_cents, nightly_rates, register, require_inventory
 from ridgeward.lodge_folio_totals import folio_totals
-from ridgeward.register_lists import window_listing
+from ridgeward.register_lists import booking_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import MAX_NIGHTS, MAX_PARTY_SIZE, PAYMENT_METHODS, RESERVATION_STATUSES
@@ -176,7 +176,7 @@ def _folio_postprocess(
     return rows
 
 
-list_reservations = window_listing(
+list_reservations = booking_listing(
     _RES_SELECT,
     (
         (
@@ -192,8 +192,8 @@ list_reservations = window_listing(
         ("status", "v.status", RESERVATION_STATUSES),
     ),
     date_column="v.check_in_on",
-    order_by="v.check_in_on, v.code",
-    search_columns=("v.code", "v.guest_name"),
+    name_column="v.guest_name",
+    code_column="v.code",
     mapper=_res_dict,
     postprocess=_folio_postprocess,
 )

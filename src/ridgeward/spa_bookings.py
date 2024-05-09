@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
-from ridgeward.register_lists import window_listing
+from ridgeward.register_lists import booking_listing
 from ridgeward.spa_common import buffered_end
 from ridgeward.spa_rooms import get_room
 from ridgeward.spa_therapists import get_therapist
@@ -78,7 +78,7 @@ get_booking = dc.mapped_getter(
 )
 
 
-list_bookings = window_listing(
+list_bookings = booking_listing(
     _BOOKING_SELECT,
     (
         ("therapist_code", "b.therapist_id", records.id_filter(get_therapist)),
@@ -91,7 +91,6 @@ list_bookings = window_listing(
         ("status", "b.status", BOOKING_STATUSES),
     ),
     date_column="b.starts_at",
-    order_by="b.starts_at, b.code",
-    search_columns=("b.code", "b.guest_name"),
+    name_column="b.guest_name",
     mapper=_booking_dict,
 )
