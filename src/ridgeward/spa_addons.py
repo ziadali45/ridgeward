@@ -72,8 +72,13 @@ def add_addon(
                 code="booking_not_live",
             )
         stamp = timeutil.now_stamp()
-        addon_pk = records.insert(
-            store.conn,
+        addons_cents = num(booking, "addons_cents") + line_total
+        total_cents = num(booking, "total_cents") + line_total
+        addon_pk = store.insert_and_update(
+            actor,
+            "create",
+            "spa_booking_addon",
+            None,
             "INSERT INTO spa_booking_addons(booking_id, name, kind, quantity, "
             "unit_price_cents, total_cents, notes, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -88,14 +93,6 @@ def add_addon(
                 stamp,
                 stamp,
             ),
-        )
-        addons_cents = num(booking, "addons_cents") + line_total
-        total_cents = num(booking, "total_cents") + line_total
-        store.execute_audited(
-            actor,
-            "create",
-            "spa_booking_addon",
-            addon_pk,
             "UPDATE spa_bookings SET addons_cents = ?, total_cents = ?, "
             "updated_at = ? WHERE id = ?",
             (addons_cents, total_cents, stamp, booking["id"]),
