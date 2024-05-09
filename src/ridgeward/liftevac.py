@@ -132,8 +132,11 @@ def record_batch(
                 f"chair {clean_chair} is already accounted for in evacuation {event['code']}",
                 code="duplicate_chair",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_and_update(
+            actor,
+            "batch",
+            "evacuation_event",
+            records.record_id(event),
             "INSERT INTO evacuation_batches(event_id, chair_number, evacuees, lowered_at, "
             "recorded_by, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -145,12 +148,6 @@ def record_batch(
                 clean_note,
                 timeutil.now_stamp(),
             ),
-        )
-        store.execute_audited(
-            actor,
-            "batch",
-            "evacuation_event",
-            records.record_id(event),
             "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
             "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
             (clean_evacuees, timeutil.now_stamp(), records.record_id(event)),

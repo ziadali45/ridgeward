@@ -171,6 +171,40 @@ class Store:
         self.conn.execute(sql, values)
         self.audit(actor, action, entity, entity_id, detail)
 
+    def insert_and_update(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int | None,
+        insert_sql: str,
+        insert_values: tuple[object, ...],
+        update_sql: str,
+        update_values: tuple[object, ...] = (),
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
+    ) -> int:
+        """Insert a child row and audited-update its parent as one step.
+
+        Child records that move their parent -- a closure closing
+        its zone, a payment settling its invoice, a movement
+        moving stock -- used to repeat insert-then-audited-update
+        with the ids threaded between them. The literal SQL,
+        values, and detail stay explicit at the call site; the
+        audit names the new row unless the caller states the
+        parent entity it belongs to, and the detail may be a
+        function of the new id when the audit names it. Runs
+        inside the caller's write
+        transaction.
+        """
+        cursor = self.conn.execute(insert_sql, insert_values)
+        new_id = int(cursor.lastrowid or 0)
+        resolved_id = new_id if entity_id is None else entity_id
+        resolved_detail = detail(new_id) if callable(detail) else detail
+        self.execute_audited(
+            actor, action, entity, resolved_id, update_sql, update_values, resolved_detail
+        )
+        return new_id
+
     def insert_register(
         self,
         actor: str,

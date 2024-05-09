@@ -95,8 +95,14 @@ def record_check(
         checker_pk = (
             members.member_id(store.conn, checker_member_code) if checker_member_code else None
         )
-        new_id = records.insert(
-            store.conn,
+        interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[str(item["kind"])]
+        new_status = "in_service" if clean_result == "pass" else "out_of_service"
+        next_due = checked + timedelta(days=interval)
+        store.insert_and_update(
+            actor,
+            "check",
+            "equipment",
+            records.record_id(item),
             "INSERT INTO equipment_checks(equipment_id, checked_on, result, "
             "checker_member_id, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -107,15 +113,6 @@ def record_check(
                 clean_note,
                 stamp,
             ),
-        )
-        interval = vocab.EQUIPMENT_CHECK_INTERVAL_DAYS[str(item["kind"])]
-        new_status = "in_service" if clean_result == "pass" else "out_of_service"
-        next_due = checked + timedelta(days=interval)
-        store.execute_audited(
-            actor,
-            "check",
-            "equipment",
-            records.record_id(item),
             "UPDATE equipment SET status = ?, last_checked_on = ?, next_due_on = ?, "
             "updated_at = ? WHERE id = ?",
             (
@@ -125,7 +122,7 @@ def record_check(
                 stamp,
                 item["id"],
             ),
-            {"code": item["code"], "result": clean_result, "check_id": new_id},
+            lambda new_id: {"code": item["code"], "result": clean_result, "check_id": new_id},
         )
     return get_equipment(store.conn, code)
 

@@ -45,8 +45,12 @@ def record_payment(
                 f"payment {clean_amount} exceeds the balance {balance} cents",
                 code="payment_exceeds_balance",
             )
-        new_id = records.insert(
-            store.conn,
+        new_status = "paid" if clean_amount == balance else "partially_paid"
+        new_id = store.insert_and_update(
+            actor,
+            "invoice_payment",
+            "invoice",
+            records.record_id(invoice),
             "INSERT INTO invoice_payments(invoice_id, paid_at, amount_cents, method, "
             "reference, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -57,13 +61,6 @@ def record_payment(
                 clean_reference,
                 timeutil.now_stamp(),
             ),
-        )
-        new_status = "paid" if clean_amount == balance else "partially_paid"
-        store.execute_audited(
-            actor,
-            "invoice_payment",
-            "invoice",
-            records.record_id(invoice),
             "UPDATE invoices SET status = ?, updated_at = ? WHERE id = ?",
             (new_status, timeutil.now_stamp(), invoice["id"]),
             {"code": invoice["code"], "amount_cents": clean_amount, "status": new_status},
