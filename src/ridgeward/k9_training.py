@@ -44,7 +44,6 @@ def add_training(
     if when > timeutil.today_utc():
         raise ValidationError("on_date must not be in the future", code="date_in_future")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         dog = k9_common.get_dog(store.conn, dog_code)
         k9_common.require_not_retired(dog, "training")
@@ -53,7 +52,7 @@ def add_training(
                 "on_date must not precede the dog's birth", code="date_before_birth"
             )
         handler = members.active_member(store.conn, handler_code, "handler")
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "k9_training",
@@ -68,8 +67,6 @@ def add_training(
                 minutes,
                 clean_result,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"dog": dog["code"], "kind": clean_kind, "minutes": minutes},
         )

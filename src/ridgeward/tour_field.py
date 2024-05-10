@@ -106,8 +106,7 @@ def issue_equipment(
                 f"booking {booking['code']} already has an equipment issue",
                 code="equipment_already_issued",
             )
-        stamp = timeutil.now_stamp()
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "tour_equipment_issue",
@@ -121,8 +120,6 @@ def issue_equipment(
                 counts["probe"],
                 timeutil.format_datetime(issued_at),
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"booking": booking["code"], **counts},
         )

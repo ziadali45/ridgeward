@@ -91,8 +91,7 @@ def add_vendor(
     with store.write_transaction():
         booking = get_booking(store.conn, booking_code)
         require_live_booking(booking, "take vendors")
-        stamp = timeutil.now_stamp()
-        vendor_id = store.insert_audited(
+        vendor_id = store.insert_stamped(
             actor,
             "create",
             "banquet_vendor",
@@ -107,8 +106,6 @@ def add_vendor(
                 fee,
                 clean_status,
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"booking_code": booking["code"], "kind": clean_kind, "fee_cents": fee},
         )

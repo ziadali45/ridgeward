@@ -54,7 +54,6 @@ def file_claim(
     covered = validation.require_int(
         cost_covered_cents, "cost_covered_cents", minimum=0, maximum=vocab.MAX_ASSET_COST_CENTS
     )
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         asset = assets.get_asset(store.conn, asset_code)
         if asset["status"] in ("retired", "disposed"):
@@ -75,7 +74,7 @@ def file_claim(
         records.ensure_code_available(
             store.conn, "warranty_claims", clean_code, "warranty claim", "duplicate_warranty_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "warranty_claim",
@@ -88,8 +87,6 @@ def file_claim(
                 timeutil.format_date(claimed),
                 clean_description,
                 covered,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "asset": asset["code"]},
         )

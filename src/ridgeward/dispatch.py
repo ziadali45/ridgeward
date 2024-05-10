@@ -48,7 +48,6 @@ def assign_team(
         timeutil.parse_datetime(assigned_at, "assigned_at") if assigned_at else timeutil.now_utc()
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.require_open_incident(store.conn, incident_code, "dispatch")
         if when < timeutil.parse_stored_datetime(str(incident["reported_at"])):
@@ -75,7 +74,7 @@ def assign_team(
             raise ConflictError(
                 f"team {team['code']} already holds open dispatch {busy['code']}", code="team_busy"
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "assign",
             "dispatch",
@@ -88,8 +87,6 @@ def assign_team(
                 team["id"],
                 timeutil.format_datetime(when),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "incident": incident["code"], "team": team["code"]},
         )

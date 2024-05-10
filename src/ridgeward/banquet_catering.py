@@ -72,7 +72,7 @@ def add_menu_line(
         guests = num(booking, "guests")
         line_total = per_head * guests
         stamp = timeutil.now_stamp()
-        line_id = store.insert_audited(
+        line_id = store.insert_stamped(
             actor,
             "create",
             "banquet_menu_line",
@@ -87,10 +87,9 @@ def add_menu_line(
                 guests,
                 line_total,
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"booking_code": booking["code"], "course": clean_course, "total_cents": line_total},
+            stamp=stamp,
         )
         menu_cents = num(booking, "menu_cents") + line_total
         money = booking_money(
@@ -171,8 +170,7 @@ def add_tasting(
                 f"the {timeutil.format_date(event_date)} event",
                 code="tasting_not_before_event",
             )
-        stamp = timeutil.now_stamp()
-        tasting_id = store.insert_audited(
+        tasting_id = store.insert_stamped(
             actor,
             "create",
             "banquet_tasting",
@@ -186,8 +184,6 @@ def add_tasting(
                 fee,
                 clean_outcome,
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"booking_code": booking["code"], "outcome": clean_outcome, "fee_cents": fee},
         )

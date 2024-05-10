@@ -121,7 +121,7 @@ def create_work_order(
         records.ensure_code_available(
             store.conn, "work_orders", clean_code, "work order", "duplicate_work_order_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "work_order",
@@ -142,10 +142,9 @@ def create_work_order(
                 timeutil.format_date(due),
                 estimated,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "facility": facility["code"], "category": clean_category},
+            stamp=stamp,
         )
     return get_work_order(store.conn, clean_code, as_of=timeutil.format_date(opened))
 

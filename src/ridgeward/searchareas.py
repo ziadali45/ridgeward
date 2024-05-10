@@ -45,7 +45,6 @@ def create_area(
         probability_percent, "probability_percent", minimum=0, maximum=100
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         operation = searchops.open_operation(store.conn, operation_code)
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
@@ -63,7 +62,7 @@ def create_area(
                 "over 100%",
                 code="probability_over_100",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "search_area",
@@ -79,8 +78,6 @@ def create_area(
                 clean_priority,
                 clean_probability,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "operation": operation["code"]},
         )

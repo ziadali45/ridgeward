@@ -13,7 +13,7 @@ transaction as every line that moves it.
 from __future__ import annotations
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation
+from ridgeward import records, validation
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_folio_totals import refresh_folio
 from ridgeward.lodge_reservations import get_reservation, reservation_view
@@ -77,8 +77,7 @@ def insert_charge(
 ) -> dict[str, object]:
     """One audited charge line inside the caller's transaction."""
     total = quantity * unit_cents
-    stamp = timeutil.now_stamp()
-    charge_pk = store.insert_audited(
+    charge_pk = store.insert_stamped(
         actor,
         "create",
         "lodge_folio_charge",
@@ -93,8 +92,6 @@ def insert_charge(
             unit_cents,
             total,
             dc.clean_notes(notes),
-            stamp,
-            stamp,
         ),
         {"reservation": res["code"], "kind": kind, "quantity": quantity, "total_cents": total},
     )

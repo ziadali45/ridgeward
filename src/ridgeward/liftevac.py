@@ -32,7 +32,6 @@ def start_event(
     if started > timeutil.now_utc():
         raise ValidationError("started_at must not be in the future", code="date_in_future")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         plan = evacplans.get_plan(store.conn, plan_code)
         if plan["status"] != "active":
@@ -65,7 +64,7 @@ def start_event(
                 f"plan {plan['code']} already has evacuation {running['code']} in progress",
                 code="evacuation_in_progress",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "start",
             "evacuation_event",
@@ -79,8 +78,6 @@ def start_event(
                 records.record_id(lead),
                 timeutil.format_datetime(started),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "plan": plan["code"], "lead": lead["code"]},
         )

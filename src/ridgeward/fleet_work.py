@@ -96,8 +96,7 @@ def create_work_order(
             label="work order",
             error_code="duplicate_work_order_code",
         )
-        stamp = timeutil.now_stamp()
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "fleet_work_order",
@@ -111,8 +110,6 @@ def create_work_order(
                 clean_priority,
                 timeutil.format_date(day),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "vehicle": vehicle["code"], "priority": clean_priority},
         )

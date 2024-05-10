@@ -69,7 +69,7 @@ def record_check(
                 f"at {latest['checked_at']} for segment {segment['code']}",
                 code="check_out_of_order",
             )
-        check_id = store.insert_audited(
+        check_id = store.insert_stamped(
             actor,
             "record",
             "boundary_check",
@@ -81,10 +81,9 @@ def record_check(
                 timeutil.format_datetime(when),
                 clean_result,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"segment": segment["code"], "result": clean_result},
+            stamp=stamp,
         )
         held = clean_result == "pass" and int(str(segment["open_critical_repairs"])) > 0
         if clean_result == "fail" or (held and segment["status"] == "needs_repair"):

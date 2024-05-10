@@ -129,8 +129,7 @@ def create_schedule(
             label="service schedule",
             error_code="duplicate_service_schedule_code",
         )
-        stamp = timeutil.now_stamp()
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "fleet_service_schedule",
@@ -147,8 +146,6 @@ def create_schedule(
                 base_km,
                 clean_last_on,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "vehicle": vehicle["code"], "kind": clean_kind},
         )

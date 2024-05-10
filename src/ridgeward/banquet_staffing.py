@@ -68,7 +68,7 @@ def set_staffing(
             "SELECT id FROM banquet_staffing WHERE booking_id = ?", (records.record_id(booking),)
         ).fetchone()
         if existing is None:
-            store.insert_audited(
+            store.insert_stamped(
                 actor,
                 "create",
                 "banquet_staffing",
@@ -80,11 +80,10 @@ def set_staffing(
                     counts["bartenders"],
                     counts["chefs"],
                     dc.clean_notes(notes),
-                    stamp,
-                    stamp,
                 ),
                 {"booking_code": booking["code"], **counts},
                 entity_id=records.record_id(booking),
+                stamp=stamp,
             )
         else:
             store.execute_audited(

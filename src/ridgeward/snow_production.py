@@ -163,7 +163,6 @@ def record_run(
         end_field="ended_at",
         max_hours=vocab_snowmaking.MAX_RUN_HOURS,
     )
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         gun, source, operator_pk = snow_runs.resolve_parties(
             store, gun_code, source_code, operator_code
@@ -174,7 +173,7 @@ def record_run(
         records.ensure_code_available(
             store.conn, "snow_runs", clean_code, "snow run", "duplicate_run_code"
         )
-        run_id = store.insert_audited(
+        run_id = store.insert_stamped(
             actor,
             "record",
             "snow_run",
@@ -197,8 +196,6 @@ def record_run(
                 energy,
                 depth,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "gun": gun["code"], "water_litres": water},
         )

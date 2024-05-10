@@ -44,13 +44,12 @@ def create_dog(
             code="k9_certification_required",
         )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         handler = members.active_member(store.conn, handler_code, "handler")
         records.ensure_code_available(
             store.conn, "k9_dogs", clean_code, "dog", "duplicate_dog_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "k9_dog",
@@ -66,8 +65,6 @@ def create_dog(
                 clean_status,
                 handler["id"],
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "handler": handler["code"], "status": clean_status},
         )

@@ -80,8 +80,7 @@ def create_inspection(
             label="inspection",
             error_code="duplicate_inspection_code",
         )
-        stamp = timeutil.now_stamp()
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "fleet_inspection",
@@ -96,8 +95,6 @@ def create_inspection(
                 clean_km,
                 clean_hours,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "vehicle": vehicle["code"], "inspector": inspector_code},
         )

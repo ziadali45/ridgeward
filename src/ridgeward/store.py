@@ -222,9 +222,33 @@ class Store:
         the shared tail lives here. Runs inside the caller's write
         transaction.
         """
-        stamp = timeutil.now_stamp()
+        return self.insert_stamped(actor, "create", entity, sql, values, {"code": code})
+
+    def insert_stamped(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
+        *,
+        stamp: str | None = None,
+        entity_id: int | None = None,
+    ) -> int:
+        """Insert one row with equal created/updated stamps, audited.
+
+        Most creates end the same way: domain values, then the
+        same stamp for ``created_at`` and ``updated_at``. Call
+        sites state entity, SQL (ending ``created_at,
+        updated_at)``), domain values, and detail; the stamp
+        tail lives here. A caller that reuses its stamp for
+        child rows passes it in. Runs inside the caller's
+        write transaction.
+        """
+        moment = stamp if stamp is not None else timeutil.now_stamp()
         return self.insert_audited(
-            actor, "create", entity, sql, (*values, stamp, stamp), {"code": code}
+            actor, action, entity, sql, (*values, moment, moment), detail, entity_id=entity_id
         )
 
     def _authorize_write(self) -> None:

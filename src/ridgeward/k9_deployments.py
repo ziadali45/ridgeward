@@ -107,7 +107,6 @@ def create_deployment(
     clean_reason = validation.optional_text(substitute_reason, "substitute_reason", max_length=500)
     clean_notes = validation.optional_text(notes, "notes")
     returned_stamp, clean_outcome = _checked_return(deployed, returned_at, outcome, area)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         dog = k9_common.get_dog(store.conn, dog_code, deployed.date())
         if dog["status"] != "operational":
@@ -165,7 +164,7 @@ def create_deployment(
             "handler": handler["code"],
             "substitute": substitute,
         }
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "k9_deployment",
@@ -184,8 +183,6 @@ def create_deployment(
                 clean_outcome,
                 area,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             detail,
         )

@@ -73,7 +73,6 @@ def create_invoice(
     clean_payer = validation.require_text(payer_name, "payer_name", max_length=160)
     clean_email = validation.require_email(payer_email, "payer_email")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident_pk = None
         if incident_code:
@@ -81,13 +80,13 @@ def create_invoice(
         records.ensure_code_available(
             store.conn, "invoices", clean_code, label="invoice", error_code="duplicate_invoice_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "invoice",
             "INSERT INTO invoices(code, incident_id, payer_name, payer_email, status, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)",
-            (clean_code, incident_pk, clean_payer, clean_email, clean_notes, stamp, stamp),
+            (clean_code, incident_pk, clean_payer, clean_email, clean_notes),
             {"code": clean_code},
         )
     return get_invoice(store.conn, clean_code)

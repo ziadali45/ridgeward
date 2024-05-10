@@ -44,7 +44,6 @@ def plan_run(
         minimum=1,
         maximum=vocab_snowmaking.MAX_WATER_LITRES,
     )
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         gun, source, operator_pk = resolve_parties(store, gun_code, source_code, operator_code)
         window_pk = None
@@ -62,7 +61,7 @@ def plan_run(
         records.ensure_code_available(
             store.conn, "snow_runs", clean_code, "snow run", "duplicate_run_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "plan",
             "snow_run",
@@ -79,8 +78,6 @@ def plan_run(
                 timeutil.format_datetime(end),
                 planned_water,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "gun": gun["code"], "source": source["code"]},
         )

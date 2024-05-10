@@ -146,7 +146,6 @@ def create_sign(
         inspection_interval_days, "inspection_interval_days", minimum=7, maximum=730
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         campaign_pk = None
@@ -155,7 +154,7 @@ def create_sign(
         records.ensure_code_available(
             store.conn, "signs", clean_code, label="sign", error_code="duplicate_sign_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "sign",
@@ -171,8 +170,6 @@ def create_sign(
                 timeutil.format_date(installed),
                 timeutil.format_date(installed + timedelta(days=clean_interval)),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "zone": zone_code},
         )

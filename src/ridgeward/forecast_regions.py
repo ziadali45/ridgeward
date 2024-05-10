@@ -8,7 +8,7 @@ new may publish for it until it is reactivated.
 
 from __future__ import annotations
 
-from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward import records, validation, vocab, zones
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
@@ -34,19 +34,18 @@ def create_region(
     clean_code = validation.require_code(code, "region code")
     clean_name = validation.require_text(name, "name", max_length=160)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
             store.conn, "forecast_regions", clean_code, "forecast region", "duplicate_region_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "forecast_region",
             "INSERT INTO forecast_regions(code, zone_id, name, status, notes, "
             "created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?)",
-            (clean_code, zone_pk, clean_name, clean_notes, stamp, stamp),
+            (clean_code, zone_pk, clean_name, clean_notes),
             {"code": clean_code, "zone": zone_code},
         )
     return get_region(store.conn, clean_code)

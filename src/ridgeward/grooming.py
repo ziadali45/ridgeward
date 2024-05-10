@@ -48,7 +48,6 @@ def create_run(
     clean_pattern = validation.require_choice(pattern, "pattern", vocab.GROOMING_PATTERNS)
     planned = timeutil.parse_datetime(planned_start, "planned_start")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         if zone["kind"] not in ("trail", "terrain_park", "bowl"):
@@ -75,7 +74,7 @@ def create_run(
             label="grooming run",
             error_code="duplicate_grooming_run_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "grooming_run",
@@ -90,8 +89,6 @@ def create_run(
                 clean_pattern,
                 timeutil.format_datetime(planned),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "zone": zone_code},
         )

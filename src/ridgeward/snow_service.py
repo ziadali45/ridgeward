@@ -104,7 +104,7 @@ def create_service(
         records.ensure_code_available(
             store.conn, "snow_service_tasks", clean_code, "service task", "duplicate_service_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "snow_service_task",
@@ -120,10 +120,9 @@ def create_service(
                 timeutil.format_date(opened),
                 timeutil.format_date(due),
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "gun": gun["code"], "priority": clean_priority},
+            stamp=stamp,
         )
         gun_status = str(gun["status"])
         if clean_priority == "critical" and gun_status == "ready":
