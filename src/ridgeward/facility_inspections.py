@@ -86,7 +86,7 @@ def record_inspection(
             "inspection",
             "duplicate_inspection_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "facility_inspection",
@@ -103,10 +103,9 @@ def record_inspection(
                 findings,
                 timeutil.format_date(next_due),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "facility": facility["code"], "result": clean_result},
+            stamp=stamp,
         )
         if clean_kind == "fire" and clean_result == "fail":
             if (

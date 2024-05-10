@@ -128,5 +128,4 @@ def insert_event(
     (ending ``created_at, updated_at)``) and values stay at the call
     site, only the stamp tail lives here.
     """
-    stamp = timeutil.now_stamp()
-    return store.insert_audited(actor, action, entity, sql, (*values, stamp, stamp), detail)
+    return store.insert_stamped(actor, action, entity, sql, values, detail)

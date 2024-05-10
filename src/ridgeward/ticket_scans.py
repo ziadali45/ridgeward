@@ -136,7 +136,7 @@ def record_scan(
                 "updated_at = ? WHERE id = ?",
                 (deducted, stamp, holder_pass["id"]),
             )
-        scan_pk = store.insert_audited(
+        scan_pk = store.insert_stamped(
             actor,
             "record",
             "ticket_scan",
@@ -153,8 +153,6 @@ def record_scan(
                 1 if duplicate else 0,
                 minutes,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {
                 "pass": holder_pass["code"],
@@ -162,6 +160,7 @@ def record_scan(
                 "result": "accepted" if accepted else "refused",
                 "reason": reason,
             },
+            stamp=stamp,
         )
         row = store.conn.execute(_SCAN_SELECT + "WHERE sc.id = ?", (scan_pk,)).fetchone()
         balance_after = ticket_passes.get_pass(store.conn, str(holder_pass["code"]))[

@@ -87,13 +87,12 @@ def create_segment(
     )
     installed = terrain_common.past_date(installed_on, "installed_on")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
             store.conn, "boundary_segments", clean_code, "segment", "duplicate_segment_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "boundary_segment",
@@ -110,8 +109,6 @@ def create_segment(
                 timeutil.format_date(installed),
                 timeutil.format_date(installed + timedelta(days=interval)),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "zone": zone_code, "kind": clean_kind},
         )

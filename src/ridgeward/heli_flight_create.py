@@ -65,7 +65,7 @@ def create_flight(
             label="flight request",
             error_code="duplicate_flight_request_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "flight_request",
@@ -87,10 +87,9 @@ def create_flight(
                 clean_ceiling,
                 stamp,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "kind": clean_kind},
+            stamp=stamp,
         )
     return get_flight(store.conn, clean_code)
 

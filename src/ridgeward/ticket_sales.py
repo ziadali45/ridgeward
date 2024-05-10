@@ -174,7 +174,7 @@ def sell_pass(
         )
         ends = starts + timedelta(days=tc.num(product, "validity_days") - 1)
         points = product["points"]
-        pass_pk = store.insert_audited(
+        pass_pk = store.insert_stamped(
             actor,
             "create",
             "ticket_pass",
@@ -192,16 +192,15 @@ def sell_pass(
                 points,
                 points,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "product": product["code"], "holder": holder},
+            stamp=stamp,
         )
         list_price = tc.num(product, "price_cents")
         discount_cents = tc.pct_of_cents(list_price, discount)
         paid = list_price - discount_cents
         commission_cents = tc.pct_of_cents(paid, commission)
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "ticket_sale",
@@ -222,10 +221,9 @@ def sell_pass(
                 commission,
                 commission_cents,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"pass": clean_code, "channel": clean_channel, "paid_cents": paid},
+            stamp=stamp,
         )
     sold_pass = ticket_passes.get_pass(store.conn, clean_code)
     sold_pass["sale"] = get_sale(store.conn, clean_code)

@@ -84,7 +84,7 @@ def create_system(
         records.ensure_code_available(
             store.conn, "building_systems", clean_code, "building system", "duplicate_system_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "building_system",
@@ -99,10 +99,9 @@ def create_system(
                 interval,
                 clean_status,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "facility": facility["code"], "kind": clean_kind},
+            stamp=stamp,
         )
         if clean_status == "out_of_service" and clean_kind in vocab.CRITICAL_SYSTEM_KINDS:
             _restrict(store, actor, facility)
@@ -176,7 +175,7 @@ def record_service(
                 store.conn, contractor_code, serviced
             )
             contractor_pk = records.record_id(contractor)
-        service_id = store.insert_audited(
+        service_id = store.insert_stamped(
             actor,
             "create",
             "system_service",
@@ -190,10 +189,9 @@ def record_service(
                 clean_result,
                 cost,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"system": system["code"], "result": clean_result},
+            stamp=stamp,
         )
         new_status = "operational" if clean_result == "passed" else "out_of_service"
         store.conn.execute(

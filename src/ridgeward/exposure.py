@@ -66,7 +66,6 @@ def add_exposure(
         maximum=vocab_wellness.MAX_TEMPERATURE_C_X10,
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
@@ -85,7 +84,7 @@ def add_exposure(
                 f"({clash['started_at']} to {clash['ended_at']}) overlapping this log",
                 code="exposure_overlap",
             )
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "exposure_log",
@@ -101,8 +100,6 @@ def add_exposure(
                 clean_altitude,
                 clean_temperature,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"member": member["code"], "kind": clean_kind, "minutes": minutes},
         )

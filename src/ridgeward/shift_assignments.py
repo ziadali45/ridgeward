@@ -26,7 +26,6 @@ def assign_member(
     clean_role = validation.require_choice(
         assignment_role, "assignment_role", vocab.ASSIGNMENT_ROLES
     )
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         shift = get_shift(store.conn, shift_code)
         if shift["status"] in ("cancelled", "completed"):
@@ -83,13 +82,13 @@ def assign_member(
             raise ScheduleConflictError(
                 f"member {member['code']} is already assigned to overlapping shift {clash['code']}"
             )
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "assign",
             "assignment",
             "INSERT INTO assignments(shift_id, member_id, assignment_role, status, "
             "created_at, updated_at) VALUES (?, ?, ?, 'assigned', ?, ?)",
-            (shift["id"], member["id"], clean_role, stamp, stamp),
+            (shift["id"], member["id"], clean_role),
             {"shift": shift["code"], "member": member["code"], "role": clean_role},
         )
     return {

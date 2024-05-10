@@ -49,7 +49,6 @@ def create_patient(
     clean_complaint = validation.optional_text(complaint, "complaint", max_length=500)
     clean_allergies = validation.optional_text(allergies, "allergies", max_length=500)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.require_open_incident(store.conn, incident_code, "patients")
         records.ensure_code_available(
@@ -67,7 +66,7 @@ def create_patient(
                 "correct the incident count first",
                 code="patient_count_exceeded",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "patient",
@@ -82,8 +81,6 @@ def create_patient(
                 clean_complaint,
                 clean_allergies,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "incident": incident["code"], "triage": clean_triage},
         )

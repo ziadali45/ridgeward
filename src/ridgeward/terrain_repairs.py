@@ -78,7 +78,6 @@ def create_repair(
             code="due_before_opened",
         )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         segment = terrain_boundary.get_segment(store.conn, segment_code)
         if segment["status"] == "closed":
@@ -94,7 +93,7 @@ def create_repair(
         records.ensure_code_available(
             store.conn, "boundary_repairs", clean_code, "repair", "duplicate_repair_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "boundary_repair",
@@ -110,8 +109,6 @@ def create_repair(
                 timeutil.format_date(opened),
                 timeutil.format_date(due) if due else None,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "segment": segment["code"], "priority": clean_priority},
         )

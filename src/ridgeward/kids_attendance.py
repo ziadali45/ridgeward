@@ -94,8 +94,7 @@ def check_in(
             children=children,
             action="check in another child",
         )
-        stamp = timeutil.now_stamp()
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "kids_attendance",
@@ -107,8 +106,6 @@ def check_in(
                 room["id"],
                 timeutil.format_datetime(checked_in),
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"enrolment": enrolment["code"], "room": room["code"]},
         )

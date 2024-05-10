@@ -90,7 +90,6 @@ def create_mission(
     clean_method = validation.require_choice(method, "method", vocab.CONTROL_METHODS)
     planned = timeutil.parse_datetime(planned_at, "planned_at")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         path = get_path(store.conn, path_code)
         if path["status"] != "active":
@@ -113,7 +112,7 @@ def create_mission(
             "control mission",
             "duplicate_control_mission_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "control_mission",
@@ -127,8 +126,6 @@ def create_mission(
                 clean_method,
                 timeutil.format_datetime(planned),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "path": path["code"], "method": clean_method},
         )

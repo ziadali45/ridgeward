@@ -81,12 +81,11 @@ def create_order(
             code="date_before_order",
         )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "purchase_orders", clean_code, "purchase order", "duplicate_order_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "purchase_order",
@@ -98,8 +97,6 @@ def create_order(
                 timeutil.format_date(ordered),
                 timeutil.format_date(expected) if expected else None,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "vendor": clean_vendor},
         )
@@ -122,7 +119,6 @@ def add_line(
     clean_cost = validation.require_int(
         unit_cost_cents, "unit_cost_cents", minimum=1, maximum=vocab.MAX_ASSET_COST_CENTS
     )
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         order = get_order(store.conn, order_code)
         if order["status"] != "draft":
@@ -130,7 +126,7 @@ def add_line(
                 f"purchase order {order['code']} is {order['status']}; lines only change in draft",
                 code="order_not_draft",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "order_line",
             "purchase_order",
@@ -143,8 +139,6 @@ def add_line(
                 clean_kind,
                 clean_quantity,
                 clean_cost,
-                stamp,
-                stamp,
             ),
             {
                 "code": order["code"],

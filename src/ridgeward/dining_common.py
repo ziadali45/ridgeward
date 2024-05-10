@@ -176,8 +176,7 @@ def create_coded(
     if detail is None:
         store.insert_register(actor, entity, sql, params, code)
     else:
-        stamp = timeutil.now_stamp()
-        store.insert_audited(actor, "create", entity, sql, (*params, stamp, stamp), detail)
+        store.insert_stamped(actor, "create", entity, sql, params, detail)
 
 
 def mapped_getter(

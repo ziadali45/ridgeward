@@ -44,7 +44,7 @@ def add_payment(
                     code="deposit_exceeds_total",
                 )
         stamp = timeutil.now_stamp()
-        payment_pk = store.insert_audited(
+        payment_pk = store.insert_stamped(
             actor,
             "create",
             "lodge_folio_payment",
@@ -58,10 +58,9 @@ def add_payment(
                 amount,
                 clean_reference,
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"reservation": res["code"], "purpose": purpose, "amount_cents": amount},
+            stamp=stamp,
         )
         if purpose == "deposit":
             store.execute_audited(

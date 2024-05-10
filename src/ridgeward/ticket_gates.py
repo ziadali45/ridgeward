@@ -8,7 +8,7 @@ until it is reopened; closing a gate never rewrites past scans.
 
 from __future__ import annotations
 
-from ridgeward import records, timeutil, validation, zones
+from ridgeward import records, validation, zones
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.store import Store
 
@@ -70,13 +70,12 @@ def create_gate(
     clean_status = validation.require_choice(status, "status", vocab.GATE_STATUSES)
     cost = _points_cost(points_cost)
     window = _duplicate_window(duplicate_window_minutes)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
             store.conn, "ticket_gates", clean_code, "ticket gate", "duplicate_gate_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "ticket_gate",
@@ -91,8 +90,6 @@ def create_gate(
                 window,
                 clean_status,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "zone": zone_code, "points_cost": cost},
         )

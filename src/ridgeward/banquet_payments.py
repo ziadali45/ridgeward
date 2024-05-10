@@ -74,8 +74,7 @@ def add_payment(
                 f"payment {amount} exceeds the {balance} cent balance on booking {booking['code']}",
                 code="payment_exceeds_balance",
             )
-        stamp = timeutil.now_stamp()
-        payment_id = store.insert_audited(
+        payment_id = store.insert_stamped(
             actor,
             "create",
             "banquet_payment",
@@ -88,8 +87,6 @@ def add_payment(
                 amount,
                 timeutil.format_date(paid_date),
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {
                 "booking_code": booking["code"],

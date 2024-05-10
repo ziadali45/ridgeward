@@ -152,15 +152,14 @@ def create_reservation(
         )
         if deposit:
             res = get_reservation(store.conn, clean_code)
-            stamp = timeutil.now_stamp()
-            store.insert_audited(
+            store.insert_stamped(
                 actor,
                 "create",
                 "lodge_folio_payment",
                 "INSERT INTO lodge_folio_payments(reservation_id, purpose, method, "
                 "amount_cents, reference, notes, created_at, updated_at) "
                 "VALUES (?, 'deposit', ?, ?, '', '', ?, ?)",
-                (res["id"], method, deposit, stamp, stamp),
+                (res["id"], method, deposit),
                 {"reservation": clean_code, "purpose": "deposit", "amount_cents": deposit},
             )
     view = reservation_view(store.conn, clean_code)

@@ -47,7 +47,6 @@ def schedule_maintenance(
         )
     clean_vendor = validation.optional_text(vendor, "vendor", max_length=120)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         vehicle = get_vehicle(store.conn, vehicle_code)
         if vehicle["status"] == "retired":
@@ -60,7 +59,7 @@ def schedule_maintenance(
                 f"{vehicle['odometer_km']}",
                 code="due_odometer_behind",
             )
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "maintenance_schedule",
             "vehicle",
@@ -74,8 +73,6 @@ def schedule_maintenance(
                 clean_due_km,
                 clean_vendor,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             lambda new_id: {"code": vehicle["code"], "kind": clean_kind, "maintenance_id": new_id},
             entity_id=records.record_id(vehicle),
