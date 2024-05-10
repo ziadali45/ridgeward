@@ -24,13 +24,13 @@ def discard_plan(store: Store, actor: str, code: str) -> dict[str, object]:
     with store.write_transaction():
         plan = schedule_plan.get_plan(store.conn, code)
         _require_draft(plan, "discarded")
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "discard",
             "schedule_plan",
             records.record_id(plan),
             "UPDATE schedule_plans SET status = 'discarded', updated_at = ? WHERE id = ?",
-            (timeutil.now_stamp(), plan["id"]),
+            (),
             {"code": plan["code"]},
         )
     return schedule_plan.show_plan(store.conn, code)
@@ -109,15 +109,16 @@ def approve_plan(store: Store, actor: str, code: str, *, force: bool = False) ->
                     "UPDATE plan_assignments SET shift_code = ? WHERE id = ?",
                     (shift_code, seat["id"]),
                 )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "approve",
             "schedule_plan",
             records.record_id(plan),
             "UPDATE schedule_plans SET status = 'approved', force_approved = ?, "
             "approved_at = ?, updated_at = ? WHERE id = ?",
-            (1 if force and blocking else 0, stamp, stamp, plan["id"]),
+            (1 if force and blocking else 0,  stamp),
             {"code": plan["code"], "force": force, "shifts": created_shifts},
+            stamp=stamp,
         )
     approved = schedule_plan.show_plan(store.conn, code)
     approved["shifts_created"] = created_shifts

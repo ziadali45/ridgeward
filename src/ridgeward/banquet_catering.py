@@ -95,19 +95,20 @@ def add_menu_line(
         money = booking_money(
             num(booking, "rental_cents"), num(booking, "per_head_cents"), guests, menu_cents
         )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "update",
             "banquet_booking",
             records.record_id(booking),
             "UPDATE banquet_bookings SET menu_cents = ?, total_cents = ?, "
             "updated_at = ? WHERE id = ?",
-            (menu_cents, money["total_cents"], stamp, records.record_id(booking)),
+            (menu_cents, money["total_cents"]),
             {
                 "code": booking["code"],
                 "menu_cents": menu_cents,
                 "total_cents": money["total_cents"],
             },
+            stamp=stamp,
         )
     settled = get_booking(store.conn, booking_code)
     return {

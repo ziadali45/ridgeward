@@ -69,13 +69,13 @@ def set_status(
     """Move a lift's stored status with audit; no-op when already there."""
     if lift["status"] == status:
         return
-    store.execute_audited(
+    store.update_stamped(
         actor,
         "status",
         "lift",
         records.record_id(lift),
         "UPDATE lifts SET status = ?, updated_at = ? WHERE id = ?",
-        (status, timeutil.now_stamp(), lift["id"]),
+        (status,),
         {"code": lift["code"], "from": lift["status"], "to": status, "reason": reason},
     )
     lift["status"] = status

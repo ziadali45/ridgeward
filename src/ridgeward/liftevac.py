@@ -187,7 +187,7 @@ def advance_event(
         if clean_status == "cancelled" and not clean_note:
             raise ValidationError("cancelling an evacuation requires --note", code="missing_field")
         notes = records.append_note(event["notes"], clean_note)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "evacuation_event",
@@ -198,8 +198,6 @@ def advance_event(
                 clean_status,
                 timeutil.format_datetime(when),
                 notes,
-                timeutil.now_stamp(),
-                records.record_id(event),
             ),
             {"code": event["code"], "from": current, "to": clean_status},
         )

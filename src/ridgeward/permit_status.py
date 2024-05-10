@@ -49,20 +49,21 @@ def advance_permit(
                     code="party_not_accounted",
                 )
             returned_at = stamp
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "permit",
             records.record_id(permit),
             "UPDATE backcountry_permits SET status = ?, members_returned = ?, "
             "checked_in_at = ?, returned_at = ?, updated_at = ? WHERE id = ?",
-            (clean_status, returned, checked_in, returned_at, stamp, permit["id"]),
+            (clean_status, returned, checked_in, returned_at),
             {
                 "code": permit["code"],
                 "from": permit["status"],
                 "to": clean_status,
                 "members_returned": returned,
             },
+            stamp=stamp,
         )
     return get_permit(store.conn, code)
 
@@ -86,13 +87,13 @@ def record_partial_return(
             raise ValidationError(
                 "members_returned cannot go backwards", code="returned_count_regressed"
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "partial_return",
             "permit",
             records.record_id(permit),
             "UPDATE backcountry_permits SET members_returned = ?, updated_at = ? WHERE id = ?",
-            (returned, timeutil.now_stamp(), permit["id"]),
+            (returned,),
             {"code": permit["code"], "members_returned": returned},
         )
     return get_permit(store.conn, code)

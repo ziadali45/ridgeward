@@ -205,6 +205,31 @@ class Store:
         )
         return new_id
 
+    def update_stamped(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | None = None,
+        *,
+        stamp: str | None = None,
+    ) -> None:
+        """Run one audited update stamping ``updated_at`` for its row.
+
+        Most updates end the same way: domain values, then the
+        stamp and the row id for ``updated_at = ? WHERE id = ?``.
+        Call sites state the SQL and domain values; the stamp/id
+        tail lives here. A caller that reuses its stamp passes
+        it in. Runs inside the caller's write transaction.
+        """
+        moment = stamp if stamp is not None else timeutil.now_stamp()
+        self.execute_audited(
+            actor, action, entity, entity_id, sql, (*values, moment, entity_id), detail
+        )
+
     def insert_register(
         self,
         actor: str,

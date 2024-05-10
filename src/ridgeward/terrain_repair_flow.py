@@ -49,7 +49,7 @@ def advance_repair(
                     f"{repair['opened_on']}",
                     code="repair_recheck_required",
                 )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "advance",
             "boundary_repair",
@@ -58,8 +58,6 @@ def advance_repair(
             (
                 clean_status,
                 timeutil.format_date(when) if clean_status == "done" else None,
-                timeutil.now_stamp(),
-                repair["id"],
             ),
             {"code": repair["code"], "from": repair["status"], "to": clean_status},
         )
@@ -82,13 +80,13 @@ def assign_repair(
                 f"repair {repair['code']} is already assigned to {repair['assigned_member_code']}",
                 code="no_changes",
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "assign",
             "boundary_repair",
             records.record_id(repair),
             "UPDATE boundary_repairs SET assigned_member_id = ?, updated_at = ? WHERE id = ?",
-            (assignee_pk, timeutil.now_stamp(), repair["id"]),
+            (assignee_pk,),
             {"code": repair["code"], "assigned": assigned_member_code.upper()},
         )
     return get_repair(store.conn, code)

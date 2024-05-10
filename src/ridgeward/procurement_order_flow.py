@@ -90,13 +90,13 @@ def advance_order(
                 code="order_already_received",
             )
         column = "sent_on" if target == "sent" else "cancelled_on"
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "order_advance",
             "purchase_order",
             records.record_id(order),
             f"UPDATE purchase_orders SET status = ?, {column} = ?, updated_at = ? WHERE id = ?",
-            (target, timeutil.format_date(when), timeutil.now_stamp(), order["id"]),
+            (target, timeutil.format_date(when)),
             {"code": order["code"], "from": order["status"], "to": target},
         )
     return get_order(store.conn, code)

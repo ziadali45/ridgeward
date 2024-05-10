@@ -114,7 +114,7 @@ def update_onboarding(
         raise ValidationError("nothing to update", code="no_changes")
     with store.write_transaction():
         volunteer = get_volunteer(store.conn, code)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "volunteer_onboarding",
             "volunteer",
@@ -122,7 +122,7 @@ def update_onboarding(
             "UPDATE volunteers SET orientation_on = COALESCE(?, orientation_on), "
             "waiver_on = COALESCE(?, waiver_on), "
             "emergency_contact = COALESCE(?, emergency_contact), updated_at = ? WHERE id = ?",
-            (clean_orientation, clean_waiver, clean_contact, timeutil.now_stamp(), volunteer["id"]),
+            (clean_orientation, clean_waiver, clean_contact),
             {"code": volunteer["code"]},
         )
     return get_volunteer(store.conn, code)

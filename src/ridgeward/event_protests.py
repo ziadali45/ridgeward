@@ -180,14 +180,14 @@ def decide_protest(
                     "an upheld protest must actually amend the result",
                     code="amendment_no_change",
                 )
-            store.execute_audited(
+            store.update_stamped(
                 actor,
                 "amend",
                 "event_result",
                 records.record_id(result),
                 "UPDATE event_results SET outcome = ?, finish_time_ms = ?, "
                 "amendments = amendments + 1, updated_at = ? WHERE id = ?",
-                (amended_outcome, amended_ms, timeutil.now_stamp(), result["id"]),
+                (amended_outcome, amended_ms),
                 {
                     "entry": protest["entry_code"],
                     "protest": protest["code"],
@@ -197,7 +197,7 @@ def decide_protest(
                     "to_finish_time_ms": amended_ms,
                 },
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "decide",
             "event_protest",
@@ -211,8 +211,6 @@ def decide_protest(
                 notes,
                 amended_outcome,
                 amended_ms,
-                timeutil.now_stamp(),
-                protest["id"],
             ),
             {"code": protest["code"], "decision": clean_decision},
         )

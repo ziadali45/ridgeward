@@ -166,17 +166,17 @@ def resolve_incident(
                 entered = timeutil.parse_stored_datetime(str(entry["entered_at"]))
                 duration = max(0, int((resolved - entered).total_seconds()) // 60)
                 entry_pk = int(entry["entry_pk"])
-                store.execute_audited(
+                store.update_stamped(
                     actor,
                     "tow",
                     "parking_entry",
                     entry_pk,
                     "UPDATE parking_entries SET status = 'towed', exited_at = ?, "
                     "duration_minutes = ?, updated_at = ? WHERE id = ?",
-                    (timeutil.format_datetime(resolved), duration, timeutil.now_stamp(), entry_pk),
+                    (timeutil.format_datetime(resolved), duration),
                     {"code": entry["entry_code"], "incident": incident["code"]},
                 )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "resolve",
             "parking_incident",
@@ -191,8 +191,6 @@ def resolve_incident(
                 fee,
                 timeutil.format_datetime(resolved),
                 clean_resolution,
-                timeutil.now_stamp(),
-                incident["id"],
             ),
             {
                 "code": incident["code"],

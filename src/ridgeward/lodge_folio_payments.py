@@ -63,14 +63,15 @@ def add_payment(
             stamp=stamp,
         )
         if purpose == "deposit":
-            store.execute_audited(
+            store.update_stamped(
                 actor,
                 "update",
                 "lodge_reservation",
                 records.record_id(res),
                 "UPDATE lodge_reservations SET deposit_paid_cents = ?, updated_at = ? WHERE id = ?",
-                (held, stamp, res["id"]),
+                (held,),
                 {"code": res["code"], "deposit_paid_cents": held},
+                stamp=stamp,
             )
         refresh_folio(store, actor, get_reservation(store.conn, reservation_code))
     view = reservation_view(store.conn, reservation_code)

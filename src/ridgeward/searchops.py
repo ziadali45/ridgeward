@@ -134,7 +134,7 @@ def advance_operation(
             else operation["ended_at"]
         )
         notes = records.append_note(operation["notes"], clean_note)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "search_operation",
@@ -146,8 +146,6 @@ def advance_operation(
                 started_at,
                 ended_at,
                 notes,
-                timeutil.now_stamp(),
-                records.record_id(operation),
             ),
             {"code": operation["code"], "from": current, "to": clean_status},
         )

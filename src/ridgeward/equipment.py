@@ -132,13 +132,13 @@ def retire_equipment(store: Store, actor: str, code: str) -> dict[str, object]:
         item = get_equipment(store.conn, code)
         if item["status"] == "retired":
             raise ValidationError(f"equipment {item['code']} is already retired", code="no_changes")
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "retire",
             "equipment",
             records.record_id(item),
             "UPDATE equipment SET status = 'retired', updated_at = ? WHERE id = ?",
-            (timeutil.now_stamp(), item["id"]),
+            (),
             {"code": item["code"]},
         )
     return get_equipment(store.conn, code)

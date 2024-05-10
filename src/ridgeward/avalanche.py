@@ -188,7 +188,7 @@ def advance_mission(
             else mission["completed_at"]
         )
         notes = records.append_note(mission["notes"], clean_note)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "control_mission",
@@ -205,8 +205,6 @@ def advance_mission(
                 clean_crown,
                 clean_width,
                 notes,
-                timeutil.now_stamp(),
-                records.record_id(mission),
             ),
             {"code": mission["code"], "from": current, "to": clean_status, "result": clean_result},
         )

@@ -94,13 +94,13 @@ def settle_if_covered(
         return tab
     if dc.num(tab, "paid_cents") < dc.num(tab, "total_cents"):
         return tab
-    store.execute_audited(
+    store.update_stamped(
         actor,
         "paid",
         "dining_tab",
         records.record_id(tab),
         "UPDATE dining_tabs SET status = 'paid', closed_at = ?, updated_at = ? WHERE id = ?",
-        (at_text, timeutil.now_stamp(), tab["id"]),
+        (at_text,),
         {
             "code": tab["code"],
             "total_cents": tab["total_cents"],
@@ -158,13 +158,13 @@ def open_tab(
                 )
             reservation_pk = records.record_id(reservation)
             if reservation["status"] == "booked":
-                store.execute_audited(
+                store.update_stamped(
                     actor,
                     "status",
                     "dining_reservation",
                     reservation_pk,
                     "UPDATE dining_reservations SET status = 'seated', updated_at = ? WHERE id = ?",
-                    (timeutil.now_stamp(), reservation_pk),
+                    (),
                     {"code": reservation["code"], "from": "booked", "to": "seated"},
                 )
         dc.create_coded(
