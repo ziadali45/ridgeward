@@ -192,13 +192,13 @@ def set_segment_status(store: Store, actor: str, code: str, status: str) -> dict
             if clean_status == "needs_repair"
             else segment["next_due_on"]
         )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "boundary_segment",
             records.record_id(segment),
             "UPDATE boundary_segments SET status = ?, next_due_on = ?, updated_at = ? WHERE id = ?",
-            (clean_status, due, timeutil.now_stamp(), segment["id"]),
+            (clean_status, due),
             {"code": segment["code"], "from": segment["status"], "to": clean_status},
         )
     return get_segment(store.conn, code)

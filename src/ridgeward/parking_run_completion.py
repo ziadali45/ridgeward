@@ -61,7 +61,7 @@ def complete_run(
             departed = timeutil.parse_stored_datetime(actual[0])
             delay = int((departed - scheduled).total_seconds()) // 60
         new_status = "cancelled" if cancelled else "completed"
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "complete" if not cancelled else "cancel",
             "shuttle_run",
@@ -75,8 +75,6 @@ def complete_run(
                 clean_boarded,
                 clean_alighted,
                 delay,
-                timeutil.now_stamp(),
-                run["id"],
             ),
             {
                 "code": run["code"],

@@ -103,14 +103,14 @@ def set_patient_status(
             raise ValidationError(
                 f"patient {patient['code']} is already {clean_status}", code="no_changes"
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "patient",
             records.record_id(patient),
             "UPDATE patients SET status = ?, triage = COALESCE(?, triage), updated_at = ? "
             "WHERE id = ?",
-            (clean_status, clean_triage, timeutil.now_stamp(), records.record_id(patient)),
+            (clean_status, clean_triage),
             {"code": patient["code"], "from": current, "to": clean_status},
         )
     return get_patient(store.conn, code)

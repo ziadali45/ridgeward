@@ -37,14 +37,14 @@ def hold_debrief(
     )
     with store.write_transaction():
         debrief = _checked_debrief(store.conn, code, "held")
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "hold",
             "debrief",
             records.record_id(debrief),
             "UPDATE debriefs SET status = 'held', held_at = ?, "
             "summary = COALESCE(?, summary), updated_at = ? WHERE id = ?",
-            (timeutil.format_datetime(when), clean_summary, timeutil.now_stamp(), debrief["id"]),
+            (timeutil.format_datetime(when), clean_summary),
             {"code": debrief["code"], "held_at": timeutil.format_datetime(when)},
         )
     return get_debrief(store.conn, code)
@@ -54,14 +54,14 @@ def cancel_debrief(store: Store, actor: str, code: str, *, reason: str) -> dict[
     clean_reason = validation.require_text(reason, "reason", max_length=500)
     with store.write_transaction():
         debrief = _checked_debrief(store.conn, code, "cancelled")
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "cancel",
             "debrief",
             records.record_id(debrief),
             "UPDATE debriefs SET status = 'cancelled', cancelled_at = ?, "
             "cancel_reason = ?, updated_at = ? WHERE id = ?",
-            (timeutil.now_stamp(), clean_reason, timeutil.now_stamp(), debrief["id"]),
+            ( clean_reason, timeutil.now_stamp()),
             {"code": debrief["code"], "reason": clean_reason},
         )
     return get_debrief(store.conn, code)
@@ -119,7 +119,7 @@ def close_debrief(
                 f"debrief {debrief['code']} cannot close: " + "; ".join(blockers),
                 code="debrief_close_blocked",
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "close",
             "debrief",
@@ -130,8 +130,6 @@ def close_debrief(
                 timeutil.now_stamp(),
                 final_summary,
                 final_no_lessons,
-                timeutil.now_stamp(),
-                debrief["id"],
             ),
             {
                 "code": debrief["code"],

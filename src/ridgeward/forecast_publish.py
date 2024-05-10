@@ -103,7 +103,7 @@ def _mark_published(
     supersedes: dict[str, object] | None,
 ) -> None:
     stamp = timeutil.now_stamp()
-    store.execute_audited(
+    store.update_stamped(
         actor,
         "publish",
         "forecast_bulletin",
@@ -114,8 +114,6 @@ def _mark_published(
             reviewer["id"],
             stamp,
             supersedes["id"] if supersedes is not None else None,
-            stamp,
-            bulletin["id"],
         ),
         {
             "code": bulletin["code"],
@@ -124,6 +122,7 @@ def _mark_published(
             "overall_danger": bulletin["overall_danger"],
             "supersedes": supersedes["code"] if supersedes is not None else None,
         },
+        stamp=stamp,
     )
 
 
@@ -166,14 +165,14 @@ def supersede_bulletin(
             )
         reviewer = _publish_checks(store.conn, new, reviewer_code, ignore_bulletin_id=old["id"])
         _mark_published(store, actor, new, reviewer, old)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "superseded",
             "forecast_bulletin",
             records.record_id(old),
             "UPDATE forecast_bulletins SET status = 'superseded', superseded_by_id = ?, "
             "updated_at = ? WHERE id = ?",
-            (new["id"], timeutil.now_stamp(), old["id"]),
+            (new["id"],),
             {"code": old["code"], "superseded_by": new["code"]},
         )
     return forecast.get_bulletin(store.conn, new_code)

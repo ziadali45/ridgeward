@@ -110,7 +110,7 @@ def issue_invoice(
             raise ValidationError(
                 f"invoice {invoice['code']} has no billable lines", code="invoice_empty"
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "invoice_issue",
             "invoice",
@@ -120,8 +120,6 @@ def issue_invoice(
             (
                 timeutil.format_date(issued),
                 timeutil.format_date(due),
-                timeutil.now_stamp(),
-                invoice["id"],
             ),
             {"code": invoice["code"], "total_cents": invoice["total_cents"]},
         )
@@ -137,13 +135,13 @@ def void_invoice(store: Store, actor: str, code: str) -> dict[str, object]:
                 f"invoice {invoice['code']} has payments and cannot be voided",
                 code="invoice_has_payments",
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "invoice_void",
             "invoice",
             records.record_id(invoice),
             "UPDATE invoices SET status = 'void', updated_at = ? WHERE id = ?",
-            (timeutil.now_stamp(), invoice["id"]),
+            (),
             {"code": invoice["code"]},
         )
     return get_invoice(store.conn, code)

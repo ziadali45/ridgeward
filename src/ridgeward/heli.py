@@ -10,7 +10,7 @@ work is always on the record.
 
 from __future__ import annotations
 
-from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward import records, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
@@ -80,13 +80,13 @@ def set_landing_zone_status(store: Store, actor: str, code: str, status: str) ->
                     "open flight request(s); resolve them before closing",
                     code="landing_zone_in_use",
                 )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "landing_zone",
             records.record_id(landing_zone),
             "UPDATE landing_zones SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), landing_zone["id"]),
+            (clean_status,),
             {"code": landing_zone["code"], "to": clean_status},
         )
     return get_landing_zone(store.conn, code)

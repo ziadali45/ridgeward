@@ -108,13 +108,13 @@ def change_dog_status(
         records.require_transition(vocab_k9.DOG_TRANSITIONS, dog, clean_status, "dog")
         if clean_status == "operational":
             k9_common.require_operational_cert(store.conn, dog, when)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "k9_dog",
             records.record_id(dog),
             "UPDATE k9_dogs SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), dog["id"]),
+            (clean_status,),
             {
                 "code": dog["code"],
                 "from": dog["status"],
@@ -158,13 +158,13 @@ def update_dog(
             detail["handler_to"] = handler["code"]
             detail["fields"] = sorted((set(updates) - {"handler_id"}) | {"handler"})
         assignments = ", ".join(f"{field} = ?" for field in updates)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "update",
             "k9_dog",
             records.record_id(dog),
             f"UPDATE k9_dogs SET {assignments}, updated_at = ? WHERE id = ?",
-            (*updates.values(), timeutil.now_stamp(), dog["id"]),
+            tuple(updates.values()),
             detail,
         )
     return k9_common.get_dog(store.conn, code)
