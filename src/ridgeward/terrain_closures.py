@@ -52,7 +52,6 @@ def create_closure(
             code="closure_ends_before_starts",
         )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         feature = terrain_features.get_feature(store.conn, feature_code)
         if feature["status"] == "retired":
@@ -74,7 +73,7 @@ def create_closure(
         records.ensure_code_available(
             store.conn, "feature_closures", clean_code, "closure", "duplicate_closure_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "feature_closure",
@@ -88,8 +87,6 @@ def create_closure(
                 timeutil.format_date(ends),
                 clean_reason,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "feature": feature["code"]},
         )

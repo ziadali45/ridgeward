@@ -87,13 +87,12 @@ def create_segment(
     )
     installed = terrain_common.past_date(installed_on, "installed_on")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
             store.conn, "boundary_segments", clean_code, "segment", "duplicate_segment_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "boundary_segment",
@@ -110,8 +109,6 @@ def create_segment(
                 timeutil.format_date(installed),
                 timeutil.format_date(installed + timedelta(days=interval)),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "zone": zone_code, "kind": clean_kind},
         )
@@ -195,13 +192,13 @@ def set_segment_status(store: Store, actor: str, code: str, status: str) -> dict
             if clean_status == "needs_repair"
             else segment["next_due_on"]
         )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "boundary_segment",
             records.record_id(segment),
             "UPDATE boundary_segments SET status = ?, next_due_on = ?, updated_at = ? WHERE id = ?",
-            (clean_status, due, timeutil.now_stamp(), segment["id"]),
+            (clean_status, due),
             {"code": segment["code"], "from": segment["status"], "to": clean_status},
         )
     return get_segment(store.conn, code)

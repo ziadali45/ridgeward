@@ -135,13 +135,12 @@ def create_product(
     cutoff = timeutil.parse_date(refund_cutoff_on, "refund_cutoff_on") if refund_cutoff_on else None
     validity, clean_points = _kind_shape(clean_kind, validity_days, points, cutoff)
     low_age, high_age = _age_bounds(clean_band, min_age, max_age)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
             store.conn, "ticket_products", clean_code, "ticket product", "duplicate_product_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "ticket_product",
@@ -161,8 +160,6 @@ def create_product(
                 zone_pk,
                 timeutil.format_date(cutoff) if cutoff else None,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "kind": clean_kind, "age_band": clean_band},
         )

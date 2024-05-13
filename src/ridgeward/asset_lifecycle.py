@@ -35,14 +35,14 @@ def retire_asset(
                 f"{', '.join(blocking)} and cannot retire",
                 code="asset_under_open_recall",
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "retire",
             "asset",
             records.record_id(asset),
             "UPDATE assets SET status = 'retired', retired_on = ?, retirement_reason = ?, "
             "updated_at = ? WHERE id = ?",
-            (timeutil.format_date(retired), clean_reason, timeutil.now_stamp(), asset["id"]),
+            (timeutil.format_date(retired), clean_reason),
             {"code": asset["code"], "reason": clean_reason},
         )
     return get_asset(store.conn, code)
@@ -78,7 +78,7 @@ def dispose_asset(
                 code="date_before_retirement",
             )
         gain_loss = proceeds - int(str(asset["book_value_cents"]))
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "dispose",
             "asset",
@@ -89,8 +89,6 @@ def dispose_asset(
                 timeutil.format_date(disposed),
                 proceeds,
                 gain_loss,
-                timeutil.now_stamp(),
-                asset["id"],
             ),
             {"code": asset["code"], "proceeds_cents": proceeds, "gain_loss_cents": gain_loss},
         )
@@ -108,13 +106,13 @@ def return_to_service(store: Store, actor: str, code: str) -> dict[str, object]:
                 f"{', '.join(blocking)} is uncleared",
                 code="asset_under_open_recall",
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "return_to_service",
             "asset",
             records.record_id(asset),
             "UPDATE assets SET status = 'in_service', updated_at = ? WHERE id = ?",
-            (timeutil.now_stamp(), asset["id"]),
+            (),
             {"code": asset["code"]},
         )
     return get_asset(store.conn, code)

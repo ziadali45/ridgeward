@@ -59,7 +59,6 @@ def issue_permit(
         )
     clean_plate = validation.optional_text(vehicle_plate, "vehicle_plate", max_length=20)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         trailhead = trailheads.get_trailhead(store.conn, trailhead_code)
         if trailhead["status"] == "closed":
@@ -82,7 +81,7 @@ def issue_permit(
             label="permit",
             error_code="duplicate_permit_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "issue",
             "permit",
@@ -101,96 +100,10 @@ def issue_permit(
                 timeutil.format_datetime(expected),
                 clean_plate,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "trailhead": trailhead["code"], "party_size": clean_party},
         )
     return get_permit(store.conn, clean_code)
-
-
-def advance_permit(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    status: str,
-    members_returned: int | None = None,
-) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab.PERMIT_STATUSES)
-    stamp = timeutil.now_stamp()
-    with store.write_transaction():
-        permit = get_permit(store.conn, code)
-        records.require_transition(vocab.PERMIT_TRANSITIONS, permit, clean_status, "permit")
-        returned = int(str(permit["members_returned"]))
-        checked_in = permit["checked_in_at"]
-        returned_at = permit["returned_at"]
-        if clean_status == "active":
-            checked_in = stamp
-        if clean_status == "returned":
-            if members_returned is not None:
-                returned = validation.require_int(
-                    members_returned,
-                    "members_returned",
-                    minimum=0,
-                    maximum=int(str(permit["party_size"])),
-                )
-            else:
-                returned = int(str(permit["party_size"]))
-            if returned < int(str(permit["party_size"])):
-                raise ConflictError(
-                    f"permit {permit['code']} accounts for {returned} of "
-                    f"{permit['party_size']} members; the party is not fully returned",
-                    code="party_not_accounted",
-                )
-            returned_at = stamp
-        store.execute_audited(
-            actor,
-            "status",
-            "permit",
-            records.record_id(permit),
-            "UPDATE backcountry_permits SET status = ?, members_returned = ?, "
-            "checked_in_at = ?, returned_at = ?, updated_at = ? WHERE id = ?",
-            (clean_status, returned, checked_in, returned_at, stamp, permit["id"]),
-            {
-                "code": permit["code"],
-                "from": permit["status"],
-                "to": clean_status,
-                "members_returned": returned,
-            },
-        )
-    return get_permit(store.conn, code)
-
-
-def record_partial_return(
-    store: Store, actor: str, *, code: str, members_returned: int
-) -> dict[str, object]:
-    """Record some members back without closing the permit."""
-    with store.write_transaction():
-        permit = get_permit(store.conn, code)
-        if permit["status"] not in ("active", "overdue"):
-            raise ConflictError(
-                f"permit {permit['code']} is {permit['status']}; partial returns "
-                "need an active party",
-                code="permit_not_active",
-            )
-        returned = validation.require_int(
-            members_returned, "members_returned", minimum=0, maximum=int(str(permit["party_size"]))
-        )
-        if returned < int(str(permit["members_returned"])):
-            raise ValidationError(
-                "members_returned cannot go backwards", code="returned_count_regressed"
-            )
-        store.execute_audited(
-            actor,
-            "partial_return",
-            "permit",
-            records.record_id(permit),
-            "UPDATE backcountry_permits SET members_returned = ?, updated_at = ? WHERE id = ?",
-            (returned, timeutil.now_stamp(), permit["id"]),
-            {"code": permit["code"], "members_returned": returned},
-        )
-    return get_permit(store.conn, code)
 
 
 def list_permits(

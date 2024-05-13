@@ -71,12 +71,11 @@ def create_window(
     wind = validation.require_int(
         wind_kmh, "wind_kmh", minimum=0, maximum=vocab_snowmaking.MAX_WIND_KMH
     )
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "snow_windows", clean_code, "weather window", "duplicate_window_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "snow_window",
@@ -89,8 +88,6 @@ def create_window(
                 wet_bulb,
                 wind,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "verdict": snowmaking_common.verdict(wet_bulb, wind)},
         )

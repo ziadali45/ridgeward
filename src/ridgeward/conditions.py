@@ -162,8 +162,11 @@ def create_closure(
                 f"zone {zone['code']} already has an active closure in that window",
                 code="closure_overlap",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_and_update(
+            actor,
+            "create",
+            "closure",
+            None,
             "INSERT INTO closures(zone_id, starts_at, ends_at, reason, status, note, "
             "created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
             (
@@ -175,12 +178,6 @@ def create_closure(
                 stamp,
                 stamp,
             ),
-        )
-        store.execute_audited(
-            actor,
-            "create",
-            "closure",
-            new_id,
             "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?",
             (stamp, zone["id"]),
             {"zone": zone["code"], "reason": clean_reason},

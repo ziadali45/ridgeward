@@ -198,14 +198,14 @@ def set_reservation_status(
         records.require_transition(
             RESERVATION_TRANSITIONS, reservation, clean_status, "dining reservation"
         )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "dining_reservation",
             records.record_id(reservation),
             "UPDATE dining_reservations SET status = ?, status_reason = ?, "
             "updated_at = ? WHERE id = ?",
-            (clean_status, clean_reason, timeutil.now_stamp(), reservation["id"]),
+            (clean_status, clean_reason),
             {
                 "code": reservation["code"],
                 "from": reservation["status"],

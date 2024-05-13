@@ -15,6 +15,7 @@ from __future__ import annotations
 from ridgeward import handlers_common as hc
 from ridgeward import (
     spa_addons,
+    spa_booking_create,
     spa_booking_status,
     spa_bookings,
     spa_packages,
@@ -88,7 +89,7 @@ cmd_shift_list = hc.read(
     spa_shifts.list_shifts, fields=(("therapist_code", "therapist"), "from_on to_on")
 )
 cmd_booking_add = hc.write(
-    spa_bookings.create_booking,
+    spa_booking_create.create_booking,
     fields=(
         "code",
         ("treatment_code", "treatment"),

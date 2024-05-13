@@ -18,9 +18,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol
 
-from ridgeward import audit, timeutil
+from ridgeward import audit, store_migrations, timeutil
 from ridgeward.errors import AuthorizationError, DatabaseNotInitializedError, EnvironmentError_
-from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
 
 
 class PrincipalLike(Protocol):
@@ -72,9 +71,9 @@ class Store:
         conn.execute("PRAGMA busy_timeout = 5000")
         self._conn = conn
         if create:
-            self._migrate()
+            store_migrations.migrate(self)
         else:
-            self._verify_schema()
+            store_migrations.verify_schema(self)
         self._tighten_permissions()
         return self
 
@@ -99,59 +98,6 @@ class Store:
         if row is None:
             return 0
         return int(row["value"])
-
-    def _table_names(self) -> set[str]:
-        rows = self.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
-        return {str(row["name"]) for row in rows}
-
-    def _verify_schema(self) -> None:
-        tables = self._table_names()
-        if "meta" not in tables:
-            raise DatabaseNotInitializedError(
-                f"{self.db_path} is not a Ridgeward database; run 'ridgeward init' first"
-            )
-        version = self.schema_version()
-        if version > SCHEMA_VERSION:
-            raise EnvironmentError_(
-                f"database schema version {version} is newer than this tool "
-                f"supports ({SCHEMA_VERSION}); upgrade Ridgeward"
-            )
-        if version < SCHEMA_VERSION:
-            self._migrate()
-
-    def _migrate(self) -> None:
-        versions = [version for version, _ in MIGRATIONS]
-        if versions != list(range(1, len(versions) + 1)):
-            raise EnvironmentError_("migration list is not contiguous")
-        tables = self._table_names()
-        current = self.schema_version() if "meta" in tables else 0
-        # Migrations are schema mechanics, not domain mutations: they
-        # run before any principal can exist.
-        self._migrating = True
-        try:
-            self._apply_migrations(current)
-        finally:
-            self._migrating = False
-
-    def _apply_migrations(self, current: int) -> None:
-        for version, sql in MIGRATIONS:
-            if version <= current:
-                continue
-            with self.write_transaction():
-                # executescript would commit the transaction first, so run
-                # statements individually to keep the migration atomic.
-                for statement in split_statements(sql):
-                    self.conn.execute(statement)
-                self.conn.execute(
-                    "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
-                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    (str(version),),
-                )
-                if version == 1:
-                    self.conn.execute(
-                        "INSERT OR IGNORE INTO meta(key, value) VALUES('created_at', ?)",
-                        (timeutil.now_stamp(),),
-                    )
 
     def audit(
         self,
@@ -225,6 +171,65 @@ class Store:
         self.conn.execute(sql, values)
         self.audit(actor, action, entity, entity_id, detail)
 
+    def insert_and_update(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int | None,
+        insert_sql: str,
+        insert_values: tuple[object, ...],
+        update_sql: str,
+        update_values: tuple[object, ...] = (),
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
+    ) -> int:
+        """Insert a child row and audited-update its parent as one step.
+
+        Child records that move their parent -- a closure closing
+        its zone, a payment settling its invoice, a movement
+        moving stock -- used to repeat insert-then-audited-update
+        with the ids threaded between them. The literal SQL,
+        values, and detail stay explicit at the call site; the
+        audit names the new row unless the caller states the
+        parent entity it belongs to, and the detail may be a
+        function of the new id when the audit names it. Runs
+        inside the caller's write
+        transaction.
+        """
+        cursor = self.conn.execute(insert_sql, insert_values)
+        new_id = int(cursor.lastrowid or 0)
+        resolved_id = new_id if entity_id is None else entity_id
+        resolved_detail = detail(new_id) if callable(detail) else detail
+        self.execute_audited(
+            actor, action, entity, resolved_id, update_sql, update_values, resolved_detail
+        )
+        return new_id
+
+    def update_stamped(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | None = None,
+        *,
+        stamp: str | None = None,
+    ) -> None:
+        """Run one audited update stamping ``updated_at`` for its row.
+
+        Most updates end the same way: domain values, then the
+        stamp and the row id for ``updated_at = ? WHERE id = ?``.
+        Call sites state the SQL and domain values; the stamp/id
+        tail lives here. A caller that reuses its stamp passes
+        it in. Runs inside the caller's write transaction.
+        """
+        moment = stamp if stamp is not None else timeutil.now_stamp()
+        self.execute_audited(
+            actor, action, entity, entity_id, sql, (*values, moment, entity_id), detail
+        )
+
     def insert_register(
         self,
         actor: str,
@@ -242,9 +247,33 @@ class Store:
         the shared tail lives here. Runs inside the caller's write
         transaction.
         """
-        stamp = timeutil.now_stamp()
+        return self.insert_stamped(actor, "create", entity, sql, values, {"code": code})
+
+    def insert_stamped(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
+        *,
+        stamp: str | None = None,
+        entity_id: int | None = None,
+    ) -> int:
+        """Insert one row with equal created/updated stamps, audited.
+
+        Most creates end the same way: domain values, then the
+        same stamp for ``created_at`` and ``updated_at``. Call
+        sites state entity, SQL (ending ``created_at,
+        updated_at)``), domain values, and detail; the stamp
+        tail lives here. A caller that reuses its stamp for
+        child rows passes it in. Runs inside the caller's
+        write transaction.
+        """
+        moment = stamp if stamp is not None else timeutil.now_stamp()
         return self.insert_audited(
-            actor, "create", entity, sql, (*values, stamp, stamp), {"code": code}
+            actor, action, entity, sql, (*values, moment, moment), detail, entity_id=entity_id
         )
 
     def _authorize_write(self) -> None:
@@ -303,25 +332,3 @@ class Store:
             raise
         else:
             self.conn.execute(f"RELEASE SAVEPOINT {name}")
-
-
-def split_statements(sql: str) -> list[str]:
-    """Split migration SQL into complete statements.
-
-    Uses sqlite3.complete_statement, so semicolons inside string
-    literals or trigger bodies do not split a statement early the way
-    a literal text split would. A trailing fragment without a closing
-    semicolon is returned as its own statement so it fails loudly at
-    execution instead of being dropped.
-    """
-    statements: list[str] = []
-    buffer = ""
-    for line in sql.splitlines(keepends=True):
-        buffer += line
-        if sqlite3.complete_statement(buffer):
-            if buffer.strip():
-                statements.append(buffer.strip())
-            buffer = ""
-    if buffer.strip():
-        statements.append(buffer.strip())
-    return statements

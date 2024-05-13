@@ -1,21 +1,16 @@
 """Argument definitions for the ski school and rental group.
 
-Each leaf is one data row in the spec language shared with the
-terrain parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_school choice
-tuple, ``--flag:flag`` a boolean switch, bare tokens positionals.
+School and rental leaves are data rows in the spec language documented
+in ``parser_terrain``.
 """
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from ridgeward import handlers_school as h
 from ridgeward import vocab_school
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "instructor-add",
         "register an active member as an instructor",
@@ -173,14 +168,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_school_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    add_spec_group(
-        sub,
-        name="school",
-        help_text="ski school instructors, lessons, bookings, and rentals",
-        dest="school_command",
-        leaves=_LEAVES,
-        vocab=vocab_school,
-    )
+add_school_commands = spec_adder(
+    "school",
+    "ski school instructors, lessons, bookings, and rentals",
+    _LEAVES,
+    vocab_school,
+)

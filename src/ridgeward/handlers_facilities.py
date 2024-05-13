@@ -16,7 +16,9 @@ from ridgeward import (
     facility_inspections,
     facility_reports,
     facility_updates,
+    facility_workload,
     work_order_aging,
+    work_order_status,
     work_orders,
 )
 from ridgeward import handlers_common as hc
@@ -107,7 +109,7 @@ cmd_work_list = hc.read(
 )
 cmd_work_show = hc.read(work_orders.get_work_order, positional=CODE, fields=("as_of",))
 cmd_work_advance = hc.write(
-    work_orders.advance_work_order,
+    work_order_status.advance_work_order,
     positional=CODE,
     fields=(
         "status",
@@ -163,7 +165,7 @@ cmd_summary = hc.read(
 )
 cmd_spend = hc.read(facility_reports.spend_report, fields=("from_on to_on as_of",))
 cmd_contractor_workload = hc.read(
-    facility_reports.contractor_workload,
+    facility_workload.contractor_workload,
     fields=("from_on to_on as_of",),
     negative=_workload_negative,
 )

@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ridgeward import records, timeutil, tour_common
-from ridgeward.spa_bookings import _check_slot, get_booking
+from ridgeward import records, stem_booking_status, timeutil, tour_common
+from ridgeward.spa_booking_create import _check_slot
+from ridgeward.spa_bookings import get_booking
 from ridgeward.spa_common import cancellation_terms, move_status, no_show_terms
 from ridgeward.spa_packages import return_session
 from ridgeward.spa_rooms import require_open_room
@@ -124,7 +125,7 @@ def _no_show_booking(
     )
 
 
-set_booking_status = tour_common.booking_status_setter(
+set_booking_status = stem_booking_status.booking_status_setter(
     get_booking,
     BOOKING_STATUSES,
     BOOKING_TRANSITIONS,

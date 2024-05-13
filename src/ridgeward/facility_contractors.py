@@ -91,7 +91,7 @@ def create_contractor(
         records.ensure_code_available(
             store.conn, "contractors", clean_code, "contractor", "duplicate_contractor_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "contractor",
@@ -107,10 +107,9 @@ def create_contractor(
                 timeutil.format_date(expires),
                 clean_status,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "trade": clean_trade},
+            stamp=stamp,
         )
     return get_contractor(store.conn, clean_code)
 

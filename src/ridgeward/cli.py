@@ -22,12 +22,14 @@ from ridgeward import (
     auth,
     auth_verify,
     backup,
+    cli_journal,
     error_journal,
     parser_asset,
     parser_auth,
     parser_banquet,
     parser_command,
     parser_commerce,
+    parser_core,
     parser_debrief,
     parser_dining,
     parser_events,
@@ -45,6 +47,7 @@ from ridgeward import (
     parser_parking,
     parser_patrol,
     parser_people,
+    parser_permit,
     parser_radio_billing,
     parser_response,
     parser_retail,
@@ -55,6 +58,7 @@ from ridgeward import (
     parser_terrain,
     parser_ticketing,
     parser_tour,
+    parser_weather,
     parser_wellness,
 )
 from ridgeward.config import LOG_LEVELS, resolve_settings
@@ -84,7 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.set_defaults(handler=None, creates_db=False, restore=False)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    parser_ops.add_core_commands(sub)
+    parser_core.add_core_commands(sub)
     parser_patrol.add_member_commands(sub)
     parser_patrol.add_zone_commands(sub)
     parser_patrol.add_shift_commands(sub)
@@ -101,8 +105,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser_mountain.add_search_commands(sub)
     parser_patrol.add_training_commands(sub)
     parser_patrol.add_roster_commands(sub)
-    parser_field.add_weather_commands(sub)
-    parser_field.add_snowpack_commands(sub)
+    parser_weather.add_weather_commands(sub)
+    parser_weather.add_snowpack_commands(sub)
     parser_field.add_fleet_commands(sub)
     parser_field.add_grooming_commands(sub)
     parser_radio_billing.add_radio_commands(sub)
@@ -111,7 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_people.add_safety_commands(sub)
     parser_command.add_command_commands(sub)
     parser_command.add_heli_commands(sub)
-    parser_command.add_permit_commands(sub)
+    parser_permit.add_permit_commands(sub)
     parser_forecast.add_forecast_commands(sub)
     parser_schedule.add_schedule_commands(sub)
     parser_asset.add_asset_commands(sub)
@@ -140,53 +144,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def command_path(args: argparse.Namespace) -> str:
-    """The full leaf command, e.g. ``member show`` rather than ``member``.
-
-    Error tracking and structured logs name the leaf so a refusal can
-    be traced to the exact command that produced it. The top-level
-    dest is ``command`` and each group adds one ``<group>_command``
-    dest; both are read from the parsed namespace, never from raw
-    argv, so flag values cannot leak into the recorded path.
-    """
-    parts = [str(args.command)] if args.command else []
-    parts.extend(
-        str(value)
-        for key, value in vars(args).items()
-        if key.endswith("_command") and isinstance(value, str) and value
-    )
-    return " ".join(parts)
-
-
-def _journal_best_effort(
-    store: Store | None, logger: logging.Logger, event: error_journal.ErrorEvent
-) -> None:
-    """Record one error event, never masking the original error.
-
-    The journal is best-effort evidence: if the write itself fails
-    -- a locked or damaged database is exactly when errors matter
-    -- the failure is logged by exception type only and the
-    original error still renders with its own code and exit.
-    """
-    if store is None:
-        return
-    try:
-        error_journal.record(store.conn, event)
-    except Exception as journal_exc:
-        log_event(
-            logger,
-            logging.WARNING,
-            "error_journal_failed",
-            error=type(journal_exc).__name__,
-        )
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     settings = resolve_settings(args.db, args.actor, args.json, log_level=args.log_level)
     logger = configure_logging(settings.log_level)
-    path = command_path(args)
+    path = cli_journal.command_path(args)
     log_event(logger, logging.INFO, "command_started", command=path)
     store: Store | None = None
     try:
@@ -211,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
         payload, exit_code = handler(store, settings, args)
     except RidgewardError as exc:
         log_event(logger, logging.INFO, "command_failed", command=path, error=exc.code)
-        _journal_best_effort(
+        cli_journal.journal_best_effort(
             store,
             logger,
             error_journal.ErrorEvent(
@@ -241,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
             command=path,
             error=type(exc).__name__,
         )
-        _journal_best_effort(
+        cli_journal.journal_best_effort(
             store,
             logger,
             error_journal.ErrorEvent(

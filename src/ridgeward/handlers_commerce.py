@@ -15,16 +15,19 @@ from ridgeward import (
     commerce_capacity_gates,
     commerce_cohorts,
     commerce_cohorts_money,
+    commerce_daily,
     commerce_discounts,
     commerce_exposure,
     commerce_forward,
     commerce_guest_impact,
+    commerce_kids_yield,
     commerce_loyalty,
     commerce_people,
     commerce_pipeline,
     commerce_receivables,
     commerce_refund_ageing,
     commerce_revenue,
+    commerce_unused,
     commerce_yield,
     commerce_yield_day,
     commerce_yield_parking,
@@ -45,7 +48,7 @@ cmd_payment_mix = hc.attention_read(
     commerce_cohorts_money.payment_mix, "from_on to_on cash_threshold_bps"
 )
 
-cmd_daily_series = hc.attention_read(commerce_cohorts_money.daily_series, "from_on to_on")
+cmd_daily_series = hc.attention_read(commerce_daily.daily_series, "from_on to_on")
 
 cmd_lodge_yield = hc.attention_read(commerce_yield.lodge_yield, "from_on to_on")
 
@@ -69,7 +72,7 @@ cmd_ticket_yield = hc.attention_read(commerce_capacity_gates.ticket_yield, "by f
 
 cmd_event_fill = hc.attention_read(commerce_capacity_gates.event_fill, "from_on to_on")
 
-cmd_kids_yield = hc.attention_read(commerce_capacity_gates.kids_yield, "from_on to_on")
+cmd_kids_yield = hc.attention_read(commerce_kids_yield.kids_yield, "from_on to_on")
 
 cmd_school_yield = hc.attention_read(commerce_people.school_yield, "from_on to_on")
 
@@ -81,7 +84,7 @@ cmd_deposit_exposure = hc.attention_read(commerce_exposure.deposit_exposure, "as
 
 cmd_receivables_ageing = hc.attention_read(commerce_receivables.receivables_ageing, "as_of")
 
-cmd_unused_value = hc.attention_read(commerce_receivables.unused_value, "as_of point_value_cents")
+cmd_unused_value = hc.attention_read(commerce_unused.unused_value, "as_of point_value_cents")
 
 cmd_pipeline = hc.attention_read(commerce_pipeline.pipeline, "as_of months")
 

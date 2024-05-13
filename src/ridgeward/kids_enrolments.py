@@ -12,16 +12,19 @@ ride on the enrolment where carers read them at check-in.
 
 from __future__ import annotations
 
-from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.kids_common import (
+    ConflictError,
+    ValidationError,
     age_months,
     band_for_age,
     clean_day,
     clean_person,
+    dc,
     enrolled_children,
     enrolment_money,
+    records,
+    timeutil,
+    validation,
     window_rows,
 )
 from ridgeward.kids_programmes import get_programme, require_active_programme

@@ -163,9 +163,7 @@ def revenue(
     argue side by side and the net is exact.
     """
     grouping = validation.require_choice(by, "by", REVENUE_GROUPINGS)
-    start_day, end_day = dc.date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = dc.window_bounds(from_on, to_on)
     key_of = {"shop": "shop_code", "category": "category", "day": "completed_day"}[grouping]
     buckets: dict[str, dict[str, object]] = {}
     seen_sales: dict[str, set[str]] = {}

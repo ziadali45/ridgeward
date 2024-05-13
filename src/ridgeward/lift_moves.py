@@ -69,13 +69,13 @@ def set_status(
     """Move a lift's stored status with audit; no-op when already there."""
     if lift["status"] == status:
         return
-    store.execute_audited(
+    store.update_stamped(
         actor,
         "status",
         "lift",
         records.record_id(lift),
         "UPDATE lifts SET status = ?, updated_at = ? WHERE id = ?",
-        (status, timeutil.now_stamp(), lift["id"]),
+        (status,),
         {"code": lift["code"], "from": lift["status"], "to": status, "reason": reason},
     )
     lift["status"] = status
@@ -128,5 +128,4 @@ def insert_event(
     (ending ``created_at, updated_at)``) and values stay at the call
     site, only the stamp tail lives here.
     """
-    stamp = timeutil.now_stamp()
-    return store.insert_audited(actor, action, entity, sql, (*values, stamp, stamp), detail)
+    return store.insert_stamped(actor, action, entity, sql, values, detail)

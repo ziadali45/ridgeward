@@ -28,7 +28,6 @@ def add_period(
     )
     if (ends - starts).total_seconds() > 24 * 3600:
         raise ValidationError("an operational period is at most 24 hours", code="period_too_long")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         post = command.require_active_post(store.conn, post_code)
         overlap = store.conn.execute(
@@ -46,7 +45,7 @@ def add_period(
             (post["id"],),
         ).fetchone()
         number = int(row["n"]) + 1
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "add_period",
             "command_post",
@@ -57,8 +56,6 @@ def add_period(
                 number,
                 timeutil.format_datetime(starts),
                 timeutil.format_datetime(ends),
-                stamp,
-                stamp,
             ),
             {"code": post["code"], "number": number},
             entity_id=records.record_id(post),

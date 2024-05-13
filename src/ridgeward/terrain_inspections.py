@@ -71,7 +71,7 @@ def record_inspection(
                 f"inspection at {latest['inspected_at']} for feature {feature['code']}",
                 code="inspection_out_of_order",
             )
-        inspection_id = store.insert_audited(
+        inspection_id = store.insert_stamped(
             actor,
             "record",
             "feature_inspection",
@@ -85,10 +85,9 @@ def record_inspection(
                 clean_result,
                 clean_landing,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"feature": feature["code"], "result": clean_result},
+            stamp=stamp,
         )
         blocking = blocking_closures(store.conn, records.record_id(feature))
         if clean_result == "fail":

@@ -87,8 +87,7 @@ def add_pickup(
                 f"enrolment {enrolment['code']}",
                 code="duplicate_pickup",
             )
-        stamp = timeutil.now_stamp()
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "kids_pickup",
@@ -101,8 +100,6 @@ def add_pickup(
                 clean_relationship,
                 clean_phone,
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"enrolment": enrolment["code"], "name": clean_name_pickup},
         )

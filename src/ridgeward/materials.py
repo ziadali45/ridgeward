@@ -151,8 +151,11 @@ def record_movement(
                 f"{clean_kind} of {clean_quantity} would take it to {balance_after}",
                 code="insufficient_stock",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_and_update(
+            actor,
+            "movement",
+            "material_stock",
+            records.record_id(stock),
             "INSERT INTO material_movements(stock_id, movement_kind, quantity, "
             "balance_after, mission_id, moved_at, recorded_by, note, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -167,12 +170,6 @@ def record_movement(
                 clean_note,
                 timeutil.now_stamp(),
             ),
-        )
-        store.execute_audited(
-            actor,
-            "movement",
-            "material_stock",
-            records.record_id(stock),
             "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
             (balance_after, timeutil.now_stamp(), records.record_id(stock)),
             {
@@ -191,19 +188,10 @@ def record_movement(
     return _movement_dict(row)
 
 
-def _movement_dict(row: records.Row) -> dict[str, object]:
-    fields = (
-        "id",
-        "stock_code",
-        "movement_kind",
-        "quantity",
-        "balance_after",
-        "mission_code",
-        "moved_at",
-        "recorded_by",
-        "note",
-    )
-    return records.row_dict(row, fields)
+_MOVEMENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id stock_code movement_kind quantity balance_after mission_code moved_at recorded_by note"
+)
+_movement_dict = records.row_mapper(_MOVEMENT_FIELDS)
 
 
 def list_movements(

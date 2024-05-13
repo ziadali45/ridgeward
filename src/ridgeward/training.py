@@ -54,18 +54,17 @@ def create_course(
         duration_minutes, "duration_minutes", minimum=15, maximum=10080
     )
     clean_provider = validation.optional_text(provider, "provider", max_length=120)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "courses", clean_code, "course", "duplicate_course_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "course",
             "INSERT INTO courses(code, title, certification_kind, duration_minutes, "
             "provider, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (clean_code, clean_title, clean_kind, clean_duration, clean_provider, stamp, stamp),
+            (clean_code, clean_title, clean_kind, clean_duration, clean_provider),
             {"code": clean_code, "certification_kind": clean_kind},
         )
     return get_course(store.conn, clean_code)
@@ -103,7 +102,6 @@ def create_session(
     )
     clean_location = validation.optional_text(location, "location", max_length=120)
     clean_capacity = validation.require_int(capacity, "capacity", minimum=1, maximum=500)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         course = get_course(store.conn, course_code)
         instructor_pk = (
@@ -114,7 +112,7 @@ def create_session(
         records.ensure_code_available(
             store.conn, "course_sessions", clean_code, "course session", "duplicate_session_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "course_session",
@@ -129,8 +127,6 @@ def create_session(
                 clean_location,
                 instructor_pk,
                 clean_capacity,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "course": course["code"]},
         )

@@ -8,7 +8,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import dining_common as dc
-from ridgeward import parking_shuttle, timeutil, validation
+from ridgeward import parking_schedules, parking_shuttle, timeutil, validation
 from ridgeward.vocab_parking import LATE_RUN_MINUTES, ON_TIME_RUN_MINUTES, REVENUE_GROUPINGS
 
 _REVENUE_FIELDS_TEXT = (
@@ -128,9 +128,7 @@ def shuttle_report(
     to_on: str | None = None,
 ) -> dict[str, object]:
     """Runs, passengers, and delay per route against its schedules."""
-    start_day, end_day = dc.date_range(from_on, to_on)
-    start = timeutil.format_date(start_day) if start_day else None
-    end = timeutil.format_date(end_day) if end_day else None
+    start, end = dc.window_bounds(from_on, to_on)
     routes = (
         [parking_shuttle.get_route(conn, route_code)]
         if route_code
@@ -138,7 +136,7 @@ def shuttle_report(
     )
     rows: list[dict[str, object]] = []
     for route in routes:
-        schedules = parking_shuttle.list_schedules(conn, route_code=str(route["code"]))
+        schedules = parking_schedules.list_schedules(conn, route_code=str(route["code"]))
         stats = conn.execute(
             "SELECT COUNT(*) AS runs, "
             "SUM(ru.status = 'completed') AS completed, "

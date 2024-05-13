@@ -49,7 +49,6 @@ def create_patient(
     clean_complaint = validation.optional_text(complaint, "complaint", max_length=500)
     clean_allergies = validation.optional_text(allergies, "allergies", max_length=500)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.require_open_incident(store.conn, incident_code, "patients")
         records.ensure_code_available(
@@ -67,7 +66,7 @@ def create_patient(
                 "correct the incident count first",
                 code="patient_count_exceeded",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "patient",
@@ -82,8 +81,6 @@ def create_patient(
                 clean_complaint,
                 clean_allergies,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "incident": incident["code"], "triage": clean_triage},
         )
@@ -106,14 +103,14 @@ def set_patient_status(
             raise ValidationError(
                 f"patient {patient['code']} is already {clean_status}", code="no_changes"
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "patient",
             records.record_id(patient),
             "UPDATE patients SET status = ?, triage = COALESCE(?, triage), updated_at = ? "
             "WHERE id = ?",
-            (clean_status, clean_triage, timeutil.now_stamp(), records.record_id(patient)),
+            (clean_status, clean_triage),
             {"code": patient["code"], "from": current, "to": clean_status},
         )
     return get_patient(store.conn, code)

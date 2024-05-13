@@ -28,7 +28,7 @@ from ridgeward import (
     snow_service,
     snow_sources,
     standdowns,
-    terrain_reports,
+    terrain_sweep,
     wellness_trends,
     work_order_aging,
 )
@@ -54,7 +54,7 @@ def sources(conn: sqlite3.Connection, stamp: str) -> list[Source]:
     return [
         (
             "terrain",
-            terrain_reports.sweep(conn, as_of=stamp),
+            terrain_sweep.sweep(conn, as_of=stamp),
             "code",
             lambda e: str(e.get("detail", e.get("kind", "overdue"))),
         ),

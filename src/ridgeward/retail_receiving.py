@@ -85,13 +85,13 @@ def receive_order(
         )
         fresh = get_order(store.conn, code)
         earned = "received" if dc.num(fresh, "units_outstanding") == 0 else "partial"
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "receive",
             "retail_purchase_order",
             records.record_id(order),
             "UPDATE retail_purchase_orders SET status = ?, updated_at = ? WHERE id = ?",
-            (earned, timeutil.now_stamp(), order["id"]),
+            (earned,),
             {
                 "code": order["code"],
                 "product": product["code"],

@@ -17,6 +17,7 @@ from ridgeward import (
     records,
     rest_rules,
     schedule_candidates,
+    schedule_verdicts,
     scheduling,
     timeutil,
     validation,
@@ -123,7 +124,7 @@ def generate_plan(
             label="schedule plan",
             error_code="duplicate_plan_code",
         )
-        plan_id = store.insert_audited(
+        plan_id = store.insert_stamped(
             actor,
             "generate",
             "schedule_plan",
@@ -134,14 +135,13 @@ def generate_plan(
                 timeutil.format_date(range_start),
                 timeutil.format_date(range_end),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {
                 "code": clean_code,
                 "starts_on": timeutil.format_date(range_start),
                 "ends_on": timeutil.format_date(range_end),
             },
+            stamp=stamp,
         )
         inputs = schedule_candidates.load_inputs(store.conn, range_start, range_end)
         rules = {
@@ -168,7 +168,7 @@ def _fill_slot(
     planned_before: dict[str, int] = {}
     counts = dict.fromkeys(vocab.PLAN_REJECTION_CATEGORIES, 0)
     for member in inputs.members:
-        category, preferred, detail = schedule_candidates.evaluate_candidate(
+        category, preferred, detail = schedule_verdicts.evaluate_candidate(
             inputs, member, slot, rule
         )
         member_pk = int(str(member["id"]))
