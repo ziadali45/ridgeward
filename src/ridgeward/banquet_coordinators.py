@@ -13,9 +13,7 @@ or a repeat is refused rather than silently cleaned up.
 
 from __future__ import annotations
 
-from ridgeward import dining_common as dc
-from ridgeward import records, validation
-from ridgeward.banquet_common import creator, updater
+from ridgeward.banquet_common import creator, dc, records, updater, validation
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing, set_filter
 from ridgeward.stem_status import unique_member
