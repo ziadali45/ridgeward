@@ -61,8 +61,17 @@ def inspect_sign(
                 code="sign_removed",
             )
         inspector_pk = members.member_id(store.conn, inspector_code) if inspector_code else None
-        new_id = records.insert(
-            store.conn,
+        if clean_action == "removed" or clean_condition == "missing":
+            new_status = "removed" if clean_action == "removed" else "needs_repair"
+        elif clean_condition in ("damaged", "faded", "obscured") and clean_action == "none":
+            new_status = "needs_repair"
+        else:
+            new_status = "in_place"
+        new_id = store.insert_and_update(
+            actor,
+            "sign_inspection",
+            "sign",
+            records.record_id(sign),
             "INSERT INTO sign_inspections(sign_id, inspector_member_id, inspected_on, "
             "condition, action, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -74,18 +83,6 @@ def inspect_sign(
                 clean_notes,
                 timeutil.now_stamp(),
             ),
-        )
-        if clean_action == "removed" or clean_condition == "missing":
-            new_status = "removed" if clean_action == "removed" else "needs_repair"
-        elif clean_condition in ("damaged", "faded", "obscured") and clean_action == "none":
-            new_status = "needs_repair"
-        else:
-            new_status = "in_place"
-        store.execute_audited(
-            actor,
-            "sign_inspection",
-            "sign",
-            records.record_id(sign),
             "UPDATE signs SET status = ?, condition = ?, last_inspected_on = ?, "
             "next_due_on = ?, updated_at = ? WHERE id = ?",
             (

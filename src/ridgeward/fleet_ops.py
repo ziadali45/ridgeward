@@ -79,8 +79,7 @@ def create_licence(
             label="licence",
             error_code="duplicate_licence_code",
         )
-        stamp = timeutil.now_stamp()
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "fleet_licence",
@@ -95,8 +94,6 @@ def create_licence(
                 timeutil.format_date(issued),
                 timeutil.format_date(expires),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "member": member_code, "vehicle_kind": clean_kind},
         )

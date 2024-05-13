@@ -41,15 +41,16 @@ def advance_flight(
         launched_at = stamp if clean_status == "launched" else flight["launched_at"]
         completed_at = stamp if clean_status == "completed" else flight["completed_at"]
         decision = clean_reason or str(flight["decision_reason"])
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "flight_request",
             records.record_id(flight),
             "UPDATE flight_requests SET status = ?, launched_at = ?, completed_at = ?, "
             "decision_reason = ?, updated_at = ? WHERE id = ?",
-            (clean_status, launched_at, completed_at, decision, stamp, flight["id"]),
+            (clean_status, launched_at, completed_at, decision),
             {"code": flight["code"], "from": flight["status"], "to": clean_status},
+            stamp=stamp,
         )
     return get_flight(store.conn, code)
 

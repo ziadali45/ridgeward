@@ -131,7 +131,7 @@ def create_bulletin(
         records.ensure_code_available(
             store.conn, "forecast_bulletins", clean_code, "bulletin", "duplicate_bulletin_code"
         )
-        bulletin_id = store.insert_audited(
+        bulletin_id = store.insert_stamped(
             actor,
             "create",
             "forecast_bulletin",
@@ -148,8 +148,6 @@ def create_bulletin(
                 clean_summary,
                 clean_statement,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {
                 "code": clean_code,
@@ -157,6 +155,7 @@ def create_bulletin(
                 "author": author["code"],
                 "cloned_from": source["code"] if source is not None else None,
             },
+            stamp=stamp,
         )
         if source is not None:
             cloned_ratings, cloned_problems = _copy_content(store, source["id"], bulletin_id, stamp)

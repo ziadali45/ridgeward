@@ -58,7 +58,6 @@ def create_operation(
         subject_description, "subject_description", max_length=1000
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         lead = members.active_member(store.conn, lead_member_code, "member")
         held = members.valid_certification_kinds(
@@ -74,7 +73,7 @@ def create_operation(
             "search operation",
             "duplicate_search_op_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "search_operation",
@@ -87,8 +86,6 @@ def create_operation(
                 records.record_id(lead),
                 clean_subject,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "lead": lead["code"]},
         )
@@ -137,7 +134,7 @@ def advance_operation(
             else operation["ended_at"]
         )
         notes = records.append_note(operation["notes"], clean_note)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "search_operation",
@@ -149,8 +146,6 @@ def advance_operation(
                 started_at,
                 ended_at,
                 notes,
-                timeutil.now_stamp(),
-                records.record_id(operation),
             ),
             {"code": operation["code"], "from": current, "to": clean_status},
         )

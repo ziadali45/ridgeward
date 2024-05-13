@@ -152,7 +152,7 @@ def record_damage(
     with store.write_transaction():
         rental = get_rental(store.conn, rental_code)
         stamp = timeutil.now_stamp()
-        damage_id = store.insert_audited(
+        damage_id = store.insert_stamped(
             actor,
             "damage",
             "rental_damage",
@@ -163,10 +163,9 @@ def record_damage(
                 clean_description,
                 charge,
                 timeutil.format_datetime(reported),
-                stamp,
-                stamp,
             ),
             {"rental": rental["code"], "charge_cents": charge},
+            stamp=stamp,
         )
         store.conn.execute(
             "UPDATE rentals SET damage_cents = damage_cents + ?, "

@@ -151,8 +151,11 @@ def record_movement(
                 f"{clean_kind} of {clean_quantity} would take it to {balance_after}",
                 code="insufficient_stock",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_and_update(
+            actor,
+            "movement",
+            "material_stock",
+            records.record_id(stock),
             "INSERT INTO material_movements(stock_id, movement_kind, quantity, "
             "balance_after, mission_id, moved_at, recorded_by, note, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -167,12 +170,6 @@ def record_movement(
                 clean_note,
                 timeutil.now_stamp(),
             ),
-        )
-        store.execute_audited(
-            actor,
-            "movement",
-            "material_stock",
-            records.record_id(stock),
             "UPDATE material_stock SET quantity_on_hand = ?, updated_at = ? WHERE id = ?",
             (balance_after, timeutil.now_stamp(), records.record_id(stock)),
             {

@@ -9,13 +9,12 @@ data row in the spec language shared with the terrain parser.
 from __future__ import annotations
 
 import argparse
-from typing import Any
 
 from ridgeward import handlers_ops_analytics as h
 from ridgeward import vocab_ops
-from ridgeward.parser_terrain import add_spec_argument
+from ridgeward.parser_terrain import Leaf, add_spec_leaves
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "lift-downtime-pareto",
         "hold downtime by reason with cumulative share; exits 1 on concentration",
@@ -204,8 +203,4 @@ def add_ops_analytics_commands(
 ) -> None:
     group = sub.add_parser("ops", help="operations quality analytics across areas")
     g = group.add_subparsers(dest="ops_command", required=True)
-    for leaf_name, leaf_help, handler, spec in _LEAVES:
-        leaf = g.add_parser(leaf_name, help=leaf_help)
-        for token in spec.split():
-            add_spec_argument(leaf, token, vocab_ops)
-        leaf.set_defaults(handler=handler)
+    add_spec_leaves(g, _LEAVES, vocab_ops)

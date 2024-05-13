@@ -68,7 +68,7 @@ def withdraw_entry(
             )
         held_spot = entry["status"] in vocab.CONFIRMED_ENTRY_STATUSES
         refund = tc.num(entry, "fee_paid_cents") - tc.num(entry, "fee_refunded_cents")
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "withdraw",
             "event_entry",
@@ -76,7 +76,7 @@ def withdraw_entry(
             "UPDATE event_entries SET status = 'withdrawn', "
             "fee_refunded_cents = fee_paid_cents, withdrawn_on = ?, "
             "refund_reason = ?, updated_at = ? WHERE id = ?",
-            (timeutil.format_date(withdrawn), clean_reason, timeutil.now_stamp(), entry["id"]),
+            (timeutil.format_date(withdrawn), clean_reason),
             {"code": entry["code"], "event": event["code"], "refund_cents": refund},
         )
         if held_spot:
@@ -133,14 +133,14 @@ def check_in(
         _require_bib_free(
             store.conn, records.record_id(event), final_bib, except_pk=records.record_id(entry)
         )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "check_in",
             "event_entry",
             records.record_id(entry),
             "UPDATE event_entries SET status = 'checked_in', bib_number = ?, "
             "checked_in_at = ?, updated_at = ? WHERE id = ?",
-            (final_bib, timeutil.format_datetime(when), timeutil.now_stamp(), entry["id"]),
+            (final_bib, timeutil.format_datetime(when)),
             {"code": entry["code"], "event": event["code"], "bib_number": final_bib},
         )
     return get_entry(store.conn, code)

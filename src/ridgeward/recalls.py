@@ -83,7 +83,7 @@ def issue_recall(
         records.ensure_code_available(
             store.conn, "recall_notices", clean_code, "recall notice", "duplicate_recall_code"
         )
-        recall_id = store.insert_audited(
+        recall_id = store.insert_stamped(
             actor,
             "create",
             "recall_notice",
@@ -100,10 +100,9 @@ def issue_recall(
                 clean_severity,
                 timeutil.format_date(issued),
                 clean_description,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "severity": clean_severity},
+            stamp=stamp,
         )
         recall = get_recall(store.conn, clean_code)
         candidates = assets.list_assets(store.conn, as_of=timeutil.format_date(issued))

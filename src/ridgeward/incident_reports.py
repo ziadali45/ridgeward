@@ -11,7 +11,8 @@ from datetime import datetime
 
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
-from ridgeward.incidents import _INCIDENT_SELECT, _incident_dict, get_incident, timeline
+from ridgeward.incident_activity import timeline
+from ridgeward.incidents import _INCIDENT_SELECT, _incident_dict, get_incident
 
 
 def timeline_summary(

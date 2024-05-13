@@ -171,6 +171,65 @@ class Store:
         self.conn.execute(sql, values)
         self.audit(actor, action, entity, entity_id, detail)
 
+    def insert_and_update(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int | None,
+        insert_sql: str,
+        insert_values: tuple[object, ...],
+        update_sql: str,
+        update_values: tuple[object, ...] = (),
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
+    ) -> int:
+        """Insert a child row and audited-update its parent as one step.
+
+        Child records that move their parent -- a closure closing
+        its zone, a payment settling its invoice, a movement
+        moving stock -- used to repeat insert-then-audited-update
+        with the ids threaded between them. The literal SQL,
+        values, and detail stay explicit at the call site; the
+        audit names the new row unless the caller states the
+        parent entity it belongs to, and the detail may be a
+        function of the new id when the audit names it. Runs
+        inside the caller's write
+        transaction.
+        """
+        cursor = self.conn.execute(insert_sql, insert_values)
+        new_id = int(cursor.lastrowid or 0)
+        resolved_id = new_id if entity_id is None else entity_id
+        resolved_detail = detail(new_id) if callable(detail) else detail
+        self.execute_audited(
+            actor, action, entity, resolved_id, update_sql, update_values, resolved_detail
+        )
+        return new_id
+
+    def update_stamped(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | None = None,
+        *,
+        stamp: str | None = None,
+    ) -> None:
+        """Run one audited update stamping ``updated_at`` for its row.
+
+        Most updates end the same way: domain values, then the
+        stamp and the row id for ``updated_at = ? WHERE id = ?``.
+        Call sites state the SQL and domain values; the stamp/id
+        tail lives here. A caller that reuses its stamp passes
+        it in. Runs inside the caller's write transaction.
+        """
+        moment = stamp if stamp is not None else timeutil.now_stamp()
+        self.execute_audited(
+            actor, action, entity, entity_id, sql, (*values, moment, entity_id), detail
+        )
+
     def insert_register(
         self,
         actor: str,
@@ -188,9 +247,33 @@ class Store:
         the shared tail lives here. Runs inside the caller's write
         transaction.
         """
-        stamp = timeutil.now_stamp()
+        return self.insert_stamped(actor, "create", entity, sql, values, {"code": code})
+
+    def insert_stamped(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        sql: str,
+        values: tuple[object, ...],
+        detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
+        *,
+        stamp: str | None = None,
+        entity_id: int | None = None,
+    ) -> int:
+        """Insert one row with equal created/updated stamps, audited.
+
+        Most creates end the same way: domain values, then the
+        same stamp for ``created_at`` and ``updated_at``. Call
+        sites state entity, SQL (ending ``created_at,
+        updated_at)``), domain values, and detail; the stamp
+        tail lives here. A caller that reuses its stamp for
+        child rows passes it in. Runs inside the caller's
+        write transaction.
+        """
+        moment = stamp if stamp is not None else timeutil.now_stamp()
         return self.insert_audited(
-            actor, "create", entity, sql, (*values, stamp, stamp), {"code": code}
+            actor, action, entity, sql, (*values, moment, moment), detail, entity_id=entity_id
         )
 
     def _authorize_write(self) -> None:

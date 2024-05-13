@@ -55,7 +55,7 @@ def request_mutual_aid(
         records.ensure_code_available(
             store.conn, "mutual_aid_requests", clean_code, "mutual aid", "duplicate_mutual_aid_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "request",
             "mutual_aid",
@@ -71,10 +71,9 @@ def request_mutual_aid(
                 stamp,
                 timeutil.format_datetime(needed) if needed else None,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "incident": incident["code"], "agency": clean_agency},
+            stamp=stamp,
         )
         incidents.record_event(
             store.conn,

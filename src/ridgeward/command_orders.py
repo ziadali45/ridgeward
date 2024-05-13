@@ -51,7 +51,6 @@ def create_order(
             raise ValidationError("needed_by must not be in the past", code="date_in_past")
         clean_needed = timeutil.format_datetime(needed)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         post = command.require_active_post(store.conn, post_code)
         records.ensure_code_available(
@@ -61,7 +60,7 @@ def create_order(
             label="resource order",
             error_code="duplicate_resource_order_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "resource_order",
@@ -77,8 +76,6 @@ def create_order(
                 clean_priority,
                 clean_needed,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "post": post["code"], "kind": clean_kind},
         )

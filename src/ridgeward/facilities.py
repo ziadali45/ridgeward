@@ -99,13 +99,13 @@ def facility_id(conn: records.Connection, code: str) -> int:
 def apply_facility_status(
     store: Store, actor: str, facility: dict[str, object], status: str, reason: str
 ) -> None:
-    store.execute_audited(
+    store.update_stamped(
         actor,
         "status",
         "facility",
         records.record_id(facility),
         "UPDATE facilities SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
-        (status, reason, timeutil.now_stamp(), facility["id"]),
+        (status, reason),
         {"code": facility["code"], "status": status, "reason": reason},
     )
 

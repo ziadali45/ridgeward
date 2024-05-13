@@ -32,7 +32,6 @@ def start_event(
     if started > timeutil.now_utc():
         raise ValidationError("started_at must not be in the future", code="date_in_future")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         plan = evacplans.get_plan(store.conn, plan_code)
         if plan["status"] != "active":
@@ -65,7 +64,7 @@ def start_event(
                 f"plan {plan['code']} already has evacuation {running['code']} in progress",
                 code="evacuation_in_progress",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "start",
             "evacuation_event",
@@ -79,8 +78,6 @@ def start_event(
                 records.record_id(lead),
                 timeutil.format_datetime(started),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "plan": plan["code"], "lead": lead["code"]},
         )
@@ -132,8 +129,11 @@ def record_batch(
                 f"chair {clean_chair} is already accounted for in evacuation {event['code']}",
                 code="duplicate_chair",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_and_update(
+            actor,
+            "batch",
+            "evacuation_event",
+            records.record_id(event),
             "INSERT INTO evacuation_batches(event_id, chair_number, evacuees, lowered_at, "
             "recorded_by, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -145,12 +145,6 @@ def record_batch(
                 clean_note,
                 timeutil.now_stamp(),
             ),
-        )
-        store.execute_audited(
-            actor,
-            "batch",
-            "evacuation_event",
-            records.record_id(event),
             "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
             "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
             (clean_evacuees, timeutil.now_stamp(), records.record_id(event)),
@@ -193,7 +187,7 @@ def advance_event(
         if clean_status == "cancelled" and not clean_note:
             raise ValidationError("cancelling an evacuation requires --note", code="missing_field")
         notes = records.append_note(event["notes"], clean_note)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "evacuation_event",
@@ -204,8 +198,6 @@ def advance_event(
                 clean_status,
                 timeutil.format_datetime(when),
                 notes,
-                timeutil.now_stamp(),
-                records.record_id(event),
             ),
             {"code": event["code"], "from": current, "to": clean_status},
         )

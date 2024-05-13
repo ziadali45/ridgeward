@@ -64,7 +64,6 @@ def create_post(
     clean_name = validation.require_text(name, "name", max_length=160)
     clean_location = validation.optional_text(location, "location", max_length=200)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         incident = incidents.require_open_incident(store.conn, incident_code, "command post")
         records.ensure_code_available(
@@ -74,7 +73,7 @@ def create_post(
             label="command post",
             error_code="duplicate_command_post_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "command_post",
@@ -86,8 +85,6 @@ def create_post(
                 clean_name,
                 clean_location,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "incident": incident["code"]},
         )

@@ -105,8 +105,7 @@ def assign_operator(
             label="assignment",
             error_code="duplicate_assignment_code",
         )
-        stamp = timeutil.now_stamp()
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "fleet_operator_assignment",
@@ -121,8 +120,6 @@ def assign_operator(
                 end_text,
                 clean_purpose,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "vehicle": vehicle["code"], "member": member_code},
         )

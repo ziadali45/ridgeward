@@ -55,7 +55,7 @@ def exit_entry(
             permit_covered=bool(entry["permit_covered"]),
             lost_ticket=lost_ticket,
         )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "exit",
             "parking_entry",
@@ -74,8 +74,6 @@ def exit_entry(
                 1 if lost_ticket else 0,
                 charges["lost_ticket_cents"],
                 charges["fee_cents"],
-                timeutil.now_stamp(),
-                entry["id"],
             ),
             {
                 "code": entry["code"],

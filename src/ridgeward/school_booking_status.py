@@ -52,7 +52,7 @@ def cancel_booking(
             starts,
             cancelled,
         )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "cancel",
             "lesson_booking",
@@ -63,8 +63,6 @@ def cancel_booking(
                 timeutil.format_datetime(cancelled),
                 fee,
                 refund,
-                timeutil.now_stamp(),
-                booking["id"],
             ),
             {
                 "code": booking["code"],

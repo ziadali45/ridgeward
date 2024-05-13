@@ -15,12 +15,14 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     lodge_catalog,
     lodge_folio,
+    lodge_folio_payments,
     lodge_housekeeping,
     lodge_housekeeping_report,
     lodge_housekeeping_status,
     lodge_reports,
     lodge_reservation_status,
     lodge_reservations,
+    lodge_revenue,
     lodge_rooms,
     lodge_seasons,
     lodge_stays,
@@ -151,7 +153,7 @@ cmd_charge_add = hc.write(
     fields=(("reservation_code", "reservation"), "kind description quantity unit_cents", hc.NOTES),
 )
 cmd_payment_add = hc.write(
-    lodge_folio.add_payment,
+    lodge_folio_payments.add_payment,
     fields=(
         ("reservation_code", "reservation"),
         "method amount_cents",
@@ -162,7 +164,7 @@ cmd_payment_add = hc.write(
 cmd_summary = hc.attention_read(lodge_reports.summary, "as_of")
 cmd_occupancy = hc.attention_read(lodge_reports.occupancy, "from_on to_on")
 cmd_revenue = hc.read(
-    lodge_reports.revenue,
+    lodge_revenue.revenue,
     fields=(("grouping", "by"), "from_on to_on"),
     negative=hc.key_negative("refunds_total"),
 )
