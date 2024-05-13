@@ -95,7 +95,6 @@ def create_asset(
         depreciation_method, "depreciation_method", vocab.DEPRECIATION_METHODS
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         equipment_pk: int | None = None
         clean_kind = validation.optional_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
@@ -125,7 +124,7 @@ def create_asset(
                 f"serial_number {clean_serial} already belongs to asset {clash['code']}",
                 code="duplicate_serial_number",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "asset",
@@ -151,8 +150,6 @@ def create_asset(
                 warranty,
                 zone_pk,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "serial_number": clean_serial},
         )

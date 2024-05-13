@@ -1,21 +1,16 @@
 """Argument definitions for the parking group.
 
-Each leaf is one data row in the spec language shared with the
-terrain parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_parking choice
-tuple, ``--flag:flag`` a boolean switch, bare tokens positionals.
+Parking leaves are data rows in the spec language documented
+in ``parser_terrain``.
 """
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from ridgeward import handlers_parking as h
 from ridgeward import vocab_parking
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "lot-add",
         "register a lot in a zone: capacity, EV/accessible mix, rates",
@@ -183,14 +178,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_parking_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    add_spec_group(
-        sub,
-        name="parking",
-        help_text="lots, permits, entry scans, shuttle routes and runs, parking reports",
-        dest="parking_command",
-        leaves=_LEAVES,
-        vocab=vocab_parking,
-    )
+add_parking_commands = spec_adder(
+    "parking",
+    "lots, permits, entry scans, shuttle routes and runs, parking reports",
+    _LEAVES,
+    vocab_parking,
+)

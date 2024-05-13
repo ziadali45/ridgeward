@@ -10,7 +10,8 @@ from __future__ import annotations
 from ridgeward import fleet_common as fc
 from ridgeward import timeutil, validation, vocab_fleet
 from ridgeward.errors import ValidationError
-from ridgeward.fleet_work import _open_order, _work_view
+from ridgeward.fleet_work import _work_view
+from ridgeward.fleet_work_close import _open_order
 from ridgeward.store import Store
 
 

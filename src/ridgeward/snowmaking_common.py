@@ -14,6 +14,10 @@ from datetime import date, datetime, timedelta
 from ridgeward import records, terrain_common, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 
+# Re-exported for the snowmaking modules, which state their runs
+# locally but share these mechanics under one import.
+__all__ = ["records", "timeutil", "validation", "vocab_snowmaking"]
+
 past_date = terrain_common.past_date
 as_of_date = terrain_common.as_of_date
 apply_updates = records.apply_updates

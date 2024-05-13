@@ -18,6 +18,7 @@ from ridgeward import (
     debrief_attendance,
     debrief_lessons,
     debrief_reports,
+    debrief_status,
     debriefs,
 )
 from ridgeward import handlers_common as hc
@@ -41,11 +42,13 @@ cmd_debrief_list = hc.read(
     ),
     negative=hc.flag_rows_negative("overdue_only"),
 )
-cmd_debrief_hold = hc.write(debriefs.hold_debrief, positional="code", fields=("held_at summary",))
-cmd_debrief_close = hc.write(
-    debriefs.close_debrief, positional="code", fields=("summary no_lessons",)
+cmd_debrief_hold = hc.write(
+    debrief_status.hold_debrief, positional="code", fields=("held_at summary",)
 )
-cmd_debrief_cancel = hc.write(debriefs.cancel_debrief, positional="code", fields=("reason",))
+cmd_debrief_close = hc.write(
+    debrief_status.close_debrief, positional="code", fields=("summary no_lessons",)
+)
+cmd_debrief_cancel = hc.write(debrief_status.cancel_debrief, positional="code", fields=("reason",))
 cmd_attendee_add = hc.write(
     debrief_attendance.add_attendee,
     fields=(

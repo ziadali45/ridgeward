@@ -138,13 +138,13 @@ def receive_line(
         refreshed_lines = records.dict_list(refreshed["lines"], "order lines")
         complete = all(int(str(item["outstanding_quantity"])) == 0 for item in refreshed_lines)
         new_status = "received" if complete else "partially_received"
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "order_receive",
             "purchase_order",
             records.record_id(order),
             "UPDATE purchase_orders SET status = ?, updated_at = ? WHERE id = ?",
-            (new_status, timeutil.now_stamp(), order["id"]),
+            (new_status,),
             {
                 "code": order["code"],
                 "line": clean_line,

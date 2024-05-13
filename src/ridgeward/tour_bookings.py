@@ -23,7 +23,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
-from ridgeward.register_lists import window_listing
+from ridgeward.register_lists import booking_listing
 from ridgeward.store import Store
 from ridgeward.tour_common import EQUIPMENT_OUTSTANDING, booking_money, discount_pct, manifest
 from ridgeward.tour_departures import get_departure
@@ -167,7 +167,7 @@ def create_booking(
     return get_booking(store.conn, clean_code)
 
 
-list_bookings = window_listing(
+list_bookings = booking_listing(
     _BOOKING_SELECT,
     (
         (
@@ -178,7 +178,6 @@ list_bookings = window_listing(
         ("status", "b.status", BOOKING_STATUSES),
     ),
     date_column="d.starts_at",
-    order_by="d.starts_at, b.code",
-    search_columns=("b.code", "b.guest_name"),
+    name_column="b.guest_name",
     mapper=_booking_dict,
 )

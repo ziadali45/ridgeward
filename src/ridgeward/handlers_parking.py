@@ -11,12 +11,16 @@ from __future__ import annotations
 from ridgeward import handlers_common as hc
 from ridgeward import (
     parking_entries,
+    parking_exit,
     parking_incidents,
     parking_lots,
     parking_permits,
+    parking_refund,
     parking_reports,
     parking_revenue,
+    parking_run_completion,
     parking_runs,
+    parking_schedules,
     parking_shuttle,
 )
 
@@ -60,7 +64,7 @@ cmd_permit_list = hc.read(
     fields=("kind status", ("lot_code", "lot"), "plate active_only as_of search"),
 )
 cmd_permit_refund = hc.write(
-    parking_permits.refund_permit, positional="code", fields=("refund_on reason",)
+    parking_refund.refund_permit, positional="code", fields=("refund_on reason",)
 )
 cmd_entry_add = hc.write(
     parking_entries.create_entry,
@@ -71,7 +75,7 @@ cmd_entry_list = hc.read(
     fields=(("lot_code", "lot"), "status plate from_on to_on search"),
 )
 cmd_entry_exit = hc.write(
-    parking_entries.exit_entry, positional="code", fields=("exited_at lost_ticket",)
+    parking_exit.exit_entry, positional="code", fields=("exited_at lost_ticket",)
 )
 cmd_route_add = hc.write(
     parking_shuttle.create_route,
@@ -93,7 +97,7 @@ cmd_stop_list = hc.read(
     fields=(("route_code", "route"), ("lot_code", "lot"), "search"),
 )
 cmd_schedule_add = hc.write(
-    parking_shuttle.create_schedule,
+    parking_schedules.create_schedule,
     fields=(
         "code",
         ("route_code", "route"),
@@ -120,7 +124,7 @@ cmd_run_list = hc.read(
     ),
 )
 cmd_run_complete = hc.write(
-    parking_runs.complete_run,
+    parking_run_completion.complete_run,
     positional="code",
     fields=("actual_start actual_end boarded alighted cancelled",),
 )

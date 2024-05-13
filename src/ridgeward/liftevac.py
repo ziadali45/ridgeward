@@ -10,48 +10,8 @@ from __future__ import annotations
 
 from ridgeward import evacplans, incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, DuplicateError, ValidationError
+from ridgeward.liftevac_queries import get_event
 from ridgeward.store import Store
-
-_EVENT_SELECT = (
-    "SELECT e.*, p.code AS plan_code, p.chair_count, p.seats_per_chair, "
-    "z.code AS zone_code, lead.code AS lead_member_code, i.code AS incident_code "
-    "FROM evacuation_events e JOIN evacuation_plans p ON p.id = e.plan_id "
-    "JOIN zones z ON z.id = p.zone_id JOIN members lead ON lead.id = e.lead_member_id "
-    "LEFT JOIN incidents i ON i.id = e.incident_id "
-)
-
-
-def _event_dict(row: records.Row) -> dict[str, object]:
-    fields = (
-        "id",
-        "code",
-        "plan_code",
-        "zone_code",
-        "incident_code",
-        "lead_member_code",
-        "status",
-        "started_at",
-        "completed_at",
-        "chair_count",
-        "seats_per_chair",
-        "chairs_cleared",
-        "evacuees_lowered",
-        "notes",
-    )
-    result = records.row_dict(row, fields)
-    total = int(str(result["chair_count"]))
-    cleared = int(str(result["chairs_cleared"]))
-    result["chairs_remaining"] = total - cleared
-    result["progress_percent"] = round(100.0 * cleared / total, 1) if total else 100.0
-    result["max_evacuees"] = total * int(str(result["seats_per_chair"]))
-    return result
-
-
-def get_event(conn: records.Connection, code: str) -> dict[str, object]:
-    row = records.fetch_by_code(
-        conn, _EVENT_SELECT + "WHERE e.code = ?", code, "evacuation event", "evac_event_not_found"
-    )
-    return _event_dict(row)
 
 
 def start_event(
@@ -72,7 +32,6 @@ def start_event(
     if started > timeutil.now_utc():
         raise ValidationError("started_at must not be in the future", code="date_in_future")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         plan = evacplans.get_plan(store.conn, plan_code)
         if plan["status"] != "active":
@@ -105,7 +64,7 @@ def start_event(
                 f"plan {plan['code']} already has evacuation {running['code']} in progress",
                 code="evacuation_in_progress",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "start",
             "evacuation_event",
@@ -119,8 +78,6 @@ def start_event(
                 records.record_id(lead),
                 timeutil.format_datetime(started),
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "plan": plan["code"], "lead": lead["code"]},
         )
@@ -172,8 +129,11 @@ def record_batch(
                 f"chair {clean_chair} is already accounted for in evacuation {event['code']}",
                 code="duplicate_chair",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_and_update(
+            actor,
+            "batch",
+            "evacuation_event",
+            records.record_id(event),
             "INSERT INTO evacuation_batches(event_id, chair_number, evacuees, lowered_at, "
             "recorded_by, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -185,12 +145,6 @@ def record_batch(
                 clean_note,
                 timeutil.now_stamp(),
             ),
-        )
-        store.execute_audited(
-            actor,
-            "batch",
-            "evacuation_event",
-            records.record_id(event),
             "UPDATE evacuation_events SET chairs_cleared = chairs_cleared + 1, "
             "evacuees_lowered = evacuees_lowered + ?, updated_at = ? WHERE id = ?",
             (clean_evacuees, timeutil.now_stamp(), records.record_id(event)),
@@ -233,7 +187,7 @@ def advance_event(
         if clean_status == "cancelled" and not clean_note:
             raise ValidationError("cancelling an evacuation requires --note", code="missing_field")
         notes = records.append_note(event["notes"], clean_note)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "evacuation_event",
@@ -244,33 +198,7 @@ def advance_event(
                 clean_status,
                 timeutil.format_datetime(when),
                 notes,
-                timeutil.now_stamp(),
-                records.record_id(event),
             ),
             {"code": event["code"], "from": current, "to": clean_status},
         )
     return get_event(store.conn, code)
-
-
-def list_events(conn: records.Connection, *, status: str | None = None) -> list[dict[str, object]]:
-    clean_status = validation.optional_choice(status, "status", vocab.EVAC_EVENT_STATUSES)
-    rows = conn.execute(
-        _EVENT_SELECT + "WHERE (? IS NULL OR e.status = ?) ORDER BY e.started_at, e.code",
-        (clean_status, clean_status),
-    ).fetchall()
-    return [_event_dict(row) for row in rows]
-
-
-def evac_summary(conn: records.Connection) -> dict[str, object]:
-    by_status = conn.execute(
-        "SELECT status, COUNT(*) AS n FROM evacuation_events GROUP BY status ORDER BY status"
-    ).fetchall()
-    totals = conn.execute(
-        "SELECT COALESCE(SUM(evacuees_lowered), 0) AS evacuees, "
-        "COALESCE(SUM(chairs_cleared), 0) AS chairs FROM evacuation_events"
-    ).fetchone()
-    return {
-        "events_by_status": {row["status"]: row["n"] for row in by_status},
-        "total_evacuees_lowered": totals["evacuees"],
-        "total_chairs_cleared": totals["chairs"],
-    }

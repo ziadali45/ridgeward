@@ -47,7 +47,6 @@ def add_blackout(
 ) -> dict[str, object]:
     on = timeutil.parse_date(blackout_on, "blackout_on")
     clean_reason = validation.require_text(reason, "reason", max_length=200)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         product = get_product(store.conn, product_code)
         require_sellable(product)
@@ -57,7 +56,7 @@ def add_blackout(
                 f"{product['code']} already blacks out {timeutil.format_date(on)}",
                 code="duplicate_blackout_date",
             )
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "ticket_blackout",
@@ -68,8 +67,6 @@ def add_blackout(
                 timeutil.format_date(on),
                 clean_reason,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"product": product["code"], "blackout_on": timeutil.format_date(on)},
         )

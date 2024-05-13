@@ -16,7 +16,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from ridgeward import timeutil, tour_common
+from ridgeward import dining_common as dc
+from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.stem_registers import StemRegisters
 from ridgeward.ticketing_common import num, pct_of_cents
 from ridgeward.vocab_banquet import (
@@ -29,17 +30,22 @@ from ridgeward.vocab_banquet import (
     LAYOUT_CAPACITY_COLUMNS,
 )
 
+# Re-exported for the banquet modules, which state their registers
+# locally but share these mechanics under one import.
 __all__ = [
     "apply_inline_update",
     "apply_register_update",
     "booking_money",
     "cancellation_terms",
+    "dc",
     "deposit_schedule",
     "layout_capacity",
     "move_status",
+    "records",
     "register",
     "required_staffing",
     "staffing_shortfalls",
+    "validation",
 ]
 
 

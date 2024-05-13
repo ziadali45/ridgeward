@@ -71,14 +71,14 @@ def pay_sale(
         )
         fresh = get_sale(store.conn, code)
         if dc.num(fresh, "paid_cents") >= dc.num(fresh, "total_cents"):
-            store.execute_audited(
+            store.update_stamped(
                 actor,
                 "completed",
                 "retail_sale",
                 records.record_id(sale),
                 "UPDATE retail_sales SET status = 'completed', completed_at = ?, "
                 "updated_at = ? WHERE id = ?",
-                (timeutil.format_datetime(paid_moment), timeutil.now_stamp(), sale["id"]),
+                (timeutil.format_datetime(paid_moment),),
                 {
                     "code": sale["code"],
                     "total_cents": fresh["total_cents"],
@@ -123,14 +123,14 @@ def void_sale(
                 ref_code=str(sale["code"]),
                 occurred_text=timeutil.format_datetime(occurred),
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "voided",
             "retail_sale",
             records.record_id(sale),
             "UPDATE retail_sales SET status = 'voided', void_reason = ?, "
             "completed_at = ?, updated_at = ? WHERE id = ?",
-            (clean_reason, timeutil.format_datetime(occurred), timeutil.now_stamp(), sale["id"]),
+            (clean_reason, timeutil.format_datetime(occurred)),
             {"code": sale["code"], "reason": clean_reason, "units": sale["units"]},
         )
     return get_sale(store.conn, code)

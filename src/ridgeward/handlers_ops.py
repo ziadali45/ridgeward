@@ -14,6 +14,7 @@ from ridgeward import (
     equipment,
     error_journal,
     exports_render,
+    incident_activity,
     incident_reports,
     incidents,
     observability,
@@ -58,18 +59,20 @@ cmd_incident_report = hc.write(
     ),
 )
 cmd_incident_list = hc.read(
-    incidents.list_incidents, fields=("status severity", ("zone_code", "zone"))
+    incident_activity.list_incidents, fields=("status severity", ("zone_code", "zone"))
 )
 
 
-cmd_incident_show = hc.detail(incidents.get_incident, ("timeline", incidents.timeline, None))
+cmd_incident_show = hc.detail(
+    incidents.get_incident, ("timeline", incident_activity.timeline, None)
+)
 
 
 cmd_incident_advance = hc.write(
     incidents.advance_incident, positional="code status", fields=("at", hc.blank("note"))
 )
-cmd_incident_lead = hc.write(incidents.assign_lead, positional="code member")
-cmd_incident_note = hc.write(incidents.add_note, positional="code note")
+cmd_incident_lead = hc.write(incident_activity.assign_lead, positional="code member")
+cmd_incident_note = hc.write(incident_activity.add_note, positional="code note")
 cmd_incident_timeline_summary = hc.read(
     incident_reports.timeline_summary,
     positional="code",

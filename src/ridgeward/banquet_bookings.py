@@ -28,7 +28,7 @@ from ridgeward.banquet_coordinators import get_coordinator, require_active_coord
 from ridgeward.banquet_packages import get_package, require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
 from ridgeward.errors import ValidationError
-from ridgeward.register_lists import window_listing
+from ridgeward.register_lists import booking_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
@@ -208,7 +208,7 @@ def create_booking(
     return get_booking(store.conn, clean_code)
 
 
-list_bookings = window_listing(
+list_bookings = booking_listing(
     _BOOKING_SELECT,
     (
         (
@@ -222,7 +222,6 @@ list_bookings = window_listing(
         ("kind", "b.kind", EVENT_KINDS),
     ),
     date_column="b.starts_at",
-    order_by="b.starts_at, b.code",
-    search_columns=("b.code", "b.client_name"),
+    name_column="b.client_name",
     mapper=_booking_dict,
 )

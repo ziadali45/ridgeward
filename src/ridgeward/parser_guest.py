@@ -1,21 +1,16 @@
 """Argument definitions for the guest-services group.
 
-Each leaf is one data row in the spec language shared with the
-terrain parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_guest choice
-tuple, ``--flag:flag`` a boolean switch, bare tokens positionals.
+Guest-services leaves are data rows in the spec language documented
+in ``parser_terrain``.
 """
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from ridgeward import handlers_guest as h
 from ridgeward import vocab_guest
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "lost-add",
         "register found property: kind, zone, storage, distinguishing detail",
@@ -170,14 +165,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_guest_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    add_spec_group(
-        sub,
-        name="guest",
-        help_text="lost and found, guest feedback, accessibility, and group visits",
-        dest="guest_command",
-        leaves=_LEAVES,
-        vocab=vocab_guest,
-    )
+add_guest_commands = spec_adder(
+    "guest",
+    "lost and found, guest feedback, accessibility, and group visits",
+    _LEAVES,
+    vocab_guest,
+)

@@ -58,7 +58,6 @@ def add_certification(
             "expires_on must be after issued_on", code="certification_window_invalid"
         )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         dog = k9_common.get_dog(store.conn, dog_code)
         k9_common.require_not_retired(dog, "certification")
@@ -90,7 +89,7 @@ def add_certification(
                 "covering that window",
                 code="duplicate_k9_certification",
             )
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "k9_certification",
@@ -103,8 +102,6 @@ def add_certification(
                 timeutil.format_date(expires),
                 assessor["id"],
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"dog": dog["code"], "kind": clean_kind, "assessor": assessor["code"]},
         )

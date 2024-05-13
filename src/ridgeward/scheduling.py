@@ -141,7 +141,6 @@ def create_requirement(
     range_end = timeutil.parse_date(ends_on, "ends_on") if ends_on else None
     if range_start is not None and range_end is not None and range_end < range_start:
         raise ValidationError("ends_on must not be before starts_on", code="date_range_invalid")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone_pk = zones.zone_id(store.conn, zone_code)
         records.ensure_code_available(
@@ -151,7 +150,7 @@ def create_requirement(
             label="coverage requirement",
             error_code="duplicate_requirement_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "coverage_requirement",
@@ -170,8 +169,6 @@ def create_requirement(
                 format_clock(ends_clock),
                 clean_priority,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "role": clean_role, "priority": clean_priority},
         )

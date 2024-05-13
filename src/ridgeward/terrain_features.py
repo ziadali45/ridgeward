@@ -83,7 +83,6 @@ def create_feature(
     )
     built = past_date(built_on, "built_on")
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         zone = zones.get_zone(store.conn, zone_code)
         if zone["kind"] != "terrain_park":
@@ -94,7 +93,7 @@ def create_feature(
         records.ensure_code_available(
             store.conn, "terrain_features", clean_code, "feature", "duplicate_feature_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "terrain_feature",
@@ -110,8 +109,6 @@ def create_feature(
                 timeutil.format_date(built),
                 size,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "zone": zone["code"], "kind": clean_kind},
         )

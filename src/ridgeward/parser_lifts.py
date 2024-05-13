@@ -2,22 +2,19 @@
 
 The ``lift`` namespace already carries evacuation plans and events;
 operations leaves join it rather than splitting lift commands across
-two groups. Each leaf is one data row in the spec language shared
-with the terrain parser: ``--flag!`` required, ``--flag:int`` typed,
-``--flag:default:CHOICES`` a default plus a vocab_lifts choice tuple,
-``--flag:flag`` a boolean switch, bare tokens positionals.
+two groups. Lift operations leaves are data rows in the spec language documented
+in ``parser_terrain``.
 """
 
 from __future__ import annotations
 
 import argparse
-from typing import Any
 
 from ridgeward import handlers_lifts as h
 from ridgeward import vocab_lifts
-from ridgeward.parser_terrain import add_spec_argument
+from ridgeward.parser_terrain import Leaf, add_spec_leaves
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "lift-add",
         "register a lift in a zone; it lands in standby with its blockers",
@@ -153,8 +150,4 @@ def add_lift_ops_leaves(
     lift_sub: argparse._SubParsersAction[argparse.ArgumentParser],
 ) -> None:
     """Attach the operations leaves to the existing lift subparsers."""
-    for leaf_name, leaf_help, handler, spec in _LEAVES:
-        leaf = lift_sub.add_parser(leaf_name, help=leaf_help)
-        for token in spec.split():
-            add_spec_argument(leaf, token, vocab_lifts)
-        leaf.set_defaults(handler=handler)
+    add_spec_leaves(lift_sub, _LEAVES, vocab_lifts)

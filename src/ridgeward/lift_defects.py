@@ -137,14 +137,14 @@ def advance_defect(
                 code="invalid_interval",
             )
         resolved_at = timeutil.format_datetime(when) if clean_status == "resolved" else None
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "advance",
             "lift_defect",
             records.record_id(defect),
             "UPDATE lift_defects SET status = ?, resolved_at = ?, resolution = ?, "
             "updated_at = ? WHERE id = ?",
-            (clean_status, resolved_at, clean_resolution, timeutil.now_stamp(), defect["id"]),
+            (clean_status, resolved_at, clean_resolution),
             {"code": defect["code"], "from": defect["status"], "to": clean_status},
         )
         if clean_status == "resolved" and defect["severity"] == "critical":

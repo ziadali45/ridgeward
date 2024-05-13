@@ -9,14 +9,11 @@ creates, moves, or settles a record in any trading area.
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from ridgeward import handlers_commerce as h
 from ridgeward import vocab_commerce
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "reconciliation",
         "stated, refunded, other, and net cents per area; exits 1",
@@ -176,12 +173,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_commerce_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    add_spec_group(
-        sub,
-        name="commerce",
-        help_text="commerce reports across ticketing, retail, dining, lodge, and more",
-        dest="commerce_command",
-        leaves=_LEAVES,
-        vocab=vocab_commerce,
-    )
+add_commerce_commands = spec_adder(
+    "commerce",
+    "commerce reports across ticketing, retail, dining, lodge, and more",
+    _LEAVES,
+    vocab_commerce,
+)

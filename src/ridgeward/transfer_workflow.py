@@ -13,7 +13,7 @@ fabricated by the import.
 from __future__ import annotations
 
 from ridgeward import debrief_actions as _actions
-from ridgeward import dining_menus, scheduling, validation, vocab
+from ridgeward import dining_menu_items, scheduling, validation, vocab
 from ridgeward import export_fields as ef
 from ridgeward import standdowns as _standdowns
 from ridgeward import terrain_boundary as _boundary
@@ -173,7 +173,7 @@ def _create_menu_item(
     (``unavailable``), so the importer adapter flips it once here
     rather than making the export field lie about its name.
     """
-    return dining_menus.create_item(
+    return dining_menu_items.create_item(
         store,
         actor,
         menu_code=menu_code,
