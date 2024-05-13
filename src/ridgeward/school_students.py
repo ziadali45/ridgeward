@@ -5,7 +5,7 @@ students on it, guardian details included."""
 
 from __future__ import annotations
 
-from ridgeward import records, timeutil, validation, vocab_school
+from ridgeward import records, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.school_bookings import get_booking
 from ridgeward.store import Store
@@ -72,8 +72,7 @@ def add_student(
                 f"{booking['students_count']} student(s) it sold",
                 code="student_roster_full",
             )
-        stamp = timeutil.now_stamp()
-        student_id = store.insert_audited(
+        student_id = store.insert_stamped(
             actor,
             "create",
             "lesson_student",
@@ -87,8 +86,6 @@ def add_student(
                 clean_ability,
                 clean_guardian,
                 clean_phone,
-                stamp,
-                stamp,
             ),
             {"booking": booking["code"], "name": clean_name},
         )

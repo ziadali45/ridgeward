@@ -201,7 +201,7 @@ def advance_action(
     with store.write_transaction():
         action = get_action(store.conn, code)
         records.require_transition(vocab_debrief.ACTION_TRANSITIONS, action, clean_status, "action")
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "advance",
             "debrief_action",
@@ -219,8 +219,6 @@ def advance_action(
                 clean_evidence,
                 clean_status,
                 clean_reason,
-                timeutil.now_stamp(),
-                action["id"],
             ),
             {"code": action["code"], "from": action["status"], "to": clean_status},
         )

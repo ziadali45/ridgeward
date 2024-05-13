@@ -70,7 +70,6 @@ def add_vet_visit(
             code="clearance_on_injury",
         )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         dog, when = _checked_dog_day(store, dog_code, on_date)
         due_stamp = None
@@ -81,7 +80,7 @@ def add_vet_visit(
                     "next_due_on must be after on_date", code="vet_due_window_invalid"
                 )
             due_stamp = timeutil.format_date(due)
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "k9_vet_visit",
@@ -96,8 +95,6 @@ def add_vet_visit(
                 due_stamp,
                 1 if cleared else 0,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"dog": dog["code"], "kind": clean_kind, "cleared": cleared},
         )
@@ -192,7 +189,6 @@ def add_weight(
         maximum=vocab_k9.MAX_WEIGHT_KG_X10,
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         dog, when = _checked_dog_day(store, dog_code, on_date)
         previous = store.conn.execute(
@@ -200,7 +196,7 @@ def add_weight(
             "ORDER BY on_date DESC, id DESC LIMIT 1",
             (dog["id"], timeutil.format_date(when)),
         ).fetchone()
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "k9_weight",
@@ -211,8 +207,6 @@ def add_weight(
                 timeutil.format_date(when),
                 weight,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"dog": dog["code"], "kg_x10": weight},
         )

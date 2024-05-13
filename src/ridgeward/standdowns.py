@@ -83,7 +83,6 @@ def create_standdown(
         )
     clean_reason = validation.require_choice(reason, "reason", vocab_wellness.STANDDOWN_REASONS)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         member = members.get_member(store.conn, member_code)
         ordered_by = _require_lead(store.conn, ordered_by_code, "order a stand-down")
@@ -106,7 +105,7 @@ def create_standdown(
                 f"({overlap['starts_on']} to {overlap['ends_on']}) overlapping this order",
                 code="standdown_overlap",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "stand_down",
@@ -121,8 +120,6 @@ def create_standdown(
                 ends.isoformat(),
                 clean_reason,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "member": member["code"], "reason": clean_reason},
         )

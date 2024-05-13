@@ -33,13 +33,13 @@ def _move_room(
     reason: str,
     reservation: str,
 ) -> None:
-    store.execute_audited(
+    store.update_stamped(
         actor,
         "status",
         "lodge_room",
         records.record_id(room),
         "UPDATE lodge_rooms SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?",
-        (status, reason, timeutil.now_stamp(), room["id"]),
+        (status, reason),
         {"code": room["code"], "from": room["status"], "to": status, "reservation": reservation},
     )
 
@@ -105,14 +105,14 @@ def check_in(
             )
         records.require_status(room, "ready", "lodge room", "room_not_ready")
         fee = early_fee_cents(num(res, "first_night_cents"), arrived, check_in_on)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "lodge_reservation",
             records.record_id(res),
             "UPDATE lodge_reservations SET status = 'checked_in', room_id = ?, "
             "checked_in_at = ?, early_fee_cents = ?, updated_at = ? WHERE id = ?",
-            (room["id"], timeutil.format_datetime(arrived), fee, timeutil.now_stamp(), res["id"]),
+            (room["id"], timeutil.format_datetime(arrived), fee),
             {
                 "code": code,
                 "from": "confirmed",
@@ -158,7 +158,7 @@ def check_out(store: Store, actor: str, code: str, *, at: str | None = None) -> 
             timeutil.parse_stored_date(str(res["check_out_on"])),
         )
         room = get_room(store.conn, str(res["room_code"]))
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "lodge_reservation",
@@ -170,8 +170,6 @@ def check_out(store: Store, actor: str, code: str, *, at: str | None = None) -> 
                 timeutil.format_datetime(left),
                 timeutil.format_datetime(left),
                 fee,
-                timeutil.now_stamp(),
-                res["id"],
             ),
             {
                 "code": code,

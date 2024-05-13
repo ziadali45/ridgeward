@@ -54,7 +54,6 @@ def file_claim(
     covered = validation.require_int(
         cost_covered_cents, "cost_covered_cents", minimum=0, maximum=vocab.MAX_ASSET_COST_CENTS
     )
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         asset = assets.get_asset(store.conn, asset_code)
         if asset["status"] in ("retired", "disposed"):
@@ -75,7 +74,7 @@ def file_claim(
         records.ensure_code_available(
             store.conn, "warranty_claims", clean_code, "warranty claim", "duplicate_warranty_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "warranty_claim",
@@ -88,8 +87,6 @@ def file_claim(
                 timeutil.format_date(claimed),
                 clean_description,
                 covered,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "asset": asset["code"]},
         )
@@ -135,14 +132,14 @@ def advance_claim(
             asset = assets.get_asset(store.conn, str(claim["asset_code"]))
             _require_coverage(asset, covered)
         resolved_on = timeutil.format_date(when) if target in ("denied", "resolved") else None
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "warranty_advance",
             "warranty_claim",
             records.record_id(claim),
             "UPDATE warranty_claims SET status = ?, resolution_note = ?, resolved_on = ?, "
             "cost_covered_cents = COALESCE(?, cost_covered_cents), updated_at = ? WHERE id = ?",
-            (target, clean_note, resolved_on, covered, timeutil.now_stamp(), claim["id"]),
+            (target, clean_note, resolved_on, covered),
             {"code": claim["code"], "from": claim["status"], "to": target},
         )
     return get_claim(store.conn, code)

@@ -15,9 +15,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection, Row
 
-from ridgeward import dining_common as dc
-from ridgeward import records, validation
-from ridgeward.banquet_common import creator, layout_capacity, updater
+from ridgeward.banquet_common import creator, dc, layout_capacity, records, updater, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num

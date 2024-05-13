@@ -6,7 +6,7 @@ close while parties are still out under its permits.
 
 from __future__ import annotations
 
-from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward import records, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
@@ -61,13 +61,13 @@ def set_trailhead_status(store: Store, actor: str, code: str, status: str) -> di
                     "out; account for them before closing",
                     code="trailhead_parties_out",
                 )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "status",
             "trailhead",
             records.record_id(trailhead),
             "UPDATE trailheads SET status = ?, updated_at = ? WHERE id = ?",
-            (clean_status, timeutil.now_stamp(), trailhead["id"]),
+            (clean_status,),
             {"code": trailhead["code"], "to": clean_status},
         )
     return get_trailhead(store.conn, code)

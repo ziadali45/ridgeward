@@ -94,15 +94,16 @@ def submit_checkin(
             (member["id"], values[0]),
         ).fetchone()
         if existing is None:
-            store.insert_audited(
+            store.insert_stamped(
                 actor,
                 "create",
                 "wellness_checkin",
                 "INSERT INTO wellness_checkins(member_id, on_date, sleep_minutes, fatigue, "
                 "soreness, illness, notes, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (member["id"], *values, stamp, stamp),
+                (member["id"], *values),
                 {"member": member["code"], "on_date": values[0]},
+                stamp=stamp,
             )
             action = "created"
         else:

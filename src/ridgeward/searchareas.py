@@ -45,7 +45,6 @@ def create_area(
         probability_percent, "probability_percent", minimum=0, maximum=100
     )
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         operation = searchops.open_operation(store.conn, operation_code)
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
@@ -63,7 +62,7 @@ def create_area(
                 "over 100%",
                 code="probability_over_100",
             )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "search_area",
@@ -79,8 +78,6 @@ def create_area(
                 clean_priority,
                 clean_probability,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "operation": operation["code"]},
         )
@@ -101,14 +98,14 @@ def assign_area(store: Store, actor: str, *, area_code: str, team_code: str) -> 
                 f"team {team['code']} is {team['status']} and cannot search",
                 code="team_not_dispatchable",
             )
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "assign",
             "search_area",
             records.record_id(area),
             "UPDATE search_areas SET status = 'assigned', assigned_team_id = ?, "
             "updated_at = ? WHERE id = ?",
-            (records.record_id(team), timeutil.now_stamp(), records.record_id(area)),
+            (records.record_id(team),),
             {"code": area["code"], "team": team["code"]},
         )
     return get_area(store.conn, area_code)

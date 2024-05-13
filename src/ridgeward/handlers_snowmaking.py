@@ -13,6 +13,7 @@ from ridgeward import (
     snow_production,
     snow_reports,
     snow_run_lifecycle,
+    snow_run_planning,
     snow_runs,
     snow_service,
     snow_sources,
@@ -71,7 +72,7 @@ cmd_source_show = hc.detail(
 
 
 cmd_run_plan = hc.write(
-    snow_runs.plan_run,
+    snow_run_planning.plan_run,
     fields=(
         "code",
         ("gun_code", "gun"),

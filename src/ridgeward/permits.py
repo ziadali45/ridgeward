@@ -59,7 +59,6 @@ def issue_permit(
         )
     clean_plate = validation.optional_text(vehicle_plate, "vehicle_plate", max_length=20)
     clean_notes = validation.optional_text(notes, "notes")
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         trailhead = trailheads.get_trailhead(store.conn, trailhead_code)
         if trailhead["status"] == "closed":
@@ -82,7 +81,7 @@ def issue_permit(
             label="permit",
             error_code="duplicate_permit_code",
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "issue",
             "permit",
@@ -101,8 +100,6 @@ def issue_permit(
                 timeutil.format_datetime(expected),
                 clean_plate,
                 clean_notes,
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "trailhead": trailhead["code"], "party_size": clean_party},
         )

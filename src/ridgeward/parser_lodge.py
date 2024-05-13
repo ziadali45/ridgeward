@@ -6,14 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from ridgeward import handlers_lodge as h
 from ridgeward import vocab_lodge
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "property-add",
         "register a property; starts open",
@@ -176,12 +173,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_lodge_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    add_spec_group(
-        sub,
-        name="lodge",
-        help_text="lodging: properties, rooms, reservations, housekeeping, folios",
-        dest="lodge_command",
-        leaves=_LEAVES,
-        vocab=vocab_lodge,
-    )
+add_lodge_commands = spec_adder(
+    "lodge",
+    "lodging: properties, rooms, reservations, housekeeping, folios",
+    _LEAVES,
+    vocab_lodge,
+)

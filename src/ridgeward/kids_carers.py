@@ -101,8 +101,7 @@ def assign_carer(
                 f"{elsewhere['room_code']} on {timeutil.format_date(duty)}",
                 code="carer_double_booked",
             )
-        stamp = timeutil.now_stamp()
-        new_id = store.insert_audited(
+        new_id = store.insert_stamped(
             actor,
             "create",
             "kids_carer",
@@ -116,8 +115,6 @@ def assign_carer(
                 clean_role,
                 timeutil.format_datetime(signed_in),
                 dc.clean_notes(notes),
-                stamp,
-                stamp,
             ),
             {"room": room["code"], "member": member["code"], "role": clean_role},
         )

@@ -13,6 +13,7 @@ from ridgeward import (
     fleet_assignments,
     fleet_availability,
     fleet_common,
+    fleet_inspection_complete,
     fleet_inspections,
     fleet_ops,
     fleet_reports,
@@ -20,6 +21,7 @@ from ridgeward import (
     fleet_service_completion,
     fleet_wear,
     fleet_work,
+    fleet_work_close,
     fleet_work_lines,
 )
 from ridgeward import handlers_common as hc
@@ -87,7 +89,7 @@ cmd_work_labour_add = hc.write(
 )
 
 cmd_work_close = hc.write(
-    fleet_work.close_work_order,
+    fleet_work_close.close_work_order,
     positional="code",
     fields=("resolution none_parts none_labour closed_on",),
 )
@@ -117,7 +119,7 @@ cmd_inspection_list = hc.read(
     fleet_inspections.list_inspections,
     fields=(("vehicle_code", "vehicle"), "status result"),
 )
-cmd_inspection_complete = hc.write(fleet_inspections.complete_inspection, positional="code")
+cmd_inspection_complete = hc.write(fleet_inspection_complete.complete_inspection, positional="code")
 
 cmd_wear_add = hc.write(
     fleet_wear.record_wear,

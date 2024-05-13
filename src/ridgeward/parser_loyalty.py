@@ -10,14 +10,11 @@ derived from rolling earn activity, never set.
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from ridgeward import handlers_loyalty as h
 from ridgeward import vocab_loyalty
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "tier-add",
         "register a tier: exact threshold, multiplier bps, benefits",
@@ -178,12 +175,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_loyalty_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    add_spec_group(
-        sub,
-        name="loyalty",
-        help_text="loyalty programme: tiers, members, points, rewards, campaigns",
-        dest="loyalty_command",
-        leaves=_LEAVES,
-        vocab=vocab_loyalty,
-    )
+add_loyalty_commands = spec_adder(
+    "loyalty",
+    "loyalty programme: tiers, members, points, rewards, campaigns",
+    _LEAVES,
+    vocab_loyalty,
+)

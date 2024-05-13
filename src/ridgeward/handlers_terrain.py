@@ -17,6 +17,7 @@ from ridgeward import (
     terrain_features,
     terrain_history,
     terrain_inspections,
+    terrain_repair_flow,
     terrain_repairs,
     terrain_reports,
     terrain_sweep,
@@ -74,7 +75,7 @@ cmd_repair_list = hc.read(
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_repair_advance = hc.write(
-    terrain_repairs.advance_repair, positional="code status", fields=("on",)
+    terrain_repair_flow.advance_repair, positional="code status", fields=("on",)
 )
 cmd_feature_add = hc.write(
     terrain_features.create_feature,
@@ -166,7 +167,7 @@ cmd_feature_update = hc.write(
 )
 cmd_repair_show = hc.read(terrain_repairs.get_repair, positional="code")
 cmd_repair_assign = hc.write(
-    terrain_repairs.assign_repair,
+    terrain_repair_flow.assign_repair,
     positional="code",
     fields=(("assigned_member_code", "assigned"),),
 )

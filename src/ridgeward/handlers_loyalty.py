@@ -14,6 +14,7 @@ from __future__ import annotations
 from ridgeward import handlers_common as hc
 from ridgeward import (
     loyalty_campaigns,
+    loyalty_earn_admin,
     loyalty_earns,
     loyalty_liability,
     loyalty_members,
@@ -125,14 +126,14 @@ cmd_earn_add = hc.write(
     ),
 )
 cmd_earn_list = hc.read(
-    loyalty_earns.list_earns,
+    loyalty_earn_admin.list_earns,
     fields=(
         ("member_code", "member"),
         ("source_kind", "source"),
         "status from_on to_on as_of",
     ),
 )
-cmd_earn_void = hc.write(loyalty_earns.void_earn, positional="code", fields=("reason",))
+cmd_earn_void = hc.write(loyalty_earn_admin.void_earn, positional="code", fields=("reason",))
 
 cmd_redeem_add = hc.write(
     loyalty_redemptions.create_redemption,

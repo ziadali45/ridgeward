@@ -45,7 +45,7 @@ _DAILY_ASKS: tuple[
     ),
     (
         "lodge",
-        areas.revenue_leaf(areas.lodge_reports.revenue, grouping="day"),
+        areas.revenue_leaf(areas.lodge_revenue.revenue, grouping="day"),
         "net_cents",
     ),
     (

@@ -6,14 +6,11 @@ in ``parser_terrain``.
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from ridgeward import handlers_retail as h
 from ridgeward import vocab_retail
-from ridgeward.parser_terrain import add_spec_group
+from ridgeward.parser_terrain import Leaf, spec_adder
 
-_LEAVES: tuple[tuple[str, str, Any, str], ...] = (
+_LEAVES: tuple[Leaf, ...] = (
     (
         "shop-add",
         "register a retail shop in a zone; opening is earned later",
@@ -168,12 +165,9 @@ _LEAVES: tuple[tuple[str, str, Any, str], ...] = (
 )
 
 
-def add_retail_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    add_spec_group(
-        sub,
-        name="retail",
-        help_text="shops, products, sales, returns, stock, and purchase orders",
-        dest="retail_command",
-        leaves=_LEAVES,
-        vocab=vocab_retail,
-    )
+add_retail_commands = spec_adder(
+    "retail",
+    "shops, products, sales, returns, stock, and purchase orders",
+    _LEAVES,
+    vocab_retail,
+)

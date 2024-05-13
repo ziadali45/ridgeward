@@ -189,3 +189,31 @@ def window_listing(
         return postprocess(conn, mapped, kw)
 
     return list_window
+
+
+def booking_listing(
+    select_sql: str,
+    filters: tuple[ListingFilter, ...],
+    *,
+    date_column: str,
+    name_column: str,
+    mapper: Callable[[records.Row], dict[str, object]],
+    code_column: str = "b.code",
+    postprocess: ListingPostprocess | None = None,
+) -> Callable[..., list[dict[str, object]]]:
+    """One booking list: windowed by its start, searched by code/name.
+
+    Banquet, spa, and tour bookings and lodge reservations all
+    list the same way -- ordered by start then code, searched
+    by code and guest/client name -- so that shape lives here
+    and each area states only its select, filters, and columns.
+    """
+    return window_listing(
+        select_sql,
+        filters,
+        date_column=date_column,
+        order_by=f"{date_column}, {code_column}",
+        search_columns=(code_column, name_column),
+        mapper=mapper,
+        postprocess=postprocess,
+    )

@@ -168,13 +168,13 @@ def audited_update(
     for key in updates:
         require_identifier(key)
     assignments = ", ".join(f"{key} = ?" for key in updates)
-    store.execute_audited(
+    store.update_stamped(
         actor,
         action,
         entity,
         record_id(record),
         f"UPDATE {table} SET {assignments}, updated_at = ? WHERE id = ?",
-        (*updates.values(), timeutil.now_stamp(), record_id(record)),
+        tuple(updates.values()),
         detail,
     )
 

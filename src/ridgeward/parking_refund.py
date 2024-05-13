@@ -48,7 +48,7 @@ def refund_permit(
                 code="permit_no_refund_value",
             )
         cents = refund_cents(dc.num(permit, "price_cents"), valid_from, valid_until, refund_day)
-        store.execute_audited(
+        store.update_stamped(
             actor,
             "refund",
             "parking_permit",
@@ -59,8 +59,6 @@ def refund_permit(
                 cents,
                 timeutil.format_date(refund_day),
                 clean_reason,
-                timeutil.now_stamp(),
-                permit["id"],
             ),
             {"code": permit["code"], "refund_cents": cents, "reason": clean_reason},
         )

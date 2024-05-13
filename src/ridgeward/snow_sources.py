@@ -87,12 +87,11 @@ def create_source(
         refill_lpm, "refill_lpm", minimum=0, maximum=vocab_snowmaking.MAX_REFILL_LPM
     )
     low_pct = validation.require_int(low_level_pct, "low_level_pct", minimum=0, maximum=100)
-    stamp = timeutil.now_stamp()
     with store.write_transaction():
         records.ensure_code_available(
             store.conn, "snow_sources", clean_code, "water source", "duplicate_source_code"
         )
-        store.insert_audited(
+        store.insert_stamped(
             actor,
             "create",
             "snow_source",
@@ -107,8 +106,6 @@ def create_source(
                 refill,
                 low_pct,
                 validation.optional_text(notes, "notes"),
-                stamp,
-                stamp,
             ),
             {"code": clean_code, "capacity_litres": capacity},
         )
@@ -170,15 +167,16 @@ def apply_adjustment(
             code="source_over_capacity",
         )
     stamp = timeutil.now_stamp()
-    adjustment_id = store.insert_audited(
+    adjustment_id = store.insert_stamped(
         actor,
         kind,
         "snow_source_adjustment",
         "INSERT INTO snow_source_adjustments(source_id, run_id, kind, litres, "
         "reason, at, level_after_litres, created_at, updated_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (source["id"], run_id, kind, litres, reason, at_stamp, new_level, stamp, stamp),
+        (source["id"], run_id, kind, litres, reason, at_stamp, new_level),
         {"source": source["code"], "litres": litres, "level_after_litres": new_level},
+        stamp=stamp,
     )
     store.conn.execute(
         "UPDATE snow_sources SET level_litres = ?, updated_at = ? WHERE id = ?",

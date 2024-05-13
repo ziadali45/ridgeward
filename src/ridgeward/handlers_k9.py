@@ -21,6 +21,7 @@ from ridgeward import (
     k9_dogs,
     k9_health,
     k9_readiness,
+    k9_reports,
     k9_training,
     timeutil,
 )
@@ -138,8 +139,8 @@ cmd_readiness = hc.read(
         )
     ),
 )
-cmd_summary = hc.read(k9_readiness.summary, fields=("as_of",), negative=hc.key_negative("problems"))
-cmd_handler_workload = hc.read(k9_readiness.handler_workload, fields=("as_of days",))
+cmd_summary = hc.read(k9_reports.summary, fields=("as_of",), negative=hc.key_negative("problems"))
+cmd_handler_workload = hc.read(k9_reports.handler_workload, fields=("as_of days",))
 
 
 def cmd_dog_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:

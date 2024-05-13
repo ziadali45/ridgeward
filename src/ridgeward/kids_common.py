@@ -17,7 +17,7 @@ import sqlite3
 from datetime import date, datetime
 
 from ridgeward import dining_common as dc
-from ridgeward import members, timeutil, validation
+from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.tour_common import audit_status, window_rows
 from ridgeward.vocab_kids import (
@@ -29,7 +29,18 @@ from ridgeward.vocab_kids import (
     SIBLING_DISCOUNT_PCT,
 )
 
-__all__ = ["audit_status", "window_rows"]
+# Re-exported for the kids modules, which state their registers
+# locally but share these mechanics under one import.
+__all__ = [
+    "ConflictError",
+    "ValidationError",
+    "audit_status",
+    "dc",
+    "records",
+    "timeutil",
+    "validation",
+    "window_rows",
+]
 
 
 def require_enrolled(enrolment: dict[str, object], refusal: str) -> None:

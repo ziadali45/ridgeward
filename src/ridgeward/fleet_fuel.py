@@ -64,8 +64,11 @@ def log_fuel(
                 f"engine_hours {clean_hours} is behind the recorded {vehicle['engine_hours']}",
                 code="engine_hours_backwards",
             )
-        new_id = records.insert(
-            store.conn,
+        new_id = store.insert_and_update(
+            actor,
+            "fuel",
+            "vehicle",
+            records.record_id(vehicle),
             "INSERT INTO fuel_logs(vehicle_id, logged_at, litres_tenths, odometer_km, "
             "engine_hours, cost_cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -77,12 +80,6 @@ def log_fuel(
                 clean_cost,
                 timeutil.now_stamp(),
             ),
-        )
-        store.execute_audited(
-            actor,
-            "fuel",
-            "vehicle",
-            records.record_id(vehicle),
             "UPDATE vehicles SET odometer_km = ?, "
             "engine_hours = COALESCE(?, engine_hours), updated_at = ? WHERE id = ?",
             (clean_odometer, clean_hours, timeutil.now_stamp(), vehicle["id"]),
