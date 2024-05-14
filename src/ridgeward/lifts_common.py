@@ -60,14 +60,13 @@ LIFT_SELECT = (
     + " AS inspection_next_due_on "
     "FROM lifts l JOIN zones z ON z.id = l.zone_id "
 )
-_LIFT_FIELDS_TEXT = (
+LIFT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code name kind status capacity_per_hour length_m vertical_m "
     "carriers wind_limit_kmh installed_on open_defects open_critical_defects "
     "checks_total operations_total open_operation_id open_operation_opened_at "
     "last_check_at last_check_result last_inspection_kind last_inspection_on "
     "last_inspection_result inspection_next_due_on notes"
 )
-LIFT_FIELDS: tuple[str, ...] = tuple(_LIFT_FIELDS_TEXT.split())
 
 
 def inspection_state(lift: dict[str, object], as_of: date) -> tuple[str, int]:
