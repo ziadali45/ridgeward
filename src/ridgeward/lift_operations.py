@@ -29,11 +29,10 @@ _OPERATION_SELECT = (
     "FROM lift_operations o JOIN lifts l ON l.id = o.lift_id "
     "JOIN members m ON m.id = o.operator_id "
 )
-_OPERATION_FIELDS_TEXT = (
+OPERATION_FIELDS: tuple[str, ...] = records.field_tuple(
     "id lift_code operator_code opened_at closed_at status close_reason "
     "holds hold_minutes active_holds notes"
 )
-OPERATION_FIELDS: tuple[str, ...] = tuple(_OPERATION_FIELDS_TEXT.split())
 
 
 def _operation_dict(row: records.Row) -> dict[str, object]:
