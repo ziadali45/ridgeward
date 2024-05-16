@@ -32,12 +32,11 @@ _SELECT = (
     "AS minutes_taught "
     "FROM school_instructors i JOIN members m ON m.id = i.member_id "
 )
-__FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code member_code member_name member_status cert_level languages "
     "disciplines status bookings_total bookings_live lessons_completed "
     "students_taught minutes_taught notes"
 )
-_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 get_instructor = records.code_getter(
     _SELECT + "WHERE i.code = ?", _FIELDS, "instructor", "instructor_not_found"

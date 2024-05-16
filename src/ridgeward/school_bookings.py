@@ -25,6 +25,7 @@ from ridgeward import (
     vocab_school,
 )
 from ridgeward.errors import ConflictError
+from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
 
 _SELECT = (
@@ -46,14 +47,13 @@ _SELECT = (
     "JOIN school_instructors i ON i.id = b.instructor_id "
     "JOIN members m ON m.id = i.member_id "
 )
-__FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = field_tuple(
     "id code product_code product_name product_kind discipline "
     "duration_minutes max_students instructor_code member_code "
     "instructor_name starts_at ends_at students_count students_registered "
     "session_students status price_cents total_cents cancel_fee_pct "
     "cancelled_at cancel_fee_cents refund_cents rentals_total notes"
 )
-_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 get_booking = records.code_getter(
     _SELECT + "WHERE b.code = ?", _FIELDS, "lesson booking", "booking_not_found"
