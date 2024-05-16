@@ -26,10 +26,10 @@ from ridgeward.kids_common import (
     required_carers,
     window,
 )
+from ridgeward.records_core import field_tuple
 from ridgeward.vocab_kids import AGE_BANDS, ENROLMENT_STATUSES
 
 _day_enrolment_sum = partial(drc.day_sum, "kids_enrolments e", "e.session_date")
-
 
 _SUMMARY_SQL = (
     "WITH d AS (SELECT ? AS day) SELECT "
@@ -103,12 +103,10 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
     )
     return report
 
-
-_ATTENDANCE_FIELDS_TEXT = (
+_ATTENDANCE_FIELDS: tuple[str, ...] = field_tuple(
     "enrolments enrolled cancelled checked_in present checked_out absent "
     "minutes_present late_pickups late_minutes late_blocks late_fee_cents"
 )
-_ATTENDANCE_FIELDS: tuple[str, ...] = tuple(_ATTENDANCE_FIELDS_TEXT.split())
 
 
 def attendance(

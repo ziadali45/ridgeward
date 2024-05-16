@@ -31,6 +31,7 @@ from ridgeward.loyalty_common import (
     require_active_member,
 )
 from ridgeward.loyalty_members import get_member
+from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_loyalty import (
@@ -49,12 +50,11 @@ _EARN_SELECT = (
     "FROM loyalty_earns e JOIN loyalty_members m ON m.id = e.member_id "
     "LEFT JOIN loyalty_campaigns c ON c.id = e.campaign_id "
 )
-_EARN_FIELDS_TEXT = (
+_EARN_FIELDS: tuple[str, ...] = field_tuple(
     "id code member_code source_kind spend_cents base_points_x100 tier_code "
     "tier_multiplier_bps campaign_code campaign_multiplier_bps points "
     "earned_on expiry_months expires_on reference status status_reason notes"
 )
-_EARN_FIELDS: tuple[str, ...] = tuple(_EARN_FIELDS_TEXT.split())
 
 
 def _earn_view(row: dict[str, object], as_of: date) -> dict[str, object]:
