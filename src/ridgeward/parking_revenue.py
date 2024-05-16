@@ -9,14 +9,12 @@ import sqlite3
 
 from ridgeward import dining_common as dc
 from ridgeward import parking_schedules, parking_shuttle, timeutil, validation
+from ridgeward.records_core import field_tuple
 from ridgeward.vocab_parking import LATE_RUN_MINUTES, ON_TIME_RUN_MINUTES, REVENUE_GROUPINGS
 
-_REVENUE_FIELDS_TEXT = (
+_REVENUE_FIELDS: tuple[str, ...] = field_tuple(
     "permit_cents refund_cents base_cents overstay_cents lost_ticket_cents tow_fee_cents"
 )
-
-
-_REVENUE_FIELDS: tuple[str, ...] = tuple(_REVENUE_FIELDS_TEXT.split())
 
 
 def _blank_bucket() -> dict[str, int]:
