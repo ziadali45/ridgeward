@@ -27,6 +27,7 @@ from ridgeward.loyalty_common import (
 )
 from ridgeward.loyalty_members import get_member
 from ridgeward.loyalty_rewards import get_reward, require_active_reward
+from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.tour_common import window_rows
@@ -39,11 +40,10 @@ _REDEMPTION_SELECT = (
     "JOIN loyalty_members m ON m.id = d.member_id "
     "JOIN loyalty_rewards r ON r.id = d.reward_id "
 )
-_REDEMPTION_FIELDS_TEXT = (
+_REDEMPTION_FIELDS: tuple[str, ...] = field_tuple(
     "id code member_code reward_code reward_name reward_kind points_cost "
     "value_cents redeemed_on status status_reason notes"
 )
-_REDEMPTION_FIELDS: tuple[str, ...] = tuple(_REDEMPTION_FIELDS_TEXT.split())
 
 
 def _allocations(conn: sqlite3.Connection, redemption_id: int) -> list[dict[str, object]]:

@@ -13,14 +13,12 @@ import sqlite3
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
 from ridgeward.kids_common import window
+from ridgeward.records_core import field_tuple
 from ridgeward.vocab_kids import REVENUE_GROUPINGS
 
-_MONEY_FIELDS_TEXT = (
+_MONEY_FIELDS: tuple[str, ...] = field_tuple(
     "gross_cents discount_cents total_cents fee_cents refund_cents late_fee_cents net_cents"
 )
-
-
-_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def revenue(
