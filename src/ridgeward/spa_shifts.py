@@ -32,8 +32,9 @@ _SHIFT_SELECT = (
     "JOIN spa_therapists th ON th.id = s.therapist_id "
     "JOIN members m ON m.id = th.member_id "
 )
-_SHIFT_FIELDS_TEXT = "id code therapist_code member_code starts_at ends_at bookings_count notes"
-_SHIFT_FIELDS: tuple[str, ...] = tuple(_SHIFT_FIELDS_TEXT.split())
+_SHIFT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code therapist_code member_code starts_at ends_at bookings_count notes"
+)
 
 
 def _shift_dict(row: records.Row) -> dict[str, object]:
