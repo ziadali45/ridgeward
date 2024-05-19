@@ -19,6 +19,7 @@ from ridgeward import (
     vocab_terrain,
 )
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
 
 _REPAIR_SELECT = (
@@ -28,11 +29,10 @@ _REPAIR_SELECT = (
     "JOIN zones z ON z.id = s.zone_id "
     "LEFT JOIN members m ON m.id = r.assigned_member_id "
 )
-_REPAIR_FIELDS_TEXT = (
+_REPAIR_FIELDS: tuple[str, ...] = field_tuple(
     "id code segment_code zone_code title assigned_member_code priority "
     "opened_on due_on status completed_on notes"
 )
-_REPAIR_FIELDS: tuple[str, ...] = tuple(_REPAIR_FIELDS_TEXT.split())
 
 
 def _repair_dict(row: records.Row, as_of: date) -> dict[str, object]:
