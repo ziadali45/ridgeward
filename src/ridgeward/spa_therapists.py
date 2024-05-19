@@ -42,11 +42,10 @@ _THERAPIST_SELECT = (
     "AND b.status IN ('booked', 'confirmed', 'completed')) AS booked_minutes "
     "FROM spa_therapists th JOIN members m ON m.id = th.member_id "
 )
-_THERAPIST_FIELDS_TEXT = (
+_THERAPIST_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code member_code member_name member_status turnaround_minutes "
     "status shifts_count bookings_count live_bookings booked_minutes notes"
 )
-_THERAPIST_FIELDS: tuple[str, ...] = tuple(_THERAPIST_FIELDS_TEXT.split())
 
 
 def _therapist_dict(row: records.Row) -> dict[str, object]:

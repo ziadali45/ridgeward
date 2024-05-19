@@ -26,8 +26,9 @@ from ridgeward.vocab_spa import (
     MAX_ADDON_QUANTITY,
 )
 
-_ADDON_FIELDS_TEXT = "id booking_code name kind quantity unit_price_cents total_cents notes"
-_ADDON_FIELDS: tuple[str, ...] = tuple(_ADDON_FIELDS_TEXT.split())
+_ADDON_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id booking_code name kind quantity unit_price_cents total_cents notes"
+)
 
 
 def list_addons(
