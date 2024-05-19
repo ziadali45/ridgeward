@@ -16,13 +16,13 @@ from ridgeward.store import Store
 _STATION_SELECT = (
     "SELECT s.*, z.code AS zone_code FROM weather_stations s LEFT JOIN zones z ON z.id = s.zone_id "
 )
-_STATION_FIELDS_TEXT = "id code zone_code name elevation_m status installed_on notes"
-_STATION_FIELDS: tuple[str, ...] = tuple(_STATION_FIELDS_TEXT.split())
-_READING_FIELDS_TEXT = (
+_STATION_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code zone_code name elevation_m status installed_on notes"
+)
+_READING_FIELDS: tuple[str, ...] = records.field_tuple(
     "id station_code recorded_at temperature_c wind_kph gust_kph humidity_pct "
     "pressure_hpa snow_depth_cm new_snow_cm battery_pct"
 )
-_READING_FIELDS: tuple[str, ...] = tuple(_READING_FIELDS_TEXT.split())
 _READING_SELECT = (
     "SELECT r.*, s.code AS station_code FROM weather_readings r "
     "JOIN weather_stations s ON s.id = r.station_id "

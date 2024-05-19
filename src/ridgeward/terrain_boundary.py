@@ -30,13 +30,12 @@ _SEGMENT_SELECT = (
     "ORDER BY c.checked_at DESC, c.id DESC LIMIT 1) AS last_check_result "
     "FROM boundary_segments s JOIN zones z ON z.id = s.zone_id "
 )
-_SEGMENT_FIELDS_TEXT = (
+_SEGMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code name kind length_m status check_interval_days "
     "installed_on last_checked_on next_due_on open_repairs "
     "open_critical_repairs checks_total checks_failed "
     "last_check_result notes"
 )
-_SEGMENT_FIELDS: tuple[str, ...] = tuple(_SEGMENT_FIELDS_TEXT.split())
 
 
 def _segment_dict(row: records.Row, as_of: date) -> dict[str, object]:
