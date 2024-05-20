@@ -7,7 +7,8 @@ forecast, scheduling, and asset vocabularies in
 ``vocab_ops``, field-operations vocabularies in ``vocab_field``,
 and avalanche, evacuation, and search vocabularies in
 ``vocab_rescue``;
-both are re-exported below, so this module stays the one namespace
+team, dispatch, patient, and training vocabularies in
+``vocab_response``; all are re-exported below, so this module stays the one namespace
 every call site reads.
 """
 
@@ -161,82 +162,27 @@ from ridgeward.vocab_rescue import SEARCH_AREA_TRANSITIONS as SEARCH_AREA_TRANSI
 from ridgeward.vocab_rescue import SEARCH_METHODS as SEARCH_METHODS
 from ridgeward.vocab_rescue import SEARCH_STATUSES as SEARCH_STATUSES
 from ridgeward.vocab_rescue import SEARCH_TRANSITIONS as SEARCH_TRANSITIONS
-
-TEAM_KINDS = ("patrol", "rescue", "medical", "avalanche", "search", "lift")
-TEAM_STATUSES = ("active", "standby", "off_duty", "disbanded")
-TEAM_MEMBER_ROLES = ("lead", "medic", "patroller", "rope_tech", "searcher", "driver")
-# Certifications a member must hold, valid on the joining date, per team role.
-TEAM_ROLE_REQUIRED_CERTIFICATIONS: dict[str, tuple[str, ...]] = {
-    "lead": ("patrol", "first_aid"),
-    "medic": ("first_aid", "advanced_medical"),
-    "patroller": ("patrol",),
-    "rope_tech": ("rope_rescue", "first_aid"),
-    "searcher": ("patrol",),
-    "driver": ("patrol",),
-}
-
-DISPATCH_STATUSES = ("assigned", "en_route", "on_scene", "returning", "completed", "cancelled")
-DISPATCH_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "assigned": ("en_route", "cancelled"),
-    "en_route": ("on_scene", "cancelled"),
-    "on_scene": ("returning", "completed", "cancelled"),
-    "returning": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-OPEN_DISPATCH_STATUSES = ("assigned", "en_route", "on_scene", "returning")
-
-MUTUAL_AID_KINDS = ("personnel", "equipment", "medical", "air_support", "search_dogs", "other")
-MUTUAL_AID_STATUSES = ("requested", "approved", "declined", "arrived", "completed", "cancelled")
-MUTUAL_AID_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "requested": ("approved", "declined", "cancelled"),
-    "approved": ("arrived", "cancelled"),
-    "arrived": ("completed", "cancelled"),
-    "declined": (),
-    "completed": (),
-    "cancelled": (),
-}
-
-AGE_BANDS = ("child", "teen", "adult", "senior", "unknown")
-TRIAGE_CATEGORIES = ("immediate", "delayed", "minimal", "expectant")
-PATIENT_STATUSES = ("under_care", "transported", "handed_over", "released", "deceased")
-PATIENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "under_care": ("transported", "handed_over", "released", "deceased"),
-    "transported": ("handed_over", "deceased"),
-    "handed_over": (),
-    "released": (),
-    "deceased": (),
-}
-ASSESSMENT_KINDS = ("primary", "secondary", "reassessment")
-TREATMENT_KINDS = (
-    "oxygen",
-    "splint",
-    "bandage",
-    "iv_access",
-    "medication",
-    "warming",
-    "spinal_precaution",
-    "airway",
-    "cpr",
-    "other",
+from ridgeward.vocab_response import AGE_BANDS as AGE_BANDS
+from ridgeward.vocab_response import ASSESSMENT_KINDS as ASSESSMENT_KINDS
+from ridgeward.vocab_response import ATTENDANCE_STATUSES as ATTENDANCE_STATUSES
+from ridgeward.vocab_response import AVAILABILITY_KINDS as AVAILABILITY_KINDS
+from ridgeward.vocab_response import DISPATCH_STATUSES as DISPATCH_STATUSES
+from ridgeward.vocab_response import DISPATCH_TRANSITIONS as DISPATCH_TRANSITIONS
+from ridgeward.vocab_response import HANDOVER_DESTINATIONS as HANDOVER_DESTINATIONS
+from ridgeward.vocab_response import MUTUAL_AID_KINDS as MUTUAL_AID_KINDS
+from ridgeward.vocab_response import MUTUAL_AID_STATUSES as MUTUAL_AID_STATUSES
+from ridgeward.vocab_response import MUTUAL_AID_TRANSITIONS as MUTUAL_AID_TRANSITIONS
+from ridgeward.vocab_response import OPEN_DISPATCH_STATUSES as OPEN_DISPATCH_STATUSES
+from ridgeward.vocab_response import PATIENT_STATUSES as PATIENT_STATUSES
+from ridgeward.vocab_response import PATIENT_TRANSITIONS as PATIENT_TRANSITIONS
+from ridgeward.vocab_response import SIGNOFF_RESULTS as SIGNOFF_RESULTS
+from ridgeward.vocab_response import TEAM_KINDS as TEAM_KINDS
+from ridgeward.vocab_response import TEAM_MEMBER_ROLES as TEAM_MEMBER_ROLES
+from ridgeward.vocab_response import (
+    TEAM_ROLE_REQUIRED_CERTIFICATIONS as TEAM_ROLE_REQUIRED_CERTIFICATIONS,
 )
-TRANSPORT_MODES = ("toboggan", "snowmobile", "ambulance", "helicopter", "walk_out", "other")
-HANDOVER_DESTINATIONS = ("base_clinic", "hospital", "ambulance_crew", "air_crew", "family", "other")
-# Plausible vital-sign ranges. Values outside are refused, never clamped:
-# a mistyped pulse of 720 must fail loudly, not become 250.
-VITAL_RANGES: dict[str, tuple[int, int]] = {
-    "breathing_rate": (0, 80),
-    "pulse": (0, 250),
-    "spo2": (0, 100),
-    "systolic_bp": (30, 300),
-    "diastolic_bp": (20, 200),
-    "temperature_tenths_c": (250, 450),
-    "gcs": (3, 15),
-    "pain_score": (0, 10),
-    "glucose_mg_dl": (10, 1000),
-}
-
-
-ATTENDANCE_STATUSES = ("registered", "attended", "absent", "excused")
-SIGNOFF_RESULTS = ("pass", "fail")
-AVAILABILITY_KINDS = ("time_off", "unavailable")
+from ridgeward.vocab_response import TEAM_STATUSES as TEAM_STATUSES
+from ridgeward.vocab_response import TRANSPORT_MODES as TRANSPORT_MODES
+from ridgeward.vocab_response import TREATMENT_KINDS as TREATMENT_KINDS
+from ridgeward.vocab_response import TRIAGE_CATEGORIES as TRIAGE_CATEGORIES
+from ridgeward.vocab_response import VITAL_RANGES as VITAL_RANGES
