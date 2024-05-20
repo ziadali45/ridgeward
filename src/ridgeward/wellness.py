@@ -22,10 +22,9 @@ _CHECKIN_SELECT = (
     "SELECT c.*, m.code AS member_code, m.name AS member_name "
     "FROM wellness_checkins c JOIN members m ON m.id = c.member_id "
 )
-_CHECKIN_FIELDS_TEXT = (
+_CHECKIN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id member_code member_name on_date sleep_minutes fatigue soreness illness notes"
 )
-_CHECKIN_FIELDS: tuple[str, ...] = tuple(_CHECKIN_FIELDS_TEXT.split())
 
 
 def _checkin_dict(row: records.Row) -> dict[str, object]:
