@@ -18,9 +18,7 @@ _BLACKOUT_SELECT = (
     "JOIN ticket_products p ON p.id = b.product_id "
 )
 
-_BLACKOUT_FIELDS_TEXT = "id product_code blackout_on reason notes"
-
-_BLACKOUT_FIELDS: tuple[str, ...] = tuple(_BLACKOUT_FIELDS_TEXT.split())
+_BLACKOUT_FIELDS: tuple[str, ...] = records.field_tuple("id product_code blackout_on reason notes")
 
 
 def _blackout_row(conn: records.Connection, product_pk: int, on: date) -> records.Row | None:

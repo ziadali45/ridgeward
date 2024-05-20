@@ -22,6 +22,7 @@ from functools import partial
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.records_core import field_tuple
 from ridgeward.tour_common import EQUIPMENT_OUTSTANDING
 from ridgeward.vocab_tour import BOOKING_STATUSES, DEPARTURE_STATUSES, REVENUE_GROUPINGS
 
@@ -30,7 +31,6 @@ _day_booking_sum = partial(
     "tour_bookings b JOIN tour_departures t ON t.id = b.departure_id",
     "date(t.starts_at)",
 )
-
 
 _SUMMARY_SQL = (
     "WITH d AS (SELECT ? AS day) SELECT "
@@ -87,10 +87,9 @@ _SUMMARY_FIELDS_TEXT = (
     "incidents_on_day serious_incidents_on_day turnarounds_on_day "
     "guides_on_day"
 )
-_MONEY_FIELDS_TEXT = (
+_MONEY_FIELDS: tuple[str, ...] = field_tuple(
     "gross_cents discount_cents total_cents refund_cents fee_cents net_cents loss_fee_cents"
 )
-_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
