@@ -33,14 +33,13 @@ _ISSUE_SELECT = (
     "JOIN tour_bookings b ON b.id = e.booking_id "
     "JOIN tour_departures d ON d.id = b.departure_id "
 )
-_ISSUE_FIELDS_TEXT = (
+_ISSUE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id booking_code guest_name party_size departure_code "
     "departure_starts_at beacon_issued shovel_issued probe_issued "
     "beacon_returned shovel_returned probe_returned beacon_lost "
     "shovel_lost probe_lost loss_fee_cents status issued_at "
     "returned_at notes"
 )
-_ISSUE_FIELDS: tuple[str, ...] = tuple(_ISSUE_FIELDS_TEXT.split())
 
 
 def _issue_dict(row: records.Row) -> dict[str, object]:

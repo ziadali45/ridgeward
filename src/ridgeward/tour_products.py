@@ -44,12 +44,11 @@ _PRODUCT_SELECT = (
     "JOIN tour_departures d ON d.id = b.departure_id WHERE d.product_id = p.id) "
     "AS net_revenue_cents FROM tour_products p "
 )
-_PRODUCT_FIELDS_TEXT = (
+_PRODUCT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind duration_minutes capacity price_cents min_age "
     "ability_level status departures_count live_departures live_guests "
     "net_revenue_cents notes"
 )
-_PRODUCT_FIELDS: tuple[str, ...] = tuple(_PRODUCT_FIELDS_TEXT.split())
 
 get_product = records.code_getter(
     _PRODUCT_SELECT + "WHERE p.code = ?", _PRODUCT_FIELDS, "tour product", "product_not_found"

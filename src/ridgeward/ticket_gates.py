@@ -24,11 +24,10 @@ _GATE_SELECT = (
     "(SELECT MAX(s.scanned_at) FROM ticket_scans s WHERE s.gate_id = g.id) "
     "AS last_scan_at FROM ticket_gates g JOIN zones z ON z.id = g.zone_id "
 )
-_GATE_FIELDS_TEXT = (
+_GATE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code name points_cost duplicate_window_minutes status scans_total "
     "accepted_scans refused_scans points_deducted_total last_scan_at notes"
 )
-_GATE_FIELDS: tuple[str, ...] = tuple(_GATE_FIELDS_TEXT.split())
 
 
 def get_gate(conn: records.Connection, code: str) -> dict[str, object]:
