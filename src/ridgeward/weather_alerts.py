@@ -11,11 +11,10 @@ from ridgeward import records, telemetry, timeutil, validation, vocab
 from ridgeward.errors import NotFoundError, ValidationError
 from ridgeward.store import Store
 
-_ALERT_FIELDS_TEXT = (
+_ALERT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id station_code reading_id kind severity status detail acknowledged_by "
     "acknowledged_at resolved_at created_at"
 )
-_ALERT_FIELDS: tuple[str, ...] = tuple(_ALERT_FIELDS_TEXT.split())
 
 _ALERT_SELECT = (
     "SELECT a.*, s.code AS station_code FROM weather_alerts a "

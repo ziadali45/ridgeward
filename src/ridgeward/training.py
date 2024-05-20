@@ -23,11 +23,10 @@ _SESSION_SELECT = (
     "FROM course_sessions s JOIN courses c ON c.id = s.course_id "
     "LEFT JOIN members i ON i.id = s.instructor_member_id "
 )
-_SESSION_FIELDS_TEXT = (
+_SESSION_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code course_code course_title starts_at ends_at location "
     "instructor_member_code capacity enrolled_count"
 )
-_SESSION_FIELDS: tuple[str, ...] = tuple(_SESSION_FIELDS_TEXT.split())
 
 
 get_course = records.code_getter(
