@@ -34,7 +34,6 @@ from ridgeward.loyalty_state import account_state as account_state
 from ridgeward.loyalty_state import account_states as account_states
 from ridgeward.loyalty_state import state_or_blank as state_or_blank
 from ridgeward.stem_registers import StemRegisters
-from ridgeward.ticketing_common import num
 
 __all__ = [
     "account_state",
@@ -114,6 +113,7 @@ def fifo_plan(
     """
     plan: list[dict[str, object]] = []
     available = 0
+    planned = 0
     for lot in lots_with_remaining(conn, member_id=int(str(member["id"]))):
         if lot["status"] != "posted":
             continue
@@ -125,8 +125,9 @@ def fifo_plan(
         if remaining <= 0:
             continue
         available += remaining
-        if sum(num(entry, "points") for entry in plan) < cost:
-            take = min(remaining, cost - sum(num(entry, "points") for entry in plan))
+        if planned < cost:
+            take = min(remaining, cost - planned)
+            planned += take
             plan.append(
                 {
                     "earn_id": int(str(lot["id"])),
