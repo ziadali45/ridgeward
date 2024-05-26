@@ -6,6 +6,7 @@ import argparse
 
 from ridgeward import (
     competency,
+    member_certifications,
     members,
     roster,
     roster_payroll,
@@ -27,7 +28,7 @@ cmd_member_list = hc.read(members.list_members, fields=("status role search limi
 
 
 cmd_member_show = hc.detail(
-    members.get_member, ("certifications", members.list_certifications, "member_code")
+    members.get_member, ("certifications", member_certifications.list_certifications, "member_code")
 )
 
 
@@ -35,7 +36,7 @@ cmd_member_update = hc.write(
     members.update_member, positional="code", fields=("name role status phone email notes",)
 )
 cmd_cert_add = hc.write(
-    members.add_certification,
+    member_certifications.add_certification,
     fields=(
         ("member_code", "member"),
         "kind issued_on expires_on",
@@ -43,7 +44,9 @@ cmd_cert_add = hc.write(
         hc.blank("cert_number"),
     ),
 )
-cmd_cert_list = hc.read(members.list_certifications, fields=(("member_code", "member"),))
+cmd_cert_list = hc.read(
+    member_certifications.list_certifications, fields=(("member_code", "member"),)
+)
 cmd_zone_add = hc.write(
     zones.create_zone, fields=("code name kind difficulty status elevation_m", hc.NOTES)
 )

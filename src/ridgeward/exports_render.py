@@ -20,6 +20,7 @@ from ridgeward import (
     equipment,
     error_journal,
     materials,
+    member_certifications,
     members,
     patients,
     permits,
@@ -76,7 +77,7 @@ def export_records(conn: records.Connection, kind: str) -> list[dict[str, object
             for row in rows
         ]
     if kind == "certifications":
-        return members.list_certifications(conn)
+        return member_certifications.list_certifications(conn)
     if kind == "patients":
         return patients.list_patients(conn)
     if kind == "materials":

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import members, records, timeutil, validation, vocab
+from ridgeward import member_certifications, members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.training import ELIGIBILITY_WINDOW_DAYS
@@ -40,7 +40,9 @@ def record_signoff(
             raise ValidationError(
                 "a member cannot sign off their own competency", code="self_signoff"
             )
-        held = members.valid_certification_kinds(store.conn, records.record_id(assessor), signed)
+        held = member_certifications.valid_certification_kinds(
+            store.conn, records.record_id(assessor), signed
+        )
         if clean_kind not in held:
             raise ConflictError(
                 f"assessor {assessor['code']} does not hold valid {clean_kind} "
