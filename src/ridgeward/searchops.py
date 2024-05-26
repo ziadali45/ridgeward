@@ -8,7 +8,15 @@ An operation completes only when every area is cleared or excluded.
 
 from __future__ import annotations
 
-from ridgeward import incidents, members, records, timeutil, validation, vocab
+from ridgeward import (
+    incidents,
+    member_certifications,
+    members,
+    records,
+    timeutil,
+    validation,
+    vocab,
+)
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
@@ -60,7 +68,7 @@ def create_operation(
     clean_notes = validation.optional_text(notes, "notes")
     with store.write_transaction():
         lead = members.active_member(store.conn, lead_member_code, "member")
-        held = members.valid_certification_kinds(
+        held = member_certifications.valid_certification_kinds(
             store.conn, records.record_id(lead), timeutil.now_utc().date()
         )
         if "patrol" not in held:
