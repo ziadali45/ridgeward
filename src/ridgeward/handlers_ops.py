@@ -13,6 +13,7 @@ from ridgeward import (
     conditions_reports,
     equipment,
     error_journal,
+    error_journal_reports,
     exports_render,
     incident_activity,
     incident_reports,
@@ -202,9 +203,11 @@ cmd_errors_list = hc.read(
     ),
 )
 cmd_errors_summary = hc.read(
-    error_journal.summary, fields=("days",), negative=hc.key_negative("total")
+    error_journal_reports.summary, fields=("days",), negative=hc.key_negative("total")
 )
-cmd_errors_trend = hc.read(error_journal.trend, fields=("days",), negative=hc.key_negative("total"))
+cmd_errors_trend = hc.read(
+    error_journal_reports.trend, fields=("days",), negative=hc.key_negative("total")
+)
 cmd_errors_prune = hc.write(error_journal.prune, fields=("older_than_days",))
 
 
