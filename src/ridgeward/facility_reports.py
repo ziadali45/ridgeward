@@ -9,7 +9,7 @@ per-row loops, so the reports stay flat as the register grows.
 from __future__ import annotations
 
 from ridgeward import (
-    building_systems,
+    building_services,
     facilities,
     facility_inspections,
     records,
@@ -112,7 +112,7 @@ def facility_summary(
         for row in records.dict_list(spend["by_facility"], "spend by_facility")
     }
     overdue_service_counts = _count_by_facility(
-        building_systems.overdue_services(conn, as_of=as_of)
+        building_services.overdue_services(conn, as_of=as_of)
     )
     overdue_inspection_counts = _count_by_facility(
         facility_inspections.overdue_inspections(conn, as_of=as_of)
