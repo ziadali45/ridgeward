@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import (
+    building_services,
     building_systems,
     facilities,
     facility_contractors,
@@ -71,7 +72,7 @@ cmd_system_add = hc.write(
 cmd_system_list = hc.read(building_systems.list_systems, fields=(FACILITY, "kind status as_of"))
 cmd_system_show = hc.read(building_systems.get_system, positional=CODE, fields=("as_of",))
 cmd_service_record = hc.write(
-    building_systems.record_service,
+    building_services.record_service,
     fields=(
         ("system_code", "system"),
         "on_date result",
@@ -82,7 +83,7 @@ cmd_service_record = hc.write(
     ),
 )
 cmd_service_overdue = hc.read(
-    building_systems.overdue_services, fields=OVERDUE_FIELDS, negative=hc.rows_negative
+    building_services.overdue_services, fields=OVERDUE_FIELDS, negative=hc.rows_negative
 )
 cmd_work_add = hc.write(
     work_orders.create_work_order,
