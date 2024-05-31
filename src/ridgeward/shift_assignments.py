@@ -8,16 +8,7 @@ listing stay in shifts.
 
 from __future__ import annotations
 
-from ridgeward import (
-    member_certifications,
-    members,
-    records,
-    roster,
-    standdowns,
-    timeutil,
-    validation,
-    vocab,
-)
+from ridgeward import members, records, roster, standdowns, timeutil, validation, vocab
 from ridgeward.errors import (
     CertificationError,
     ConflictError,
@@ -25,6 +16,7 @@ from ridgeward.errors import (
     ScheduleConflictError,
     ValidationError,
 )
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.shifts import get_shift
 from ridgeward.store import Store
 
@@ -44,7 +36,7 @@ def assign_member(
             )
         member = members.active_member(store.conn, member_code, "member")
         shift_date = timeutil.parse_stored_datetime(str(shift["starts_at"])).date()
-        held = member_certifications.valid_certification_kinds(
+        held = valid_certification_kinds(
             store.conn, records.record_id(member), shift_date
         )
         missing = [

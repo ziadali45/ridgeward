@@ -9,17 +9,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ridgeward import (
-    incidents,
-    member_certifications,
-    members,
-    patients,
-    records,
-    timeutil,
-    validation,
-    vocab,
-)
+from ridgeward import incidents, members, patients, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.store import Store
 
 VITAL_FIELDS = tuple(vocab.VITAL_RANGES)
@@ -54,7 +46,7 @@ def _checked_provider(
     if member_code is None:
         return None
     member = members.active_member(store.conn, member_code, "member")
-    held = member_certifications.valid_certification_kinds(
+    held = valid_certification_kinds(
         store.conn, records.record_id(member), when.date()
     )
     if "first_aid" not in held:

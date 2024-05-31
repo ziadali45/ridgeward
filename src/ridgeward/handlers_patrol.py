@@ -6,7 +6,6 @@ import argparse
 
 from ridgeward import (
     competency,
-    member_certifications,
     members,
     roster,
     roster_payroll,
@@ -18,6 +17,7 @@ from ridgeward import (
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
+from ridgeward.member_certifications import add_certification, list_certifications
 from ridgeward.store import Store
 
 cmd_member_add = hc.write(
@@ -28,7 +28,7 @@ cmd_member_list = hc.read(members.list_members, fields=("status role search limi
 
 
 cmd_member_show = hc.detail(
-    members.get_member, ("certifications", member_certifications.list_certifications, "member_code")
+    members.get_member, ("certifications", list_certifications, "member_code")
 )
 
 
@@ -36,7 +36,7 @@ cmd_member_update = hc.write(
     members.update_member, positional="code", fields=("name role status phone email notes",)
 )
 cmd_cert_add = hc.write(
-    member_certifications.add_certification,
+    add_certification,
     fields=(
         ("member_code", "member"),
         "kind issued_on expires_on",
@@ -45,7 +45,7 @@ cmd_cert_add = hc.write(
     ),
 )
 cmd_cert_list = hc.read(
-    member_certifications.list_certifications, fields=(("member_code", "member"),)
+    list_certifications, fields=(("member_code", "member"),)
 )
 cmd_zone_add = hc.write(
     zones.create_zone, fields=("code name kind difficulty status elevation_m", hc.NOTES)

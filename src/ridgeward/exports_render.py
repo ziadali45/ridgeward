@@ -20,7 +20,6 @@ from ridgeward import (
     equipment,
     error_journal,
     materials,
-    member_certifications,
     members,
     patients,
     permits,
@@ -33,6 +32,7 @@ from ridgeward import (
 from ridgeward.errors import ValidationError
 from ridgeward.export_fields import CHECKIN_FIELDS, ERROR_FIELDS, MEMBER_FIELDS, ZONE_FIELDS
 from ridgeward.exports import _KINDS, EXPORT_KINDS
+from ridgeward.member_certifications import list_certifications
 
 
 def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, object]:
@@ -77,7 +77,7 @@ def export_records(conn: records.Connection, kind: str) -> list[dict[str, object
             for row in rows
         ]
     if kind == "certifications":
-        return member_certifications.list_certifications(conn)
+        return list_certifications(conn)
     if kind == "patients":
         return patients.list_patients(conn)
     if kind == "materials":
