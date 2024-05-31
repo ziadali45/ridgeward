@@ -8,9 +8,10 @@ contains no instructions for handling control materials.
 
 from __future__ import annotations
 
-from ridgeward import member_certifications, members, records, timeutil, validation, vocab, zones
+from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
@@ -97,7 +98,7 @@ def create_mission(
                 f"control path {path['code']} is {path['status']}", code="path_retired"
             )
         lead = members.active_member(store.conn, lead_member_code, "member")
-        held = member_certifications.valid_certification_kinds(
+        held = valid_certification_kinds(
             store.conn, records.record_id(lead), planned.date()
         )
         if "avalanche_level_2" not in held:

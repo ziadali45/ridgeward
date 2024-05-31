@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from datetime import date
 
-from ridgeward import member_certifications, members, records, timeutil, validation, vocab, zones
+from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import CertificationError, ConflictError, DuplicateError, NotFoundError
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.store import Store
 
 _TEAM_SELECT = (
@@ -117,7 +118,7 @@ def add_team_member(
         if team["status"] == "disbanded":
             raise ConflictError(f"team {team['code']} is disbanded", code="team_disbanded")
         member = members.active_member(store.conn, member_code, "member")
-        held = member_certifications.valid_certification_kinds(
+        held = valid_certification_kinds(
             store.conn, records.record_id(member), joining
         )
         missing = [

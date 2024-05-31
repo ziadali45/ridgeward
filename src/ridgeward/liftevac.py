@@ -8,18 +8,10 @@ them, so progress can never drift from the chair log.
 
 from __future__ import annotations
 
-from ridgeward import (
-    evacplans,
-    incidents,
-    member_certifications,
-    members,
-    records,
-    timeutil,
-    validation,
-    vocab,
-)
+from ridgeward import evacplans, incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, DuplicateError, ValidationError
 from ridgeward.liftevac_queries import get_event
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.store import Store
 
 
@@ -48,7 +40,7 @@ def start_event(
                 f"evacuation plan {plan['code']} is {plan['status']}", code="plan_retired"
             )
         lead = members.active_member(store.conn, lead_member_code, "member")
-        held = member_certifications.valid_certification_kinds(
+        held = valid_certification_kinds(
             store.conn, records.record_id(lead), started.date()
         )
         if "lift_evacuation" not in held:
