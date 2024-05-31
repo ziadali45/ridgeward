@@ -25,46 +25,12 @@ class StemFactories:
     shapes; the factories bind one stem's declaration to them.
     """
 
-    def register(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        code: str,
-        columns: str,
-        values: tuple[object, ...],
-        literals: dict[str, object] | None = None,
-    ) -> None:
-        raise NotImplementedError
-
-    def apply_register_update(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        updates: dict[str, object],
-        *,
-        status: str | None,
-        reason: str,
-        transitions: Mapping[str, tuple[str, ...]],
-        label: str,
-        before_move: Callable[[], None] | None = None,
-    ) -> None:
-        raise NotImplementedError
-
-    def apply_inline_update(
-        self,
-        store: Store,
-        actor: str,
-        stem: str,
-        record: dict[str, object],
-        updates: dict[str, object],
-        *,
-        transitions: Mapping[str, tuple[str, ...]],
-        label: str,
-    ) -> None:
-        raise NotImplementedError
+    # Host mechanics, provided by StemRegisters. Declared as
+    # callables rather than restating their signatures here, so
+    # each signature has exactly one home.
+    register: Callable[..., None]
+    apply_register_update: Callable[..., None]
+    apply_inline_update: Callable[..., None]
 
     def updater(
         self,

@@ -28,15 +28,10 @@ class AuditedWrites:
     def conn(self) -> sqlite3.Connection:
         raise NotImplementedError
 
-    def audit(
-        self,
-        actor: str,
-        action: str,
-        entity: str,
-        entity_id: int | None,
-        detail: dict[str, object] | None = None,
-    ) -> None:
-        raise NotImplementedError
+    # The host audit call, provided by Store with its actor
+    # check; declared here so the pairing shapes can call it
+    # without restating its signature.
+    audit: Callable[..., None]
 
     def insert_audited(
         self,
