@@ -2,17 +2,10 @@
 
 Exact point arithmetic (one half-up rounding after both
 multipliers), calendar-month expiry, the rolling twelve-month
-qualification window, derived tier and balance from earn lots
-and FIFO allocations, and the best-campaign rule. The generic
+qualification window, and the best-campaign rule. Derived
+tier and balance live in ``loyalty_state``. The generic
 register mechanics are reused from the dining and tour commons
 rather than copied, as in the spa area.
-
-Balance on a date is unexpired posted lots earned by then,
-less completed redemption allocations against those lots
-redeemed by then; an expired lot leaves both sides, so its
-unredeemed remainder is exactly what expiry took. Tier is
-derived from rolling earn activity alone: redemption and
-expiry never demote, only the window rolling past old earns.
 """
 
 from __future__ import annotations
