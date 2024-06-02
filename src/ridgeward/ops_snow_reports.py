@@ -131,8 +131,7 @@ def snow_plan_adherence(
     in minutes and percent. ``attention`` counts guns whose average
     water variance exceeds a quarter of plan in either direction.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT g.code AS gun_code, COUNT(r.id) AS runs, "
         "SUM((CAST(strftime('%s', r.actual_started_at) AS INTEGER) "
