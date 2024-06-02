@@ -22,8 +22,7 @@ def fleet_parts_labour_mix(
     spend is at least eighty-five percent labour is usually a
     diagnosis problem, not a parts problem, and needs attention.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT v.code AS vehicle_code, "
         "(SELECT COALESCE(SUM(p.total_cents), 0) FROM fleet_work_parts p "

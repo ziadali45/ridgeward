@@ -112,8 +112,7 @@ def lift_check_reliability(
     no checks in the window are listed with a null rate rather than
     a flattering hundred.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT l.code AS lift_code, COUNT(c.id) AS checks, "
         "COALESCE(SUM(c.result = 'pass'), 0) AS passes, "
