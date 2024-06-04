@@ -22,10 +22,7 @@ from ridgeward import timeutil
 
 
 def lodge_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Occupancy, ADR, and RevPAR per lodge property.
 
@@ -133,11 +130,8 @@ _BANQUET_MONEY_FIELDS = ("guests", "total_cents", "live_total_cents", "live_paid
 
 
 def banquet_conversion(
-    conn: sqlite3.Connection,
-    *,
-    by: str = "kind",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, by: str = "kind", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Banquet pipeline conversion by event cohort.
 
