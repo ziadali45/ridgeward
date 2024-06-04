@@ -22,11 +22,8 @@ def _blank_bucket() -> dict[str, int]:
 
 
 def revenue(
-    conn: sqlite3.Connection,
-    *,
-    by: str = "lot",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, by: str = "lot", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Permit, exit, and tow money by lot or by day, refunds netted.
 
@@ -119,11 +116,8 @@ def _average_x10(total: int, count: int) -> int:
 
 
 def shuttle_report(
-    conn: sqlite3.Connection,
-    *,
-    route_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, route_code: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Runs, passengers, and delay per route against its schedules."""
     start, end = dc.window_bounds(from_on, to_on)

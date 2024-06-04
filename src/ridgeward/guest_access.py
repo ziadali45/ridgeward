@@ -171,16 +171,9 @@ def create_request(
 
 
 def list_requests(
-    conn: records.Connection,
-    *,
-    status: str | None = None,
-    kind: str | None = None,
-    guide_code: str | None = None,
-    equipment_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    unassigned_only: bool = False,
-    search: str | None = None,
+    conn: records.Connection, *, status: str | None = None, kind: str | None = None,
+    guide_code: str | None = None, equipment_code: str | None = None, from_on: str | None = None,
+    to_on: str | None = None, unassigned_only: bool = False, search: str | None = None
 ) -> list[dict[str, object]]:
     start, end = snowmaking_common.date_range(from_on, to_on)
     guide_id = members.member_id(conn, guide_code) if guide_code else None

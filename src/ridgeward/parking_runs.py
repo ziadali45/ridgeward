@@ -143,13 +143,8 @@ def create_run(
 
 
 def list_runs(
-    conn: records.Connection,
-    *,
-    route_code: str | None = None,
-    driver_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, route_code: str | None = None, driver_code: str | None = None,
+    status: str | None = None, from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", RUN_STATUSES)
     route_pk = records.record_id(get_route(conn, route_code)) if route_code else None

@@ -147,13 +147,8 @@ def open_sale(
 
 
 def list_sales(
-    conn: records.Connection,
-    *,
-    shop_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+    conn: records.Connection, *, shop_code: str | None = None, status: str | None = None,
+    from_on: str | None = None, to_on: str | None = None, search: str | None = None
 ) -> list[dict[str, object]]:
     shop_pk = records.record_id(get_shop(conn, shop_code)) if shop_code else None
     clean_status = validation.optional_choice(status, "status", SALE_STATUSES)

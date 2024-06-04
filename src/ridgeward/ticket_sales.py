@@ -66,13 +66,8 @@ def get_sale(conn: records.Connection, pass_code: str) -> dict[str, object]:
 
 
 def list_sales(
-    conn: records.Connection,
-    *,
-    channel: str | None = None,
-    product_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+    conn: records.Connection, *, channel: str | None = None, product_code: str | None = None,
+    from_on: str | None = None, to_on: str | None = None, search: str | None = None
 ) -> list[dict[str, object]]:
     clean_channel = validation.optional_choice(channel, "channel", vocab.CHANNELS)
     start, end = snowmaking_common.date_range(from_on, to_on)

@@ -11,10 +11,7 @@ from ridgeward.school_reports import _range_bounds
 
 
 def workload(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     """Per-instructor sessions, minutes, students, and gross in a window."""
     start, end = _range_bounds(from_on, to_on)

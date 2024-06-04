@@ -164,14 +164,9 @@ def create_booking(
 
 
 def list_bookings(
-    conn: records.Connection,
-    *,
-    status: str | None = None,
-    product_code: str | None = None,
-    instructor_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+    conn: records.Connection, *, status: str | None = None, product_code: str | None = None,
+    instructor_code: str | None = None, from_on: str | None = None, to_on: str | None = None,
+    search: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab_school.BOOKING_STATUSES)
     product_id = (

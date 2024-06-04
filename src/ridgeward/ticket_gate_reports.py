@@ -18,10 +18,7 @@ from ridgeward import vocab_ticketing as vocab
 
 
 def gate_report(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     start_day, end_day = snowmaking_common.date_range(from_on, to_on)
     first = start_day or end_day or timeutil.today_utc()

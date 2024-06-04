@@ -123,14 +123,9 @@ def record_inspection(
 
 
 def list_inspections(
-    conn: records.Connection,
-    *,
-    facility_code: str | None = None,
-    kind: str | None = None,
-    result: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    as_of: str | None = None,
+    conn: records.Connection, *, facility_code: str | None = None, kind: str | None = None,
+    result: str | None = None, from_on: str | None = None, to_on: str | None = None,
+    as_of: str | None = None
 ) -> list[dict[str, object]]:
     start, end = facilities.window(from_on, to_on)
     clause, values = facilities.where_clause(

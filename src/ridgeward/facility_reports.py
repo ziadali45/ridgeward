@@ -27,11 +27,8 @@ def _grouped_cents(
 
 
 def spend_report(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    as_of: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    as_of: str | None = None
 ) -> dict[str, object]:
     """Window spend by category and by facility, exact cents."""
     when = facilities.parse_day(as_of, "as_of")
@@ -98,11 +95,8 @@ def spend_report(
 
 
 def facility_summary(
-    conn: records.Connection,
-    *,
-    as_of: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, as_of: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Per-facility attention picture plus totals; exit 1 via handler."""
     when = facilities.parse_day(as_of, "as_of")
