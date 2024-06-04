@@ -33,11 +33,8 @@ def _balance_on(lots: list[dict[str, object]], day: date) -> int:
 
 
 def loyalty_movement(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    point_value_cents: int = 1,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    point_value_cents: int = 1
 ) -> dict[str, object]:
     """Opening to closing loyalty liability over a stated window.
 

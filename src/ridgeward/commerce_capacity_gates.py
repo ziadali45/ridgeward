@@ -14,11 +14,8 @@ from ridgeward import commerce_common as cc
 
 
 def ticket_yield(
-    conn: sqlite3.Connection,
-    *,
-    by: str = "channel",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, by: str = "channel", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Net ticket yield per sale, by channel or product.
 
@@ -83,10 +80,7 @@ def ticket_yield(
 
 
 def event_fill(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Capacity fill and fee collection per event.
 
