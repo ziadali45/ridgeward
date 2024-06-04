@@ -73,11 +73,8 @@ def add_blackout(
 
 
 def list_blackouts(
-    conn: records.Connection,
-    *,
-    product_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, product_code: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> list[dict[str, object]]:
     start, end = snowmaking_common.date_range(from_on, to_on)
     product_pk = records.record_id(get_product(conn, product_code)) if product_code else None

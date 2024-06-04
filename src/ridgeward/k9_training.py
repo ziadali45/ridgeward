@@ -75,13 +75,8 @@ def add_training(
 
 
 def list_training(
-    conn: records.Connection,
-    *,
-    dog_code: str | None = None,
-    handler_code: str | None = None,
-    kind: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, dog_code: str | None = None, handler_code: str | None = None,
+    kind: str | None = None, from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     clean_kind = validation.optional_choice(kind, "kind", vocab_k9.TRAINING_KINDS)
     dog_pk = records.record_id(k9_common.get_dog(conn, dog_code)) if dog_code else None

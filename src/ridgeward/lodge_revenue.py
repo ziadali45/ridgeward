@@ -16,11 +16,8 @@ from ridgeward.vocab_lodge import REVENUE_GROUPINGS
 
 
 def revenue(
-    conn: sqlite3.Connection,
-    *,
-    grouping: str = "room_type",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, grouping: str = "room_type", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Reservation revenue by property, room type, or check-in day.
 

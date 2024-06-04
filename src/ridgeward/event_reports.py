@@ -175,11 +175,8 @@ _REVENUE_KEYS = {"event": "e.code", "kind": "e.kind", "day": "en.entered_on"}
 
 
 def revenue(
-    conn: sqlite3.Connection,
-    *,
-    by: str = "event",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, by: str = "event", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Exact-cent entry revenue; refunds stay with their entry."""
     grouping = validation.require_choice(by, "by", vocab.REVENUE_GROUPINGS)

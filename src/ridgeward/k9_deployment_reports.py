@@ -47,10 +47,7 @@ def list_deployments(
 
 
 def deployment_stats(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Outcome counts, exact deployed minutes, and searched area."""
     start = timeutil.parse_date(from_on, "from_on") if from_on else None

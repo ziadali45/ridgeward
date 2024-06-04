@@ -115,11 +115,8 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 
 def revenue(
-    conn: sqlite3.Connection,
-    *,
-    grouping: str = "treatment",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, grouping: str = "treatment", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Booking revenue by treatment, therapist, room, or day.
 

@@ -124,12 +124,8 @@ def record_water_check(
 
 
 def list_water_checks(
-    conn: records.Connection,
-    *,
-    room_code: str | None = None,
-    out_of_range_only: bool = False,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, room_code: str | None = None, out_of_range_only: bool = False,
+    from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,

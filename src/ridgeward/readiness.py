@@ -153,11 +153,8 @@ def readiness_show(
 
 
 def wellness_summary(
-    conn: records.Connection,
-    *,
-    on_date: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, on_date: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """One-screen state: coverage, flags, stand-downs, exposure, violations."""
     on = fatigue.report_day(on_date)
