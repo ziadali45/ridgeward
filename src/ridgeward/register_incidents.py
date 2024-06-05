@@ -12,19 +12,10 @@ from ridgeward.register_lists import _reject_unknown, window_rows
 
 
 def incident_rows(
-    conn: records.Connection,
-    select_sql: str,
-    *,
-    parent: tuple[str, object],
-    kinds: tuple[str, ...],
-    severities: tuple[str, ...],
-    kind: str | None,
-    severity: str | None,
-    from_on: str | None,
-    to_on: str | None,
-    extra: tuple[tuple[str, object], ...] = (),
-    search: str | None = None,
-    search_columns: tuple[str, ...] = (),
+    conn: records.Connection, select_sql: str, *, parent: tuple[str, object],
+    kinds: tuple[str, ...], severities: tuple[str, ...], kind: str | None, severity: str | None,
+    from_on: str | None, to_on: str | None, extra: tuple[tuple[str, object], ...] = (),
+    search: str | None = None, search_columns: tuple[str, ...] = ()
 ) -> list[records.Row]:
     """Rows of an incident list: parent, kind, and severity filters
     over the occurred_at window, oldest first.

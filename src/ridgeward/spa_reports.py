@@ -25,11 +25,11 @@ from functools import partial
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.records_core import field_tuple
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import BOOKING_STATUSES, REVENUE_GROUPINGS, ROOM_STATUSES
 
 _booking_day_total = partial(drc.day_sum, "spa_bookings b", "date(b.starts_at)")
-
 
 _SUMMARY_SQL = (
     "WITH d AS (SELECT ? AS day) SELECT "
@@ -85,10 +85,9 @@ _SUMMARY_FIELDS_TEXT = (
     "package_sessions_remaining water_checks_on_day "
     "water_out_of_range_on_day therapists_on_shift"
 )
-_MONEY_FIELDS_TEXT = (
+_MONEY_FIELDS: tuple[str, ...] = field_tuple(
     "gross_cents discount_cents addons_cents total_cents refund_cents fee_cents net_cents"
 )
-_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
@@ -116,11 +115,8 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 
 def revenue(
-    conn: sqlite3.Connection,
-    *,
-    grouping: str = "treatment",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, grouping: str = "treatment", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Booking revenue by treatment, therapist, room, or day.
 

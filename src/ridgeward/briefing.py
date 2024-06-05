@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import error_journal, fatigue, readiness, reports, timeutil
+from ridgeward import error_journal_reports, fatigue, readiness, reports, timeutil
 from ridgeward.briefing_sources import sources
 
 # Dashboard keys worth repeating in the briefing header. The full
@@ -112,7 +112,7 @@ def morning_briefing(conn: sqlite3.Connection, *, on_date: str | None = None) ->
         for row in rows
     ]
     board = reports.dashboard(conn)
-    errors = error_journal.summary(conn, days=7)
+    errors = error_journal_reports.summary(conn, days=7)
     readiness_counts = readiness.readiness_report(conn, on_date=stamp)["counts"]
     return {
         "on_date": stamp,

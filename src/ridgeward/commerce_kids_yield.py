@@ -13,10 +13,7 @@ from ridgeward import commerce_common as cc
 
 
 def kids_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Enrolment fill against room-day capacity, per programme.
 

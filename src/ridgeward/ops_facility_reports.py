@@ -71,8 +71,7 @@ def facility_cost_variance(
     systematically under-estimates. ``attention`` counts categories
     landing more than a fifth over estimate -- the budgeting leak.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT category, COUNT(*) AS orders, "
         "COALESCE(SUM(estimated_cost_cents), 0) AS estimated_cents, "

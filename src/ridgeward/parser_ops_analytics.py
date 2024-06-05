@@ -12,7 +12,7 @@ import argparse
 
 from ridgeward import handlers_ops_analytics as h
 from ridgeward import vocab_ops
-from ridgeward.parser_terrain import Leaf, add_spec_leaves
+from ridgeward.parser_spec import Leaf, add_spec_leaves
 
 _LEAVES: tuple[Leaf, ...] = (
     (

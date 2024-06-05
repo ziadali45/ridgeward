@@ -16,8 +16,9 @@ _TRAILHEAD_SELECT = (
     "SELECT t.*, z.code AS zone_code FROM trailheads t LEFT JOIN zones z ON z.id = t.zone_id "
 )
 
-_TRAILHEAD_FIELDS_TEXT = "id code zone_code name status capacity_parties notes"
-_TRAILHEAD_FIELDS: tuple[str, ...] = tuple(_TRAILHEAD_FIELDS_TEXT.split())
+_TRAILHEAD_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code zone_code name status capacity_parties notes"
+)
 
 
 get_trailhead = records.code_getter(

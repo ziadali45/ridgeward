@@ -27,6 +27,7 @@ from ridgeward import (
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
 
 _SALE_SELECT = (
@@ -35,12 +36,11 @@ _SALE_SELECT = (
     "FROM ticket_sales s JOIN ticket_passes pa ON pa.id = s.pass_id "
     "JOIN ticket_products p ON p.id = s.product_id "
 )
-_SALE_FIELDS_TEXT = (
+_SALE_FIELDS: tuple[str, ...] = field_tuple(
     "id pass_code holder_name pass_status product_code product_kind channel partner_name "
     "sold_on list_price_cents discount_pct discount_cents paid_cents commission_pct "
     "commission_cents refund_cents commission_clawback_cents refunded_on refund_reason notes"
 )
-_SALE_FIELDS: tuple[str, ...] = tuple(_SALE_FIELDS_TEXT.split())
 
 
 def _sale_dict(row: records.Row) -> dict[str, object]:
@@ -66,13 +66,8 @@ def get_sale(conn: records.Connection, pass_code: str) -> dict[str, object]:
 
 
 def list_sales(
-    conn: records.Connection,
-    *,
-    channel: str | None = None,
-    product_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+    conn: records.Connection, *, channel: str | None = None, product_code: str | None = None,
+    from_on: str | None = None, to_on: str | None = None, search: str | None = None
 ) -> list[dict[str, object]]:
     clean_channel = validation.optional_choice(channel, "channel", vocab.CHANNELS)
     start, end = snowmaking_common.date_range(from_on, to_on)

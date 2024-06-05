@@ -1,23 +1,15 @@
 """Argument definitions for the boundary and terrain-park group.
 
-Each leaf is one data row: name, help, handler, and an argument spec
-string. In a spec, tokens are space-separated; ``--flag!`` is required,
-``--flag:int`` is typed, ``--flag:default:CHOICES`` carries a default
-and a vocab_terrain choice tuple, ``--flag:flag`` is a boolean switch,
-and a bare token is a positional (``status:SEGMENT_STATUSES`` for a
-choice positional).
+Leaves are data rows in the shared spec language
+(:mod:`ridgeward.parser_spec`); choice names resolve in
+``vocab_terrain``.
 """
 
 from __future__ import annotations
 
-import argparse
-from collections.abc import Callable
-from typing import Any
-
 from ridgeward import handlers_terrain as h
 from ridgeward import vocab_terrain
-
-Leaf = tuple[str, str, Any, str]
+from ridgeward.parser_spec import Leaf, spec_adder
 
 _LEAVES: tuple[Leaf, ...] = (
     (
@@ -179,65 +171,6 @@ _LEAVES: tuple[Leaf, ...] = (
         "--as-of",
     ),
 )
-
-
-def add_spec_argument(leaf: argparse.ArgumentParser, token: str, vocab: Any) -> None:
-    """One spec token as an argument; choice names resolve in ``vocab``.
-
-    Shared with the snowmaking parser so the spec language has one
-    implementation instead of a copy per command group.
-    """
-    name, _, rest = token.partition(":")
-    required = name.endswith("!")
-    name = name.rstrip("!")
-    kwargs: dict[str, Any] = {}
-    if required and name.startswith("--"):
-        kwargs["required"] = True
-    for part in rest.split(":") if rest else ():
-        if part == "int" or part.startswith("int="):
-            kwargs["type"] = int
-            if "=" in part:
-                kwargs["default"] = int(part.split("=", 1)[1])
-        elif part == "flag":
-            kwargs["action"] = "store_true"
-        elif part.isupper():
-            kwargs["choices"] = getattr(vocab, part)
-        else:
-            kwargs["default"] = part
-    leaf.add_argument(name, **kwargs)
-
-
-def add_spec_leaves(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-    leaves: tuple[Leaf, ...],
-    vocab: Any,
-) -> None:
-    """Attach spec leaves to an existing subparsers action."""
-    for leaf_name, leaf_help, handler, spec in leaves:
-        leaf = sub.add_parser(leaf_name, help=leaf_help)
-        for token in spec.split():
-            add_spec_argument(leaf, token, vocab)
-        leaf.set_defaults(handler=handler)
-
-
-def spec_adder(
-    name: str,
-    help_text: str,
-    leaves: tuple[Leaf, ...],
-    vocab: Any,
-) -> Callable[[argparse._SubParsersAction[argparse.ArgumentParser]], None]:
-    """One spec group's adder, bound to its leaves and vocab.
-
-    Every spec group states only its name, help, leaves, and
-    vocab module; the dest is always ``<name>_command``, so
-    that convention lives here instead of in every parser.
-    """
-
-    def add(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-        group = sub.add_parser(name, help=help_text)
-        add_spec_leaves(group.add_subparsers(dest=f"{name}_command", required=True), leaves, vocab)
-
-    return add
 
 
 add_terrain_commands = spec_adder(

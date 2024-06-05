@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from ridgeward import (
     banquet_booking_changes,
+    banquet_booking_status,
     banquet_bookings,
     banquet_catering,
     banquet_coordination,
@@ -123,7 +124,7 @@ cmd_booking_update = hc.write(
     ),
 )
 cmd_booking_status = hc.write(
-    banquet_booking_changes.set_booking_status,
+    banquet_booking_status.set_booking_status,
     positional="code status",
     fields=("reason", ("settled_at_text", "at")),
 )

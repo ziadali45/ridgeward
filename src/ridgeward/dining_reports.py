@@ -152,11 +152,8 @@ def _blank_bucket() -> dict[str, int]:
 
 
 def revenue(
-    conn: records.Connection,
-    *,
-    by: str = "venue",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, by: str = "venue", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Paid-tab revenue and covers by venue or by closing day.
 

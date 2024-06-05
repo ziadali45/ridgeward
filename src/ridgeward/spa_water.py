@@ -31,8 +31,9 @@ from ridgeward.vocab_spa import (
     POOL_ROOM_KIND,
 )
 
-_CHECK_FIELDS_TEXT = "id room_code checked_at chlorine_x10 ph_x10 temperature_x10 notes"
-_CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
+_CHECK_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id room_code checked_at chlorine_x10 ph_x10 temperature_x10 notes"
+)
 
 
 def _check_dict(row: records.Row) -> dict[str, object]:
@@ -123,12 +124,8 @@ def record_water_check(
 
 
 def list_water_checks(
-    conn: records.Connection,
-    *,
-    room_code: str | None = None,
-    out_of_range_only: bool = False,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, room_code: str | None = None, out_of_range_only: bool = False,
+    from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,

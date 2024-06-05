@@ -17,8 +17,9 @@ import sqlite3
 from datetime import date, datetime
 
 from ridgeward import dining_common as dc
-from ridgeward import members, records, timeutil, validation
+from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.tour_common import audit_status, window_rows
 from ridgeward.vocab_kids import (
     AGE_BANDS,
@@ -200,7 +201,7 @@ def missing_carer_certs(
     conn: sqlite3.Connection, member_pk: int, role: str, on_date: date
 ) -> list[str]:
     """Required certifications the carer lacks or holds expired."""
-    held = members.valid_certification_kinds(conn, member_pk, on_date)
+    held = valid_certification_kinds(conn, member_pk, on_date)
     return [kind for kind in CARER_CERTIFICATIONS[role] if kind not in held]
 
 

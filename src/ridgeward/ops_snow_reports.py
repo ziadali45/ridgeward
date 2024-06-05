@@ -16,11 +16,8 @@ _COMPLETED = "r.status = 'completed' AND r.actual_started_at IS NOT NULL"
 
 
 def snow_gun_efficiency(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    max_litres_per_cm: int | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    max_litres_per_cm: int | None = None
 ) -> dict[str, object]:
     """Water and energy per centimetre of snow, per gun.
 
@@ -131,8 +128,7 @@ def snow_plan_adherence(
     in minutes and percent. ``attention`` counts guns whose average
     water variance exceeds a quarter of plan in either direction.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT g.code AS gun_code, COUNT(r.id) AS runs, "
         "SUM((CAST(strftime('%s', r.actual_started_at) AS INTEGER) "

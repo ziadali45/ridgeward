@@ -18,9 +18,9 @@ _CERT_SELECT = (
     "JOIN k9_dogs d ON d.id = c.dog_id JOIN members a ON a.id = c.assessor_id "
 )
 
-_CERT_FIELDS_TEXT = "id dog_code dog_status kind issued_on expires_on assessor_code notes"
-
-_CERT_FIELDS: tuple[str, ...] = tuple(_CERT_FIELDS_TEXT.split())
+_CERT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id dog_code dog_status kind issued_on expires_on assessor_code notes"
+)
 
 
 def _cert_dict(row: records.Row, as_of: date) -> dict[str, object]:

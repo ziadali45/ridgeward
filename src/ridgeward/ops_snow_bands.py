@@ -22,8 +22,7 @@ def snow_wetbulb_bands(
     expensive one: ``attention`` counts its runs when its litres
     per centimetre run at least half again the coldest band's.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT r.wet_bulb_c_x10 AS wet_bulb, r.water_litres, "
         "r.energy_kwh_x10, r.snow_depth_cm FROM snow_runs r "

@@ -123,17 +123,10 @@ def create_task(
 
 
 def list_tasks(
-    conn: records.Connection,
-    *,
-    room_code: str | None = None,
-    kind: str | None = None,
-    status: str | None = None,
-    priority: str | None = None,
-    assigned_to: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    overdue_only: bool = False,
-    as_of: str | None = None,
+    conn: records.Connection, *, room_code: str | None = None, kind: str | None = None,
+    status: str | None = None, priority: str | None = None, assigned_to: str | None = None,
+    from_on: str | None = None, to_on: str | None = None, overdue_only: bool = False,
+    as_of: str | None = None
 ) -> list[dict[str, object]]:
     room_pk = records.record_id(get_room(conn, room_code)) if room_code else None
     first = timeutil.parse_date(from_on, "from_on") if from_on else None

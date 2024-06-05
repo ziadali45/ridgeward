@@ -32,8 +32,9 @@ _SHIFT_SELECT = (
     "JOIN spa_therapists th ON th.id = s.therapist_id "
     "JOIN members m ON m.id = th.member_id "
 )
-_SHIFT_FIELDS_TEXT = "id code therapist_code member_code starts_at ends_at bookings_count notes"
-_SHIFT_FIELDS: tuple[str, ...] = tuple(_SHIFT_FIELDS_TEXT.split())
+_SHIFT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code therapist_code member_code starts_at ends_at bookings_count notes"
+)
 
 
 def _shift_dict(row: records.Row) -> dict[str, object]:
@@ -102,11 +103,8 @@ def create_shift(
 
 
 def list_shifts(
-    conn: records.Connection,
-    *,
-    therapist_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, therapist_code: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,
