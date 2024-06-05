@@ -15,13 +15,14 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from ridgeward import members, records, timeutil
+from ridgeward import records, timeutil
 from ridgeward.register_lists import window_rows
 from ridgeward.stem_registers import StemRegisters
 from ridgeward.stem_status import audit_status
 
 __all__ = ["StemRegisters", "audit_status", "window_rows"]
 from ridgeward.errors import ConflictError
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.tour_money import booking_money as booking_money
 from ridgeward.tour_money import cancellation_terms as cancellation_terms
 from ridgeward.tour_money import discount_pct as discount_pct
@@ -119,7 +120,7 @@ def missing_guide_certs(
     conn: records.Connection, guide_pk: int, product_kind: str, on_date: date
 ) -> list[str]:
     """Required certifications the guide lacks or holds expired."""
-    held = members.valid_certification_kinds(conn, guide_pk, on_date)
+    held = valid_certification_kinds(conn, guide_pk, on_date)
     return [kind for kind in GUIDE_CERTIFICATIONS[product_kind] if kind not in held]
 
 

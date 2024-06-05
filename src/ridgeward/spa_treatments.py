@@ -42,12 +42,11 @@ _TREATMENT_SELECT = (
     "AND p.status = 'active') AS active_packages "
     "FROM spa_treatments t "
 )
-_TREATMENT_FIELDS_TEXT = (
+_TREATMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind duration_minutes price_cents qualification "
     "status bookings_count live_bookings net_revenue_cents "
     "active_packages notes"
 )
-_TREATMENT_FIELDS: tuple[str, ...] = tuple(_TREATMENT_FIELDS_TEXT.split())
 _INT_BOUNDS = {
     "duration_minutes": (MIN_DURATION_MINUTES, MAX_DURATION_MINUTES),
     "price_cents": (0, MAX_PRICE_CENTS),

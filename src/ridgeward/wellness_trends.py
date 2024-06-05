@@ -13,11 +13,8 @@ from ridgeward.wellness import _CHECKIN_SELECT, _checkin_dict, _parse_day, windo
 
 
 def checkin_history(
-    conn: records.Connection,
-    member_code: str,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, member_code: str, *, from_on: str | None = None,
+    to_on: str | None = None
 ) -> list[dict[str, object]]:
     member = members.get_member(conn, member_code)
     start, end = window_dates(from_on, to_on)
@@ -30,11 +27,8 @@ def checkin_history(
 
 
 def checkin_trends(
-    conn: records.Connection,
-    member_code: str,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, member_code: str, *, from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Exact averages over a window, as integer hundredths to stay exact."""
     member = members.get_member(conn, member_code)

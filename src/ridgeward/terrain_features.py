@@ -29,12 +29,11 @@ _FEATURE_SELECT = (
     "ORDER BY i.inspected_at DESC, i.id DESC LIMIT 1) AS last_inspection_result "
     "FROM terrain_features f JOIN zones z ON z.id = f.zone_id "
 )
-_FEATURE_FIELDS_TEXT = (
+_FEATURE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code name kind difficulty status built_on size_m "
     "last_inspected_on open_closures inspections_total "
     "inspections_failed last_inspection_result notes"
 )
-_FEATURE_FIELDS: tuple[str, ...] = tuple(_FEATURE_FIELDS_TEXT.split())
 
 
 def _feature_dict(row: records.Row, as_of: date) -> dict[str, object]:

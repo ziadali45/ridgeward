@@ -51,7 +51,7 @@ _BOOKING_SELECT = (
     "JOIN tour_departures d ON d.id = b.departure_id "
     "JOIN tour_products p ON p.id = d.product_id "
 )
-_BOOKING_FIELDS_TEXT = (
+_BOOKING_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code departure_code departure_starts_at departure_status "
     "departure_capacity product_code product_kind guest_name party_size "
     "ability_level youngest_age waiver_signed waiver_signed_at status "
@@ -60,7 +60,6 @@ _BOOKING_FIELDS_TEXT = (
     "checked_in_at settled_at guest_no_shows equipment_outstanding "
     "loss_fee_cents notes"
 )
-_BOOKING_FIELDS: tuple[str, ...] = tuple(_BOOKING_FIELDS_TEXT.split())
 
 
 def _booking_dict(row: records.Row) -> dict[str, object]:

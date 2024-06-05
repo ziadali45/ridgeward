@@ -12,15 +12,8 @@ from datetime import date, timedelta
 
 from ridgeward import members, records, timeutil, validation, wellness, wellness_sleep
 from ridgeward import vocab_wellness as vw
-from ridgeward.fatigue import (
-    _duty_by_member,
-    _minutes,
-    _rule_for,
-    active_members,
-    duty_periods_by_member,
-    member_compliance,
-    report_day,
-)
+from ridgeward.fatigue import _rule_for, active_members, member_compliance, report_day
+from ridgeward.fatigue_duty import _duty_by_member, _minutes, duty_periods_by_member
 
 
 def compliance_report(

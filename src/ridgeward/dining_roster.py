@@ -87,13 +87,8 @@ def create_roster_shift(
 
 
 def list_roster_shifts(
-    conn: records.Connection,
-    *,
-    venue_code: str | None = None,
-    member_code: str | None = None,
-    role: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, venue_code: str | None = None, member_code: str | None = None,
+    role: str | None = None, from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     clean_role = validation.optional_choice(role, "role", ROSTER_ROLES)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None

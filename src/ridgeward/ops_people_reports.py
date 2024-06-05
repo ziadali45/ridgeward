@@ -96,8 +96,7 @@ def shift_fill_rate(
     assignments do not fill a seat. ``attention`` counts shifts
     that start below their minimum.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT z.code AS zone_code, s.id, s.min_staff, "
         "(SELECT COUNT(*) FROM assignments a WHERE a.shift_id = s.id "
@@ -146,8 +145,7 @@ def member_hours_equity(
     ``attention`` fires when one member carries over forty percent
     of all minutes or the ratio reaches three to one.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT m.code AS member_code, m.role, "
         f"(SELECT COALESCE(SUM({_SHIFT_MINUTES}), 0) FROM assignments a "

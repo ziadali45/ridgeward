@@ -16,11 +16,10 @@ from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
-_REQUIREMENT_FIELDS_TEXT = (
+REQUIREMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code zone_code zone_id role min_count weekdays starts_on ends_on "
     "start_time end_time priority status notes"
 )
-REQUIREMENT_FIELDS: tuple[str, ...] = tuple(_REQUIREMENT_FIELDS_TEXT.split())
 _WEEKDAY_ALIASES = {
     "monday": "mon",
     "tuesday": "tue",

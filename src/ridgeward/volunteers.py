@@ -13,17 +13,17 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
-_VOLUNTEER_FIELDS_TEXT = (
+_VOLUNTEER_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name email phone status joined_on orientation_on waiver_on emergency_contact notes"
 )
-_VOLUNTEER_FIELDS: tuple[str, ...] = tuple(_VOLUNTEER_FIELDS_TEXT.split())
 _HOURS_SELECT = (
     "SELECT h.*, v.code AS volunteer_code, z.code AS zone_code FROM volunteer_hours h "
     "JOIN volunteers v ON v.id = h.volunteer_id "
     "LEFT JOIN zones z ON z.id = h.zone_id "
 )
-_HOURS_FIELDS_TEXT = "id volunteer_code zone_code worked_on minutes activity notes"
-_HOURS_FIELDS: tuple[str, ...] = tuple(_HOURS_FIELDS_TEXT.split())
+_HOURS_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id volunteer_code zone_code worked_on minutes activity notes"
+)
 MAX_DAILY_MINUTES = 16 * 60
 
 

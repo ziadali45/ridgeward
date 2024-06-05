@@ -26,11 +26,10 @@ DOG_SELECT = (
     "ORDER BY w.on_date DESC, w.id DESC LIMIT 1) AS latest_weight_kg_x10 "
     "FROM k9_dogs d JOIN members h ON h.id = d.handler_id "
 )
-_DOG_FIELDS_TEXT = (
+DOG_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name breed born_on sex status handler_code handler_name notes "
     "certification_count deployment_count training_count latest_weight_kg_x10"
 )
-DOG_FIELDS: tuple[str, ...] = tuple(_DOG_FIELDS_TEXT.split())
 
 
 def dog_dict(row: records.Row, as_of: date) -> dict[str, object]:

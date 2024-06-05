@@ -18,11 +18,8 @@ def spend_window(from_on: str | None, to_on: str | None, as_of: date) -> tuple[d
 
 
 def contractor_workload(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    as_of: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    as_of: str | None = None
 ) -> list[dict[str, object]]:
     """Open load and window spend per contractor, idle ones included."""
     when = facilities.parse_day(as_of, "as_of")

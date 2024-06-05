@@ -22,8 +22,7 @@ def training_throughput(
     enrolled over capacity. ``attention`` counts kinds whose
     attendance rate falls under seventy percent.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT c.certification_kind AS kind, COUNT(DISTINCT s.id) AS sessions, "
         "(SELECT COALESCE(SUM(s2.capacity), 0) FROM course_sessions s2 "

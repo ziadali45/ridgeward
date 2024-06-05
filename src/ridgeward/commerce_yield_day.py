@@ -18,10 +18,7 @@ from ridgeward import timeutil
 
 
 def spa_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Therapist utilisation and net per shift hour.
 
@@ -103,10 +100,7 @@ def spa_yield(
 
 
 def tour_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Departure load and net per capacity seat, per tour product.
 

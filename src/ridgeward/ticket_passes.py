@@ -35,13 +35,12 @@ _PASS_SELECT = (
     "LEFT JOIN zones z ON z.id = p.zone_id "
     "LEFT JOIN ticket_sales s ON s.pass_id = pa.id "
 )
-_PASS_FIELDS_TEXT = (
+_PASS_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code product_code product_kind age_band zone_code holder_name birth_date "
     "age_at_sale valid_from valid_until status points_initial points_balance channel "
     "sold_on paid_cents refund_cents scans_total accepted_scans refused_scans used_days "
     "last_scan_at last_accepted_scan_at notes"
 )
-_PASS_FIELDS: tuple[str, ...] = tuple(_PASS_FIELDS_TEXT.split())
 
 
 def _pass_dict(row: records.Row) -> dict[str, object]:

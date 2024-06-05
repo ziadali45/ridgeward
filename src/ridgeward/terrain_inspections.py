@@ -28,8 +28,9 @@ _INSPECTION_SELECT = (
     "JOIN terrain_features f ON f.id = i.feature_id "
     "JOIN members m ON m.id = i.member_id "
 )
-_INSPECTION_FIELDS_TEXT = "id feature_code member_code inspected_at result landing_condition notes"
-_INSPECTION_FIELDS: tuple[str, ...] = tuple(_INSPECTION_FIELDS_TEXT.split())
+_INSPECTION_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id feature_code member_code inspected_at result landing_condition notes"
+)
 
 
 def record_inspection(

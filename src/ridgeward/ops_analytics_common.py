@@ -71,6 +71,14 @@ def bounds(
     return stamp(start), stamp(start), stamp(end), stamp(end)
 
 
+def window_bounds(
+    from_on: str | None, to_on: str | None
+) -> tuple[date | None, date | None, tuple[str | None, str | None, str | None, str | None]]:
+    """A parsed window with its query bounds, the report opening pair."""
+    start, end = window(from_on, to_on)
+    return start, end, bounds(start, end)
+
+
 def windowed(
     start: date | None, end: date | None, attention: int, **fields: object
 ) -> dict[str, object]:

@@ -144,11 +144,8 @@ def _revenue_row(row: records.Row, key_fields: tuple[str, ...]) -> dict[str, obj
 
 
 def revenue(
-    conn: records.Connection,
-    *,
-    group_by: str = "product",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, group_by: str = "product", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Lesson revenue by product or by lesson day, exact cents."""
     clean_by = validation.require_choice(group_by, "by", vocab_school.REVENUE_GROUPINGS)

@@ -16,12 +16,13 @@ import io
 import json
 
 from ridgeward.errors import RidgewardError, ValidationError
+from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
 from ridgeward.transfer_registers import _IMPORTERS
 
 # Import choices read as a lookup list, grouped by area then
 # alphabetical within the round-08/09 register tail.
-_IMPORT_KINDS_TEXT = (
+IMPORT_KINDS: tuple[str, ...] = field_tuple(
     "members zones equipment teams courses stations vehicles volunteers requirements "
     "assets segments features checkins standdowns actions snowguns snowsources "
     "facilities contractors dogs gates instructors lessonproducts lifts rentalitems "
@@ -32,7 +33,6 @@ _IMPORT_KINDS_TEXT = (
     "banquetpackages banquetcoordinators loyaltytiers loyaltymembers "
     "loyaltyrewards loyaltycampaigns"
 )
-IMPORT_KINDS: tuple[str, ...] = tuple(_IMPORT_KINDS_TEXT.split())
 
 
 def parse_import_payload(text: str, kind: str, fmt: str) -> list[dict[str, object]]:
