@@ -11,7 +11,7 @@ blockers are judged in Python from that single result.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from ridgeward import (
     k9_common,
@@ -48,6 +48,50 @@ _READINESS_SQL = (
     "FROM k9_dogs d JOIN members h ON h.id = d.handler_id "
     "WHERE d.status != 'retired' AND (? IS NULL OR d.id = ?) ORDER BY d.code"
 )
+
+
+def _vet_blocker(row: records.Row, day: date) -> tuple[str | None, str | None]:
+    """Vet-care blocker and due date: never seen, or overdue."""
+    if row["last_vet_on"] is None:
+        return "vet_never_seen", None
+    if row["vet_next_due_on"] is not None:
+        due_day = timeutil.parse_stored_date(str(row["vet_next_due_on"]))
+    else:
+        seen = timeutil.parse_stored_date(str(row["last_vet_on"]))
+        due_day = seen + timedelta(days=vocab_k9.VET_DEFAULT_INTERVAL_DAYS)
+    blocker = "vet_overdue" if due_day < day else None
+    return blocker, timeutil.format_date(due_day)
+
+
+def _dog_blockers(
+    row: records.Row, *, day: date, moment: datetime, rest: int, target: int
+) -> tuple[list[str], str | None, int, str | None]:
+    """Named readiness blockers for one dog, with its vet/rest stamps."""
+    blockers: list[str] = []
+    if row["dog_status"] != "operational":
+        blockers.append("not_operational")
+    if not row["cert_valid"]:
+        blockers.append("certification_invalid")
+    injury = row["last_injury_on"]
+    cleared = row["last_cleared_on"]
+    if injury is not None and (cleared is None or str(cleared) < str(injury)):
+        blockers.append("injury_blocked")
+    vet_blocker, vet_due = _vet_blocker(row, day)
+    if vet_blocker is not None:
+        blockers.append(vet_blocker)
+    minutes = int(row["training_minutes"])
+    if minutes < target:
+        blockers.append("training_below_target")
+    rest_until = None
+    if row["deployed_now"]:
+        blockers.append("currently_deployed")
+    elif row["last_returned_at"] is not None:
+        returned = timeutil.parse_stored_datetime(str(row["last_returned_at"]))
+        ready_at = returned + timedelta(hours=rest)
+        rest_until = timeutil.format_datetime(ready_at)
+        if moment < ready_at:
+            blockers.append("rest_insufficient")
+    return blockers, vet_due, minutes, rest_until
 
 
 def readiness(
@@ -88,39 +132,9 @@ def readiness(
     ).fetchall()
     report = []
     for row in rows:
-        blockers: list[str] = []
-        if row["dog_status"] != "operational":
-            blockers.append("not_operational")
-        if not row["cert_valid"]:
-            blockers.append("certification_invalid")
-        injury = row["last_injury_on"]
-        cleared = row["last_cleared_on"]
-        if injury is not None and (cleared is None or str(cleared) < str(injury)):
-            blockers.append("injury_blocked")
-        if row["last_vet_on"] is None:
-            blockers.append("vet_never_seen")
-            vet_due = None
-        else:
-            if row["vet_next_due_on"] is not None:
-                due_day = timeutil.parse_stored_date(str(row["vet_next_due_on"]))
-            else:
-                seen = timeutil.parse_stored_date(str(row["last_vet_on"]))
-                due_day = seen + timedelta(days=vocab_k9.VET_DEFAULT_INTERVAL_DAYS)
-            vet_due = timeutil.format_date(due_day)
-            if due_day < day:
-                blockers.append("vet_overdue")
-        minutes = int(row["training_minutes"])
-        if minutes < target:
-            blockers.append("training_below_target")
-        rest_until = None
-        if row["deployed_now"]:
-            blockers.append("currently_deployed")
-        elif row["last_returned_at"] is not None:
-            returned = timeutil.parse_stored_datetime(str(row["last_returned_at"]))
-            ready_at = returned + timedelta(hours=rest)
-            rest_until = timeutil.format_datetime(ready_at)
-            if moment < ready_at:
-                blockers.append("rest_insufficient")
+        blockers, vet_due, minutes, rest_until = _dog_blockers(
+            row, day=day, moment=moment, rest=rest, target=target
+        )
         report.append(
             {
                 "dog_code": row["dog_code"],
