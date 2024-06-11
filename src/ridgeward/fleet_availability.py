@@ -13,18 +13,12 @@ from ridgeward import fleet
 from ridgeward import fleet_common as fc
 
 
-def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) -> dict[str, object]:
-    """Each vehicle's readiness with every hold named.
+def _holds_by_vehicle(
+    conn: sqlite3.Connection,
+) -> tuple[dict[str, list[str]], dict[str, list[str]], dict[str, list[str]]]:
+    """Overdue services, critical work orders, and critical wear by vehicle."""
+    from ridgeward import fleet_service_completion, fleet_wear
 
-    Available means in service, inspection gate currently earned,
-    no overdue service, no open critical work order, and no
-    critical latest wear. Overdue service flags attention here
-    exactly as in service-due; the handler exits 1 while any
-    vehicle is held back.
-    """
-    from ridgeward import fleet_service_completion, fleet_wear, validation, vocab
-
-    clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
     overdue: dict[str, list[str]] = {}
     for view in fleet_service_completion.service_due(conn):
         if view["state"] == "overdue":
@@ -41,6 +35,22 @@ def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) ->
         critical_wear.setdefault(str(view["vehicle_code"]), []).append(
             f"{view['component']}:{view['position']}"
         )
+    return overdue, critical_work, critical_wear
+
+
+def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) -> dict[str, object]:
+    """Each vehicle's readiness with every hold named.
+
+    Available means in service, inspection gate currently earned,
+    no overdue service, no open critical work order, and no
+    critical latest wear. Overdue service flags attention here
+    exactly as in service-due; the handler exits 1 while any
+    vehicle is held back.
+    """
+    from ridgeward import validation, vocab
+
+    clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
+    overdue, critical_work, critical_wear = _holds_by_vehicle(conn)
     vehicles = []
     for vehicle in fleet.list_vehicles(conn, kind=clean_kind):
         if vehicle["status"] == "retired":
