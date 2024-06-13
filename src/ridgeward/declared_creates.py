@@ -34,6 +34,34 @@ def parent_prepare(
     return prepare
 
 
+def _clean_declared_fields(
+    specs: list[tuple[str, object, object]],
+    kw: dict[str, object],
+    midcheck: tuple[str, Callable[[dict[str, object]], None]] | None,
+) -> dict[str, object]:
+    """Clean declared create fields in stated order, defaults applied.
+
+    A tuple cleaner is a vocabulary set; a missing required field
+    is a TypeError, matching the generated creator's signature.
+    """
+    cleaned: dict[str, object] = {}
+    for name, cleaner, default in specs:
+        if name not in kw:
+            if default is _REQUIRED:
+                raise TypeError(f"missing create field: {name}")
+            kw[name] = default() if callable(default) else default
+        raw = kw[name]
+        if isinstance(cleaner, tuple):
+            cleaned[name] = dc.clean_set(raw if isinstance(raw, tuple) else (), name, cleaner)
+        elif cleaner is None:
+            cleaned[name] = raw
+        else:
+            cleaned[name] = cleaner(raw)  # type: ignore[operator]
+        if midcheck is not None and midcheck[0] == name:
+            midcheck[1](cleaned)
+    return cleaned
+
+
 def declared_creator(
     getter: Callable[[sqlite3.Connection, str], dict[str, object]],
     fields: tuple[tuple[object, ...], ...],
@@ -57,21 +85,7 @@ def declared_creator(
         unknown = set(kw) - {name for name, _c, _d in specs}
         if unknown:
             raise TypeError(f"unexpected create field(s): {', '.join(sorted(unknown))}")
-        cleaned: dict[str, object] = {}
-        for name, cleaner, default in specs:
-            if name not in kw:
-                if default is _REQUIRED:
-                    raise TypeError(f"missing create field: {name}")
-                kw[name] = default() if callable(default) else default
-            raw = kw[name]
-            if isinstance(cleaner, tuple):
-                cleaned[name] = dc.clean_set(raw if isinstance(raw, tuple) else (), name, cleaner)
-            elif cleaner is None:
-                cleaned[name] = raw
-            else:
-                cleaned[name] = cleaner(raw)  # type: ignore[operator]
-            if midcheck is not None and midcheck[0] == name:
-                midcheck[1](cleaned)
+        cleaned = _clean_declared_fields(specs, kw, midcheck)
         with store.write_transaction():
             if prepare is not None:
                 prepare(store, cleaned)
