@@ -145,6 +145,29 @@ def creator(
     )
 
 
+def _collect_declared_updates(
+    fields: tuple[tuple[str, validation.Cleaner], ...],
+    set_fields: tuple[tuple[str, tuple[str, ...]], ...],
+    values: dict[str, object],
+    *,
+    nonempty_sets: bool,
+    derive: Callable[[dict[str, object], dict[str, object]], None] | None,
+) -> dict[str, object]:
+    """Clean stated update fields, set fields, then derived values."""
+    updates = validation.collect_updates(
+        *((name, values.get(name), cleaner) for name, cleaner in fields)
+    )
+    for name, choices in set_fields:
+        raw_set = values.get(name)
+        if raw_set is not None and (raw_set or not nonempty_sets):
+            updates[name] = dc.clean_set(
+                raw_set if isinstance(raw_set, tuple) else (), name, choices
+            )
+    if derive is not None:
+        derive(values, updates)
+    return updates
+
+
 def update_factory(
     getter: Callable[[records.Connection, str], dict[str, object]],
     fields: tuple[tuple[str, validation.Cleaner], ...],
@@ -184,17 +207,9 @@ def update_factory(
         if precheck is not None:
             precheck(values)
         state = before_collect(values) if before_collect is not None else {}
-        updates = validation.collect_updates(
-            *((name, values.get(name), cleaner) for name, cleaner in fields)
+        updates = _collect_declared_updates(
+            fields, set_fields, values, nonempty_sets=nonempty_sets, derive=derive
         )
-        for name, choices in set_fields:
-            raw_set = values.get(name)
-            if raw_set is not None and (raw_set or not nonempty_sets):
-                updates[name] = dc.clean_set(
-                    raw_set if isinstance(raw_set, tuple) else (), name, choices
-                )
-        if derive is not None:
-            derive(values, updates)
         with store.write_transaction():
             record = getter(store.conn, code)
             for name, _choices in set_fields:
