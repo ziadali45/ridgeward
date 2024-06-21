@@ -1,0 +1,125 @@
+"""Trail closures driving zone status, split from conditions.
+
+Opening an active closure closes the zone, and lifting the last
+active closure reopens it. Overlapping active closures on one zone
+are refused so the reason on record stays unambiguous.
+Conditions re-exports the closure commands."""
+
+from __future__ import annotations
+
+from ridgeward import records, timeutil, validation, vocab, zones
+from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.store import Store
+
+
+def _closure_dict(row: records.Row) -> dict[str, object]:
+    return records.row_dict(
+        row, ("id", "zone_code", "starts_at", "ends_at", "reason", "status", "note")
+    )
+
+
+_CLOSURE_SELECT = (
+    "SELECT c.*, z.code AS zone_code FROM closures c JOIN zones z ON z.id = c.zone_id "
+)
+
+
+def create_closure(
+    store: Store,
+    actor: str,
+    *,
+    zone_code: str,
+    reason: str,
+    starts_at: str | None = None,
+    ends_at: str | None = None,
+    note: str = "",
+) -> dict[str, object]:
+    clean_reason = validation.require_choice(reason, "reason", vocab.CLOSURE_REASONS)
+    starts = timeutil.parse_datetime(starts_at, "starts_at") if starts_at else timeutil.now_utc()
+    ends = timeutil.parse_datetime(ends_at, "ends_at") if ends_at else None
+    if ends is not None and ends <= starts:
+        raise ValidationError("ends_at must be after starts_at", code="closure_window_invalid")
+    clean_note = validation.optional_text(note, "note", max_length=1000)
+    stamp = timeutil.now_stamp()
+    with store.write_transaction():
+        zone = zones.get_zone(store.conn, zone_code)
+        overlap = store.conn.execute(
+            "SELECT id FROM closures WHERE zone_id = ? AND status = 'active' "
+            "AND starts_at < COALESCE(?, '9999-12-31T23:59:59') "
+            "AND COALESCE(ends_at, '9999-12-31T23:59:59') > ?",
+            (
+                zone["id"],
+                timeutil.format_datetime(ends) if ends else None,
+                timeutil.format_datetime(starts),
+            ),
+        ).fetchone()
+        if overlap is not None:
+            raise ConflictError(
+                f"zone {zone['code']} already has an active closure in that window",
+                code="closure_overlap",
+            )
+        new_id = store.insert_and_update(
+            actor,
+            "create",
+            "closure",
+            None,
+            "INSERT INTO closures(zone_id, starts_at, ends_at, reason, status, note, "
+            "created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
+            (
+                zone["id"],
+                timeutil.format_datetime(starts),
+                timeutil.format_datetime(ends) if ends else None,
+                clean_reason,
+                clean_note,
+                stamp,
+                stamp,
+            ),
+            "UPDATE zones SET status = 'closed', updated_at = ? WHERE id = ?",
+            (stamp, zone["id"]),
+            {"zone": zone["code"], "reason": clean_reason},
+        )
+    row = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (new_id,)).fetchone()
+    return _closure_dict(row)
+
+
+def lift_closure(store: Store, actor: str, closure_id: int) -> dict[str, object]:
+    clean_id = validation.require_int(closure_id, "closure_id", minimum=1)
+    stamp = timeutil.now_stamp()
+    with store.write_transaction():
+        row = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
+        if row is None:
+            raise NotFoundError(f"no closure with id {clean_id}", code="closure_not_found")
+        if row["status"] == "lifted":
+            raise ValidationError(f"closure {clean_id} is already lifted", code="no_changes")
+        store.conn.execute(
+            "UPDATE closures SET status = 'lifted', updated_at = ? WHERE id = ?", (stamp, clean_id)
+        )
+        remaining = store.conn.execute(
+            "SELECT COUNT(*) AS n FROM closures WHERE zone_id = ? AND status = 'active'",
+            (row["zone_id"],),
+        ).fetchone()
+        if int(remaining["n"]) == 0:
+            store.conn.execute(
+                "UPDATE zones SET status = 'open', updated_at = ? "
+                "WHERE id = ? AND status = 'closed'",
+                (stamp, row["zone_id"]),
+            )
+        store.audit(actor, "lift", "closure", clean_id, {"zone": row["zone_code"]})
+    lifted = store.conn.execute(_CLOSURE_SELECT + "WHERE c.id = ?", (clean_id,)).fetchone()
+    return _closure_dict(lifted)
+
+
+def list_closures(
+    conn: records.Connection,
+    *,
+    zone_code: str | None = None,
+    status: str | None = None,
+    limit: int = 200,
+) -> list[dict[str, object]]:
+    zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
+    clean_status = validation.optional_choice(status, "status", vocab.CLOSURE_STATUSES)
+    rows = conn.execute(
+        _CLOSURE_SELECT + "WHERE (? IS NULL OR c.zone_id = ?) AND (? IS NULL OR c.status = ?) "
+        "ORDER BY c.starts_at DESC, c.id DESC LIMIT ?",
+        (zone_pk, zone_pk, clean_status, clean_status, limit),
+    ).fetchall()
+    return [_closure_dict(row) for row in rows]
