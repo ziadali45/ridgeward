@@ -12,6 +12,7 @@ from ridgeward import (
     shift_assignments,
     shifts,
     training,
+    training_attendance,
     zones,
 )
 from ridgeward import handlers_common as hc
@@ -90,7 +91,7 @@ cmd_session_add = hc.write(
 )
 cmd_session_list = hc.read(training.list_sessions, fields=(("course_code", "course"),))
 cmd_attendance = hc.write(
-    training.record_attendance,
+    training_attendance.record_attendance,
     fields=(
         ("session_code", "session"),
         ("member_code", "member"),
@@ -99,7 +100,8 @@ cmd_attendance = hc.write(
     ),
 )
 cmd_attendance_list = hc.read(
-    training.list_attendance, fields=(("session_code", "session"), ("member_code", "member"))
+    training_attendance.list_attendance,
+    fields=(("session_code", "session"), ("member_code", "member")),
 )
 cmd_signoff = hc.write(
     competency.record_signoff,
