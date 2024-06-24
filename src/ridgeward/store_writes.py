@@ -34,15 +34,10 @@ class AuditedWrites:
     audit: Callable[..., None]
 
     def insert_audited(
-        self,
-        actor: str,
-        action: str,
-        entity: str,
-        sql: str,
+        self, actor: str, action: str, entity: str, sql: str,
         values: tuple[object, ...],
         detail: dict[str, object] | Callable[[int], dict[str, object]] | None = None,
-        *,
-        entity_id: int | None = None,
+        *, entity_id: int | None = None,
     ) -> int:
         """Insert one row and audit it as a single mechanics step.
 
@@ -61,13 +56,8 @@ class AuditedWrites:
         return new_id
 
     def execute_audited(
-        self,
-        actor: str,
-        action: str,
-        entity: str,
-        entity_id: int | None,
-        sql: str,
-        values: tuple[object, ...] = (),
+        self, actor: str, action: str, entity: str, entity_id: int | None,
+        sql: str, values: tuple[object, ...] = (),
         detail: dict[str, object] | None = None,
     ) -> None:
         """Run one update and audit it as a single mechanics step.
