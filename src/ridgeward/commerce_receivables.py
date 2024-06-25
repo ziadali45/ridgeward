@@ -18,14 +18,8 @@ from ridgeward.retail_common import line_money
 from ridgeward.vocab_commerce import AGE_BUCKETS
 
 
-def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[str, str, str, int]]:
-    """Open balances as (area, code, service_day, balance_cents).
-
-    Only areas with a payment ledger can state a receivable:
-    lodge folios, banquet invoices, dining tabs, retail
-    sales, and event fees. Booking totals without payments
-    behind them are exposure, not receivables, and stay out.
-    """
+def _lodge_items(conn: sqlite3.Connection) -> list[tuple[str, str, str, int]]:
+    """Open lodge folio balances past checkout."""
     items: list[tuple[str, str, str, int]] = []
     for reservation in cc.query(
         conn,
@@ -36,6 +30,12 @@ def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[s
         if balance > 0:
             settled = str(reservation["settled_at"] or reservation["check_out_on"])
             items.append(("lodge", str(reservation["code"]), settled[:10], balance))
+    return items
+
+
+def _banquet_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[str, str, str, int]]:
+    """Unpaid banquet invoice balances before the anchor day."""
+    items: list[tuple[str, str, str, int]] = []
     for booking in cc.query(
         conn,
         "SELECT b.code, date(b.starts_at) AS day, b.total_cents - "
@@ -49,6 +49,12 @@ def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[s
             items.append(
                 ("banquet", str(booking["code"]), str(booking["day"]), int(booking["balance"]))
             )
+    return items
+
+
+def _dining_items(conn: sqlite3.Connection) -> list[tuple[str, str, str, int]]:
+    """Open dining tab balances after comps, tax, tip, and payments."""
+    items: list[tuple[str, str, str, int]] = []
     for tab in cc.query(
         conn,
         "SELECT t.code, date(t.opened_at) AS day, t.tax_bps, t.tip_cents, "
@@ -69,6 +75,12 @@ def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[s
         )
         if money["balance_cents"] > 0:
             items.append(("dining", str(tab["code"]), str(tab["day"]), money["balance_cents"]))
+    return items
+
+
+def _retail_items(conn: sqlite3.Connection) -> list[tuple[str, str, str, int]]:
+    """Open retail sale balances after line totals and payments."""
+    items: list[tuple[str, str, str, int]] = []
     for sale in cc.query(
         conn,
         "SELECT v.id, v.code, date(v.opened_at) AS day, v.discount_pct, "
@@ -92,6 +104,12 @@ def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[s
             )["total_cents"]
         if total - int(sale["paid"]) > 0:
             items.append(("retail", str(sale["code"]), str(sale["day"]), total - int(sale["paid"])))
+    return items
+
+
+def _event_items(conn: sqlite3.Connection) -> list[tuple[str, str, str, int]]:
+    """Unpaid event entry fees still owed."""
+    items: list[tuple[str, str, str, int]] = []
     for entry in cc.query(
         conn,
         "SELECT code, entered_on, fee_due_cents - fee_paid_cents AS balance "
@@ -102,6 +120,23 @@ def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[s
             ("events", str(entry["code"]), str(entry["entered_on"]), int(entry["balance"]))
         )
     return items
+
+
+def _receivable_items(conn: sqlite3.Connection, anchor_day: str) -> list[tuple[str, str, str, int]]:
+    """Open balances as (area, code, service_day, balance_cents).
+
+    Only areas with a payment ledger can state a receivable:
+    lodge folios, banquet invoices, dining tabs, retail
+    sales, and event fees. Booking totals without payments
+    behind them are exposure, not receivables, and stay out.
+    """
+    return (
+        _lodge_items(conn)
+        + _banquet_items(conn, anchor_day)
+        + _dining_items(conn)
+        + _retail_items(conn)
+        + _event_items(conn)
+    )
 
 
 def receivables_ageing(
