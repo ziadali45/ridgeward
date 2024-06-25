@@ -28,6 +28,38 @@ from ridgeward.vocab_dining import (
 )
 
 
+def _require_adjustment_allowed(tab: dict[str, object], kind: str, amount: int) -> None:
+    """Refuse a comp, tip, or void the tab state does not allow."""
+    if kind == "comp":
+        if amount <= 0:
+            raise ValidationError("comp amount_cents must be positive", code="out_of_range")
+        if dc.num(tab, "comp_cents") + amount > dc.num(tab, "subtotal_cents"):
+            raise ConflictError(
+                f"comp {amount} exceeds tab {tab['code']} subtotal "
+                f"{tab['subtotal_cents']} less comps {tab['comp_cents']}",
+                code="comp_exceeds_subtotal",
+            )
+    elif kind == "tip":
+        if amount == 0:
+            raise ValidationError("tip amount_cents must not be zero", code="out_of_range")
+        if dc.num(tab, "tip_cents") + amount < 0:
+            raise ConflictError(
+                f"tip correction {amount} exceeds tab {tab['code']} tip {tab['tip_cents']}",
+                code="tip_below_zero",
+            )
+    else:
+        if amount != 0:
+            raise ValidationError(
+                "a void takes no amount_cents; it closes the whole tab",
+                code="void_amount_not_allowed",
+            )
+        if dc.num(tab, "paid_cents") > 0:
+            raise ConflictError(
+                f"tab {tab['code']} has payments and cannot be voided",
+                code="tab_has_payments",
+            )
+
+
 def adjust_tab(
     store: Store,
     actor: str,
@@ -64,34 +96,7 @@ def adjust_tab(
     with store.write_transaction():
         tab = get_tab(store.conn, code)
         require_open_tab(tab, f"be {clean_kind}ed" if clean_kind != "tip" else "take a tip")
-        if clean_kind == "comp":
-            if amount <= 0:
-                raise ValidationError("comp amount_cents must be positive", code="out_of_range")
-            if dc.num(tab, "comp_cents") + amount > dc.num(tab, "subtotal_cents"):
-                raise ConflictError(
-                    f"comp {amount} exceeds tab {tab['code']} subtotal "
-                    f"{tab['subtotal_cents']} less comps {tab['comp_cents']}",
-                    code="comp_exceeds_subtotal",
-                )
-        elif clean_kind == "tip":
-            if amount == 0:
-                raise ValidationError("tip amount_cents must not be zero", code="out_of_range")
-            if dc.num(tab, "tip_cents") + amount < 0:
-                raise ConflictError(
-                    f"tip correction {amount} exceeds tab {tab['code']} tip {tab['tip_cents']}",
-                    code="tip_below_zero",
-                )
-        else:
-            if amount != 0:
-                raise ValidationError(
-                    "a void takes no amount_cents; it closes the whole tab",
-                    code="void_amount_not_allowed",
-                )
-            if dc.num(tab, "paid_cents") > 0:
-                raise ConflictError(
-                    f"tab {tab['code']} has payments and cannot be voided",
-                    code="tab_has_payments",
-                )
+        _require_adjustment_allowed(tab, clean_kind, amount)
         store.insert_audited(
             actor,
             clean_kind,

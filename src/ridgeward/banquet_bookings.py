@@ -211,11 +211,7 @@ def create_booking(
 list_bookings = booking_listing(
     _BOOKING_SELECT,
     (
-        (
-            "space_code",
-            "b.space_id",
-            records.id_filter(get_space),
-        ),
+        ("space_code", "b.space_id", records.id_filter(get_space)),
         ("package_code", "b.package_id", records.id_filter(get_package)),
         ("coordinator_code", "b.coordinator_id", records.id_filter(get_coordinator)),
         ("status", "b.status", BOOKING_STATUSES),

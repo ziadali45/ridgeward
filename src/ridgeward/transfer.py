@@ -35,51 +35,61 @@ IMPORT_KINDS: tuple[str, ...] = field_tuple(
 )
 
 
+def _parse_json_payload(text: str, kind: str) -> list[dict[str, object]]:
+    """JSON import records, from a bare list or a kind/records object."""
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValidationError(
+            f"import file is not valid JSON: {exc}", code="invalid_json"
+        ) from None
+    if isinstance(payload, dict):
+        payload_kind = payload.get("kind")
+        if payload_kind is not None and payload_kind != kind:
+            raise ValidationError(
+                f"import file holds {payload_kind!r} records, not {kind!r}",
+                code="kind_mismatch",
+            )
+        records = payload.get("records")
+    else:
+        records = payload
+    if not isinstance(records, list):
+        raise ValidationError(
+            "JSON import must be a list of records or an object with a 'records' list",
+            code="invalid_import_shape",
+        )
+    parsed: list[dict[str, object]] = []
+    for index, record in enumerate(records, start=1):
+        if not isinstance(record, dict):
+            raise ValidationError(
+                f"record {index} is not an object", code="invalid_import_shape"
+            )
+        parsed.append({str(key): value for key, value in record.items()})
+    return parsed
+
+
+def _parse_csv_payload(text: str) -> list[dict[str, object]]:
+    """CSV import records keyed by the header row."""
+    reader = csv.DictReader(io.StringIO(text))
+    if reader.fieldnames is None:
+        raise ValidationError("CSV import has no header row", code="invalid_csv")
+    rows: list[dict[str, object]] = []
+    for row in reader:
+        if None in row:
+            raise ValidationError("CSV row has more values than the header", code="invalid_csv")
+        rows.append({key: value for key, value in row.items() if key is not None})
+    return rows
+
+
 def parse_import_payload(text: str, kind: str, fmt: str) -> list[dict[str, object]]:
     if kind not in IMPORT_KINDS:
         raise ValidationError(
             f"kind must be one of {', '.join(IMPORT_KINDS)}, got {kind!r}", code="invalid_choice"
         )
     if fmt == "json":
-        try:
-            payload = json.loads(text)
-        except json.JSONDecodeError as exc:
-            raise ValidationError(
-                f"import file is not valid JSON: {exc}", code="invalid_json"
-            ) from None
-        if isinstance(payload, dict):
-            payload_kind = payload.get("kind")
-            if payload_kind is not None and payload_kind != kind:
-                raise ValidationError(
-                    f"import file holds {payload_kind!r} records, not {kind!r}",
-                    code="kind_mismatch",
-                )
-            records = payload.get("records")
-        else:
-            records = payload
-        if not isinstance(records, list):
-            raise ValidationError(
-                "JSON import must be a list of records or an object with a 'records' list",
-                code="invalid_import_shape",
-            )
-        parsed: list[dict[str, object]] = []
-        for index, record in enumerate(records, start=1):
-            if not isinstance(record, dict):
-                raise ValidationError(
-                    f"record {index} is not an object", code="invalid_import_shape"
-                )
-            parsed.append({str(key): value for key, value in record.items()})
-        return parsed
+        return _parse_json_payload(text, kind)
     if fmt == "csv":
-        reader = csv.DictReader(io.StringIO(text))
-        if reader.fieldnames is None:
-            raise ValidationError("CSV import has no header row", code="invalid_csv")
-        rows: list[dict[str, object]] = []
-        for row in reader:
-            if None in row:
-                raise ValidationError("CSV row has more values than the header", code="invalid_csv")
-            rows.append({key: value for key, value in row.items() if key is not None})
-        return rows
+        return _parse_csv_payload(text)
     raise ValidationError(f"format must be json or csv, got {fmt!r}", code="invalid_choice")
 
 
