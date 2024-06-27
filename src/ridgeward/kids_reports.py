@@ -115,7 +115,7 @@ def attendance(
     """Per-day attendance: arrivals, collections, lateness exact."""
     start, end = window(from_on, to_on)
     rows = conn.execute(
-        "SELECT e.session_date AS day, COUNT(*) AS enrolments, "
+        "SELECT e.session_date AS grp, COUNT(*) AS enrolments, "
         "COALESCE(SUM(CASE WHEN e.status = 'enrolled' THEN 1 ELSE 0 END), 0) AS enrolled, "
         "COALESCE(SUM(CASE WHEN e.status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled, "
         "COALESCE(SUM(CASE WHEN a.id IS NOT NULL THEN 1 ELSE 0 END), 0) AS checked_in, "
@@ -134,18 +134,12 @@ def attendance(
         "GROUP BY e.session_date ORDER BY e.session_date",
         (start, start, end, end),
     ).fetchall()
-    report_rows: list[dict[str, object]] = []
-    totals: dict[str, int] = dict.fromkeys(_ATTENDANCE_FIELDS, 0)
-    for row in rows:
-        entry: dict[str, object] = {"day": str(row["day"])}
-        for field in _ATTENDANCE_FIELDS:
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        checked = int(row["checked_out"])
+    report_rows, totals = drc.grouped_entries(rows, _ATTENDANCE_FIELDS, group_key="day")
+    for entry in report_rows:
+        checked = dc.num(entry, "checked_out")
         entry["mean_minutes_present"] = (
-            dc.ratio_round(int(row["minutes_present"]), checked) if checked else 0
+            dc.ratio_round(dc.num(entry, "minutes_present"), checked) if checked else 0
         )
-        report_rows.append(entry)
     return {
         "from_on": start,
         "to_on": end,
