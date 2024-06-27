@@ -174,19 +174,20 @@ def revenue(
         ).fetchall()
         key_fields = ("day",)
     result_rows = [_revenue_row(row, key_fields) for row in rows]
-    totals: dict[str, int] = {}
-    for field in (
-        "bookings",
-        "students",
-        "gross_cents",
-        "cancel_fees_cents",
-        "refunds_cents",
-        "net_cents",
-        "cancelled",
-        "completed",
-        "no_shows",
-    ):
-        totals[field] = sum(int(str(row[field])) for row in result_rows)
+    totals = records.row_totals(
+        result_rows,
+        (
+            "bookings",
+            "students",
+            "gross_cents",
+            "cancel_fees_cents",
+            "refunds_cents",
+            "net_cents",
+            "cancelled",
+            "completed",
+            "no_shows",
+        ),
+    )
     rental_row = conn.execute(
         "SELECT COUNT(*) AS rentals_returned, "
         "COALESCE(SUM(charge_cents), 0) AS rental_charge_cents, "
