@@ -112,14 +112,10 @@ def bucket_rows(buckets: dict[str, dict[str, int]]) -> list[dict[str, object]]:
     ]
 
 
-def num(payload: dict[str, object], field: str) -> int:
-    """One exact integer figure from a report payload."""
-    return dc.num(payload, field)
+num = records.int_field
 
 
-def row_totals(rows: list[dict[str, object]], fields: tuple[str, ...]) -> dict[str, int]:
-    """Each named figure summed over the report rows, exactly."""
-    return {field: sum(num(row, field) for row in rows) for field in fields}
+row_totals = records.row_totals
 
 
 def totals_of(payload: dict[str, object]) -> dict[str, object]:
