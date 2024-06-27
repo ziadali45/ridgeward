@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from ridgeward import fleet, records, timeutil, validation, vocab_fleet
+from ridgeward import fleet, records, snowmaking_common, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -27,14 +27,8 @@ MAX_ODOMETER_KM = 10_000_000
 MAX_ENGINE_HOURS = 1_000_000
 
 
-def num(record: dict[str, object], key: str) -> int:
-    """One integer field of a record dict, without stringly call sites."""
-    return int(str(record[key]))
-
-
-def ratio_round(numerator: int, denominator: int) -> int:
-    """Round-half-up integer division for non-negative values."""
-    return (2 * numerator + denominator) // (2 * denominator)
+num = records.int_field
+ratio_round = snowmaking_common.ratio_round
 
 
 def clean_day(value: str | None, field: str) -> date:
