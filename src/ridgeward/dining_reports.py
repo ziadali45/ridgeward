@@ -199,10 +199,7 @@ def revenue(
                 ),
             }
         )
-    totals = _blank_bucket()
-    for bucket in buckets.values():
-        for field in totals:
-            totals[field] += bucket[field]
+    totals = records.row_totals(rows, tuple(_blank_bucket()))
     return {
         "by": grouping,
         "from_on": start,
