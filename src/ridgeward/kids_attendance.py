@@ -15,7 +15,6 @@ from ridgeward.kids_common import (
     ValidationError,
     clean_person,
     dc,
-    late_terms,
     present_children,
     records,
     require_enrolled,
@@ -25,6 +24,7 @@ from ridgeward.kids_common import (
     window_rows,
 )
 from ridgeward.kids_enrolments import get_enrolment
+from ridgeward.kids_money import late_terms
 from ridgeward.kids_pickups import authorised_pickup
 from ridgeward.kids_rooms import get_room, require_open_room
 from ridgeward.store import Store

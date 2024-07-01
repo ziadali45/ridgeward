@@ -21,12 +21,12 @@ from ridgeward.kids_common import (
     clean_person,
     dc,
     enrolled_children,
-    enrolment_money,
     records,
     timeutil,
     validation,
     window_rows,
 )
+from ridgeward.kids_money import enrolment_money
 from ridgeward.kids_programmes import get_programme, require_active_programme
 from ridgeward.kids_rooms import get_room, require_bookable_room
 from ridgeward.store import Store
