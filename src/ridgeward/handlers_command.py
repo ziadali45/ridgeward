@@ -6,6 +6,7 @@ import argparse
 
 from ridgeward import (
     command,
+    command_objectives,
     command_orders,
     command_periods,
     command_roles,
@@ -40,16 +41,16 @@ cmd_period_status = hc.write(
 )
 cmd_period_list = hc.read(command_periods.list_periods, positional="post")
 cmd_objective_add = hc.write(
-    command_periods.add_objective,
+    command_objectives.add_objective,
     fields=(("post_code", "post"), ("number", "period"), "text priority"),
 )
 cmd_objective_status = hc.write(
-    command_periods.set_objective_status, fields=("objective_id status",)
+    command_objectives.set_objective_status, fields=("objective_id status",)
 )
 
 
 def cmd_objective_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    objectives = command_periods.list_objectives(
+    objectives = command_objectives.list_objectives(
         store.conn, args.post, args.period, status=args.status
     )
     return objectives, 1 if any(o["status"] == "open" for o in objectives) else 0
