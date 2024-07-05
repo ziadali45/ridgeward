@@ -9,7 +9,15 @@ register itself stays in ``building_systems``.
 
 from __future__ import annotations
 
-from ridgeward import facilities, facility_contractors, members, records, timeutil, validation
+from ridgeward import (
+    facilities,
+    facility_contractors,
+    facility_holds,
+    members,
+    records,
+    timeutil,
+    validation,
+)
 from ridgeward import vocab_facilities as vocab
 from ridgeward.building_systems import _restrict, get_system, list_systems
 from ridgeward.errors import ConflictError, ValidationError
@@ -78,7 +86,7 @@ def record_service(
         if clean_result == "failed" and system["kind"] in vocab.CRITICAL_SYSTEM_KINDS:
             _restrict(store, actor, facility)
         else:
-            facilities.refresh_facility_hold(store, actor, records.record_id(facility))
+            facility_holds.refresh_facility_hold(store, actor, records.record_id(facility))
         facility_after = facilities.get_facility(store.conn, str(system["facility_code"]))
     updated = get_system(store.conn, system_code, as_of=timeutil.format_date(serviced))
     return {

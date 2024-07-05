@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from ridgeward import facilities, records, timeutil, validation
+from ridgeward import facilities, facility_holds, records, timeutil, validation
 from ridgeward import vocab_facilities as vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -110,7 +110,7 @@ def create_system(
 
 def _restrict(store: Store, actor: str, facility: dict[str, object]) -> None:
     if facility["status"] == "open":
-        facilities.apply_facility_status(
+        facility_holds.apply_facility_status(
             store, actor, facility, "restricted", vocab.RESTRICTION_CRITICAL_SYSTEM
         )
 
