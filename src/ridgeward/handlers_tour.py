@@ -114,16 +114,10 @@ cmd_incident_add = hc.write(
 )
 
 
-def _serious_incidents(payload: object, _args: argparse.Namespace) -> bool:
-    return isinstance(payload, list) and any(
-        isinstance(row, dict) and row.get("severity") in ("serious", "critical") for row in payload
-    )
-
-
 cmd_incident_list = hc.read(
     tour_incidents.list_incidents,
     fields=(("departure_code", "departure"), "kind severity from_on to_on"),
-    negative=_serious_incidents,
+    negative=hc.rows_where("severity", "serious", "critical"),
 )
 cmd_summary = hc.attention_read(tour_reports.summary, "as_of")
 cmd_revenue = hc.read(

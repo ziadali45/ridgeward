@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import (
     fleet,
     fleet_fuel,
@@ -14,9 +12,6 @@ from ridgeward import (
     radio_checks,
 )
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.handlers_common import Result
-from ridgeward.store import Store
 
 cmd_vehicle_add = hc.write(
     fleet.create_vehicle,
@@ -44,9 +39,11 @@ cmd_maintenance_list = hc.read(
 )
 
 
-def cmd_maintenance_due(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    due = fleet_maintenance.maintenance_due(store.conn, within_days=args.within_days)
-    return due, 1 if any(entry["overdue"] for entry in due) else 0
+cmd_maintenance_due = hc.read(
+    fleet_maintenance.maintenance_due,
+    fields=("within_days",),
+    negative=hc.rows_where("overdue"),
+)
 
 
 cmd_fuel_log = hc.write(
