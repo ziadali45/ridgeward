@@ -10,6 +10,7 @@ from ridgeward import (
     grooming_plans,
     radio,
     radio_checks,
+    radio_log,
 )
 from ridgeward import handlers_common as hc
 
@@ -88,7 +89,7 @@ cmd_channel_add = hc.write(
 cmd_channel_list = hc.read(radio.list_channels, fields=("status purpose",))
 cmd_channel_status = hc.write(radio.set_channel_status, positional="code status")
 cmd_radio_log_add = hc.write(
-    radio.log_message,
+    radio_log.log_message,
     fields=(
         ("channel_code", "channel"),
         "from_call to_call message kind",
@@ -98,7 +99,7 @@ cmd_radio_log_add = hc.write(
     negative=hc.value_negative("kind", "emergency"),
 )
 cmd_radio_log_list = hc.read(
-    radio.list_log,
+    radio_log.list_log,
     fields=(("channel_code", "channel"), ("incident_code", "incident"), "kind limit"),
 )
 cmd_radio_check_add = hc.write(
