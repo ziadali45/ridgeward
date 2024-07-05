@@ -85,6 +85,8 @@ def cmd_plan_explain(store: Store, settings: Settings, args: argparse.Namespace)
     return explanation, 1 if unfilled else 0
 
 
-def cmd_plan_coverage(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    rows = schedule_reports.coverage_report(store.conn, args.code)
-    return rows, 1 if any(int(str(row["unfilled"])) for row in rows) else 0
+cmd_plan_coverage = hc.read(
+    schedule_reports.coverage_report,
+    positional="code",
+    negative=hc.rows_where("unfilled"),
+)

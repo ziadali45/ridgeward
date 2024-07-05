@@ -67,6 +67,24 @@ def rows_negative(payload: object, _args: argparse.Namespace) -> bool:
     return isinstance(payload, list) and bool(payload)
 
 
+def rows_where(field: str, *values: object) -> Negative:
+    """A list answer is negative when a row's field matches.
+
+    With values stated, a row matches when its field holds one of
+    them; with none, when the field is truthy -- the overdue and
+    open-status list rules every area stated by hand.
+    """
+
+    def check(payload: object, _args: argparse.Namespace) -> bool:
+        return isinstance(payload, list) and any(
+            isinstance(row, dict)
+            and (row.get(field) in values if values else bool(row.get(field)))
+            for row in payload
+        )
+
+    return check
+
+
 def key_negative(key: str) -> Negative:
     """A record answer is negative when one of its counts is non-zero."""
 
