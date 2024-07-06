@@ -16,6 +16,7 @@ from ridgeward import (
     snow_run_planning,
     snow_runs,
     snow_service,
+    snow_source_adjustments,
     snow_sources,
     snow_windows,
 )
@@ -47,7 +48,7 @@ cmd_source_list = hc.read(
     negative=hc.flag_rows_negative("low_only"),
 )
 cmd_source_adjust = hc.write(
-    snow_sources.adjust_source,
+    snow_source_adjustments.adjust_source,
     positional="code",
     fields=("kind litres reason at",),
 )
@@ -67,7 +68,7 @@ cmd_gun_show = hc.detail(
 
 
 cmd_source_show = hc.detail(
-    snow_sources.get_source, ("adjustments", snow_sources.list_adjustments, None)
+    snow_sources.get_source, ("adjustments", snow_source_adjustments.list_adjustments, None)
 )
 
 
