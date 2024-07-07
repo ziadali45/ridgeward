@@ -1,4 +1,6 @@
-"""Avalanche control paths and missions (operational records).
+"""Avalanche control missions (operational records).
+
+Control paths live in ``avalanche_paths``.
 
 A mission lead must hold avalanche_level_2 certification valid on the
 planned date. Completing a mission requires a recorded result; aborting
@@ -8,16 +10,13 @@ contains no instructions for handling control materials.
 
 from __future__ import annotations
 
-from ridgeward import members, records, timeutil, validation, vocab, zones
-from ridgeward.declared_creates import creator
+from ridgeward import members, records, timeutil, validation, vocab
+from ridgeward.avalanche_paths import get_path
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
-_PATH_SELECT = (
-    "SELECT p.*, z.code AS zone_code FROM control_paths p JOIN zones z ON z.id = p.zone_id "
-)
 _MISSION_SELECT = (
     "SELECT m.*, p.code AS path_code, z.code AS zone_code, "
     "lead.code AS lead_member_code FROM control_missions m "
@@ -25,46 +24,9 @@ _MISSION_SELECT = (
     "JOIN zones z ON z.id = p.zone_id "
     "JOIN members lead ON lead.id = m.lead_member_id "
 )
-_PATH_FIELDS = ("id", "code", "zone_code", "name", "status", "aspect", "notes")
 _MISSION_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code path_code zone_code lead_member_code method status planned_at "
     "started_at completed_at result crown_depth_cm release_width_m notes"
-)
-
-
-get_path = records.code_getter(
-    _PATH_SELECT + "WHERE p.code = ?", _PATH_FIELDS, "control path", "control_path_not_found"
-)
-
-
-create_path = creator(
-    "control_paths",
-    "control_path",
-    "control path",
-    "duplicate_control_path_code",
-    get_path,
-    (
-        ("code", validation.code_field("control path code")),
-        ("name", validation.text("name", 120)),
-        ("aspect", validation.optional("aspect", 40), ""),
-        ("notes", validation.optional("notes"), ""),
-        ("zone_code", None),
-    ),
-    "code zone_id name status aspect notes",
-    literals={"status": "active"},
-    prepare=zones.zone_prepare,
-    detail=lambda c: {"code": c["code"], "zone": c["zone_code"]},
-)
-
-
-list_paths = listing(
-    _PATH_SELECT,
-    _PATH_FIELDS,
-    (
-        ("status", "p.status", vocab.CONTROL_PATH_STATUSES),
-        ("zone_code", "p.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
-    ),
-    search_columns=(),
 )
 
 

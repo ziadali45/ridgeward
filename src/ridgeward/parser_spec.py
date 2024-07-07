@@ -5,7 +5,10 @@ spec string. In a spec, tokens are space-separated; ``--flag!``
 is required, ``--flag:int`` is typed,
 ``--flag:default:CHOICES`` carries a default and a choice tuple
 from the group's vocab module, ``--flag:flag`` is a boolean
-switch, and a bare token is a positional
+switch, ``--from>from_on`` states a dest the flag spelling
+cannot carry, ``--flag:int=@WINDOW_DAYS`` takes its integer
+default from the vocab module so the constant is stated once,
+and a bare token is a positional
 (``status:SEGMENT_STATUSES`` for a choice positional). The
 terrain parser stated this language first; every spec group
 now reads it from here instead of from a sibling area.
@@ -29,14 +32,19 @@ def add_spec_argument(leaf: argparse.ArgumentParser, token: str, vocab: Any) -> 
     name, _, rest = token.partition(":")
     required = name.endswith("!")
     name = name.rstrip("!")
+    name, _, dest = name.partition(">")
     kwargs: dict[str, Any] = {}
+    if dest:
+        kwargs["dest"] = dest
     if required and name.startswith("--"):
         kwargs["required"] = True
     for part in rest.split(":") if rest else ():
         if part == "int" or part.startswith("int="):
             kwargs["type"] = int
             if "=" in part:
-                kwargs["default"] = int(part.split("=", 1)[1])
+                stated = part.split("=", 1)[1]
+                from_vocab = stated.startswith("@")
+                kwargs["default"] = getattr(vocab, stated[1:]) if from_vocab else int(stated)
         elif part == "flag":
             kwargs["action"] = "store_true"
         elif part.isupper():

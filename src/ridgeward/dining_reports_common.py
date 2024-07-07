@@ -90,19 +90,20 @@ def status_counts(
 
 
 def grouped_entries(
-    rows: list[records.Row], fields: tuple[str, ...]
+    rows: list[records.Row], fields: tuple[str, ...], *, group_key: str = "group"
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
     """Grouped revenue rows and their exact totals.
 
     Each query selects ``grp`` plus integer figure columns; the
     entry shape and the summing are the same in every area, so
     only the literal SQL and the derived per-unit figures stay
-    at the call site.
+    at the call site. ``group_key`` names the group in the entry
+    where an area states it as its day rather than a group.
     """
     totals = dict.fromkeys(fields, 0)
     entries: list[dict[str, object]] = []
     for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
+        entry: dict[str, object] = {group_key: str(row["grp"])}
         for field in fields:
             entry[field] = int(row[field])
             totals[field] += int(row[field])

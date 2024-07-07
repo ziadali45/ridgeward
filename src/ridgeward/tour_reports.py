@@ -135,7 +135,17 @@ def revenue(
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
     start, end = dc.window_bounds(from_on, to_on)
     group_sql = {"product": "p.code", "kind": "p.kind", "day": "date(t.starts_at)"}[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        entry["net_per_guest_cents"] = drc.per_unit(
+            dc.num(entry, "net_cents"), dc.num(entry, "guests")
+        )
+
+    def extra(totals: dict[str, int]) -> dict[str, int]:
+        return {"net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"])}
+
+    return drc.grouped_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.party_size), 0) AS guests, "
         "COALESCE(SUM(b.gross_cents), 0) AS gross_cents, "
@@ -152,30 +162,8 @@ def revenue(
         "WHERE (? IS NULL OR date(t.starts_at) >= ?) "
         "AND (? IS NULL OR date(t.starts_at) <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    report_rows: list[dict[str, object]] = []
-    totals: dict[str, int] = {"bookings": 0, "guests": 0, **dict.fromkeys(_MONEY_FIELDS, 0)}
-    for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
-        for field in ("bookings", "guests", *_MONEY_FIELDS):
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        guests = int(row["guests"])
-        entry["net_per_guest_cents"] = (
-            dc.ratio_round(int(row["net_cents"]), guests) if guests else 0
-        )
-        report_rows.append(entry)
-    return {
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "rows": report_rows,
-        "totals": {
-            **totals,
-            "net_per_guest_cents": (
-                dc.ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
-            ),
-        },
-        "refunds_total": totals["refund_cents"],
-    }
+        ("bookings", "guests", *_MONEY_FIELDS),
+        drc.RevenueWindow(grouping, start, end),
+        derive=derive,
+        extra=extra,
+    )

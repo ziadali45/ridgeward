@@ -9,8 +9,9 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import timeutil
 from ridgeward.errors import ConflictError
-from ridgeward.kids_common import cancellation_terms, require_enrolled
+from ridgeward.kids_common import require_enrolled
 from ridgeward.kids_enrolments import get_enrolment
+from ridgeward.kids_money import cancellation_terms
 from ridgeward.store import Store
 
 

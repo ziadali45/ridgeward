@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import handlers_common as hc
-from ridgeward import snowpack, snowpack_stability, telemetry, weather_alerts
+from ridgeward import snowpack, snowpack_stability, telemetry, telemetry_readings, weather_alerts
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result, actor
 from ridgeward.store import Store
@@ -18,7 +18,7 @@ cmd_station_list = hc.read(telemetry.list_stations, fields=("status", ("zone_cod
 cmd_station_show = hc.read(telemetry.get_station, positional="code")
 cmd_station_status = hc.write(telemetry.set_station_status, positional="code status")
 cmd_reading_add = hc.write(
-    telemetry.add_reading,
+    telemetry_readings.add_reading,
     fields=(
         ("station_code", "station"),
         ("recorded_at", "at"),
@@ -27,8 +27,10 @@ cmd_reading_add = hc.write(
     ),
     negative=hc.key_negative("alerts_raised"),
 )
-cmd_reading_list = hc.read(telemetry.list_readings, fields=(("station_code", "station"), "limit"))
-cmd_reading_latest = hc.read(telemetry.latest_readings)
+cmd_reading_list = hc.read(
+    telemetry_readings.list_readings, fields=(("station_code", "station"), "limit")
+)
+cmd_reading_latest = hc.read(telemetry_readings.latest_readings)
 
 
 def cmd_alert_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

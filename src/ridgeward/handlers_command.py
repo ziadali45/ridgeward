@@ -6,6 +6,7 @@ import argparse
 
 from ridgeward import (
     command,
+    command_objectives,
     command_orders,
     command_periods,
     command_roles,
@@ -40,19 +41,20 @@ cmd_period_status = hc.write(
 )
 cmd_period_list = hc.read(command_periods.list_periods, positional="post")
 cmd_objective_add = hc.write(
-    command_periods.add_objective,
+    command_objectives.add_objective,
     fields=(("post_code", "post"), ("number", "period"), "text priority"),
 )
 cmd_objective_status = hc.write(
-    command_periods.set_objective_status, fields=("objective_id status",)
+    command_objectives.set_objective_status, fields=("objective_id status",)
 )
 
 
-def cmd_objective_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    objectives = command_periods.list_objectives(
-        store.conn, args.post, args.period, status=args.status
-    )
-    return objectives, 1 if any(o["status"] == "open" for o in objectives) else 0
+cmd_objective_list = hc.read(
+    command_objectives.list_objectives,
+    positional="post period",
+    fields=("status",),
+    negative=hc.rows_where("status", "open"),
+)
 
 
 cmd_order_add = hc.write(
@@ -67,12 +69,11 @@ cmd_order_add = hc.write(
 cmd_order_advance = hc.write(command_orders.advance_order, fields=("code status",))
 
 
-def cmd_order_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    orders = command_orders.list_orders(
-        store.conn, post_code=args.post, status=args.status, kind=args.kind
-    )
-    open_orders = [o for o in orders if o["status"] in ("requested", "approved", "ordered")]
-    return orders, 1 if open_orders else 0
+cmd_order_list = hc.read(
+    command_orders.list_orders,
+    fields=(("post_code", "post"), "status kind"),
+    negative=hc.rows_where("status", "requested", "approved", "ordered"),
+)
 
 
 def cmd_command_summary(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
@@ -100,10 +101,11 @@ cmd_flight_add = hc.write(
 )
 
 
-def cmd_flight_list(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    flights = heli.list_flights(store.conn, status=args.status, kind=args.kind)
-    open_flights = [f for f in flights if f["status"] in ("requested", "approved", "launched")]
-    return flights, 1 if open_flights else 0
+cmd_flight_list = hc.read(
+    heli.list_flights,
+    fields=("status kind",),
+    negative=hc.rows_where("status", "requested", "approved", "launched"),
+)
 
 
 cmd_flight_show = hc.read(heli.get_flight, positional="code")

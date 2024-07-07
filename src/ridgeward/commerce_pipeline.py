@@ -105,28 +105,16 @@ def pipeline(
                 }
             )
     rows.sort(key=lambda row: (str(row["month"]), str(row["area"])))
-    month_totals = []
-    for key in month_keys:
-        month_rows = [row for row in rows if row["month"] == key]
-        month_totals.append(
-            {
-                "month": key,
-                "bookings": sum(cc.num(row, "bookings") for row in month_rows),
-                "total_cents": sum(cc.num(row, "total_cents") for row in month_rows),
-                "paid_cents": sum(cc.num(row, "paid_cents") for row in month_rows),
-                "balance_cents": sum(cc.num(row, "balance_cents") for row in month_rows),
-            }
-        )
+    money_fields = ("bookings", "total_cents", "paid_cents", "balance_cents")
+    month_totals = [
+        {"month": key, **cc.row_totals([r for r in rows if r["month"] == key], money_fields)}
+        for key in month_keys
+    ]
     return {
         "as_of": cc.day_text(anchor),
         "months": horizon,
         "rows": rows,
         "month_totals": month_totals,
-        "totals": {
-            "bookings": sum(cc.num(row, "bookings") for row in rows),
-            "total_cents": sum(cc.num(row, "total_cents") for row in rows),
-            "paid_cents": sum(cc.num(row, "paid_cents") for row in rows),
-            "balance_cents": sum(cc.num(row, "balance_cents") for row in rows),
-        },
+        "totals": cc.row_totals(rows, money_fields),
         "attention": sum(1 for entry in month_totals if cc.num(entry, "total_cents") == 0),
     }

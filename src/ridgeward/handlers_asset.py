@@ -7,8 +7,6 @@ report stay explicit.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import (
     asset_lifecycle,
     asset_reports,
@@ -21,8 +19,6 @@ from ridgeward import (
     warranty,
 )
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_asset_add = hc.write(
     assets.create_asset,
@@ -138,7 +134,8 @@ cmd_asset_show = hc.detail(
 )
 
 
-def cmd_recall_affected(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    rows = recall_clear.affected_assets(store.conn, args.code)
-    quarantined = [row for row in rows if row["asset_status"] == "quarantined"]
-    return rows, 1 if quarantined else 0
+cmd_recall_affected = hc.read(
+    recall_clear.affected_assets,
+    positional="code",
+    negative=hc.rows_where("asset_status", "quarantined"),
+)

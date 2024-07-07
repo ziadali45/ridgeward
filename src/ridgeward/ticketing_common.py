@@ -12,13 +12,10 @@ from datetime import date
 
 from ridgeward import snowmaking_common, timeutil
 from ridgeward.errors import ValidationError
+from ridgeward.records_core import int_field
 
+num = int_field
 ratio_round = snowmaking_common.ratio_round
-
-
-def num(record: dict[str, object], key: str) -> int:
-    """One integer field of a record dict, without stringly call sites."""
-    return int(str(record[key]))
 
 
 def pct_of_cents(amount_cents: int, pct: int) -> int:

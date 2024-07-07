@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import (
     fleet,
     fleet_fuel,
@@ -12,11 +10,9 @@ from ridgeward import (
     grooming_plans,
     radio,
     radio_checks,
+    radio_log,
 )
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.handlers_common import Result
-from ridgeward.store import Store
 
 cmd_vehicle_add = hc.write(
     fleet.create_vehicle,
@@ -44,9 +40,11 @@ cmd_maintenance_list = hc.read(
 )
 
 
-def cmd_maintenance_due(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
-    due = fleet_maintenance.maintenance_due(store.conn, within_days=args.within_days)
-    return due, 1 if any(entry["overdue"] for entry in due) else 0
+cmd_maintenance_due = hc.read(
+    fleet_maintenance.maintenance_due,
+    fields=("within_days",),
+    negative=hc.rows_where("overdue"),
+)
 
 
 cmd_fuel_log = hc.write(
@@ -91,7 +89,7 @@ cmd_channel_add = hc.write(
 cmd_channel_list = hc.read(radio.list_channels, fields=("status purpose",))
 cmd_channel_status = hc.write(radio.set_channel_status, positional="code status")
 cmd_radio_log_add = hc.write(
-    radio.log_message,
+    radio_log.log_message,
     fields=(
         ("channel_code", "channel"),
         "from_call to_call message kind",
@@ -101,7 +99,7 @@ cmd_radio_log_add = hc.write(
     negative=hc.value_negative("kind", "emergency"),
 )
 cmd_radio_log_list = hc.read(
-    radio.list_log,
+    radio_log.list_log,
     fields=(("channel_code", "channel"), ("incident_code", "incident"), "kind limit"),
 )
 cmd_radio_check_add = hc.write(
