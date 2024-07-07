@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from ridgeward import facilities, members, records, timeutil, validation
+from ridgeward import facilities, facility_holds, members, records, timeutil, validation
 from ridgeward import vocab_facilities as vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -111,11 +111,11 @@ def record_inspection(
                 facility["status"] != "closed"
                 or facility["status_reason"] != vocab.RESTRICTION_FIRE_INSPECTION
             ):
-                facilities.apply_facility_status(
+                facility_holds.apply_facility_status(
                     store, actor, facility, "closed", vocab.RESTRICTION_FIRE_INSPECTION
                 )
         else:
-            facilities.refresh_facility_hold(store, actor, records.record_id(facility))
+            facility_holds.refresh_facility_hold(store, actor, records.record_id(facility))
         facility_after = facilities.get_facility(store.conn, str(facility["code"]))
     inspection = get_inspection(store.conn, clean_code)
     inspection["facility_status"] = facility_after["status"]

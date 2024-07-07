@@ -15,8 +15,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from ridgeward import snowmaking_common, terrain_common, timeutil, validation
-from ridgeward import ticketing_common as tc
+from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.records_core import field_tuple
 
@@ -163,11 +162,7 @@ def revenue(
         if grouping == "day"
         else _revenue_by_sale(conn, grouping, start, end)
     )
-    totals = _blank_money()
-    for row in rows:
-        totals["sales"] += tc.num(row, "sales")
-        for field in _MONEY_FIELDS:
-            totals[field] += tc.num(row, field)
+    totals = records.row_totals(rows, ("sales", *_MONEY_FIELDS))
     return {
         "by": grouping,
         "from_on": start,

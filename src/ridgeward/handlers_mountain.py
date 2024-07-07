@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ridgeward import (
     avalanche,
+    avalanche_paths,
     avalanche_reports,
     evacplans,
     liftevac,
@@ -17,10 +18,10 @@ from ridgeward import (
 from ridgeward import handlers_common as hc
 
 cmd_path_add = hc.write(
-    avalanche.create_path,
+    avalanche_paths.create_path,
     fields=("code", ("zone_code", "zone"), "name", hc.blank("aspect"), hc.NOTES),
 )
-cmd_path_list = hc.read(avalanche.list_paths, fields=("status", ("zone_code", "zone")))
+cmd_path_list = hc.read(avalanche_paths.list_paths, fields=("status", ("zone_code", "zone")))
 cmd_mission_add = hc.write(
     avalanche.create_mission,
     fields=(

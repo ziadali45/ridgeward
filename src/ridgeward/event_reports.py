@@ -12,7 +12,14 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import event_register, snowmaking_common, terrain_common, timeutil, validation
+from ridgeward import (
+    event_register,
+    records,
+    snowmaking_common,
+    terrain_common,
+    timeutil,
+    validation,
+)
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 
@@ -207,10 +214,7 @@ def revenue(
         "from_on": start,
         "to_on": end,
         "rows": buckets,
-        "totals": {
-            "entries": sum(tc.num(bucket, "entries") for bucket in buckets),
-            "gross_cents": sum(tc.num(bucket, "gross_cents") for bucket in buckets),
-            "refunded_cents": sum(tc.num(bucket, "refunded_cents") for bucket in buckets),
-            "net_cents": sum(tc.num(bucket, "net_cents") for bucket in buckets),
-        },
+        "totals": records.row_totals(
+            buckets, ("entries", "gross_cents", "refunded_cents", "net_cents")
+        ),
     }

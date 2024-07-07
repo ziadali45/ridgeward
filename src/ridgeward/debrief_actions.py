@@ -3,8 +3,8 @@
 An action is a commitment a debrief makes: one owner, one due date,
 optionally linked to the lesson that prompted it. Actions are created
 while the debrief is held or after it closes, never for a debrief
-that has not met. Done requires evidence and dropped requires a
-reason, so neither terminal state can be reached by clicking through.
+that has not met. Advancing an action lives in
+``debrief_action_advance``.
 Reviews come from someone other than the owner; the latest verdict is
 what the overdue, at-risk, and stale reports read.
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from ridgeward import debriefs, members, records, timeutil, validation, vocab_debrief
-from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.store import Store
 
 _ACTION_SELECT = (
@@ -167,59 +167,3 @@ def list_actions(
     if overdue_only:
         found = [action for action in found if action["overdue"]]
     return found
-
-
-def advance_action(
-    store: Store,
-    actor: str,
-    code: str,
-    status: str,
-    *,
-    evidence: str | None = None,
-    reason: str | None = None,
-    completed_on: str | None = None,
-) -> dict[str, object]:
-    clean_status = validation.require_choice(status, "status", vocab_debrief.ACTION_STATUSES)
-    clean_evidence = (
-        validation.optional_text(evidence, "evidence", max_length=2000) if evidence else ""
-    )
-    clean_reason = validation.optional_text(reason, "reason", max_length=1000) if reason else ""
-    completed = (
-        timeutil.parse_date(completed_on, "completed_on") if completed_on else timeutil.today_utc()
-    )
-    if clean_status == "done" and not clean_evidence:
-        raise ValidationError(
-            "marking an action done requires --evidence describing the proof",
-            code="evidence_required",
-        )
-    if clean_status == "dropped" and not clean_reason:
-        raise ValidationError(
-            "dropping an action requires --reason explaining why", code="drop_reason_required"
-        )
-    if clean_status == "done" and completed > timeutil.today_utc():
-        raise ValidationError("completed_on must not be in the future", code="date_in_future")
-    with store.write_transaction():
-        action = get_action(store.conn, code)
-        records.require_transition(vocab_debrief.ACTION_TRANSITIONS, action, clean_status, "action")
-        store.update_stamped(
-            actor,
-            "advance",
-            "debrief_action",
-            records.record_id(action),
-            "UPDATE debrief_actions SET status = ?, "
-            "completed_on = CASE WHEN ? = 'done' THEN ? ELSE completed_on END, "
-            "evidence = CASE WHEN ? = 'done' THEN ? ELSE evidence END, "
-            "drop_reason = CASE WHEN ? = 'dropped' THEN ? ELSE drop_reason END, "
-            "updated_at = ? WHERE id = ?",
-            (
-                clean_status,
-                clean_status,
-                timeutil.format_date(completed),
-                clean_status,
-                clean_evidence,
-                clean_status,
-                clean_reason,
-            ),
-            {"code": action["code"], "from": action["status"], "to": clean_status},
-        )
-    return get_action(store.conn, code)
