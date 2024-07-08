@@ -9,7 +9,7 @@ per-row loops, so the reports stay flat as the register grows.
 from __future__ import annotations
 
 from ridgeward import (
-    building_systems,
+    building_services,
     facilities,
     facility_inspections,
     records,
@@ -27,11 +27,8 @@ def _grouped_cents(
 
 
 def spend_report(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    as_of: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    as_of: str | None = None
 ) -> dict[str, object]:
     """Window spend by category and by facility, exact cents."""
     when = facilities.parse_day(as_of, "as_of")
@@ -98,11 +95,8 @@ def spend_report(
 
 
 def facility_summary(
-    conn: records.Connection,
-    *,
-    as_of: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, as_of: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Per-facility attention picture plus totals; exit 1 via handler."""
     when = facilities.parse_day(as_of, "as_of")
@@ -112,7 +106,7 @@ def facility_summary(
         for row in records.dict_list(spend["by_facility"], "spend by_facility")
     }
     overdue_service_counts = _count_by_facility(
-        building_systems.overdue_services(conn, as_of=as_of)
+        building_services.overdue_services(conn, as_of=as_of)
     )
     overdue_inspection_counts = _count_by_facility(
         facility_inspections.overdue_inspections(conn, as_of=as_of)

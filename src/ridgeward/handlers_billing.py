@@ -7,12 +7,8 @@ explicit.
 
 from __future__ import annotations
 
-import argparse
-
 from ridgeward import billing, billing_lines, payments, rates
 from ridgeward import handlers_common as hc
-from ridgeward.config import Settings
-from ridgeward.store import Store
 
 cmd_rate_add = hc.write(
     rates.create_rate_card,
@@ -63,6 +59,8 @@ cmd_invoice_show = hc.detail(
 )
 
 
-def cmd_invoice_list(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
-    invoices = billing.list_invoices(store.conn, status=args.status, overdue_only=args.overdue_only)
-    return invoices, 1 if any(invoice["overdue"] for invoice in invoices) else 0
+cmd_invoice_list = hc.read(
+    billing.list_invoices,
+    fields=("status overdue_only",),
+    negative=hc.rows_where("overdue"),
+)

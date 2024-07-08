@@ -50,11 +50,8 @@ _PAYMENT_SOURCES: tuple[tuple[str, str, str], ...] = (
 
 
 def payment_mix(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    cash_threshold_bps: int = 5000,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    cash_threshold_bps: int = 5000
 ) -> dict[str, object]:
     """How recorded payments arrived, by method and by area.
 

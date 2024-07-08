@@ -36,12 +36,11 @@ _PACKAGE_SELECT = (
     "AND b.status IN ('booked', 'confirmed')) AS live_bookings "
     "FROM spa_packages p LEFT JOIN spa_treatments t ON t.id = p.treatment_id "
 )
-_PACKAGE_FIELDS_TEXT = (
+_PACKAGE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code guest_name treatment_code treatment_name sessions_total "
     "sessions_used price_cents purchased_on expires_on status "
     "status_reason bookings_count live_bookings notes"
 )
-_PACKAGE_FIELDS: tuple[str, ...] = tuple(_PACKAGE_FIELDS_TEXT.split())
 
 
 def _package_dict(row: records.Row) -> dict[str, object]:
@@ -94,13 +93,8 @@ create_package = creator(
 
 
 def list_packages(
-    conn: records.Connection,
-    *,
-    status: str | None = None,
-    guest_name: str | None = None,
-    guest_search: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, status: str | None = None, guest_name: str | None = None,
+    guest_search: str | None = None, from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,

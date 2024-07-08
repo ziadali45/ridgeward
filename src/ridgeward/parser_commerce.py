@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from ridgeward import handlers_commerce as h
 from ridgeward import vocab_commerce
-from ridgeward.parser_terrain import Leaf, spec_adder
+from ridgeward.parser_spec import Leaf, spec_adder
 
 _LEAVES: tuple[Leaf, ...] = (
     (

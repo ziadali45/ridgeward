@@ -22,10 +22,9 @@ _CHECKIN_SELECT = (
     "SELECT c.*, m.code AS member_code, m.name AS member_name "
     "FROM wellness_checkins c JOIN members m ON m.id = c.member_id "
 )
-_CHECKIN_FIELDS_TEXT = (
+_CHECKIN_FIELDS: tuple[str, ...] = records.field_tuple(
     "id member_code member_name on_date sleep_minutes fatigue soreness illness notes"
 )
-_CHECKIN_FIELDS: tuple[str, ...] = tuple(_CHECKIN_FIELDS_TEXT.split())
 
 
 def _checkin_dict(row: records.Row) -> dict[str, object]:
@@ -173,14 +172,9 @@ def latest_checkins(
 
 
 def list_checkins(
-    conn: records.Connection,
-    *,
-    member_code: str | None = None,
-    on_date: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    illness_only: bool = False,
-    min_fatigue: int | None = None,
+    conn: records.Connection, *, member_code: str | None = None, on_date: str | None = None,
+    from_on: str | None = None, to_on: str | None = None, illness_only: bool = False,
+    min_fatigue: int | None = None
 ) -> list[dict[str, object]]:
     member_pk = members.member_id(conn, member_code) if member_code else None
     clean_min_fatigue = validation.optional_int(

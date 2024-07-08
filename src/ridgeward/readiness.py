@@ -16,9 +16,9 @@ from ridgeward import (
     fatigue,
     fatigue_flags,
     members,
+    readiness_reasons,
     records,
     standdowns,
-    timeutil,
     wellness,
     wellness_trends,
 )
@@ -44,50 +44,21 @@ def member_readiness(
         standdown = standdowns.active_standdown_on(conn, member_pk, on)
     if compliance is None:
         compliance = fatigue.member_compliance(conn, member, on)
-    red: list[dict[str, object]] = []
-    amber: list[dict[str, object]] = []
+    red, amber = readiness_reasons.checkin_reasons(checkin, on)
     if standdown is not None:
-        red.append(
+        red.insert(
+            0,
             {
                 "reason": "stand_down_active",
                 "standdown_code": standdown["code"],
                 "ends_on": standdown["ends_on"],
-            }
+            },
         )
-    if checkin is None:
-        amber.append({"reason": "no_checkin"})
-    else:
-        age = (on - timeutil.parse_stored_date(str(checkin["on_date"]))).days
-        if age > vw.CHECKIN_RECENT_DAYS:
-            amber.append(
-                {"reason": "checkin_stale", "on_date": checkin["on_date"], "age_days": age}
-            )
-        else:
-            if checkin["illness"]:
-                red.append({"reason": "illness", "on_date": checkin["on_date"]})
-            if int(str(checkin["fatigue"])) >= vw.FATIGUE_RED_LEVEL:
-                red.append({"reason": "fatigue_red", "fatigue": checkin["fatigue"]})
-            elif int(str(checkin["fatigue"])) >= vw.FATIGUE_FLAG_LEVEL:
-                amber.append({"reason": "fatigue_high", "fatigue": checkin["fatigue"]})
-            if int(str(checkin["sleep_minutes"])) < vw.SLEEP_RED_MINUTES:
-                red.append({"reason": "sleep_red", "sleep_minutes": checkin["sleep_minutes"]})
-            elif int(str(checkin["sleep_minutes"])) < vw.SLEEP_FLAG_MINUTES:
-                amber.append({"reason": "sleep_low", "sleep_minutes": checkin["sleep_minutes"]})
-            if int(str(checkin["soreness"])) >= vw.SORENESS_FLAG_LEVEL:
-                amber.append({"reason": "soreness_high", "soreness": checkin["soreness"]})
     minutes_7 = int(str(compliance["minutes_7d"]))
     cap_7 = int(str(compliance["cap_7d_minutes"]))
-    if minutes_7 > cap_7:
-        red.append({"reason": "hours_7d_exceeded", "minutes_7d": minutes_7, "cap_minutes": cap_7})
-    elif cap_7 and minutes_7 * 1000 >= cap_7 * vw.HOURS_AMBER_PER_MILLE:
-        amber.append({"reason": "hours_7d_near_cap", "minutes_7d": minutes_7, "cap_minutes": cap_7})
-    violations = records.dict_list(compliance["violations"], "compliance violations")
-    for violation in violations:
-        if isinstance(violation, dict) and violation["rule"] in (
-            "max_consecutive_days",
-            "min_rest",
-        ):
-            amber.append({"reason": f"rest_{violation['rule']}", **violation})
+    duty_red, duty_amber = readiness_reasons.duty_reasons(compliance, minutes_7, cap_7)
+    red.extend(duty_red)
+    amber.extend(duty_amber)
     level = "red" if red else "amber" if amber else "green"
     return {
         "member_code": member["code"],
@@ -153,11 +124,8 @@ def readiness_show(
 
 
 def wellness_summary(
-    conn: records.Connection,
-    *,
-    on_date: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, on_date: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """One-screen state: coverage, flags, stand-downs, exposure, violations."""
     on = fatigue.report_day(on_date)

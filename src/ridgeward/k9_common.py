@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from ridgeward import records, timeutil, vocab_k9
-from ridgeward.errors import ConflictError
+from ridgeward.errors import ConflictError, ValidationError
 
 DOG_SELECT = (
     "SELECT d.*, h.code AS handler_code, h.name AS handler_name, "
@@ -26,11 +26,10 @@ DOG_SELECT = (
     "ORDER BY w.on_date DESC, w.id DESC LIMIT 1) AS latest_weight_kg_x10 "
     "FROM k9_dogs d JOIN members h ON h.id = d.handler_id "
 )
-_DOG_FIELDS_TEXT = (
+DOG_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name breed born_on sex status handler_code handler_name notes "
     "certification_count deployment_count training_count latest_weight_kg_x10"
 )
-DOG_FIELDS: tuple[str, ...] = tuple(_DOG_FIELDS_TEXT.split())
 
 
 def dog_dict(row: records.Row, as_of: date) -> dict[str, object]:
@@ -46,6 +45,19 @@ def dog_dict(row: records.Row, as_of: date) -> dict[str, object]:
 def get_dog(conn: records.Connection, code: str, as_of: date | None = None) -> dict[str, object]:
     row = records.fetch_by_code(conn, DOG_SELECT + "WHERE d.code = ?", code, "dog", "dog_not_found")
     return dog_dict(row, as_of or timeutil.today_utc())
+
+
+def checked_dog_day(
+    conn: records.Connection, dog_code: str, on_date: str
+) -> tuple[dict[str, object], date]:
+    """A dog and a stated day that is neither future nor pre-birth."""
+    when = timeutil.parse_date(on_date, "on_date")
+    if when > timeutil.today_utc():
+        raise ValidationError("on_date must not be in the future", code="date_in_future")
+    dog = get_dog(conn, dog_code)
+    if when < timeutil.parse_stored_date(str(dog["born_on"])):
+        raise ValidationError("on_date must not precede the dog's birth", code="date_before_birth")
+    return dog, when
 
 
 def window_params(start: date | None, end: date | None) -> tuple[str | None, ...]:

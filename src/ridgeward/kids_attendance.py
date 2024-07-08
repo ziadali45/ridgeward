@@ -15,7 +15,6 @@ from ridgeward.kids_common import (
     ValidationError,
     clean_person,
     dc,
-    late_terms,
     present_children,
     records,
     require_enrolled,
@@ -25,6 +24,7 @@ from ridgeward.kids_common import (
     window_rows,
 )
 from ridgeward.kids_enrolments import get_enrolment
+from ridgeward.kids_money import late_terms
 from ridgeward.kids_pickups import authorised_pickup
 from ridgeward.kids_rooms import get_room, require_open_room
 from ridgeward.store import Store
@@ -201,13 +201,8 @@ def check_out(
 
 
 def list_attendance(
-    conn: records.Connection,
-    *,
-    status: str | None = None,
-    room_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+    conn: records.Connection, *, status: str | None = None, room_code: str | None = None,
+    from_on: str | None = None, to_on: str | None = None, search: str | None = None
 ) -> list[dict[str, object]]:
     """Attendance rows in a session window, present or collected."""
     room_filter = int(str(get_room(conn, room_code)["id"])) if room_code else None

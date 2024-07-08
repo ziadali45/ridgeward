@@ -19,10 +19,7 @@ from ridgeward import dining_reports
 
 
 def dining_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Revenue per seat-day and per cover, per dining venue.
 
@@ -106,10 +103,7 @@ def dining_yield(
 
 
 def retail_stock_cover(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Weeks of shelf stock at the window's selling rate, per shop.
 

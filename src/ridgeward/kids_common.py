@@ -1,8 +1,8 @@
 """Shared mechanics for the kids club modules.
 
-Exact age in whole calendar months, exact-cent sibling and
-cancellation money, the late-pickup block arithmetic, and the
-carer-ratio aggregates every room view shares. The generic
+Exact age in whole calendar months and the carer-ratio
+aggregates every room view shares; enrolment money lives in
+``kids_money``. The generic
 register mechanics -- coded creation, audited field updates, date
 ranges, list-filter parameters, name and reason cleaning, and
 the windowed list query -- are reused from the dining and tour
@@ -14,20 +14,14 @@ chance to drift by a cent or an audit row.
 from __future__ import annotations
 
 import sqlite3
-from datetime import date, datetime
+from datetime import date
 
 from ridgeward import dining_common as dc
-from ridgeward import members, records, timeutil, validation
+from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.tour_common import audit_status, window_rows
-from ridgeward.vocab_kids import (
-    AGE_BANDS,
-    CANCELLATION_TIERS,
-    CARER_CERTIFICATIONS,
-    LATE_BLOCK_MINUTES,
-    SIBLING_DISCOUNT_LATER_PCT,
-    SIBLING_DISCOUNT_PCT,
-)
+from ridgeward.vocab_kids import AGE_BANDS, CARER_CERTIFICATIONS
 
 # Re-exported for the kids modules, which state their registers
 # locally but share these mechanics under one import.
@@ -76,62 +70,6 @@ def band_for_age(months: int) -> str | None:
         if youngest <= months <= oldest:
             return band
     return None
-
-
-def sibling_pct(prior_live_siblings: int) -> int:
-    """Discount percent from live siblings already enrolled that day."""
-    if prior_live_siblings >= 2:
-        return SIBLING_DISCOUNT_LATER_PCT
-    return SIBLING_DISCOUNT_PCT if prior_live_siblings == 1 else 0
-
-
-def enrolment_money(price_cents: int, prior_live_siblings: int) -> dict[str, int]:
-    """The exact-cent money block an enrolment is created with.
-
-    9,999 cents with one sibling already enrolled is a 10 percent
-    discount of 1,000 (999.9 rounded half up) and a total of
-    8,999, with no cent created or lost between the figures.
-    """
-    pct = sibling_pct(prior_live_siblings)
-    discount = dc.pct_of_cents(price_cents, pct)
-    return {"discount_pct": pct, "discount_cents": discount, "total_cents": price_cents - discount}
-
-
-def cancellation_terms(total_cents: int, session: date, cancelled_on: date) -> dict[str, int]:
-    """Fee and refund for cancelling on one date before the session.
-
-    Whole days remaining pick the tier -- free at least a day
-    ahead, half kept on the session day -- the fee rounds half
-    up on the enrolment total, and the refund is the rest, so
-    fee plus refund always equals the total paid.
-    """
-    days_before = (session - cancelled_on).days
-    fee_pct = next(pct for threshold, pct in CANCELLATION_TIERS if days_before >= threshold)
-    fee = dc.pct_of_cents(total_cents, fee_pct)
-    return {
-        "days_before": days_before,
-        "fee_pct": fee_pct,
-        "cancellation_fee_cents": fee,
-        "refund_cents": total_cents - fee,
-    }
-
-
-def late_terms(end_minute: int, rate_cents: int, checked_out: datetime) -> dict[str, int]:
-    """Late pickup minutes, started blocks, and exact fee.
-
-    The scheduled end is a minute after midnight on the session
-    date; every started 15 minutes past it is one block at the
-    snapshotted rate, so one minute late and fifteen minutes
-    late cost the same and sixteen costs two blocks.
-    """
-    out_minute = checked_out.hour * 60 + checked_out.minute
-    late_minutes = max(0, out_minute - end_minute)
-    blocks = -(-late_minutes // LATE_BLOCK_MINUTES)
-    return {
-        "late_minutes": late_minutes,
-        "late_blocks": blocks,
-        "late_fee_cents": blocks * rate_cents,
-    }
 
 
 def required_carers(children: int, age_band: str) -> int:
@@ -200,7 +138,7 @@ def missing_carer_certs(
     conn: sqlite3.Connection, member_pk: int, role: str, on_date: date
 ) -> list[str]:
     """Required certifications the carer lacks or holds expired."""
-    held = members.valid_certification_kinds(conn, member_pk, on_date)
+    held = valid_certification_kinds(conn, member_pk, on_date)
     return [kind for kind in CARER_CERTIFICATIONS[role] if kind not in held]
 
 

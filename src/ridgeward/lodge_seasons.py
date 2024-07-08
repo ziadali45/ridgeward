@@ -98,11 +98,8 @@ create_season = creator(
 
 
 def list_seasons(
-    conn: records.Connection,
-    *,
-    room_type_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, room_type_code: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> list[dict[str, object]]:
     """Seasons overlapping an optional window, earliest first."""
     type_pk = records.record_id(get_room_type(conn, room_type_code)) if room_type_code else None

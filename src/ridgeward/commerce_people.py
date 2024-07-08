@@ -15,10 +15,7 @@ from ridgeward import commerce_common as cc
 
 
 def school_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Lesson fill and net per teaching hour, per instructor.
 
@@ -93,10 +90,7 @@ def school_yield(
 
 
 def rental_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Rental fleet utilisation and net per item-day, per kind.
 

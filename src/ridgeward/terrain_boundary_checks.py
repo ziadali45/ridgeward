@@ -20,9 +20,9 @@ _CHECK_SELECT = (
     "JOIN members m ON m.id = c.member_id "
 )
 
-_CHECK_FIELDS_TEXT = "id segment_code member_code checked_at result condition_notes"
-
-_CHECK_FIELDS: tuple[str, ...] = tuple(_CHECK_FIELDS_TEXT.split())
+_CHECK_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id segment_code member_code checked_at result condition_notes"
+)
 
 
 def latest_check(conn: records.Connection, segment_id: int) -> records.Row | None:

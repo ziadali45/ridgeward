@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from ridgeward import (
     banquet_booking_changes,
+    banquet_booking_status,
     banquet_bookings,
     banquet_catering,
     banquet_coordination,
@@ -24,6 +25,7 @@ from ridgeward import (
     banquet_reports,
     banquet_spaces,
     banquet_staffing,
+    banquet_vendors,
 )
 from ridgeward import handlers_common as hc
 
@@ -123,7 +125,7 @@ cmd_booking_update = hc.write(
     ),
 )
 cmd_booking_status = hc.write(
-    banquet_booking_changes.set_booking_status,
+    banquet_booking_status.set_booking_status,
     positional="code status",
     fields=("reason", ("settled_at_text", "at")),
 )
@@ -140,7 +142,7 @@ cmd_tasting_add = hc.write(
     fields=(("booking_code", "booking"), "scheduled_on attendees fee_cents outcome", hc.NOTES),
 )
 cmd_vendor_add = hc.write(
-    banquet_coordination.add_vendor,
+    banquet_vendors.add_vendor,
     fields=(
         ("booking_code", "booking"),
         "kind name fee_cents status",
@@ -174,7 +176,7 @@ cmd_booking_show = hc.detail(
     ("payments", banquet_payments.list_payments, "booking_code"),
     ("menu_lines", banquet_catering.list_menu_lines, "booking_code"),
     ("tastings", banquet_catering.list_tastings, "booking_code"),
-    ("vendors", banquet_coordination.list_vendors, "booking_code"),
+    ("vendors", banquet_vendors.list_vendors, "booking_code"),
     ("milestones", banquet_coordination.list_milestones, "booking_code"),
     ("staffing", banquet_staffing.get_staffing, "booking_code"),
     ("invoice", banquet_invoice.get_invoice, "booking_code"),

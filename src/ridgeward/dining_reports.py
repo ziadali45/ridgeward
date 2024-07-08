@@ -152,11 +152,8 @@ def _blank_bucket() -> dict[str, int]:
 
 
 def revenue(
-    conn: records.Connection,
-    *,
-    by: str = "venue",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, by: str = "venue", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Paid-tab revenue and covers by venue or by closing day.
 
@@ -202,10 +199,7 @@ def revenue(
                 ),
             }
         )
-    totals = _blank_bucket()
-    for bucket in buckets.values():
-        for field in totals:
-            totals[field] += bucket[field]
+    totals = records.row_totals(rows, tuple(_blank_bucket()))
     return {
         "by": grouping,
         "from_on": start,

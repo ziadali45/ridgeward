@@ -15,11 +15,8 @@ from ridgeward.vocab_retail import SHRINKAGE_KINDS
 
 
 def shrinkage_report(
-    conn: records.Connection,
-    *,
-    shop_code: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, shop_code: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Damage, shrinkage, count losses, and damaged returns by shop.
 

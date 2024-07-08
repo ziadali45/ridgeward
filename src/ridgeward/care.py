@@ -11,6 +11,7 @@ from datetime import datetime
 
 from ridgeward import incidents, members, patients, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.store import Store
 
 VITAL_FIELDS = tuple(vocab.VITAL_RANGES)
@@ -45,7 +46,9 @@ def _checked_provider(
     if member_code is None:
         return None
     member = members.active_member(store.conn, member_code, "member")
-    held = members.valid_certification_kinds(store.conn, records.record_id(member), when.date())
+    held = valid_certification_kinds(
+        store.conn, records.record_id(member), when.date()
+    )
     if "first_aid" not in held:
         raise CertificationError(
             f"{role_label} {member['code']} lacks valid first_aid certification "

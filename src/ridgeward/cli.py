@@ -24,43 +24,8 @@ from ridgeward import (
     backup,
     cli_journal,
     error_journal,
-    parser_asset,
-    parser_auth,
-    parser_banquet,
-    parser_command,
-    parser_commerce,
-    parser_core,
-    parser_debrief,
-    parser_dining,
-    parser_events,
-    parser_facilities,
-    parser_field,
-    parser_forecast,
-    parser_guest,
-    parser_k9,
-    parser_kids,
-    parser_lodge,
-    parser_loyalty,
-    parser_mountain,
-    parser_ops,
-    parser_ops_analytics,
-    parser_parking,
-    parser_patrol,
-    parser_people,
-    parser_permit,
-    parser_radio_billing,
-    parser_response,
-    parser_retail,
-    parser_schedule,
-    parser_school,
-    parser_snowmaking,
-    parser_spa,
-    parser_terrain,
-    parser_ticketing,
-    parser_tour,
-    parser_weather,
-    parser_wellness,
 )
+from ridgeward.cli_commands import add_all_commands
 from ridgeward.config import LOG_LEVELS, resolve_settings
 from ridgeward.errors import RidgewardError
 from ridgeward.observability import configure_logging, log_event
@@ -88,59 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.set_defaults(handler=None, creates_db=False, restore=False)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    parser_core.add_core_commands(sub)
-    parser_patrol.add_member_commands(sub)
-    parser_patrol.add_zone_commands(sub)
-    parser_patrol.add_shift_commands(sub)
-    parser_ops.add_incident_commands(sub)
-    parser_ops.add_equipment_commands(sub)
-    parser_ops.add_condition_commands(sub)
-    parser_ops.add_report_commands(sub)
-    parser_response.add_team_commands(sub)
-    parser_response.add_dispatch_commands(sub)
-    parser_response.add_mutual_aid_commands(sub)
-    parser_response.add_patient_commands(sub)
-    parser_mountain.add_avalanche_commands(sub)
-    parser_mountain.add_lift_commands(sub)
-    parser_mountain.add_search_commands(sub)
-    parser_patrol.add_training_commands(sub)
-    parser_patrol.add_roster_commands(sub)
-    parser_weather.add_weather_commands(sub)
-    parser_weather.add_snowpack_commands(sub)
-    parser_field.add_fleet_commands(sub)
-    parser_field.add_grooming_commands(sub)
-    parser_radio_billing.add_radio_commands(sub)
-    parser_radio_billing.add_billing_commands(sub)
-    parser_people.add_volunteer_commands(sub)
-    parser_people.add_safety_commands(sub)
-    parser_command.add_command_commands(sub)
-    parser_command.add_heli_commands(sub)
-    parser_permit.add_permit_commands(sub)
-    parser_forecast.add_forecast_commands(sub)
-    parser_schedule.add_schedule_commands(sub)
-    parser_asset.add_asset_commands(sub)
-    parser_terrain.add_terrain_commands(sub)
-    parser_debrief.add_debrief_commands(sub)
-    parser_wellness.add_wellness_commands(sub)
-    parser_snowmaking.add_snowmaking_commands(sub)
-    parser_facilities.add_facility_commands(sub)
-    parser_k9.add_k9_commands(sub)
-    parser_auth.add_auth_commands(sub)
-    parser_ticketing.add_ticketing_commands(sub)
-    parser_school.add_school_commands(sub)
-    parser_events.add_event_commands(sub)
-    parser_guest.add_guest_commands(sub)
-    parser_dining.add_dining_commands(sub)
-    parser_parking.add_parking_commands(sub)
-    parser_retail.add_retail_commands(sub)
-    parser_tour.add_tour_commands(sub)
-    parser_kids.add_kids_commands(sub)
-    parser_spa.add_spa_commands(sub)
-    parser_lodge.add_lodge_commands(sub)
-    parser_banquet.add_banquet_commands(sub)
-    parser_loyalty.add_loyalty_commands(sub)
-    parser_commerce.add_commerce_commands(sub)
-    parser_ops_analytics.add_ops_analytics_commands(sub)
+    add_all_commands(sub)
     return parser
 
 

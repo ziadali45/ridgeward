@@ -67,6 +67,7 @@ def set_staffing(
         existing = store.conn.execute(
             "SELECT id FROM banquet_staffing WHERE booking_id = ?", (records.record_id(booking),)
         ).fetchone()
+        roster = (*counts.values(), dc.clean_notes(notes))
         if existing is None:
             store.insert_stamped(
                 actor,
@@ -74,13 +75,7 @@ def set_staffing(
                 "banquet_staffing",
                 "INSERT INTO banquet_staffing(booking_id, servers, bartenders, "
                 "chefs, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (
-                    records.record_id(booking),
-                    counts["servers"],
-                    counts["bartenders"],
-                    counts["chefs"],
-                    dc.clean_notes(notes),
-                ),
+                (records.record_id(booking), *roster),
                 {"booking_code": booking["code"], **counts},
                 entity_id=records.record_id(booking),
                 stamp=stamp,
@@ -93,12 +88,7 @@ def set_staffing(
                 int(existing["id"]),
                 "UPDATE banquet_staffing SET servers = ?, bartenders = ?, "
                 "chefs = ?, notes = ?, updated_at = ? WHERE id = ?",
-                (
-                    counts["servers"],
-                    counts["bartenders"],
-                    counts["chefs"],
-                    dc.clean_notes(notes),
-                ),
+                roster,
                 {"booking_code": booking["code"], **counts},
                 stamp=stamp,
             )

@@ -26,6 +26,7 @@ from ridgeward import (
     validation,
 )
 from ridgeward import vocab_ticketing as vocab
+from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
 
 _SCAN_SELECT = (
@@ -34,11 +35,10 @@ _SCAN_SELECT = (
     "JOIN ticket_passes pa ON pa.id = sc.pass_id "
     "JOIN ticket_gates g ON g.id = sc.gate_id JOIN zones z ON z.id = g.zone_id "
 )
-_SCAN_FIELDS_TEXT = (
+_SCAN_FIELDS: tuple[str, ...] = field_tuple(
     "id pass_code holder_name gate_code zone_code scanned_at result reason "
     "points_deducted duplicate minutes_since_last notes"
 )
-_SCAN_FIELDS: tuple[str, ...] = tuple(_SCAN_FIELDS_TEXT.split())
 _STATUS_REASONS = {"suspended": "suspended", "lost": "lost", "refunded": "refunded"}
 
 
@@ -172,14 +172,9 @@ def record_scan(
 
 
 def list_scans(
-    conn: records.Connection,
-    *,
-    pass_code: str | None = None,
-    gate_code: str | None = None,
-    result: str | None = None,
-    reason: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, pass_code: str | None = None, gate_code: str | None = None,
+    result: str | None = None, reason: str | None = None, from_on: str | None = None,
+    to_on: str | None = None
 ) -> list[dict[str, object]]:
     clean_result = validation.optional_choice(result, "result", vocab.SCAN_RESULTS)
     clean_reason = validation.optional_choice(reason, "reason", vocab.SCAN_REASONS)

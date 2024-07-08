@@ -18,12 +18,14 @@ from ridgeward.records_core import ensure_code_available as ensure_code_availabl
 from ridgeward.records_core import fetch_by_code as fetch_by_code
 from ridgeward.records_core import field_tuple as field_tuple
 from ridgeward.records_core import int_dict as int_dict
+from ridgeward.records_core import int_field as int_field
 from ridgeward.records_core import record_id as record_id
 from ridgeward.records_core import require_identifier as require_identifier
 from ridgeward.records_core import require_status as require_status
 from ridgeward.records_core import require_transition as require_transition
 from ridgeward.records_core import row_dict as row_dict
 from ridgeward.records_core import row_mapper as row_mapper
+from ridgeward.records_core import row_totals as row_totals
 from ridgeward.records_core import set_value as set_value
 from ridgeward.records_queries import code_getter as code_getter
 from ridgeward.records_queries import filtered_rows as filtered_rows

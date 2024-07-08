@@ -22,67 +22,22 @@ principal is bootstrap of the first admin.
 
 from __future__ import annotations
 
-import getpass
-import hashlib
 import os
 import sqlite3
-import sys
-from dataclasses import dataclass
 
 from ridgeward import timeutil, validation
-from ridgeward.errors import AuthorizationError, ConflictError, NotFoundError, ValidationError
+from ridgeward.auth_secrets import _SALT_BYTES, _VERIFIED, _hash_secret, _require_secret
+from ridgeward.auth_secrets import MIN_SECRET_LENGTH as MIN_SECRET_LENGTH
+from ridgeward.auth_secrets import NEW_SECRET_ENV_VAR as NEW_SECRET_ENV_VAR
+from ridgeward.auth_secrets import PBKDF2_ITERATIONS as PBKDF2_ITERATIONS
+from ridgeward.auth_secrets import SECRET_ENV_VAR as SECRET_ENV_VAR
+from ridgeward.auth_secrets import Principal as Principal
+from ridgeward.auth_secrets import credential_count as credential_count
+from ridgeward.auth_secrets import secret_from_environment as secret_from_environment
+from ridgeward.errors import AuthorizationError, ConflictError, NotFoundError
 from ridgeward.store import PrincipalLike, Store
 
 ROLES = ("admin", "operator", "viewer")
-SECRET_ENV_VAR = "RIDGEWARD_ACTOR_SECRET"
-NEW_SECRET_ENV_VAR = "RIDGEWARD_ACTOR_SECRET_NEW"
-MIN_SECRET_LENGTH = 12
-PBKDF2_ITERATIONS = 600_000
-_SALT_BYTES = 16
-
-# Verified (database, actor, secret digest, credential updated_at) for
-# this process, so a long-lived embedding does not re-run PBKDF2 on
-# every command. The secret itself is never kept, only its digest.
-_VERIFIED: set[tuple[str, str, bytes, str]] = set()
-
-
-@dataclass(frozen=True)
-class Principal:
-    actor: str
-    role: str
-
-
-def credential_count(conn: sqlite3.Connection) -> int:
-    row = conn.execute("SELECT COUNT(*) AS n FROM actor_credentials").fetchone()
-    return int(row["n"])
-
-
-def _hash_secret(secret: str, salt: bytes, iterations: int) -> bytes:
-    return hashlib.pbkdf2_hmac("sha256", secret.encode("utf-8"), salt, iterations)
-
-
-def _require_secret(secret: str | None, *, env_var: str = SECRET_ENV_VAR) -> str:
-    if secret is None or secret == "":
-        raise AuthorizationError(
-            f"a secret is required via {env_var} (never pass it as an argument)",
-            code="authentication_required",
-        )
-    if len(secret) < MIN_SECRET_LENGTH:
-        raise ValidationError(
-            f"secret must be at least {MIN_SECRET_LENGTH} characters",
-            code="secret_too_short",
-        )
-    return secret
-
-
-def secret_from_environment(env_var: str = SECRET_ENV_VAR, *, prompt: bool = True) -> str | None:
-    """The actor secret from the environment, or a prompt on a TTY."""
-    secret = os.environ.get(env_var)
-    if secret:
-        return secret
-    if prompt and sys.stdin.isatty():
-        return getpass.getpass("Actor secret: ") or None
-    return None
 
 
 def _insert_credential(

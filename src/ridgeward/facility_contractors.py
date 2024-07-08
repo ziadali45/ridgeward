@@ -16,8 +16,9 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
 _PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9 ()-]{5,30}$")
-__FIELDS_TEXT = "id code name trade email phone insurance_expires_on status notes"
-_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
+_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code name trade email phone insurance_expires_on status notes"
+)
 
 
 def _enrich(contractor: dict[str, object], as_of: date) -> dict[str, object]:

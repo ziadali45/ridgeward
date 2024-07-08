@@ -62,10 +62,7 @@ def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, 
 
 
 def coverage(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     end = timeutil.parse_date(to_on, "to_on") if to_on else timeutil.today_utc()
     start = (

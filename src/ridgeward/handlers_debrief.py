@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 
 from ridgeward import (
+    debrief_action_advance,
     debrief_action_reviews,
     debrief_actions,
     debrief_ageing,
@@ -105,7 +106,7 @@ cmd_action_list = hc.read(
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_action_advance = hc.write(
-    debrief_actions.advance_action,
+    debrief_action_advance.advance_action,
     positional="code status",
     fields=("evidence reason completed_on",),
 )

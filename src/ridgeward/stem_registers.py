@@ -11,9 +11,9 @@ from collections.abc import Callable, Mapping
 from typing import NamedTuple
 
 from ridgeward import dining_common as dc
-from ridgeward import dining_status, records, validation
-from ridgeward.declared_creates import declared_creator, update_factory
+from ridgeward import records
 from ridgeward.errors import ValidationError
+from ridgeward.stem_factories import StemFactories
 from ridgeward.stem_status import audit_status
 from ridgeward.store import Store
 
@@ -29,7 +29,7 @@ class StemMechanics(NamedTuple):
     updater: Callable[..., Callable[..., dict[str, object]]]
 
 
-class StemRegisters:
+class StemRegisters(StemFactories):
     """Register mechanics for one area, bound to its naming shape.
 
     Areas whose registers share the table/entity/label naming
@@ -168,100 +168,3 @@ class StemRegisters:
             records.require_transition(transitions, record, new_status, label)
         table, entity, _label = self._names(stem)
         dc.apply_updates(store, actor, table=table, entity=entity, record=record, updates=updates)
-
-    def updater(
-        self,
-        stem: str,
-        getter: Callable[[records.Connection, str], dict[str, object]],
-        fields: tuple[tuple[str, validation.Cleaner], ...],
-        transitions: Mapping[str, tuple[str, ...]],
-        label: str,
-        *,
-        status_spec: tuple[tuple[str, ...], tuple[str, ...], str] | None = None,
-        before_move: Callable[[Store, dict[str, object], dict[str, object]], Callable[[], None]]
-        | None = None,
-        **options: object,
-    ) -> Callable[..., dict[str, object]]:
-        """Build one register correction from its field declaration.
-
-        Status either rides inline among the fields or moves
-        separately with its reason rule; the remaining options
-        state the shared field mechanics.
-        """
-
-        def before_collect(values: dict[str, object]) -> dict[str, object]:
-            if status_spec is None:
-                return {}
-            statuses, required_for, action = status_spec
-            raw_status = values.get("status")
-            raw_reason = values.get("reason")
-            clean_status, clean_reason = dining_status.status_reason(
-                raw_status if isinstance(raw_status, str) else None,
-                statuses,
-                raw_reason if isinstance(raw_reason, str) else None,
-                required_for=required_for,
-                action=action,
-            )
-            return {"status": clean_status, "reason": clean_reason}
-
-        def apply(
-            store: Store,
-            actor: str,
-            record: dict[str, object],
-            updates: dict[str, object],
-            values: dict[str, object],
-            state: dict[str, object],
-        ) -> None:
-            if status_spec is None:
-                self.apply_inline_update(
-                    store, actor, stem, record, updates, transitions=transitions, label=label
-                )
-            else:
-                clean_status = state["status"]
-                self.apply_register_update(
-                    store,
-                    actor,
-                    stem,
-                    record,
-                    updates,
-                    status=clean_status if isinstance(clean_status, str) else None,
-                    reason=str(state["reason"]),
-                    transitions=transitions,
-                    label=label,
-                    before_move=(before_move(store, record, values) if before_move else None),
-                )
-
-        return update_factory(
-            getter,
-            fields,
-            extra_allowed=("status", "reason") if status_spec is not None else (),
-            before_collect=before_collect,
-            apply=apply,
-            **options,  # type: ignore[arg-type]
-        )
-
-    def creator(
-        self,
-        stem: str,
-        getter: Callable[[records.Connection, str], dict[str, object]],
-        fields: tuple[tuple[object, ...], ...],
-        columns: str,
-        **options: object,
-    ) -> Callable[..., dict[str, object]]:
-        """Build one register creation from its field declaration."""
-        literals = options.get("literals")
-
-        def insert(
-            store: Store, actor: str, cleaned: dict[str, object], values: tuple[object, ...]
-        ) -> None:
-            self.register(
-                store,
-                actor,
-                stem,
-                str(cleaned["code"]),
-                columns=columns,
-                literals=literals if isinstance(literals, dict) else None,
-                values=values,
-            )
-
-        return declared_creator(getter, fields, columns, insert, **options)  # type: ignore[arg-type]

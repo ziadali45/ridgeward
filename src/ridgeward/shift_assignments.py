@@ -16,6 +16,7 @@ from ridgeward.errors import (
     ScheduleConflictError,
     ValidationError,
 )
+from ridgeward.member_certifications import valid_certification_kinds
 from ridgeward.shifts import get_shift
 from ridgeward.store import Store
 
@@ -35,7 +36,9 @@ def assign_member(
             )
         member = members.active_member(store.conn, member_code, "member")
         shift_date = timeutil.parse_stored_datetime(str(shift["starts_at"])).date()
-        held = members.valid_certification_kinds(store.conn, records.record_id(member), shift_date)
+        held = valid_certification_kinds(
+            store.conn, records.record_id(member), shift_date
+        )
         missing = [
             kind for kind in vocab.ROLE_REQUIRED_CERTIFICATIONS[clean_role] if kind not in held
         ]

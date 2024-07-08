@@ -29,12 +29,11 @@ _SELECT = (
     "AS cancel_fees_cents "
     "FROM lesson_products p "
 )
-__FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind discipline duration_minutes max_students price_cents "
     "cancel_fee_pct status bookings_total bookings_live gross_cents "
     "cancel_fees_cents notes"
 )
-_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 get_product = records.code_getter(
     _SELECT + "WHERE p.code = ?", _FIELDS, "lesson product", "product_not_found"

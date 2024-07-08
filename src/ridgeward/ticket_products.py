@@ -33,12 +33,11 @@ _PRODUCT_SELECT = (
     "WHERE s.product_id = p.id) AS refund_cents_total "
     "FROM ticket_products p LEFT JOIN zones z ON z.id = p.zone_id "
 )
-_PRODUCT_FIELDS_TEXT = (
+_PRODUCT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name kind validity_days points price_cents age_band min_age max_age "
     "zone_code refund_cutoff_on status passes_sold active_passes blackout_dates "
     "paid_cents_total refund_cents_total notes"
 )
-_PRODUCT_FIELDS: tuple[str, ...] = tuple(_PRODUCT_FIELDS_TEXT.split())
 
 
 def _product_dict(row: records.Row) -> dict[str, object]:
