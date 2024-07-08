@@ -16,10 +16,7 @@ from ridgeward import parking_revenue
 
 
 def parking_yield(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Net parking cents per space-day, per lot.
 

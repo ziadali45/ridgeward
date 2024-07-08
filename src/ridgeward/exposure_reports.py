@@ -78,11 +78,8 @@ def _finalize(totals: dict[str, dict[str, object]]) -> list[dict[str, object]]:
 
 
 def exposure_totals(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    member_code: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    member_code: str | None = None
 ) -> list[dict[str, object]]:
     """Per-member exposure minutes by kind over a window (clipped)."""
     start, end = wellness.window_dates(from_on, to_on)
@@ -107,10 +104,7 @@ def exposure_totals(
 
 
 def exposure_by_zone(
-    conn: records.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     """Per-zone exposure minutes and distinct members over a window."""
     start, end = wellness.window_dates(from_on, to_on)

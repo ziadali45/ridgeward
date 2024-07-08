@@ -22,6 +22,7 @@ from functools import partial
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.records_core import field_tuple
 from ridgeward.tour_common import EQUIPMENT_OUTSTANDING
 from ridgeward.vocab_tour import BOOKING_STATUSES, DEPARTURE_STATUSES, REVENUE_GROUPINGS
 
@@ -30,7 +31,6 @@ _day_booking_sum = partial(
     "tour_bookings b JOIN tour_departures t ON t.id = b.departure_id",
     "date(t.starts_at)",
 )
-
 
 _SUMMARY_SQL = (
     "WITH d AS (SELECT ? AS day) SELECT "
@@ -87,10 +87,9 @@ _SUMMARY_FIELDS_TEXT = (
     "incidents_on_day serious_incidents_on_day turnarounds_on_day "
     "guides_on_day"
 )
-_MONEY_FIELDS_TEXT = (
+_MONEY_FIELDS: tuple[str, ...] = field_tuple(
     "gross_cents discount_cents total_cents refund_cents fee_cents net_cents loss_fee_cents"
 )
-_MONEY_FIELDS: tuple[str, ...] = tuple(_MONEY_FIELDS_TEXT.split())
 
 
 def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, object]:
@@ -124,11 +123,8 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 
 def revenue(
-    conn: sqlite3.Connection,
-    *,
-    grouping: str = "product",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, grouping: str = "product", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Booking revenue by product, kind, or departure day.
 
@@ -139,7 +135,17 @@ def revenue(
     grouping = validation.require_choice(grouping, "by", REVENUE_GROUPINGS)
     start, end = dc.window_bounds(from_on, to_on)
     group_sql = {"product": "p.code", "kind": "p.kind", "day": "date(t.starts_at)"}[grouping]
-    rows = conn.execute(
+
+    def derive(entry: dict[str, object]) -> None:
+        entry["net_per_guest_cents"] = drc.per_unit(
+            dc.num(entry, "net_cents"), dc.num(entry, "guests")
+        )
+
+    def extra(totals: dict[str, int]) -> dict[str, int]:
+        return {"net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"])}
+
+    return drc.grouped_revenue(
+        conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.party_size), 0) AS guests, "
         "COALESCE(SUM(b.gross_cents), 0) AS gross_cents, "
@@ -156,30 +162,8 @@ def revenue(
         "WHERE (? IS NULL OR date(t.starts_at) >= ?) "
         "AND (? IS NULL OR date(t.starts_at) <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
-        (start, start, end, end),
-    ).fetchall()
-    report_rows: list[dict[str, object]] = []
-    totals: dict[str, int] = {"bookings": 0, "guests": 0, **dict.fromkeys(_MONEY_FIELDS, 0)}
-    for row in rows:
-        entry: dict[str, object] = {"group": str(row["grp"])}
-        for field in ("bookings", "guests", *_MONEY_FIELDS):
-            entry[field] = int(row[field])
-            totals[field] += int(row[field])
-        guests = int(row["guests"])
-        entry["net_per_guest_cents"] = (
-            dc.ratio_round(int(row["net_cents"]), guests) if guests else 0
-        )
-        report_rows.append(entry)
-    return {
-        "by": grouping,
-        "from_on": start,
-        "to_on": end,
-        "rows": report_rows,
-        "totals": {
-            **totals,
-            "net_per_guest_cents": (
-                dc.ratio_round(totals["net_cents"], totals["guests"]) if totals["guests"] else 0
-            ),
-        },
-        "refunds_total": totals["refund_cents"],
-    }
+        ("bookings", "guests", *_MONEY_FIELDS),
+        drc.RevenueWindow(grouping, start, end),
+        derive=derive,
+        extra=extra,
+    )

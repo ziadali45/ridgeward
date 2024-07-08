@@ -12,10 +12,7 @@ from ridgeward import commerce_common as cc
 
 
 def guest_impact(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Guest feedback, lost property, and group spend in a window.
 

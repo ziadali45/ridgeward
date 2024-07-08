@@ -100,10 +100,7 @@ _DAILY_SQL: tuple[tuple[str, str], ...] = (
 
 
 def daily_series(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None
 ) -> dict[str, object]:
     """Net cents per day across every area, weekends split out.
 

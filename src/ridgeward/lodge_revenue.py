@@ -10,16 +10,14 @@ import sqlite3
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.records_core import field_tuple
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import REVENUE_GROUPINGS
 
 
 def revenue(
-    conn: sqlite3.Connection,
-    *,
-    grouping: str = "room_type",
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: sqlite3.Connection, *, grouping: str = "room_type", from_on: str | None = None,
+    to_on: str | None = None
 ) -> dict[str, object]:
     """Reservation revenue by property, room type, or check-in day.
 
@@ -76,8 +74,6 @@ def revenue(
         },
     )
 
-_MONEY_FIELDS_TEXT = (
+_MONEY_FIELDS: tuple[str, ...] = field_tuple(
     "room_cents charges_cents fee_cents refund_cents deposit_cents payments_cents net_cents"
 )
-
-_MONEY_FIELDS = tuple(_MONEY_FIELDS_TEXT.split())

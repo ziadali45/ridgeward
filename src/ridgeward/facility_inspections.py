@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from ridgeward import facilities, members, records, timeutil, validation
+from ridgeward import facilities, facility_holds, members, records, timeutil, validation
 from ridgeward import vocab_facilities as vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
@@ -22,10 +22,9 @@ _SELECT = (
     "JOIN facilities f ON f.id = i.facility_id "
     "JOIN members m ON m.id = i.inspector_id "
 )
-__FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code facility_code inspector_code on_date kind result findings_count next_due_on notes"
 )
-_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 
 def _enrich(inspection: dict[str, object], as_of: date) -> dict[str, object]:
@@ -112,11 +111,11 @@ def record_inspection(
                 facility["status"] != "closed"
                 or facility["status_reason"] != vocab.RESTRICTION_FIRE_INSPECTION
             ):
-                facilities.apply_facility_status(
+                facility_holds.apply_facility_status(
                     store, actor, facility, "closed", vocab.RESTRICTION_FIRE_INSPECTION
                 )
         else:
-            facilities.refresh_facility_hold(store, actor, records.record_id(facility))
+            facility_holds.refresh_facility_hold(store, actor, records.record_id(facility))
         facility_after = facilities.get_facility(store.conn, str(facility["code"]))
     inspection = get_inspection(store.conn, clean_code)
     inspection["facility_status"] = facility_after["status"]
@@ -124,14 +123,9 @@ def record_inspection(
 
 
 def list_inspections(
-    conn: records.Connection,
-    *,
-    facility_code: str | None = None,
-    kind: str | None = None,
-    result: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    as_of: str | None = None,
+    conn: records.Connection, *, facility_code: str | None = None, kind: str | None = None,
+    result: str | None = None, from_on: str | None = None, to_on: str | None = None,
+    as_of: str | None = None
 ) -> list[dict[str, object]]:
     start, end = facilities.window(from_on, to_on)
     clause, values = facilities.where_clause(

@@ -17,7 +17,13 @@ import sqlite3
 from pathlib import Path
 
 from ridgeward import validation
-from ridgeward.auth import _VERIFIED, SECRET_ENV_VAR, Principal, _hash_secret, credential_count
+from ridgeward.auth_secrets import (
+    _VERIFIED,
+    SECRET_ENV_VAR,
+    Principal,
+    _hash_secret,
+    credential_count,
+)
 from ridgeward.errors import AuthorizationError
 from ridgeward.store import Store
 

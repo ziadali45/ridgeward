@@ -24,10 +24,9 @@ _SELECT = (
     "JOIN members o ON o.id = d.ordered_by_id "
     "LEFT JOIN members c ON c.id = d.cleared_by_id "
 )
-__FIELDS_TEXT = (
+_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code member_code ordered_by_code starts_on ends_on reason cleared_by_code cleared_on notes"
 )
-_FIELDS: tuple[str, ...] = tuple(__FIELDS_TEXT.split())
 
 
 def _derived_status(row: records.Row, as_of: date) -> str:

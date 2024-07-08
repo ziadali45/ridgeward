@@ -13,6 +13,7 @@ import csv
 import io
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from ridgeward import (
@@ -32,6 +33,7 @@ from ridgeward import (
 from ridgeward.errors import ValidationError
 from ridgeward.export_fields import CHECKIN_FIELDS, ERROR_FIELDS, MEMBER_FIELDS, ZONE_FIELDS
 from ridgeward.exports import _KINDS, EXPORT_KINDS
+from ridgeward.member_certifications import list_certifications
 
 
 def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, object]:
@@ -49,55 +51,65 @@ def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, objec
     return record
 
 
+def _field_rows(
+    rows: list[dict[str, object]], fields: tuple[str, ...]
+) -> list[dict[str, object]]:
+    """Project register rows onto a fixed export field tuple."""
+    return [{field: row[field] for field in fields} for row in rows]
+
+
+def _equipment_rows(conn: records.Connection) -> list[dict[str, object]]:
+    """Equipment export rows, without internal register fields."""
+    return [
+        {
+            "code": row["code"],
+            "name": row["name"],
+            "kind": row["kind"],
+            "zone_code": row["zone_code"],
+            "serial": row["serial"],
+            "last_checked_on": row["last_checked_on"],
+            "status": row["status"],
+            "next_due_on": row["next_due_on"],
+        }
+        for row in equipment.list_equipment(conn, limit=100000)
+    ]
+
+
+# Kinds whose export is one register listing, optionally projected
+# onto a field tuple; the projected kinds in ``exports._KINDS``
+# take precedence and are checked first.
+_LISTINGS: dict[str, Callable[[records.Connection], list[dict[str, object]]]] = {
+    "members": lambda conn: _field_rows(members.list_members(conn, limit=100000), MEMBER_FIELDS),
+    "zones": lambda conn: _field_rows(zones.list_zones(conn, limit=100000), ZONE_FIELDS),
+    "equipment": _equipment_rows,
+    "certifications": list_certifications,
+    "patients": patients.list_patients,
+    "materials": materials.list_stock,
+    "signs": safety.list_signs,
+    "invoices": billing.list_invoices,
+    "permits": permits.list_permits,
+    "alerts": weather_alerts.list_alerts,
+    "errors": lambda conn: _field_rows(
+        error_journal.list_events(conn, limit=error_journal.MAX_LIMIT), ERROR_FIELDS
+    ),
+    "checkins": lambda conn: _field_rows(
+        wellness.list_checkins(conn, from_on="1970-01-01"), CHECKIN_FIELDS
+    ),
+}
+
+
 def export_records(conn: records.Connection, kind: str) -> list[dict[str, object]]:
     projected = _KINDS.get(kind)
     if projected is not None:
         list_rows, fields = projected
         return [_project(row, fields) for row in list_rows(conn)]
-    if kind == "members":
-        rows = members.list_members(conn, limit=100000)
-        return [{field: row[field] for field in MEMBER_FIELDS} for row in rows]
-    if kind == "zones":
-        rows = zones.list_zones(conn, limit=100000)
-        return [{field: row[field] for field in ZONE_FIELDS} for row in rows]
-    if kind == "equipment":
-        rows = equipment.list_equipment(conn, limit=100000)
-        return [
-            {
-                "code": row["code"],
-                "name": row["name"],
-                "kind": row["kind"],
-                "zone_code": row["zone_code"],
-                "serial": row["serial"],
-                "last_checked_on": row["last_checked_on"],
-                "status": row["status"],
-                "next_due_on": row["next_due_on"],
-            }
-            for row in rows
-        ]
-    if kind == "certifications":
-        return members.list_certifications(conn)
-    if kind == "patients":
-        return patients.list_patients(conn)
-    if kind == "materials":
-        return materials.list_stock(conn)
-    if kind == "signs":
-        return safety.list_signs(conn)
-    if kind == "invoices":
-        return billing.list_invoices(conn)
-    if kind == "permits":
-        return permits.list_permits(conn)
-    if kind == "alerts":
-        return weather_alerts.list_alerts(conn)
-    if kind == "errors":
-        rows = error_journal.list_events(conn, limit=error_journal.MAX_LIMIT)
-        return [{field: row[field] for field in ERROR_FIELDS} for row in rows]
-    if kind == "checkins":
-        rows = wellness.list_checkins(conn, from_on="1970-01-01")
-        return [{field: row[field] for field in CHECKIN_FIELDS} for row in rows]
-    raise ValidationError(
-        f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}", code="invalid_choice"
-    )
+    listing = _LISTINGS.get(kind)
+    if listing is None:
+        raise ValidationError(
+            f"kind must be one of {', '.join(EXPORT_KINDS)}, got {kind!r}",
+            code="invalid_choice",
+        )
+    return listing(conn)
 
 
 def export_json(conn: records.Connection, kind: str) -> str:

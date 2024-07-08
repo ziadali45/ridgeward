@@ -10,7 +10,8 @@ from ridgeward import dining_common as dc
 from ridgeward import dining_status, records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError
 from ridgeward.lodge_catalog import get_room_type, require_open_property
-from ridgeward.lodge_common import cancellation_terms, move_status, no_show_terms, require_inventory
+from ridgeward.lodge_common import move_status, require_inventory
+from ridgeward.lodge_fees import cancellation_terms, no_show_terms
 from ridgeward.lodge_folio_totals import refresh_folio
 from ridgeward.lodge_reservations import get_reservation, reservation_view
 from ridgeward.store import Store

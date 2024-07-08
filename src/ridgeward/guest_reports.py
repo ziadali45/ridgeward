@@ -170,11 +170,8 @@ def _average_x100(total: int, count: int) -> int | None:
 
 
 def satisfaction_report(
-    conn: sqlite3.Connection,
-    *,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    category: str | None = None,
+    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
+    category: str | None = None
 ) -> dict[str, object]:
     """Closed-report satisfaction: distribution and exact averages."""
     start, end = snowmaking_common.date_range(from_on, to_on)

@@ -12,11 +12,13 @@ from ridgeward import (
     shift_assignments,
     shifts,
     training,
+    training_attendance,
     zones,
 )
 from ridgeward import handlers_common as hc
 from ridgeward.config import Settings
 from ridgeward.handlers_common import Result
+from ridgeward.member_certifications import add_certification, list_certifications
 from ridgeward.store import Store
 
 cmd_member_add = hc.write(
@@ -27,7 +29,7 @@ cmd_member_list = hc.read(members.list_members, fields=("status role search limi
 
 
 cmd_member_show = hc.detail(
-    members.get_member, ("certifications", members.list_certifications, "member_code")
+    members.get_member, ("certifications", list_certifications, "member_code")
 )
 
 
@@ -35,7 +37,7 @@ cmd_member_update = hc.write(
     members.update_member, positional="code", fields=("name role status phone email notes",)
 )
 cmd_cert_add = hc.write(
-    members.add_certification,
+    add_certification,
     fields=(
         ("member_code", "member"),
         "kind issued_on expires_on",
@@ -43,7 +45,9 @@ cmd_cert_add = hc.write(
         hc.blank("cert_number"),
     ),
 )
-cmd_cert_list = hc.read(members.list_certifications, fields=(("member_code", "member"),))
+cmd_cert_list = hc.read(
+    list_certifications, fields=(("member_code", "member"),)
+)
 cmd_zone_add = hc.write(
     zones.create_zone, fields=("code name kind difficulty status elevation_m", hc.NOTES)
 )
@@ -87,7 +91,7 @@ cmd_session_add = hc.write(
 )
 cmd_session_list = hc.read(training.list_sessions, fields=(("course_code", "course"),))
 cmd_attendance = hc.write(
-    training.record_attendance,
+    training_attendance.record_attendance,
     fields=(
         ("session_code", "session"),
         ("member_code", "member"),
@@ -96,7 +100,8 @@ cmd_attendance = hc.write(
     ),
 )
 cmd_attendance_list = hc.read(
-    training.list_attendance, fields=(("session_code", "session"), ("member_code", "member"))
+    training_attendance.list_attendance,
+    fields=(("session_code", "session"), ("member_code", "member")),
 )
 cmd_signoff = hc.write(
     competency.record_signoff,

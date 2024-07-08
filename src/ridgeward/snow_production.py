@@ -15,6 +15,7 @@ from ridgeward import (
     records,
     snow_guns,
     snow_runs,
+    snow_source_adjustments,
     snow_sources,
     snowmaking_common,
     timeutil,
@@ -67,7 +68,7 @@ def _draw_for_run(
     end_stamp: str,
 ) -> dict[str, object]:
     """Draw a completed run's water as an audited source adjustment."""
-    return snow_sources.apply_adjustment(
+    return snow_source_adjustments.apply_adjustment(
         store,
         actor,
         source,

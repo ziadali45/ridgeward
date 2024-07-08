@@ -13,23 +13,15 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 from ridgeward.vocab_dining import MAX_LINE_QUANTITY
 
-_LINE_FIELDS_TEXT = "id tab_code item_code item_name quantity unit_price_cents line_total_cents"
+_LINE_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id tab_code item_code item_name quantity unit_price_cents line_total_cents"
+)
 
+_ADJUSTMENT_FIELDS: tuple[str, ...] = records.field_tuple("id tab_code kind amount_cents reason at")
 
-_LINE_FIELDS: tuple[str, ...] = tuple(_LINE_FIELDS_TEXT.split())
-
-
-_ADJUSTMENT_FIELDS_TEXT = "id tab_code kind amount_cents reason at"
-
-
-_ADJUSTMENT_FIELDS: tuple[str, ...] = tuple(_ADJUSTMENT_FIELDS_TEXT.split())
-
-
-_PAYMENT_FIELDS_TEXT = "id tab_code method amount_cents reference paid_at"
-
-
-_PAYMENT_FIELDS: tuple[str, ...] = tuple(_PAYMENT_FIELDS_TEXT.split())
-
+_PAYMENT_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id tab_code method amount_cents reference paid_at"
+)
 
 _TAB_CHILDREN: dict[str, tuple[str, tuple[str, ...]]] = {
     "lines": ("dining_tab_lines", _LINE_FIELDS),

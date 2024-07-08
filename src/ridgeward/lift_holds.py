@@ -15,10 +15,9 @@ from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.lift_operations import open_operation_row
 from ridgeward.store import Store
 
-_HOLD_FIELDS_TEXT = "id operation_id lift_code started_at ended_at wind_kmh reason"
-
-
-HOLD_FIELDS: tuple[str, ...] = tuple(_HOLD_FIELDS_TEXT.split())
+HOLD_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id operation_id lift_code started_at ended_at wind_kmh reason"
+)
 
 
 def _within_day(opened_at: str, at: datetime, field: str) -> None:

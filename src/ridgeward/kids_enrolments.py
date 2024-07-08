@@ -21,12 +21,12 @@ from ridgeward.kids_common import (
     clean_person,
     dc,
     enrolled_children,
-    enrolment_money,
     records,
     timeutil,
     validation,
     window_rows,
 )
+from ridgeward.kids_money import enrolment_money
 from ridgeward.kids_programmes import get_programme, require_active_programme
 from ridgeward.kids_rooms import get_room, require_bookable_room
 from ridgeward.store import Store
@@ -189,14 +189,9 @@ def create_enrolment(
 
 
 def list_enrolments(
-    conn: records.Connection,
-    *,
-    programme_code: str | None = None,
-    room_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+    conn: records.Connection, *, programme_code: str | None = None, room_code: str | None = None,
+    status: str | None = None, from_on: str | None = None, to_on: str | None = None,
+    search: str | None = None
 ) -> list[dict[str, object]]:
     programme_filter = (
         int(str(get_programme(conn, programme_code)["id"])) if programme_code else None

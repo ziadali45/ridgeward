@@ -26,8 +26,7 @@ def fleet_cost_per_hour_trend(
     rather than dividing by zero. ``attention`` counts months
     whose rate rose more than a quarter over the previous month.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     fuel = conn.execute(
         "SELECT substr(logged_at, 1, 7) AS month, SUM(cost_cents) AS fuel_cents, "
         "MAX(engine_hours) - MIN(engine_hours) AS hour_span FROM fuel_logs "
@@ -87,8 +86,7 @@ def fleet_fuel_anomalies(
     anomaly -- leak, theft, misread meter, or a genuinely brutal
     week -- and ``attention`` counts them.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT v.code AS vehicle_code, f.logged_at, f.litres_tenths, f.odometer_km "
         "FROM fuel_logs f JOIN vehicles v ON v.id = f.vehicle_id "

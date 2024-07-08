@@ -83,8 +83,7 @@ def lift_capacity_exposure(
     away. ``attention`` counts lifts losing at least a tenth of
     their scheduled places to holds.
     """
-    start, end = oc.window(from_on, to_on)
-    bounds = oc.bounds(start, end)
+    start, end, bounds = oc.window_bounds(from_on, to_on)
     rows = conn.execute(
         "SELECT l.code AS lift_code, l.capacity_per_hour AS capacity, "
         "(SELECT COALESCE(SUM((CAST(strftime('%s', o.closed_at) AS INTEGER) "

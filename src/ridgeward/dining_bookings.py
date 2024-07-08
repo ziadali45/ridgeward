@@ -149,13 +149,8 @@ def create_reservation(
 
 
 def list_reservations(
-    conn: records.Connection,
-    *,
-    venue_code: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    search: str | None = None,
+    conn: records.Connection, *, venue_code: str | None = None, status: str | None = None,
+    from_on: str | None = None, to_on: str | None = None, search: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", RESERVATION_STATUSES)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None

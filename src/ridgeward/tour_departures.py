@@ -60,7 +60,7 @@ _DEPARTURE_SELECT = (
     "JOIN members m ON m.id = d.guide_member_id "
     "LEFT JOIN vehicles v ON v.id = d.vehicle_id "
 )
-_DEPARTURE_FIELDS_TEXT = (
+_DEPARTURE_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code product_code product_name product_kind guide_code guide_name "
     "guide_status vehicle_code vehicle_status starts_at ends_at "
     "duration_minutes capacity status status_reason refund_cents "
@@ -68,7 +68,6 @@ _DEPARTURE_FIELDS_TEXT = (
     "unsigned_bookings live_total_cents incidents_count "
     "equipment_outstanding notes"
 )
-_DEPARTURE_FIELDS: tuple[str, ...] = tuple(_DEPARTURE_FIELDS_TEXT.split())
 
 
 def _departure_dict(row: records.Row) -> dict[str, object]:
@@ -130,15 +129,9 @@ def get_departure(conn: records.Connection, code: str) -> dict[str, object]:
 
 
 def list_departures(
-    conn: records.Connection,
-    *,
-    product_code: str | None = None,
-    guide_code: str | None = None,
-    kind: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
+    conn: records.Connection, *, product_code: str | None = None, guide_code: str | None = None,
+    kind: str | None = None, status: str | None = None, search: str | None = None,
+    from_on: str | None = None, to_on: str | None = None
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,

@@ -21,14 +21,9 @@ from ridgeward.vocab_loyalty import EARN_SOURCES, EARN_STATUSES
 
 
 def list_earns(
-    conn: sqlite3.Connection,
-    *,
-    member_code: str | None = None,
-    source_kind: str | None = None,
-    status: str | None = None,
-    from_on: str | None = None,
-    to_on: str | None = None,
-    as_of: str | None = None,
+    conn: sqlite3.Connection, *, member_code: str | None = None, source_kind: str | None = None,
+    status: str | None = None, from_on: str | None = None, to_on: str | None = None,
+    as_of: str | None = None
 ) -> list[dict[str, object]]:
     day = dc.as_of_date(as_of)
     member_id: int | None = None

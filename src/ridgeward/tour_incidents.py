@@ -23,15 +23,11 @@ _INCIDENT_SELECT = (
     "JOIN members m ON m.id = d.guide_member_id "
 )
 
-
-_INCIDENT_FIELDS_TEXT = (
+_INCIDENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code departure_code product_code product_kind guide_code kind "
     "severity occurred_at description guests_affected "
     "turnaround_minutes notes"
 )
-
-
-_INCIDENT_FIELDS: tuple[str, ...] = tuple(_INCIDENT_FIELDS_TEXT.split())
 
 
 get_incident = records.code_getter(

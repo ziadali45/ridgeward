@@ -45,11 +45,10 @@ _ROOM_SELECT = (
     "AND w.in_range = 0) AS water_out_of_range "
     "FROM spa_rooms r "
 )
-_ROOM_FIELDS_TEXT = (
+_ROOM_FIELDS: tuple[str, ...] = records.field_tuple(
     "id code name zone kind capacity status status_reason bookings_count "
     "live_bookings booked_minutes water_checks water_out_of_range notes"
 )
-_ROOM_FIELDS: tuple[str, ...] = tuple(_ROOM_FIELDS_TEXT.split())
 
 
 def _room_dict(row: records.Row) -> dict[str, object]:
