@@ -18,6 +18,7 @@ from ridgeward import (
     loyalty_earns,
     loyalty_liability,
     loyalty_members,
+    loyalty_redemption_cancel,
     loyalty_redemptions,
     loyalty_reports,
     loyalty_rewards,
@@ -154,7 +155,7 @@ cmd_redeem_list = hc.read(
     ),
 )
 cmd_redeem_cancel = hc.write(
-    loyalty_redemptions.cancel_redemption, positional="code", fields=("reason",)
+    loyalty_redemption_cancel.cancel_redemption, positional="code", fields=("reason",)
 )
 
 cmd_statement = hc.read(loyalty_statement.statement, positional="code", fields=("from_on to_on",))

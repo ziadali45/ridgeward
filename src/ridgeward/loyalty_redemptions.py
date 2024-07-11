@@ -8,6 +8,7 @@ first and every allocation is recorded, so the balance after
 is exact and cancelling restores precisely the lots taken --
 though a lot that expired meanwhile stays expired. Cost and
 cent value snapshot from the catalogue at redemption time.
+Cancelling lives in ``loyalty_redemption_cancel``.
 """
 
 from __future__ import annotations
@@ -21,7 +22,6 @@ from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.loyalty_common import (
     account_state,
     fifo_plan,
-    move_status,
     register,
     require_active_member,
 )
@@ -204,31 +204,3 @@ def list_redemptions(
         order_by="d.redeemed_on, d.code",
     )
     return [_redemption_view(conn, row) for row in rows]
-
-
-def cancel_redemption(
-    store: Store, actor: str, redemption_code: str, *, reason: str | None = None
-) -> dict[str, object]:
-    """Cancel terminally, restoring the allocated lots."""
-    clean_reason = dc.require_reason(reason, "cancel a loyalty redemption")
-    with store.write_transaction():
-        redemption = get_redemption(store.conn, redemption_code)
-        if redemption["status"] != "completed":
-            raise ConflictError(
-                f"loyalty redemption {redemption['code']} is "
-                f"{redemption['status']} and cannot cancel",
-                code="redemption_not_completed",
-            )
-        move_status(
-            store,
-            actor,
-            "redemption",
-            redemption,
-            "cancelled",
-            clean_reason,
-            extra={
-                "points": redemption["points_cost"],
-                "member": redemption["member_code"],
-            },
-        )
-    return get_redemption(store.conn, redemption_code)
