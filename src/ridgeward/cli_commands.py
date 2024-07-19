@@ -47,6 +47,7 @@ from ridgeward import (
     parser_terrain,
     parser_ticketing,
     parser_tour,
+    parser_training,
     parser_weather,
     parser_wellness,
 )
@@ -67,8 +68,8 @@ ADDERS: tuple[Callable[[argparse._SubParsersAction[argparse.ArgumentParser]], No
     parser_mountain.add_avalanche_commands,
     parser_mountain.add_lift_commands,
     parser_search.add_search_commands,
-    parser_patrol.add_training_commands,
-    parser_patrol.add_roster_commands,
+    parser_training.add_training_commands,
+    parser_training.add_roster_commands,
     parser_weather.add_weather_commands,
     parser_weather.add_snowpack_commands,
     parser_field.add_fleet_commands,
