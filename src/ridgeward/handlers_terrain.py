@@ -14,6 +14,7 @@ from ridgeward import (
     terrain_boundary,
     terrain_boundary_checks,
     terrain_closures,
+    terrain_feature_update,
     terrain_features,
     terrain_history,
     terrain_inspections,
@@ -161,7 +162,7 @@ cmd_segment_update = hc.write(
     fields=("name length_m check_interval_days", hc.NOTES),
 )
 cmd_feature_update = hc.write(
-    terrain_features.update_feature,
+    terrain_feature_update.update_feature,
     positional="code",
     fields=("name size_m difficulty", hc.NOTES),
 )
