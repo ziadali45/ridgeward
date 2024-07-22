@@ -18,6 +18,7 @@ from ridgeward import (
     spa_booking_create,
     spa_booking_status,
     spa_bookings,
+    spa_package_cancel,
     spa_packages,
     spa_reports,
     spa_rooms,
@@ -133,7 +134,9 @@ cmd_package_list = hc.read(
     spa_packages.list_packages,
     fields=("status", ("guest_name", "guest"), ("guest_search", "search"), "from_on to_on"),
 )
-cmd_package_cancel = hc.write(spa_packages.cancel_package, positional="code", fields=("reason",))
+cmd_package_cancel = hc.write(
+    spa_package_cancel.cancel_package, positional="code", fields=("reason",)
+)
 cmd_addon_add = hc.write(
     spa_addons.add_addon,
     fields=(("booking_code", "booking"), "name kind quantity unit_price_cents", hc.NOTES),
