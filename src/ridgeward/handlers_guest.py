@@ -19,6 +19,7 @@ from ridgeward import (
     guest_lost,
     guest_lost_outcomes,
     guest_reports,
+    guest_satisfaction,
 )
 from ridgeward import handlers_common as hc
 
@@ -144,5 +145,5 @@ cmd_retention_report = hc.read(
     guest_reports.retention_report, fields=("as_of",), negative=hc.rows_negative
 )
 cmd_satisfaction_report = hc.read(
-    guest_reports.satisfaction_report, fields=("from_on to_on category",)
+    guest_satisfaction.satisfaction_report, fields=("from_on to_on category",)
 )
