@@ -19,6 +19,7 @@ from ridgeward import (
     dining_stock,
     dining_tab_items,
     dining_tab_money,
+    dining_tab_open,
     dining_tabs,
     dining_venues,
     dining_waste,
@@ -85,7 +86,7 @@ cmd_reservation_status = hc.write(
     dining_bookings.set_reservation_status, positional="code status", fields=("reason",)
 )
 cmd_tab_open = hc.write(
-    dining_tabs.open_tab,
+    dining_tab_open.open_tab,
     fields=(
         "code",
         ("venue_code", "venue"),
