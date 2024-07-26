@@ -85,13 +85,18 @@ def rows_where(field: str, *values: object) -> Negative:
     return check
 
 
+def _record_negative(check: Callable[[dict[str, object]], bool]) -> Negative:
+    """A record answer is negative when ``check`` holds for it."""
+
+    def negative(payload: object, _args: argparse.Namespace) -> bool:
+        return isinstance(payload, dict) and check(payload)
+
+    return negative
+
+
 def key_negative(key: str) -> Negative:
     """A record answer is negative when one of its counts is non-zero."""
-
-    def check(payload: object, _args: argparse.Namespace) -> bool:
-        return isinstance(payload, dict) and bool(payload.get(key))
-
-    return check
+    return _record_negative(lambda payload: bool(payload.get(key)))
 
 
 def attention_read(call: Callable[..., object], *fields: Field) -> Handler:
@@ -101,20 +106,12 @@ def attention_read(call: Callable[..., object], *fields: Field) -> Handler:
 
 def keys_negative(*keys: str) -> Negative:
     """A record answer is negative when any of its counts is non-zero."""
-
-    def check(payload: object, _args: argparse.Namespace) -> bool:
-        return isinstance(payload, dict) and any(payload.get(key) for key in keys)
-
-    return check
+    return _record_negative(lambda payload: any(payload.get(key) for key in keys))
 
 
 def value_negative(key: str, value: object) -> Negative:
     """A record answer is negative when one field holds a named value."""
-
-    def check(payload: object, _args: argparse.Namespace) -> bool:
-        return isinstance(payload, dict) and payload.get(key) == value
-
-    return check
+    return _record_negative(lambda payload: payload.get(key) == value)
 
 
 def flag_rows_negative(flag: str) -> Negative:
