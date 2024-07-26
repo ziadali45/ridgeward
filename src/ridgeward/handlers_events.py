@@ -14,6 +14,7 @@ from ridgeward import (
     event_entries,
     event_lifecycle,
     event_officials,
+    event_protest_decide,
     event_protests,
     event_register,
     event_report_results,
@@ -98,7 +99,7 @@ cmd_protest_file = hc.write(
     fields=(("entry_code", "entry"), "filed_by grounds at", hc.NOTES),
 )
 cmd_protest_decide = hc.write(
-    event_protests.decide_protest,
+    event_protest_decide.decide_protest,
     positional="code",
     fields=("decision outcome finish_time_ms at decision_notes",),
 )
