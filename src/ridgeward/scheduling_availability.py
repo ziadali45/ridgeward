@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
-from ridgeward.scheduling import format_clock, parse_clock
+from ridgeward.schedule_clock import format_clock, parse_clock
 from ridgeward.store import Store
 
 AVAILABILITY_FIELDS = ("id", "member_code", "on_date", "kind", "start_time", "end_time", "notes")

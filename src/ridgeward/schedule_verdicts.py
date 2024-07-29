@@ -9,22 +9,22 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from ridgeward import scheduling, timeutil, vocab
+from ridgeward import schedule_clock, timeutil, vocab
 from ridgeward.schedule_candidates import Interval, PlannerInputs, Slot
 
 
 def _declaration_covers(declaration: dict[str, object], slot: Slot) -> bool:
     if declaration["start_time"] is None:
         return True
-    start = scheduling.parse_clock(str(declaration["start_time"]), "start_time")
-    end = scheduling.parse_clock(str(declaration["end_time"]), "end_time")
+    start = schedule_clock.parse_clock(str(declaration["start_time"]), "start_time")
+    end = schedule_clock.parse_clock(str(declaration["end_time"]), "end_time")
     return start <= slot.starts.time() and slot.ends.time() <= end
 
 def _declaration_overlaps(declaration: dict[str, object], slot: Slot) -> bool:
     if declaration["start_time"] is None:
         return True
-    start = scheduling.parse_clock(str(declaration["start_time"]), "start_time")
-    end = scheduling.parse_clock(str(declaration["end_time"]), "end_time")
+    start = schedule_clock.parse_clock(str(declaration["start_time"]), "start_time")
+    end = schedule_clock.parse_clock(str(declaration["end_time"]), "end_time")
     return start < slot.ends.time() and slot.starts.time() < end
 
 def _availability_verdict(

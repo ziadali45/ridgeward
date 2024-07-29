@@ -16,6 +16,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     k9_certifications,
     k9_common,
+    k9_deployment_close,
     k9_deployment_reports,
     k9_deployments,
     k9_dogs,
@@ -94,7 +95,7 @@ cmd_deploy_add = hc.write(
     ),
 )
 cmd_deploy_close = hc.write(
-    k9_deployments.close_deployment,
+    k9_deployment_close.close_deployment,
     positional="code",
     fields=("returned_at outcome area_searched_m2",),
 )

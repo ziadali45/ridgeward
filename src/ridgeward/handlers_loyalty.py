@@ -17,7 +17,9 @@ from ridgeward import (
     loyalty_earn_admin,
     loyalty_earns,
     loyalty_liability,
+    loyalty_member_link,
     loyalty_members,
+    loyalty_redemption_cancel,
     loyalty_redemptions,
     loyalty_reports,
     loyalty_rewards,
@@ -68,7 +70,7 @@ cmd_member_update = hc.write(
     fields=("name email status reason as_of notes",),
 )
 cmd_member_link_pass = hc.write(
-    loyalty_members.link_pass,
+    loyalty_member_link.link_pass,
     positional="code",
     fields=(("pass_code", "pass"), "clear"),
 )
@@ -154,7 +156,7 @@ cmd_redeem_list = hc.read(
     ),
 )
 cmd_redeem_cancel = hc.write(
-    loyalty_redemptions.cancel_redemption, positional="code", fields=("reason",)
+    loyalty_redemption_cancel.cancel_redemption, positional="code", fields=("reason",)
 )
 
 cmd_statement = hc.read(loyalty_statement.statement, positional="code", fields=("from_on to_on",))
