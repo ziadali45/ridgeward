@@ -29,6 +29,7 @@ from ridgeward import (
     commerce_revenue,
     commerce_unused,
     commerce_yield,
+    commerce_yield_banquet,
     commerce_yield_day,
     commerce_yield_parking,
 )
@@ -52,7 +53,9 @@ cmd_daily_series = hc.attention_read(commerce_daily.daily_series, "from_on to_on
 
 cmd_lodge_yield = hc.attention_read(commerce_yield.lodge_yield, "from_on to_on")
 
-cmd_banquet_conversion = hc.attention_read(commerce_yield.banquet_conversion, "by from_on to_on")
+cmd_banquet_conversion = hc.attention_read(
+    commerce_yield_banquet.banquet_conversion, "by from_on to_on"
+)
 
 cmd_loyalty_movement = hc.attention_read(
     commerce_loyalty.loyalty_movement, "from_on to_on point_value_cents"
