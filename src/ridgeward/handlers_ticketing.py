@@ -18,6 +18,7 @@ from ridgeward import (
     ticket_products,
     ticket_refunds,
     ticket_reports,
+    ticket_sale_create,
     ticket_sales,
     ticket_scans,
 )
@@ -63,7 +64,7 @@ cmd_gate_update = hc.write(
     fields=("name points_cost duplicate_window_minutes status notes",),
 )
 cmd_sell = hc.write(
-    ticket_sales.sell_pass,
+    ticket_sale_create.sell_pass,
     positional="code",
     fields=(
         ("product_code", "product"),

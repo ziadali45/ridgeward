@@ -14,6 +14,7 @@ from ridgeward import (
     exposure_reports,
     fatigue_flags,
     readiness,
+    standdown_clear,
     standdowns,
     wellness,
     wellness_sleep,
@@ -117,7 +118,7 @@ cmd_standdown_list = hc.read(
 )
 cmd_standdown_show = hc.read(standdowns.get_standdown, positional="code", fields=("as_of",))
 cmd_standdown_clear = hc.write(
-    standdowns.clear_standdown,
+    standdown_clear.clear_standdown,
     positional="code",
     fields=(("cleared_by_code", "cleared_by"), "cleared_on"),
 )

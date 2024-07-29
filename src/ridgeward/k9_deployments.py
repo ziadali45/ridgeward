@@ -51,7 +51,7 @@ def get_deployment(conn: records.Connection, code: str) -> dict[str, object]:
     return _deploy_dict(row)
 
 
-def _checked_return(
+def checked_return(
     deployed: datetime, returned_at: str | None, outcome: str | None, area: int
 ) -> tuple[str | None, str | None]:
     """Validate the return triple shared by create and close."""
@@ -106,7 +106,7 @@ def create_deployment(
     area = validation.require_int(area_searched_m2, "area_searched_m2", minimum=0, maximum=10**9)
     clean_reason = validation.optional_text(substitute_reason, "substitute_reason", max_length=500)
     clean_notes = validation.optional_text(notes, "notes")
-    returned_stamp, clean_outcome = _checked_return(deployed, returned_at, outcome, area)
+    returned_stamp, clean_outcome = checked_return(deployed, returned_at, outcome, area)
     with store.write_transaction():
         dog = k9_common.get_dog(store.conn, dog_code, deployed.date())
         if dog["status"] != "operational":
@@ -187,40 +187,3 @@ def create_deployment(
             detail,
         )
     return get_deployment(store.conn, clean_code)
-
-
-def close_deployment(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    returned_at: str,
-    outcome: str,
-    area_searched_m2: int = 0,
-) -> dict[str, object]:
-    area = validation.require_int(area_searched_m2, "area_searched_m2", minimum=0, maximum=10**9)
-    with store.write_transaction():
-        deployment = get_deployment(store.conn, code)
-        if not deployment["open"]:
-            raise ConflictError(
-                f"deployment {deployment['code']} already returned with "
-                f"outcome {deployment['outcome']}",
-                code="deployment_already_closed",
-            )
-        returned_stamp, clean_outcome = _checked_return(
-            timeutil.parse_stored_datetime(str(deployment["deployed_at"])),
-            returned_at,
-            outcome,
-            area,
-        )
-        store.update_stamped(
-            actor,
-            "close",
-            "k9_deployment",
-            records.record_id(deployment),
-            "UPDATE k9_deployments SET returned_at = ?, outcome = ?, "
-            "area_searched_m2 = ?, updated_at = ? WHERE id = ?",
-            (returned_stamp, clean_outcome, area),
-            {"code": deployment["code"], "outcome": clean_outcome, "area_m2": area},
-        )
-    return get_deployment(store.conn, code)

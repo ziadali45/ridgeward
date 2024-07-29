@@ -16,6 +16,7 @@ from ridgeward import (
     snow_run_planning,
     snow_runs,
     snow_service,
+    snow_service_advance,
     snow_source_adjustments,
     snow_sources,
     snow_windows,
@@ -137,7 +138,7 @@ cmd_service_list = hc.read(
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_service_advance = hc.write(
-    snow_service.advance_service, positional="code status", fields=("on",)
+    snow_service_advance.advance_service, positional="code status", fields=("on",)
 )
 cmd_service_overdue = hc.read(
     snow_service.overdue_service, fields=("as_of",), negative=hc.rows_negative

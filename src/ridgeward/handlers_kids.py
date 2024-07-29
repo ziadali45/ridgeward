@@ -17,6 +17,7 @@ import argparse
 from ridgeward import handlers_common as hc
 from ridgeward import (
     kids_attendance,
+    kids_carer_signout,
     kids_carers,
     kids_enrolment_cancel,
     kids_enrolments,
@@ -104,7 +105,7 @@ cmd_carer_list = hc.read(
     fields=(("room_code", "room"), ("member_code", "member"), "role status from_on to_on"),
 )
 cmd_carer_sign_out = hc.write(
-    kids_carers.sign_out_carer,
+    kids_carer_signout.sign_out_carer,
     fields=(("room_code", "room"), ("member_code", "member"), "duty_date at"),
 )
 cmd_check_in = hc.write(kids_attendance.check_in, positional="code", fields=("at", hc.NOTES))
