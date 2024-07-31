@@ -38,6 +38,20 @@ from ridgeward.export_fields_guest import SPA_THERAPIST_FIELDS as SPA_THERAPIST_
 from ridgeward.export_fields_guest import SPA_TREATMENT_FIELDS as SPA_TREATMENT_FIELDS
 from ridgeward.export_fields_guest import TOUR_PRODUCT_FIELDS as TOUR_PRODUCT_FIELDS
 from ridgeward.export_fields_guest import VENUE_FIELDS as VENUE_FIELDS
+from ridgeward.export_fields_ops import CONTRACTOR_FIELDS as CONTRACTOR_FIELDS
+from ridgeward.export_fields_ops import DEPLOYMENT_FIELDS as DEPLOYMENT_FIELDS
+from ridgeward.export_fields_ops import DOG_FIELDS as DOG_FIELDS
+from ridgeward.export_fields_ops import FACILITY_FIELDS as FACILITY_FIELDS
+from ridgeward.export_fields_ops import GATE_FIELDS as GATE_FIELDS
+from ridgeward.export_fields_ops import INSTRUCTOR_FIELDS as INSTRUCTOR_FIELDS
+from ridgeward.export_fields_ops import LESSON_PRODUCT_FIELDS as LESSON_PRODUCT_FIELDS
+from ridgeward.export_fields_ops import LIFT_FIELDS as LIFT_FIELDS
+from ridgeward.export_fields_ops import RENTAL_ITEM_FIELDS as RENTAL_ITEM_FIELDS
+from ridgeward.export_fields_ops import SNOWGUN_FIELDS as SNOWGUN_FIELDS
+from ridgeward.export_fields_ops import SNOWRUN_FIELDS as SNOWRUN_FIELDS
+from ridgeward.export_fields_ops import SNOWSOURCE_FIELDS as SNOWSOURCE_FIELDS
+from ridgeward.export_fields_ops import TICKET_PRODUCT_FIELDS as TICKET_PRODUCT_FIELDS
+from ridgeward.export_fields_ops import WORKORDER_FIELDS as WORKORDER_FIELDS
 from ridgeward.records_core import field_tuple
 
 MEMBER_FIELDS = ("code", "name", "role", "status", "phone", "email", "joined_on", "notes")
@@ -141,85 +155,3 @@ EXPOSURE_FIELDS: tuple[str, ...] = field_tuple(
 )
 
 ERROR_FIELDS: tuple[str, ...] = field_tuple("id at code exit_code command actor message")
-
-# Snowmaking register exports carry the inputs plus earned status.
-# Only a ready gun imports back: running is earned by a run, the
-# maintenance hold by open critical service, and retirement is
-# terminal. A source imports with its level as recorded. Runs are
-# workflow outcomes and never import.
-SNOWGUN_FIELDS: tuple[str, ...] = field_tuple(
-    "code name zone_code kind status rated_flow_lpm installed_on notes"
-)
-
-SNOWSOURCE_FIELDS: tuple[str, ...] = field_tuple(
-    "code name capacity_litres level_litres refill_lpm low_level_pct notes"
-)
-
-SNOWRUN_FIELDS: tuple[str, ...] = field_tuple(
-    "code gun_code zone_code source_code operator_code window_code status "
-    "starts_at ends_at planned_water_litres wet_bulb_c_x10 water_litres "
-    "energy_kwh_x10 snow_depth_cm notes"
-)
-
-# Facility register exports likewise: only an open facility imports
-# back, because restricted and closed can be safety holds with a
-# recorded reason. Contractors import as registered. Work orders are
-# workflow outcomes and never import.
-FACILITY_FIELDS: tuple[str, ...] = field_tuple(
-    "code name kind status capacity zone_code opened_on notes"
-)
-
-WORKORDER_FIELDS: tuple[str, ...] = field_tuple(
-    "code facility_code title category priority status requested_by_code "
-    "assigned_member_code contractor_code opened_on due_on "
-    "estimated_cost_cents actual_cost_cents completed_on notes"
-)
-
-CONTRACTOR_FIELDS: tuple[str, ...] = field_tuple(
-    "code name trade email phone insurance_expires_on status notes"
-)
-
-# Dog exports carry the register inputs plus earned status. Only a
-# training or resting dog imports back: operational is gated on a
-# valid avalanche-search certification and retirement is terminal.
-# Deployments are incident workflow outcomes and never import.
-DOG_FIELDS: tuple[str, ...] = field_tuple("code name breed born_on sex status handler_code notes")
-
-DEPLOYMENT_FIELDS: tuple[str, ...] = field_tuple(
-    "code dog_code incident_code handler_code deployed_at returned_at "
-    "outcome area_searched_m2 notes"
-)
-
-# Lift, school, and ticketing register exports carry the register
-# inputs plus status. Operating, maintenance, and closed lifts are
-# earned through checks, inspections, defects, and the operating
-# day; a rented item through a rental; retired lesson and ticket
-# products and non-active instructors through their status commands.
-# Import refuses to fabricate any of those: only a standby lift, an
-# active instructor or product, and an available item import back.
-# A gate has no earned state, so it imports open or closed as
-# recorded.
-LIFT_FIELDS: tuple[str, ...] = field_tuple(
-    "code zone_code name kind status capacity_per_hour length_m vertical_m "
-    "carriers wind_limit_kmh installed_on notes"
-)
-
-INSTRUCTOR_FIELDS: tuple[str, ...] = field_tuple(
-    "code member_code cert_level languages disciplines status notes"
-)
-
-LESSON_PRODUCT_FIELDS: tuple[str, ...] = field_tuple(
-    "code name kind discipline duration_minutes max_students price_cents "
-    "cancel_fee_pct status notes"
-)
-
-RENTAL_ITEM_FIELDS: tuple[str, ...] = field_tuple("code kind size status daily_rate_cents notes")
-
-TICKET_PRODUCT_FIELDS: tuple[str, ...] = field_tuple(
-    "code name kind validity_days points price_cents age_band min_age max_age "
-    "zone_code refund_cutoff_on status notes"
-)
-
-GATE_FIELDS: tuple[str, ...] = field_tuple(
-    "code zone_code name points_cost duplicate_window_minutes status notes"
-)
