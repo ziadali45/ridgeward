@@ -28,15 +28,15 @@ from ridgeward.export_fields import (
     STANDDOWN_FIELDS,
 )
 from ridgeward.store import Store
-from ridgeward.transfer_fields import (
+from ridgeward.transfer_coerce import (
     _bool_field,
     _optional_int_field,
     _optional_text_field,
-    _Record,
     _required_int_field,
     _text_field,
     _weekdays_field,
 )
+from ridgeward.transfer_fields import _Record
 
 
 def _terrain_common(record: dict[str, object]) -> dict[str, str]:
