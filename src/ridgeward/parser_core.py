@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import handlers_ops
+from ridgeward import handlers_ops, handlers_transfer
 from ridgeward.exports import EXPORT_KINDS
 from ridgeward.transfer import IMPORT_KINDS
 
@@ -61,18 +61,18 @@ def add_core_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) 
     export.add_argument("kind", choices=EXPORT_KINDS)
     export.add_argument("--format", choices=("json", "csv"), default="json")
     export.add_argument("--output", help="write to this file instead of stdout")
-    export.set_defaults(handler=handlers_ops.cmd_export)
+    export.set_defaults(handler=handlers_transfer.cmd_export)
 
     import_parser = sub.add_parser("import", help="import records from JSON or CSV")
     import_parser.add_argument("kind", choices=IMPORT_KINDS)
     import_parser.add_argument("file")
     import_parser.add_argument("--format", choices=("json", "csv"))
-    import_parser.set_defaults(handler=handlers_ops.cmd_import)
+    import_parser.set_defaults(handler=handlers_transfer.cmd_import)
 
     backup_parser = sub.add_parser("backup", help="back up the database file")
     backup_parser.add_argument("destination")
     backup_parser.add_argument("--force", action="store_true")
-    backup_parser.set_defaults(handler=handlers_ops.cmd_backup)
+    backup_parser.set_defaults(handler=handlers_transfer.cmd_backup)
 
     restore = sub.add_parser("restore", help="restore the database from a backup")
     restore.add_argument("source")
