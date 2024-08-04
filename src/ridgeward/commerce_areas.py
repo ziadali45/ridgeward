@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 from ridgeward import (
     banquet_reports,
-    dining_reports,
+    dining_revenue,
     event_reports,
     kids_revenue,
     lodge_revenue,
@@ -28,7 +28,7 @@ from ridgeward import (
 
 __all__ = [
     "banquet_reports",
-    "dining_reports",
+    "dining_revenue",
     "event_reports",
     "kids_revenue",
     "lodge_revenue",

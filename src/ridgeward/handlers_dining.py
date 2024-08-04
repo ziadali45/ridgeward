@@ -15,6 +15,7 @@ from ridgeward import (
     dining_menu_items,
     dining_menus,
     dining_reports,
+    dining_revenue,
     dining_roster,
     dining_stock,
     dining_tab_items,
@@ -153,7 +154,7 @@ cmd_roster_list = hc.read(
     ),
 )
 cmd_summary = hc.attention_read(dining_reports.summary, "as_of")
-cmd_revenue = hc.read(dining_reports.revenue, fields=("by from_on to_on",))
+cmd_revenue = hc.read(dining_revenue.revenue, fields=("by from_on to_on",))
 cmd_waste_report = hc.read(
     dining_waste.waste_report,
     fields=(("venue_code", "venue"), "from_on to_on"),
