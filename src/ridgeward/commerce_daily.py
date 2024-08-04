@@ -40,7 +40,7 @@ _DAILY_ASKS: tuple[
     ),
     (
         "dining",
-        areas.revenue_leaf(areas.dining_reports.revenue, by="day"),
+        areas.revenue_leaf(areas.dining_revenue.revenue, by="day"),
         "total_cents",
     ),
     (
