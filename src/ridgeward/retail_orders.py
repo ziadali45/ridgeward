@@ -17,24 +17,9 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import refuse
 from ridgeward.retail_shops import get_shop
+from ridgeward.retail_suppliers import get_supplier
 from ridgeward.store import Store
-from ridgeward.vocab_retail import MAX_LEAD_DAYS, ORDER_STATUSES, SUPPLIER_STATUSES
-
-_SUPPLIER_SELECT = (
-    "SELECT u.*, "
-    "(SELECT COUNT(*) FROM retail_purchase_orders o WHERE o.supplier_id = u.id) "
-    "AS orders_count, "
-    "(SELECT COUNT(*) FROM retail_purchase_orders o WHERE o.supplier_id = u.id "
-    "AND o.status != 'received') AS open_orders "
-    "FROM retail_suppliers u "
-)
-_SUPPLIER_FIELDS: tuple[str, ...] = records.field_tuple(
-    "id code name contact lead_days status orders_count open_orders notes"
-)
-
-get_supplier = records.code_getter(
-    _SUPPLIER_SELECT + "WHERE u.code = ?", _SUPPLIER_FIELDS, "retail supplier", "supplier_not_found"
-)
+from ridgeward.vocab_retail import ORDER_STATUSES
 
 _ORDER_SELECT = (
     "SELECT o.*, u.code AS supplier_code, s.code AS shop_code, "
@@ -107,40 +92,6 @@ def order_lines(conn: records.Connection, order_pk: int) -> list[dict[str, objec
         ) * dc.num(line, "unit_cost_cents")
         lines.append(line)
     return lines
-
-
-def create_supplier(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    contact: str = "",
-    lead_days: int = 7,
-    status: str = "active",
-    notes: str = "",
-) -> dict[str, object]:
-    clean_code = validation.require_code(code, "supplier code")
-    with store.write_transaction():
-        dc.create_coded(
-            store,
-            actor,
-            "retail_suppliers",
-            "retail_supplier",
-            "retail supplier",
-            "duplicate_supplier_code",
-            clean_code,
-            columns="code name contact lead_days status notes",
-            values=(
-                clean_code,
-                dc.clean_name(name),
-                validation.optional_text(contact, "contact", max_length=200),
-                validation.require_int(lead_days, "lead_days", minimum=0, maximum=MAX_LEAD_DAYS),
-                validation.require_choice(status, "status", SUPPLIER_STATUSES),
-                dc.clean_notes(notes),
-            ),
-        )
-    return get_supplier(store.conn, clean_code)
 
 
 def create_order(
