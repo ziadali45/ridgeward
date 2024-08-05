@@ -55,7 +55,7 @@ _DAILY_ASKS: tuple[
     ),
     (
         "school",
-        areas.revenue_leaf(areas.school_reports.revenue, group_by="day"),
+        areas.revenue_leaf(areas.school_revenue.revenue, group_by="day"),
         "net_cents",
     ),
     (
