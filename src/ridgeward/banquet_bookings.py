@@ -26,7 +26,7 @@ from ridgeward.banquet_common import booking_money, deposit_schedule, register, 
 from ridgeward.banquet_coordinators import get_coordinator, require_active_coordinator
 from ridgeward.banquet_packages import get_package, require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
-from ridgeward.register_lists import booking_listing
+from ridgeward.register_window import booking_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
