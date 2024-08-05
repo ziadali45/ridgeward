@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
-from ridgeward.register_lists import booking_listing
+from ridgeward.register_window import booking_listing
 from ridgeward.spa_common import buffered_end
 from ridgeward.spa_rooms import get_room
 from ridgeward.spa_therapists import get_therapist
