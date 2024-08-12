@@ -7,15 +7,8 @@ interval, consumption, and wear arithmetic is checkable by hand:
 a 250-hour oil interval from 2,000 hours falls due at 2,250.
 """
 
-from cli_support import (
-    Cli,
-    coded_seed,
-    day_offset,
-    flags,
-    leaf_helpers,
-    seed_member,
-    validation_error,
-)
+from area_support import coded_seed, leaf_helpers, validation_error
+from cli_support import Cli, day_offset, flags, seed_member
 
 TODAY = day_offset(0)
 YESTERDAY = day_offset(-1)
