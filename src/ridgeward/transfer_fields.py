@@ -10,17 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ridgeward import validation
+from ridgeward import transfer_coerce, validation
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-from ridgeward.transfer_coerce import (
-    _bool_field,
-    _optional_int_field,
-    _optional_text_field,
-    _required_int_field,
-    _set_field,
-    _text_field,
-)
 
 _Record = dict[str, object]
 _Importer = Callable[[Store, str, _Record], _Record]
@@ -44,25 +36,25 @@ def _build_kwargs(spec: str, record: _Record) -> dict[str, object]:
     kwargs: dict[str, object] = {}
     for token in spec.split():
         if token.endswith("?"):
-            kwargs[token[:-1]] = _optional_text_field(record, token[:-1])
+            kwargs[token[:-1]] = transfer_coerce._optional_text_field(record, token[:-1])
         elif token.endswith("!"):
-            kwargs[token[:-1]] = _required_int_field(record, token[:-1])
+            kwargs[token[:-1]] = transfer_coerce._required_int_field(record, token[:-1])
         elif "~" in token:
             field, _, default = token.partition("~")
-            value = _optional_int_field(record, field)
+            value = transfer_coerce._optional_int_field(record, field)
             if value is None and default:
                 value = int(default)
             kwargs[field] = value
         elif token.endswith("*"):
-            kwargs[token[:-1]] = _set_field(record, token[:-1])
+            kwargs[token[:-1]] = transfer_coerce._set_field(record, token[:-1])
         elif "#" in token:
             field, _, default = token.partition("#")
-            kwargs[field] = _bool_field(record, field, default == "true")
+            kwargs[field] = transfer_coerce._bool_field(record, field, default == "true")
         elif "=" in token:
             field, _, default = token.partition("=")
-            kwargs[field] = _text_field(record, field, default) or default
+            kwargs[field] = transfer_coerce._text_field(record, field, default) or default
         else:
-            kwargs[token] = _text_field(record, token)
+            kwargs[token] = transfer_coerce._text_field(record, token)
     return kwargs
 
 
@@ -86,7 +78,7 @@ def _register_importer(
         validation.reject_unknown_fields(record, fields, label)
         if gate is not None:
             allowed, default, code, message = gate
-            status = _text_field(record, "status", default) or default
+            status = transfer_coerce._text_field(record, "status", default) or default
             if status not in allowed:
                 raise ValidationError(message(status), code=code)
         if refuse is not None:
@@ -125,7 +117,7 @@ def _zero_gate(field: str, label: str, code: str, earned_text: str) -> Callable[
     """
 
     def refuse(record: _Record) -> None:
-        value = _optional_int_field(record, field)
+        value = transfer_coerce._optional_int_field(record, field)
         if value:
             raise ValidationError(
                 f"{label} {field} {value} cannot be imported; only zero imports, and {earned_text}",
