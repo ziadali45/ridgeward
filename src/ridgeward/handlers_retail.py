@@ -26,6 +26,7 @@ from ridgeward import (
     retail_shops,
     retail_shrinkage,
     retail_stock,
+    retail_suppliers,
 )
 from ridgeward.config import Settings
 from ridgeward.store import Store
@@ -100,7 +101,7 @@ cmd_stock_adjust = hc.write(
     retail_stock.adjust_stock, fields=(("product_code", "product"), "delta_units kind reason at")
 )
 cmd_supplier_add = hc.write(
-    retail_orders.create_supplier,
+    retail_suppliers.create_supplier,
     fields=("code name", hc.blank("contact"), "lead_days status", hc.NOTES),
 )
 cmd_po_add = hc.write(

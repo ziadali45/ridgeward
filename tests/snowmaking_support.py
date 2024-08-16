@@ -6,7 +6,7 @@ SRC-01 holding 800,000 of 1,000,000 litres refilling at 500
 litres/minute. All dates sit in January 2026 or earlier.
 """
 
-from cli_support import validation_error
+from area_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flags, seed_member, seed_zone
 
 

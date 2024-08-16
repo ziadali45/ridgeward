@@ -8,7 +8,7 @@ a reorder point of 5, so low by exactly one unit of shortfall),
 wax 1200 tax-free at cost 500.
 """
 
-from cli_support import validation_error
+from area_support import validation_error
 from conftest import DAY, Cli, coded_seed, flags, leaf_helpers, seed_zone
 
 

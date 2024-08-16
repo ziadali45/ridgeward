@@ -16,7 +16,8 @@ from datetime import timedelta
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.banquet_bookings import check_holds, get_booking
+from ridgeward.banquet_booking_window import check_holds
+from ridgeward.banquet_bookings import get_booking
 from ridgeward.banquet_common import (
     booking_money,
 )

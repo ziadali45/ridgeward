@@ -65,7 +65,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "dining",
         "closed_day",
-        areas.revenue_leaf(areas.dining_reports.revenue, by="venue"),
+        areas.revenue_leaf(areas.dining_revenue.revenue, by="venue"),
         ("total_cents",),
         None,
         "total_cents",
@@ -95,7 +95,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "school",
         "starts_at",
-        areas.revenue_leaf(areas.school_reports.revenue, group_by="product"),
+        areas.revenue_leaf(areas.school_revenue.revenue, group_by="product"),
         ("gross_cents", "cancel_fees_cents"),
         "refunds_cents",
         "net_cents",
@@ -165,7 +165,7 @@ def _rental_row(conn: sqlite3.Connection, start: str | None, end: str | None) ->
     beside lesson money; the reconciliation splits it out so
     equipment hire is not hidden inside teaching revenue.
     """
-    payload = areas.school_reports.revenue(conn, group_by="product", from_on=start, to_on=end)
+    payload = areas.school_revenue.revenue(conn, group_by="product", from_on=start, to_on=end)
     total = cc.num(payload, "rental_total_cents")
     return {
         "area": "rentals",

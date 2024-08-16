@@ -15,7 +15,8 @@ from datetime import datetime
 
 from ridgeward import records, stem_booking_status, timeutil, tour_common
 from ridgeward.banquet_booking_changes import planned_staffing
-from ridgeward.banquet_bookings import check_holds, get_booking
+from ridgeward.banquet_booking_window import check_holds
+from ridgeward.banquet_bookings import get_booking
 from ridgeward.banquet_common import (
     cancellation_terms,
     move_status,

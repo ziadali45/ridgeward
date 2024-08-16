@@ -9,7 +9,7 @@ exactly 54 months that day: preschool band, inside the programme
 bounds, with sibling and late arithmetic on round cents.
 """
 
-from cli_support import validation_error
+from area_support import validation_error
 from conftest import DAY, Cli, flag_values, flags, leaf_helpers, seed_member
 
 LEAD_CERTS = ("first_aid", "advanced_medical")
