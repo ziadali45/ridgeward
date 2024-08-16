@@ -1,6 +1,7 @@
 """Seed builders for the terrain boundary, feature, and repair suites."""
 
-from cli_support import Cli, area_error, flags, seed_member, seed_zone, validation_error
+from area_support import area_error, validation_error
+from cli_support import Cli, flags, seed_member, seed_zone
 
 
 def seed_terrain_base(cli: Cli) -> None:

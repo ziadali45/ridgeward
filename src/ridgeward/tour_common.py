@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from ridgeward import records, timeutil
-from ridgeward.register_lists import window_rows
+from ridgeward.register_window import window_rows
 from ridgeward.stem_registers import StemRegisters
 from ridgeward.stem_status import audit_status
 

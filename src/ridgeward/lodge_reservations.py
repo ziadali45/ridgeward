@@ -19,7 +19,7 @@ from ridgeward.lodge_catalog import get_property, get_room_type, require_open_pr
 from ridgeward.lodge_common import nightly_rates, register, require_inventory
 from ridgeward.lodge_fees import deposit_due_cents
 from ridgeward.lodge_folio_totals import folio_totals
-from ridgeward.register_lists import booking_listing
+from ridgeward.register_window import booking_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import MAX_NIGHTS, MAX_PARTY_SIZE, PAYMENT_METHODS, RESERVATION_STATUSES

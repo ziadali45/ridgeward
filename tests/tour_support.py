@@ -8,7 +8,7 @@ and party sizes are chosen so discount and cancellation arithmetic
 lands on exact, checkable cents.
 """
 
-from cli_support import validation_error
+from area_support import validation_error
 from conftest import DAY, Cli, area_helpers, flag_values, flags, seed_member
 
 GUIDE_CERTS = ("patrol", "first_aid", "avalanche_level_1", "avalanche_level_2")

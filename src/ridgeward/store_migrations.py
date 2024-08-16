@@ -19,13 +19,25 @@ if TYPE_CHECKING:
     from ridgeward.store import Store
 
 
-def table_names(store: Store) -> set[str]:
-    rows = store.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
-    return {str(row["name"]) for row in rows}
+def table_names(conn: sqlite3.Connection) -> set[str]:
+    """Every table present, for schema checks on any connection."""
+    rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+    return {str(row[0]) for row in rows}
+
+
+def read_schema_version(conn: sqlite3.Connection) -> int:
+    """The recorded schema version, 0 when the meta row is absent.
+
+    One reader for the store, backup validation, and health, so
+    the three can never disagree about which schema a file holds.
+    Index access serves both row factories and plain tuples.
+    """
+    row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+    return int(row[0]) if row is not None else 0
 
 
 def verify_schema(store: Store) -> None:
-    tables = table_names(store)
+    tables = table_names(store.conn)
     if "meta" not in tables:
         raise DatabaseNotInitializedError(
             f"{store.db_path} is not a Ridgeward database; run 'ridgeward init' first"
@@ -44,7 +56,7 @@ def migrate(store: Store) -> None:
     versions = [version for version, _ in MIGRATIONS]
     if versions != list(range(1, len(versions) + 1)):
         raise EnvironmentError_("migration list is not contiguous")
-    tables = table_names(store)
+    tables = table_names(store.conn)
     current = store.schema_version() if "meta" in tables else 0
     # Migrations are schema mechanics, not domain mutations: they
     # run before any principal can exist.

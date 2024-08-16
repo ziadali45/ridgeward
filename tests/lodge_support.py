@@ -8,7 +8,7 @@ checkable cents: two base nights total 19,998 and the 25
 percent deposit due is 5,000 (4,999.5 rounded half up).
 """
 
-from cli_support import flag_error_factory, refused_factory, validation_error
+from area_support import flag_error_factory, refused_factory, validation_error
 from conftest import DAY, Cli, area_helpers, coded_seed, flags
 
 __all__ = ["DAY"]

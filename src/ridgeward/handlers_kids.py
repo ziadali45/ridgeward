@@ -19,6 +19,7 @@ from ridgeward import (
     kids_attendance,
     kids_carer_signout,
     kids_carers,
+    kids_checkout,
     kids_enrolment_cancel,
     kids_enrolments,
     kids_incidents,
@@ -110,7 +111,7 @@ cmd_carer_sign_out = hc.write(
 )
 cmd_check_in = hc.write(kids_attendance.check_in, positional="code", fields=("at", hc.NOTES))
 cmd_check_out = hc.write(
-    kids_attendance.check_out,
+    kids_checkout.check_out,
     positional="code",
     fields=(("pickup_name", "pickup"), "at"),
 )

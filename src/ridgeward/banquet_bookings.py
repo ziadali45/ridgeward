@@ -19,24 +19,20 @@ tiers by whole days of notice against what was actually paid.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
-
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, tour_common, validation
+from ridgeward import records, timeutil, validation
+from ridgeward.banquet_booking_window import _event_window, check_holds
 from ridgeward.banquet_common import booking_money, deposit_schedule, register, required_staffing
 from ridgeward.banquet_coordinators import get_coordinator, require_active_coordinator
 from ridgeward.banquet_packages import get_package, require_active_package, require_minimum_guests
 from ridgeward.banquet_spaces import get_space, require_layout_capacity, require_open_space
-from ridgeward.errors import ValidationError
-from ridgeward.register_lists import booking_listing
+from ridgeward.register_window import booking_listing
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
-    BOOKING_OCCUPYING_STATUSES,
     BOOKING_STATUSES,
     EVENT_KINDS,
     LAYOUTS,
-    MAX_EVENT_MINUTES,
     MAX_GUESTS,
 )
 
@@ -99,44 +95,6 @@ def _booking_dict(row: records.Row) -> dict[str, object]:
 get_booking = dc.mapped_getter(
     _BOOKING_SELECT + "WHERE b.code = ?", "banquet booking", "booking_not_found", _booking_dict
 )
-
-
-def _event_window(starts_at: str, ends_at: str) -> tuple[datetime, datetime]:
-    starts, ends = timeutil.event_window(
-        starts_at, ends_at, message="ends_at must be after starts_at", code="invalid_window"
-    )
-    if ends - starts > timedelta(minutes=MAX_EVENT_MINUTES):
-        raise ValidationError(
-            f"an event runs at most {MAX_EVENT_MINUTES} minutes", code="event_too_long"
-        )
-    return starts, ends
-
-
-def check_holds(
-    conn: records.Connection,
-    *,
-    space: dict[str, object],
-    coordinator: dict[str, object] | None,
-    starts: datetime,
-    ends: datetime,
-    exclude_booking_pk: int | None = None,
-) -> None:
-    """Space and coordinator overlap rules for one slot."""
-    owners = [("space_id", records.record_id(space), f"space {space['code']}")]
-    if coordinator is not None:
-        owners.append(
-            ("coordinator_id", records.record_id(coordinator), f"coordinator {coordinator['code']}")
-        )
-    tour_common.require_no_overlaps(
-        conn,
-        tuple(owners),
-        table="banquet_bookings",
-        starts_at=starts,
-        ends_at=ends,
-        occupying=BOOKING_OCCUPYING_STATUSES,
-        error_code="banquet_overlap",
-        exclude_booking_pk=exclude_booking_pk,
-    )
 
 
 def create_booking(

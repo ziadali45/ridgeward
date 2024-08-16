@@ -8,7 +8,7 @@ monthly inspection on 2026-01-01 (due 2026-01-31) and, per day, a
 passing pre-operation check.
 """
 
-from cli_support import validation_error
+from area_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 ITEMS = (
