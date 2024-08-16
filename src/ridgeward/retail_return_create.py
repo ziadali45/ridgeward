@@ -10,9 +10,10 @@ any exchange against the refund in one transaction.
 from __future__ import annotations
 
 from ridgeward import dining_common as dc
-from ridgeward import records, validation
-from ridgeward.retail_common import line_money, refuse
+from ridgeward import validation
+from ridgeward.retail_common import refuse
 from ridgeward.retail_products import get_product
+from ridgeward.retail_return_exchange import ring_exchange
 from ridgeward.retail_returns import get_return
 from ridgeward.retail_sales import get_sale, sale_lines
 from ridgeward.retail_stock import move_stock
@@ -115,38 +116,16 @@ def create_return(
                 "return_exceeds_sold",
             )
         refund = _cumulative_refund(lines, prior_units + clean_quantity) - prior_refunded
-        exchange_cents = 0
-        exchange_pk: int | None = None
-        if exchange_product_code:
-            exchange = get_product(store.conn, exchange_product_code)
-            if exchange["shop_code"] != sale["shop_code"]:
-                refuse(
-                    f"exchange product {exchange['code']} belongs to {exchange['shop_code']},"
-                    f"sale {sale['code']} is at {sale['shop_code']}",
-                    "product_wrong_shop",
-                )
-            if exchange["status"] != "active":
-                refuse(
-                    f"exchange product {exchange['code']} is discontinued", "product_discontinued"
-                )
-            exchange_cents = line_money(
-                clean_exchange_qty,
-                dc.num(exchange, "price_cents"),
-                dc.num(exchange, "cost_cents"),
-                0,
-                dc.num(exchange, "tax_bps"),
-            )["total_cents"]
-            exchange_pk = records.record_id(exchange)
-            move_stock(
-                store,
-                actor,
-                exchange,
-                "exchange_out",
-                -clean_exchange_qty,
-                reason=clean_reason,
-                ref_code=clean_code,
-                occurred_text=format_datetime(returned),
-            )
+        exchange_cents, exchange_pk = ring_exchange(
+            store,
+            actor,
+            sale,
+            exchange_product_code=exchange_product_code,
+            exchange_quantity=clean_exchange_qty,
+            reason=clean_reason,
+            return_code=clean_code,
+            returned=returned,
+        )
         dc.create_coded(
             store,
             actor,
