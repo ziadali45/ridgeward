@@ -1,0 +1,196 @@
+"""Retail return creation: window, refund allocation, exchange.
+
+Split from ``retail_returns``, which keeps the return register
+reads. Creating a return checks the whole-day window, allocates
+units first-in-first-out across the sale's lines so the refund
+is exact to the cent, restocks or shrinks the units, and nets
+any exchange against the refund in one transaction.
+"""
+
+from __future__ import annotations
+
+from ridgeward import dining_common as dc
+from ridgeward import records, validation
+from ridgeward.retail_common import line_money, refuse
+from ridgeward.retail_products import get_product
+from ridgeward.retail_returns import get_return
+from ridgeward.retail_sales import get_sale, sale_lines
+from ridgeward.retail_stock import move_stock
+from ridgeward.store import Store
+from ridgeward.timeutil import format_datetime, parse_stored_datetime
+from ridgeward.vocab_retail import (
+    MAX_LINE_QUANTITY,
+    PAYMENT_METHODS,
+    RETURN_CONDITIONS,
+    RETURN_WINDOW_DAYS,
+)
+
+
+def _cumulative_refund(lines: list[dict[str, object]], returned_units: int) -> int:
+    """Exact refund for the first ``returned_units`` across lines.
+
+    Each line contributes its pro-rata share of its exact total,
+    rounded half up on the cumulative allocation, so the final
+    unit of a line refunds whatever rounding the earlier units
+    left behind.
+    """
+    remaining = returned_units
+    refund = 0
+    for line in lines:
+        if remaining <= 0:
+            break
+        allocated = min(remaining, dc.num(line, "quantity"))
+        refund += dc.ratio_round(dc.num(line, "total_cents") * allocated, dc.num(line, "quantity"))
+        remaining -= allocated
+    return refund
+
+
+def create_return(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    sale_code: str,
+    product_code: str,
+    quantity: int,
+    condition: str = "restockable",
+    method: str = "card",
+    reason: str | None = None,
+    exchange_product_code: str | None = None,
+    exchange_quantity: int = 0,
+    returned_at: str | None = None,
+    notes: str = "",
+) -> dict[str, object]:
+    clean_code = validation.require_code(code, "return code")
+    clean_quantity = validation.require_int(
+        quantity, "quantity", minimum=1, maximum=MAX_LINE_QUANTITY
+    )
+    clean_condition = validation.require_choice(condition, "condition", RETURN_CONDITIONS)
+    clean_method = validation.require_choice(method, "method", PAYMENT_METHODS)
+    clean_reason = dc.require_reason(reason, "take a return")
+    clean_exchange_qty = validation.require_int(
+        exchange_quantity, "exchange_quantity", minimum=0, maximum=MAX_LINE_QUANTITY
+    )
+    if bool(exchange_product_code) != bool(clean_exchange_qty):
+        refuse("an exchange names both a product and a quantity", "exchange_incomplete")
+    returned = dc.moment(returned_at, "returned_at")
+    with store.write_transaction():
+        sale = get_sale(store.conn, sale_code)
+        if sale["status"] != "completed":
+            refuse(
+                f"sale {sale['code']} is {sale['status']}; only completed sales take returns",
+                "sale_not_completed",
+            )
+        completed_day = parse_stored_datetime(str(sale["completed_at"])).date()
+        days_since = (returned.date() - completed_day).days
+        if days_since < 0:
+            refuse(
+                f"return on {returned.date()} predates sale {sale['code']} "
+                f"completed {completed_day}",
+                "return_before_sale",
+            )
+        if days_since > RETURN_WINDOW_DAYS:
+            refuse(
+                f"sale {sale['code']} completed {days_since} days ago,"
+                f"outside the {RETURN_WINDOW_DAYS}-day return window",
+                "return_window_expired",
+            )
+        product = get_product(store.conn, product_code)
+        lines = [
+            line for line in sale_lines(store.conn, sale) if line["product_code"] == product["code"]
+        ]
+        sold = sum(dc.num(line, "quantity") for line in lines)
+        prior = store.conn.execute(
+            "SELECT COALESCE(SUM(quantity), 0) AS units, "
+            "COALESCE(SUM(refund_cents), 0) AS refunded FROM retail_returns "
+            "WHERE sale_id = ? AND product_id = ?",
+            (sale["id"], product["id"]),
+        ).fetchone()
+        prior_units, prior_refunded = int(prior["units"]), int(prior["refunded"])
+        if clean_quantity > sold - prior_units:
+            refuse(
+                f"sale {sale['code']} sold {sold} of {product['code']} "
+                f"and {prior_units} already returned;"
+                f"cannot return {clean_quantity}",
+                "return_exceeds_sold",
+            )
+        refund = _cumulative_refund(lines, prior_units + clean_quantity) - prior_refunded
+        exchange_cents = 0
+        exchange_pk: int | None = None
+        if exchange_product_code:
+            exchange = get_product(store.conn, exchange_product_code)
+            if exchange["shop_code"] != sale["shop_code"]:
+                refuse(
+                    f"exchange product {exchange['code']} belongs to {exchange['shop_code']},"
+                    f"sale {sale['code']} is at {sale['shop_code']}",
+                    "product_wrong_shop",
+                )
+            if exchange["status"] != "active":
+                refuse(
+                    f"exchange product {exchange['code']} is discontinued", "product_discontinued"
+                )
+            exchange_cents = line_money(
+                clean_exchange_qty,
+                dc.num(exchange, "price_cents"),
+                dc.num(exchange, "cost_cents"),
+                0,
+                dc.num(exchange, "tax_bps"),
+            )["total_cents"]
+            exchange_pk = records.record_id(exchange)
+            move_stock(
+                store,
+                actor,
+                exchange,
+                "exchange_out",
+                -clean_exchange_qty,
+                reason=clean_reason,
+                ref_code=clean_code,
+                occurred_text=format_datetime(returned),
+            )
+        dc.create_coded(
+            store,
+            actor,
+            "retail_returns",
+            "retail_return",
+            "retail return",
+            "duplicate_return_code",
+            clean_code,
+            columns=(
+                "code sale_id product_id quantity condition refund_cents "
+                "exchange_product_id exchange_quantity exchange_cents net_cents method "
+                "reason returned_at notes "
+            ),
+            values=(
+                clean_code,
+                sale["id"],
+                product["id"],
+                clean_quantity,
+                clean_condition,
+                refund,
+                exchange_pk,
+                clean_exchange_qty,
+                exchange_cents,
+                refund - exchange_cents,
+                clean_method,
+                clean_reason,
+                format_datetime(returned),
+                validation.optional_text(notes, "notes"),
+            ),
+        )
+        restockable = clean_condition == "restockable"
+        move_stock(
+            store,
+            actor,
+            product,
+            "return_restock" if restockable else "damaged_return",
+            clean_quantity if restockable else 0,
+            reason=clean_reason,
+            ref_code=clean_code,
+            occurred_text=format_datetime(returned),
+            cost_units=None if restockable else clean_quantity,
+        )
+    result = get_return(store.conn, clean_code)
+    result["days_since_sale"] = days_since
+    result["window_days_remaining"] = RETURN_WINDOW_DAYS - days_since
+    result["stock_units"] = get_product(store.conn, product_code)["stock_units"]
+    return result
