@@ -19,6 +19,7 @@ from ridgeward import (
     retail_products,
     retail_receiving,
     retail_reports,
+    retail_return_create,
     retail_returns,
     retail_sale_lines,
     retail_sales,
@@ -83,7 +84,7 @@ cmd_sale_void = hc.write(
     retail_sales_settlement.void_sale, positional="code", fields=("reason at",)
 )
 cmd_return_add = hc.write(
-    retail_returns.create_return,
+    retail_return_create.create_return,
     fields=(
         "code",
         ("sale_code", "sale"),
