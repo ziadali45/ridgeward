@@ -21,6 +21,7 @@ from ridgeward import (
     kids_carers,
     kids_checkout,
     kids_enrolment_cancel,
+    kids_enrolment_create,
     kids_enrolments,
     kids_incidents,
     kids_pickups,
@@ -63,7 +64,7 @@ cmd_programme_update = hc.write(
     ),
 )
 cmd_enrolment_add = hc.write(
-    kids_enrolments.create_enrolment,
+    kids_enrolment_create.create_enrolment,
     fields=(
         "code",
         ("programme_code", "programme"),
