@@ -19,6 +19,7 @@ from ridgeward import (
     forecast_publish,
     forecast_regions,
     forecast_reports,
+    forecast_retire,
     forecast_trends,
 )
 from ridgeward import handlers_common as hc
@@ -58,7 +59,7 @@ cmd_bulletin_update = hc.write(
 cmd_bulletin_advance = hc.write(forecast_editing.advance_bulletin, positional="code status")
 cmd_bulletin_publish = hc.write(forecast_publish.publish_bulletin, positional="code reviewer")
 cmd_bulletin_supersede = hc.write(
-    forecast_publish.supersede_bulletin,
+    forecast_retire.supersede_bulletin,
     positional="code with_bulletin reviewer",
 )
 cmd_rating_set = hc.write(
@@ -89,7 +90,7 @@ cmd_forecast_stale = hc.read(
 )
 cmd_forecast_diff = hc.read(forecast_evidence.diff_bulletins, positional="old new")
 cmd_forecast_expire = hc.write(
-    forecast_publish.expire_bulletins, fields=("at",), negative=hc.key_negative("count")
+    forecast_retire.expire_bulletins, fields=("at",), negative=hc.key_negative("count")
 )
 cmd_problem_trends = hc.read(
     forecast_trends.problem_trends, fields=("at days", ("region_code", "region"))
