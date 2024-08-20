@@ -51,7 +51,7 @@ _SPECS: tuple[_Spec, ...] = (
     (
         "retail",
         "completed_day",
-        areas.revenue_leaf(areas.retail_reports.revenue, by="shop"),
+        areas.revenue_leaf(areas.retail_revenue.revenue, by="shop"),
         ("total_cents",),
         "refunds_cents",
         "net_total_cents",
