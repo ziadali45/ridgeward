@@ -18,6 +18,7 @@ from ridgeward import (
     standdowns,
     wellness,
     wellness_sleep,
+    wellness_submit,
     wellness_trends,
 )
 from ridgeward import handlers_common as hc
@@ -47,7 +48,7 @@ def _summary_negative(payload: object, _args: argparse.Namespace) -> bool:
 
 
 cmd_checkin = hc.write(
-    wellness.submit_checkin,
+    wellness_submit.submit_checkin,
     fields=(
         ("member_code", "member"),
         "on_date sleep_minutes fatigue soreness illness",

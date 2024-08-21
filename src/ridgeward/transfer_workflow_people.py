@@ -14,7 +14,7 @@ from __future__ import annotations
 from ridgeward import debrief_actions as _actions
 from ridgeward import standdowns as _standdowns
 from ridgeward import validation
-from ridgeward import wellness as _wellness
+from ridgeward import wellness_submit as _wellness
 from ridgeward.errors import ValidationError
 from ridgeward.export_fields import ACTION_FIELDS, CHECKIN_FIELDS, STANDDOWN_FIELDS
 from ridgeward.store import Store
