@@ -8,6 +8,7 @@ from ridgeward import (
     avalanche_reports,
     evacplans,
     liftevac,
+    liftevac_batches,
     liftevac_queries,
     materials,
     materials_movements,
@@ -100,7 +101,7 @@ cmd_evac_start = hc.write(
 cmd_evac_list = hc.read(liftevac_queries.list_events, fields=("status",))
 cmd_evac_show = hc.read(liftevac_queries.get_event, positional="code")
 cmd_evac_batch = hc.write(
-    liftevac.record_batch,
+    liftevac_batches.record_batch,
     fields=(
         ("event_code", "event"),
         ("chair_number", "chair"),
