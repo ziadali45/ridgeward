@@ -12,7 +12,8 @@ from ridgeward import event_register, event_updates, records, timeutil, validati
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.event_entries import _require_bib_free, get_entry
+from ridgeward.event_entries import get_entry
+from ridgeward.event_entry_create import _require_bib_free
 from ridgeward.store import Store
 
 
