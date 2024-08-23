@@ -15,6 +15,7 @@ from ridgeward import (
     forecast_create,
     forecast_editing,
     forecast_evidence,
+    forecast_problem_content,
     forecast_problems,
     forecast_publish,
     forecast_regions,
@@ -68,7 +69,7 @@ cmd_rating_set = hc.write(
     fields=("band level trend", hc.blank("rationale")),
 )
 cmd_problem_add = hc.write(
-    forecast_content.add_problem,
+    forecast_problem_content.add_problem,
     positional="code",
     fields=(
         ("problem_type", "type"),
@@ -77,7 +78,7 @@ cmd_problem_add = hc.write(
         ("travel_advice", "advice"),
     ),
 )
-cmd_problem_remove = hc.write(forecast_content.remove_problem, positional="code problem_id")
+cmd_problem_remove = hc.write(forecast_problem_content.remove_problem, positional="code problem_id")
 cmd_evidence_add = hc.write(
     forecast_evidence.add_evidence,
     positional="code",
