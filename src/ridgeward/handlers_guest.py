@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ridgeward import (
     guest_access,
+    guest_access_create,
     guest_access_lifecycle,
     guest_feedback,
     guest_feedback_actions,
@@ -85,7 +86,7 @@ cmd_feedback_close = hc.write(
 )
 
 cmd_access_add = hc.write(
-    guest_access.create_request,
+    guest_access_create.create_request,
     positional="code",
     fields=(
         ("guest_name", "guest"),

@@ -13,6 +13,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     terrain_boundary,
     terrain_boundary_checks,
+    terrain_closure_flow,
     terrain_closures,
     terrain_feature_update,
     terrain_features,
@@ -114,7 +115,7 @@ cmd_closure_list = hc.read(
     terrain_closures.list_closures,
     fields=("status", ("feature_code", "feature"), "search"),
 )
-cmd_closure_advance = hc.write(terrain_closures.advance_closure, positional="code status")
+cmd_closure_advance = hc.write(terrain_closure_flow.advance_closure, positional="code status")
 cmd_summary = hc.read(terrain_reports.summary, fields=("as_of",))
 cmd_readiness = hc.read(
     terrain_reports.readiness,
@@ -173,7 +174,7 @@ cmd_repair_assign = hc.write(
     fields=(("assigned_member_code", "assigned"),),
 )
 cmd_closure_show = hc.read(terrain_closures.get_closure, positional="code")
-cmd_closure_sync = hc.write(terrain_closures.sync_closures, fields=("on",))
+cmd_closure_sync = hc.write(terrain_closure_flow.sync_closures, fields=("on",))
 cmd_sweep = hc.read(terrain_sweep.sweep, fields=("as_of",), negative=hc.rows_negative)
 cmd_workload = hc.read(terrain_history.workload, fields=("as_of days",))
 cmd_closure_history = hc.read(

@@ -8,8 +8,10 @@ from ridgeward import (
     avalanche_reports,
     evacplans,
     liftevac,
+    liftevac_batches,
     liftevac_queries,
     materials,
+    materials_movements,
     search_reports,
     searchareas,
     searchclues,
@@ -52,7 +54,7 @@ cmd_material_list = hc.read(
     materials.list_stock, fields=("kind low_only",), negative=hc.flag_rows_negative("low_only")
 )
 cmd_material_move = hc.write(
-    materials.record_movement,
+    materials_movements.record_movement,
     fields=(
         ("stock_code", "stock"),
         ("movement_kind", "movement"),
@@ -62,7 +64,9 @@ cmd_material_move = hc.write(
         hc.blank("note"),
     ),
 )
-cmd_material_movements = hc.read(materials.list_movements, positional="stock", fields=("limit",))
+cmd_material_movements = hc.read(
+    materials_movements.list_movements, positional="stock", fields=("limit",)
+)
 cmd_avalanche_summary = hc.read(
     avalanche_reports.avalanche_summary, negative=hc.key_negative("low_stock")
 )
@@ -97,7 +101,7 @@ cmd_evac_start = hc.write(
 cmd_evac_list = hc.read(liftevac_queries.list_events, fields=("status",))
 cmd_evac_show = hc.read(liftevac_queries.get_event, positional="code")
 cmd_evac_batch = hc.write(
-    liftevac.record_batch,
+    liftevac_batches.record_batch,
     fields=(
         ("event_code", "event"),
         ("chair_number", "chair"),

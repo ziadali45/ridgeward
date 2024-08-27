@@ -19,7 +19,9 @@ from ridgeward import (
     retail_products,
     retail_receiving,
     retail_reports,
+    retail_return_create,
     retail_returns,
+    retail_revenue,
     retail_sale_lines,
     retail_sales,
     retail_sales_settlement,
@@ -83,7 +85,7 @@ cmd_sale_void = hc.write(
     retail_sales_settlement.void_sale, positional="code", fields=("reason at",)
 )
 cmd_return_add = hc.write(
-    retail_returns.create_return,
+    retail_return_create.create_return,
     fields=(
         "code",
         ("sale_code", "sale"),
@@ -122,7 +124,7 @@ cmd_po_receive = hc.write(
     fields=(("product_code", "product"), "quantity actual_unit_cost_cents at"),
 )
 cmd_summary = hc.attention_read(retail_reports.summary, "as_of")
-cmd_revenue = hc.read(retail_reports.revenue, fields=("by from_on to_on",))
+cmd_revenue = hc.read(retail_revenue.revenue, fields=("by from_on to_on",))
 cmd_shrinkage = hc.attention_read(
     retail_shrinkage.shrinkage_report, ("shop_code", "shop"), "from_on to_on"
 )

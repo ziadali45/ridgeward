@@ -29,14 +29,8 @@ from ridgeward.transfer_fields import _Importer, _register_importer, gated_impor
 from ridgeward.transfer_registers_guest import GUEST_IMPORTERS
 from ridgeward.transfer_registers_ops import OPS_IMPORTERS
 from ridgeward.transfer_registers_round12 import ROUND12_IMPORTERS
-from ridgeward.transfer_workflow import (
-    _import_action,
-    _import_checkin,
-    _import_feature,
-    _import_requirement,
-    _import_segment,
-    _import_standdown,
-)
+from ridgeward.transfer_workflow import _import_feature, _import_requirement, _import_segment
+from ridgeward.transfer_workflow_people import _import_action, _import_checkin, _import_standdown
 
 # Register import declarations. A gate stands wherever a status is
 # earned through a workflow -- asset quarantine/retirement/disposal,

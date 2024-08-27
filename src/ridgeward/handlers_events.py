@@ -12,6 +12,7 @@ import argparse
 from ridgeward import (
     event_checkin,
     event_entries,
+    event_entry_create,
     event_lifecycle,
     event_officials,
     event_protest_decide,
@@ -63,7 +64,7 @@ cmd_official_remove = hc.write(
     fields=(("event_code", "event"), ("member_code", "member"), "role"),
 )
 cmd_entry_add = hc.write(
-    event_entries.add_entry,
+    event_entry_create.add_entry,
     positional="code",
     fields=(
         ("event_code", "event"),
