@@ -1,7 +1,7 @@
 """Accessibility request lifecycle: guide assignment and advance.
 
-Split from guest_access, which keeps creating and listing
-requests. Assigning a guide requires an active member free
+Split from guest_access, which keeps listing requests;
+creation lives in ``guest_access_create``. Assigning a guide requires an active member free
 for the whole window; advancing earns confirmed only with a
 guide standing assigned, and completed only from confirmed,
 never reached directly from requested.
@@ -13,7 +13,8 @@ from ridgeward import guest_common as gc
 from ridgeward import members, records, timeutil, validation
 from ridgeward import vocab_guest as vocab
 from ridgeward.errors import ConflictError
-from ridgeward.guest_access import _require_no_overlap, _transition, get_request
+from ridgeward.guest_access import _transition, get_request
+from ridgeward.guest_access_create import _require_no_overlap
 from ridgeward.store import Store
 
 

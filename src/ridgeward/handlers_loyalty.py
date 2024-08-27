@@ -20,6 +20,7 @@ from ridgeward import (
     loyalty_member_link,
     loyalty_members,
     loyalty_redemption_cancel,
+    loyalty_redemption_create,
     loyalty_redemptions,
     loyalty_reports,
     loyalty_rewards,
@@ -138,7 +139,7 @@ cmd_earn_list = hc.read(
 cmd_earn_void = hc.write(loyalty_earn_admin.void_earn, positional="code", fields=("reason",))
 
 cmd_redeem_add = hc.write(
-    loyalty_redemptions.create_redemption,
+    loyalty_redemption_create.create_redemption,
     fields=(
         "code",
         ("member_code", "member"),

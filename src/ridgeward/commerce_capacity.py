@@ -114,11 +114,11 @@ def retail_stock_cover(
     none in the window, valued at cost. Cover beyond a year
     of weeks exits 1: that shelf is a warehouse.
     """
-    from ridgeward import retail_reports
+    from ridgeward import retail_revenue
 
     first, last = cc.required_window(from_on, to_on)
     days = (last - first).days + 1
-    revenue = retail_reports.revenue(
+    revenue = retail_revenue.revenue(
         conn, by="shop", from_on=cc.day_text(first), to_on=cc.day_text(last)
     )
     money_by_shop = {str(row["group"]): row for row in cc.rows_of(revenue)}

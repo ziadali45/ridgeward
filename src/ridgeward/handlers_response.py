@@ -7,6 +7,7 @@ import argparse
 from ridgeward import (
     care,
     care_handovers,
+    care_treatments,
     dispatch,
     dispatch_reports,
     mutual,
@@ -89,7 +90,7 @@ cmd_patient_list = hc.read(
 cmd_patient_show = hc.detail(
     patients.get_patient,
     ("assessments", care.list_assessments, None),
-    ("treatments", care.list_treatments, None),
+    ("treatments", care_treatments.list_treatments, None),
     ("handovers", care_handovers.list_handovers, None),
 )
 
@@ -133,7 +134,7 @@ def cmd_assessment_add(store: Store, settings: Settings, args: argparse.Namespac
 
 cmd_assessment_list = hc.read(care.list_assessments, positional="patient")
 cmd_treatment_add = hc.write(
-    care.record_treatment,
+    care_treatments.record_treatment,
     fields=(
         ("patient_code", "patient"),
         "kind",
@@ -142,7 +143,7 @@ cmd_treatment_add = hc.write(
         ("provider_member_code", "provider"),
     ),
 )
-cmd_treatment_list = hc.read(care.list_treatments, positional="patient")
+cmd_treatment_list = hc.read(care_treatments.list_treatments, positional="patient")
 cmd_handover_add = hc.write(
     care_handovers.record_handover,
     fields=(

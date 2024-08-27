@@ -10,6 +10,7 @@ list that found something below par.
 from __future__ import annotations
 
 from ridgeward import (
+    dining_booking_status,
     dining_bookings,
     dining_inventory,
     dining_menu_items,
@@ -84,7 +85,7 @@ cmd_reservation_list = hc.read(
     fields=(("venue_code", "venue"), "status from_on to_on search"),
 )
 cmd_reservation_status = hc.write(
-    dining_bookings.set_reservation_status, positional="code status", fields=("reason",)
+    dining_booking_status.set_reservation_status, positional="code status", fields=("reason",)
 )
 cmd_tab_open = hc.write(
     dining_tab_open.open_tab,
