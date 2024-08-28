@@ -13,6 +13,7 @@ from ridgeward import (
     rest_rules,
     schedule_lifecycle,
     schedule_plan,
+    schedule_plan_generate,
     schedule_reports,
     scheduling,
     scheduling_availability,
@@ -55,7 +56,7 @@ cmd_rest_set = hc.write(
 )
 cmd_rest_list = hc.read(rest_rules.list_rest_rules)
 cmd_plan_generate = hc.write(
-    schedule_plan.generate_plan,
+    schedule_plan_generate.generate_plan,
     fields=("code starts_on ends_on", hc.NOTES),
     negative=hc.key_negative("unfilled"),
 )

@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from ridgeward import dining_common as dc
-from ridgeward import dining_status, records, timeutil, validation
+from ridgeward import records, timeutil, validation
 from ridgeward.dining_venues import get_venue
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -30,7 +30,6 @@ from ridgeward.vocab_dining import (
     MAX_RESERVATION_MINUTES,
     MIN_RESERVATION_MINUTES,
     RESERVATION_STATUSES,
-    RESERVATION_TRANSITIONS,
 )
 
 _RESERVATION_SELECT = (
@@ -165,47 +164,3 @@ def list_reservations(
         dc.list_params((venue_pk, clean_status), from_on, to_on, pattern, pattern_slots=2),
     ).fetchall()
     return [records.row_dict(row, _RESERVATION_FIELDS) for row in rows]
-
-
-def set_reservation_status(
-    store: Store,
-    actor: str,
-    code: str,
-    status: str,
-    *,
-    reason: str | None = None,
-) -> dict[str, object]:
-    """Seat, complete, cancel, or no-show a reservation.
-
-    Cancelling always states why -- the reason is the record the
-    desk argues from later -- while a no-show reason is optional
-    colour on a guest who simply never arrived.
-    """
-    clean_status, clean_reason = dining_status.required_status_reason(
-        status,
-        RESERVATION_STATUSES,
-        reason,
-        required_for=("cancelled",),
-        action="cancel a reservation",
-    )
-    with store.write_transaction():
-        reservation = get_reservation(store.conn, code)
-        records.require_transition(
-            RESERVATION_TRANSITIONS, reservation, clean_status, "dining reservation"
-        )
-        store.update_stamped(
-            actor,
-            "status",
-            "dining_reservation",
-            records.record_id(reservation),
-            "UPDATE dining_reservations SET status = ?, status_reason = ?, "
-            "updated_at = ? WHERE id = ?",
-            (clean_status, clean_reason),
-            {
-                "code": reservation["code"],
-                "from": reservation["status"],
-                "to": clean_status,
-                "reason": clean_reason,
-            },
-        )
-    return get_reservation(store.conn, code)

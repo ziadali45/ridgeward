@@ -19,7 +19,29 @@ from typing import TypedDict, Unpack
 from ridgeward import validation
 from ridgeward.config import Settings
 from ridgeward.errors import ValidationError
+from ridgeward.handlers_negatives import (
+    Negative,
+    always_negative,
+    flag_rows_negative,
+    key_negative,
+    keys_negative,
+    rows_negative,
+    rows_where,
+    value_negative,
+)
 from ridgeward.store import Store
+
+# Re-exported: command modules state negative rules through hc.
+__all__ = [
+    "Negative",
+    "always_negative",
+    "flag_rows_negative",
+    "key_negative",
+    "keys_negative",
+    "rows_negative",
+    "rows_where",
+    "value_negative",
+]
 
 Result = tuple[object, int]
 Handler = Callable[[Store, Settings, argparse.Namespace], Result]
@@ -28,7 +50,6 @@ Handler = Callable[[Store, Settings, argparse.Namespace], Result]
 # rename, or a rename plus a transform applied to the raw attribute
 # value before the domain call sees it.
 Field = str | tuple[str, str] | tuple[str, str, Callable[[object], object]]
-Negative = Callable[[object, argparse.Namespace], bool]
 
 
 def actor(settings: Settings) -> str:
@@ -62,73 +83,9 @@ def split_csv(value: object) -> tuple[str, ...]:
     return tuple(part.strip() for part in value.split(","))
 
 
-def rows_negative(payload: object, _args: argparse.Namespace) -> bool:
-    """A list answer is negative when it found something to report."""
-    return isinstance(payload, list) and bool(payload)
-
-
-def rows_where(field: str, *values: object) -> Negative:
-    """A list answer is negative when a row's field matches.
-
-    With values stated, a row matches when its field holds one of
-    them; with none, when the field is truthy -- the overdue and
-    open-status list rules every area stated by hand.
-    """
-
-    def check(payload: object, _args: argparse.Namespace) -> bool:
-        return isinstance(payload, list) and any(
-            isinstance(row, dict)
-            and (row.get(field) in values if values else bool(row.get(field)))
-            for row in payload
-        )
-
-    return check
-
-
-def key_negative(key: str) -> Negative:
-    """A record answer is negative when one of its counts is non-zero."""
-
-    def check(payload: object, _args: argparse.Namespace) -> bool:
-        return isinstance(payload, dict) and bool(payload.get(key))
-
-    return check
-
-
 def attention_read(call: Callable[..., object], *fields: Field) -> Handler:
     """A problem report: exits 1 when its attention count is non-zero."""
     return read(call, fields=fields, negative=key_negative("attention"))
-
-
-def keys_negative(*keys: str) -> Negative:
-    """A record answer is negative when any of its counts is non-zero."""
-
-    def check(payload: object, _args: argparse.Namespace) -> bool:
-        return isinstance(payload, dict) and any(payload.get(key) for key in keys)
-
-    return check
-
-
-def value_negative(key: str, value: object) -> Negative:
-    """A record answer is negative when one field holds a named value."""
-
-    def check(payload: object, _args: argparse.Namespace) -> bool:
-        return isinstance(payload, dict) and payload.get(key) == value
-
-    return check
-
-
-def flag_rows_negative(flag: str) -> Negative:
-    """Rows are negative only when the caller asked to surface them."""
-
-    def check(payload: object, args: argparse.Namespace) -> bool:
-        return bool(vars(args)[flag]) and rows_negative(payload, args)
-
-    return check
-
-
-def always_negative(_payload: object, _args: argparse.Namespace) -> bool:
-    """A partial answer: recorded, but never reported as success."""
-    return True
 
 
 def _bound(args: argparse.Namespace, fields: tuple[Field, ...]) -> dict[str, object]:

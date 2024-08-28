@@ -13,7 +13,7 @@ import sqlite3
 
 from ridgeward import commerce_common as cc
 from ridgeward import validation
-from ridgeward.commerce_revenue import _SPECS
+from ridgeward.commerce_revenue_specs import _SPECS
 
 # Discount bases per area: which revenue totals fields form
 # the undiscounted base, and which field is the give-away.

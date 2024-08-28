@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from cli_support import validation_error
+from area_support import validation_error
 from conftest import Cli, area_helpers, coded_seed, flag_values, flags, seed_member, seed_zone
 
 STARTS = "2026-02-14T09:00:00"

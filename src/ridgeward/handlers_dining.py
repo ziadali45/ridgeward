@@ -10,15 +10,18 @@ list that found something below par.
 from __future__ import annotations
 
 from ridgeward import (
+    dining_booking_status,
     dining_bookings,
     dining_inventory,
     dining_menu_items,
     dining_menus,
     dining_reports,
+    dining_revenue,
     dining_roster,
     dining_stock,
     dining_tab_items,
     dining_tab_money,
+    dining_tab_open,
     dining_tabs,
     dining_venues,
     dining_waste,
@@ -82,10 +85,10 @@ cmd_reservation_list = hc.read(
     fields=(("venue_code", "venue"), "status from_on to_on search"),
 )
 cmd_reservation_status = hc.write(
-    dining_bookings.set_reservation_status, positional="code status", fields=("reason",)
+    dining_booking_status.set_reservation_status, positional="code status", fields=("reason",)
 )
 cmd_tab_open = hc.write(
-    dining_tabs.open_tab,
+    dining_tab_open.open_tab,
     fields=(
         "code",
         ("venue_code", "venue"),
@@ -152,7 +155,7 @@ cmd_roster_list = hc.read(
     ),
 )
 cmd_summary = hc.attention_read(dining_reports.summary, "as_of")
-cmd_revenue = hc.read(dining_reports.revenue, fields=("by from_on to_on",))
+cmd_revenue = hc.read(dining_revenue.revenue, fields=("by from_on to_on",))
 cmd_waste_report = hc.read(
     dining_waste.waste_report,
     fields=(("venue_code", "venue"), "from_on to_on"),
