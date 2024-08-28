@@ -12,12 +12,15 @@ import argparse
 from ridgeward import (
     forecast,
     forecast_content,
+    forecast_create,
     forecast_editing,
     forecast_evidence,
+    forecast_problem_content,
     forecast_problems,
     forecast_publish,
     forecast_regions,
     forecast_reports,
+    forecast_retire,
     forecast_trends,
 )
 from ridgeward import handlers_common as hc
@@ -31,7 +34,7 @@ cmd_region_add = hc.write(
 cmd_region_list = hc.read(forecast_regions.list_regions, fields=("status",))
 cmd_region_status = hc.write(forecast_regions.set_region_status, positional="code status")
 cmd_bulletin_add = hc.write(
-    forecast.create_bulletin,
+    forecast_create.create_bulletin,
     fields=(
         "code",
         ("region_code", "region"),
@@ -57,7 +60,7 @@ cmd_bulletin_update = hc.write(
 cmd_bulletin_advance = hc.write(forecast_editing.advance_bulletin, positional="code status")
 cmd_bulletin_publish = hc.write(forecast_publish.publish_bulletin, positional="code reviewer")
 cmd_bulletin_supersede = hc.write(
-    forecast_publish.supersede_bulletin,
+    forecast_retire.supersede_bulletin,
     positional="code with_bulletin reviewer",
 )
 cmd_rating_set = hc.write(
@@ -66,7 +69,7 @@ cmd_rating_set = hc.write(
     fields=("band level trend", hc.blank("rationale")),
 )
 cmd_problem_add = hc.write(
-    forecast_content.add_problem,
+    forecast_problem_content.add_problem,
     positional="code",
     fields=(
         ("problem_type", "type"),
@@ -75,7 +78,7 @@ cmd_problem_add = hc.write(
         ("travel_advice", "advice"),
     ),
 )
-cmd_problem_remove = hc.write(forecast_content.remove_problem, positional="code problem_id")
+cmd_problem_remove = hc.write(forecast_problem_content.remove_problem, positional="code problem_id")
 cmd_evidence_add = hc.write(
     forecast_evidence.add_evidence,
     positional="code",
@@ -88,7 +91,7 @@ cmd_forecast_stale = hc.read(
 )
 cmd_forecast_diff = hc.read(forecast_evidence.diff_bulletins, positional="old new")
 cmd_forecast_expire = hc.write(
-    forecast_publish.expire_bulletins, fields=("at",), negative=hc.key_negative("count")
+    forecast_retire.expire_bulletins, fields=("at",), negative=hc.key_negative("count")
 )
 cmd_problem_trends = hc.read(
     forecast_trends.problem_trends, fields=("at days", ("region_code", "region"))

@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.18.0] - 2023-12-25
+
 ## [0.17.0] - 2023-12-25
 
 ## [0.16.0] - 2023-12-25

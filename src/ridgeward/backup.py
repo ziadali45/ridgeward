@@ -17,6 +17,7 @@ from pathlib import Path
 from ridgeward.errors import ConflictError, EnvironmentError_, ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
 from ridgeward.store import Store
+from ridgeward.store_migrations import read_schema_version, table_names
 
 
 def _check_destination(path: Path, force: bool, what: str) -> None:
@@ -59,18 +60,12 @@ def validate_backup(path: Path) -> int:
             raise ValidationError(
                 f"backup {path} failed its integrity check", code="backup_corrupt"
             )
-        tables = {
-            row[0]
-            for row in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
-        }
+        tables = table_names(conn)
         if "meta" not in tables or "members" not in tables:
             raise ValidationError(
                 f"backup {path} is not a Ridgeward database", code="backup_invalid"
             )
-        row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        version = int(row[0]) if row else 0
+        version = read_schema_version(conn)
     except sqlite3.DatabaseError as exc:
         raise ValidationError(
             f"backup {path} is not a readable SQLite database: {exc}", code="backup_invalid"

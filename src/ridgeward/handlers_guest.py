@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ridgeward import (
     guest_access,
+    guest_access_create,
     guest_access_lifecycle,
     guest_feedback,
     guest_feedback_actions,
@@ -19,6 +20,7 @@ from ridgeward import (
     guest_lost,
     guest_lost_outcomes,
     guest_reports,
+    guest_satisfaction,
 )
 from ridgeward import handlers_common as hc
 
@@ -84,7 +86,7 @@ cmd_feedback_close = hc.write(
 )
 
 cmd_access_add = hc.write(
-    guest_access.create_request,
+    guest_access_create.create_request,
     positional="code",
     fields=(
         ("guest_name", "guest"),
@@ -144,5 +146,5 @@ cmd_retention_report = hc.read(
     guest_reports.retention_report, fields=("as_of",), negative=hc.rows_negative
 )
 cmd_satisfaction_report = hc.read(
-    guest_reports.satisfaction_report, fields=("from_on to_on category",)
+    guest_satisfaction.satisfaction_report, fields=("from_on to_on category",)
 )

@@ -7,7 +7,7 @@ dates. Summary and revenue stay in school_reports."""
 from __future__ import annotations
 
 from ridgeward import records, school_common, timeutil
-from ridgeward.school_reports import _range_bounds
+from ridgeward.school_revenue import _range_bounds
 
 
 def workload(

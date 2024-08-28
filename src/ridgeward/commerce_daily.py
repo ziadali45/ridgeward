@@ -35,12 +35,12 @@ _DAILY_ASKS: tuple[
     ),
     (
         "retail",
-        areas.revenue_leaf(areas.retail_reports.revenue, by="day"),
+        areas.revenue_leaf(areas.retail_revenue.revenue, by="day"),
         "net_total_cents",
     ),
     (
         "dining",
-        areas.revenue_leaf(areas.dining_reports.revenue, by="day"),
+        areas.revenue_leaf(areas.dining_revenue.revenue, by="day"),
         "total_cents",
     ),
     (
@@ -55,7 +55,7 @@ _DAILY_ASKS: tuple[
     ),
     (
         "school",
-        areas.revenue_leaf(areas.school_reports.revenue, group_by="day"),
+        areas.revenue_leaf(areas.school_revenue.revenue, group_by="day"),
         "net_cents",
     ),
     (

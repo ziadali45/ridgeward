@@ -23,7 +23,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
-from ridgeward.register_lists import booking_listing
+from ridgeward.register_window import booking_listing
 from ridgeward.store import Store
 from ridgeward.tour_common import EQUIPMENT_OUTSTANDING, booking_money, discount_pct, manifest
 from ridgeward.tour_departures import get_departure

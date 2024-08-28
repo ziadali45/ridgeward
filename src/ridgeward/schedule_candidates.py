@@ -12,7 +12,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from ridgeward import scheduling, timeutil, vocab
+from ridgeward import schedule_clock, scheduling, timeutil, vocab
 
 
 @dataclass(frozen=True)
@@ -119,8 +119,8 @@ def expand_slots(
         for requirement in requirements:
             if not scheduling.requirement_applies(requirement, on_date):
                 continue
-            start_clock = scheduling.parse_clock(str(requirement["start_time"]), "start_time")
-            end_clock = scheduling.parse_clock(str(requirement["end_time"]), "end_time")
+            start_clock = schedule_clock.parse_clock(str(requirement["start_time"]), "start_time")
+            end_clock = schedule_clock.parse_clock(str(requirement["end_time"]), "end_time")
             for seat in range(1, int(str(requirement["min_count"])) + 1):
                 slots.append(
                     Slot(

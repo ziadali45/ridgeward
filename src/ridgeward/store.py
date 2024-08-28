@@ -95,10 +95,7 @@ class Store(AuditedWrites):
             self.db_path.chmod(0o600)
 
     def schema_version(self) -> int:
-        row = self.conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        if row is None:
-            return 0
-        return int(row["value"])
+        return store_migrations.read_schema_version(self.conn)
 
     def audit(
         self,

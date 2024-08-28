@@ -22,14 +22,12 @@ from ridgeward.dashboard_visitor import (
     SPA_POOLS_WITHOUT_CHECK_SQL,
 )
 from ridgeward.observability_tables import METRIC_TABLES
+from ridgeward.store_migrations import table_names
 
 
 def metrics(conn: sqlite3.Connection) -> dict[str, object]:
     """Row counts and open-work gauges for dashboards and alerting."""
-    existing = {
-        str(row["name"])
-        for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
-    }
+    existing = table_names(conn)
     counts: dict[str, int] = {}
     for table in METRIC_TABLES:
         if table in existing:

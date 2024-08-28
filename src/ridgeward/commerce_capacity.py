@@ -15,7 +15,7 @@ from __future__ import annotations
 import sqlite3
 
 from ridgeward import commerce_common as cc
-from ridgeward import dining_reports
+from ridgeward import dining_revenue
 
 
 def dining_yield(
@@ -31,7 +31,7 @@ def dining_yield(
     """
     first, last = cc.required_window(from_on, to_on)
     days = (last - first).days + 1
-    revenue = dining_reports.revenue(
+    revenue = dining_revenue.revenue(
         conn, by="venue", from_on=cc.day_text(first), to_on=cc.day_text(last)
     )
     money_by_venue = {str(row["group"]): row for row in cc.rows_of(revenue)}
@@ -114,11 +114,11 @@ def retail_stock_cover(
     none in the window, valued at cost. Cover beyond a year
     of weeks exits 1: that shelf is a warehouse.
     """
-    from ridgeward import retail_reports
+    from ridgeward import retail_revenue
 
     first, last = cc.required_window(from_on, to_on)
     days = (last - first).days + 1
-    revenue = retail_reports.revenue(
+    revenue = retail_revenue.revenue(
         conn, by="shop", from_on=cc.day_text(first), to_on=cc.day_text(last)
     )
     money_by_shop = {str(row["group"]): row for row in cc.rows_of(revenue)}

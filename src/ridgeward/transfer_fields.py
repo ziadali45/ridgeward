@@ -10,90 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ridgeward import validation
+from ridgeward import transfer_coerce, validation
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
-
-
-def _text_field(record: dict[str, object], field: str, default: str = "") -> str:
-    value = record.get(field, default)
-    if value is None:
-        return default
-    if not isinstance(value, str):
-        raise ValidationError(f"{field} must be text, got {value!r}", code="invalid_type")
-    return value
-
-
-def _optional_text_field(record: dict[str, object], field: str) -> str | None:
-    value = record.get(field)
-    if value is None or value == "":
-        return None
-    if not isinstance(value, str):
-        raise ValidationError(f"{field} must be text, got {value!r}", code="invalid_type")
-    return value
-
-
-def _optional_int_field(record: dict[str, object], field: str) -> int | None:
-    value = record.get(field)
-    if value is None or value == "":
-        return None
-    if isinstance(value, bool):
-        raise ValidationError(f"{field} must be an integer, got {value!r}", code="invalid_type")
-    if isinstance(value, int):
-        return value
-    if isinstance(value, str):
-        try:
-            return int(value.strip())
-        except ValueError:
-            raise ValidationError(
-                f"{field} must be an integer, got {value!r}", code="invalid_int"
-            ) from None
-    raise ValidationError(f"{field} must be an integer, got {value!r}", code="invalid_type")
-
-
-def _required_int_field(record: dict[str, object], field: str) -> int:
-    value = _optional_int_field(record, field)
-    if value is None:
-        raise ValidationError(f"{field} is required", code="missing_field")
-    return value
-
-
-def _weekdays_field(record: dict[str, object]) -> str | None:
-    """Weekdays as the export comma list, or a JSON list of day codes."""
-    value = record.get("weekdays")
-    if value is None or value == "":
-        return None
-    if isinstance(value, str):
-        return value
-    if isinstance(value, list) and all(isinstance(day, str) for day in value):
-        return ",".join(value) or None
-    raise ValidationError(
-        f"weekdays must be text or a list of day codes, got {value!r}", code="invalid_type"
-    )
-
-
-def _bool_field(record: dict[str, object], field: str, default: bool = False) -> bool:
-    value = record.get(field, default)
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str) and value.strip().lower() in ("true", "false", "1", "0", ""):
-        return value.strip().lower() in ("true", "1")
-    raise ValidationError(f"{field} must be a boolean, got {value!r}", code="invalid_type")
-
-
-def _set_field(record: dict[str, object], field: str) -> tuple[str, ...]:
-    """A vocabulary set as the export comma list, or a JSON list."""
-    value = record.get(field)
-    if value is None or value == "":
-        return ()
-    if isinstance(value, str):
-        return tuple(part.strip() for part in value.split(",") if part.strip())
-    if isinstance(value, list) and all(isinstance(part, str) for part in value):
-        return tuple(value)
-    raise ValidationError(
-        f"{field} must be text or a list of codes, got {value!r}", code="invalid_type"
-    )
-
 
 _Record = dict[str, object]
 _Importer = Callable[[Store, str, _Record], _Record]
@@ -117,25 +36,25 @@ def _build_kwargs(spec: str, record: _Record) -> dict[str, object]:
     kwargs: dict[str, object] = {}
     for token in spec.split():
         if token.endswith("?"):
-            kwargs[token[:-1]] = _optional_text_field(record, token[:-1])
+            kwargs[token[:-1]] = transfer_coerce._optional_text_field(record, token[:-1])
         elif token.endswith("!"):
-            kwargs[token[:-1]] = _required_int_field(record, token[:-1])
+            kwargs[token[:-1]] = transfer_coerce._required_int_field(record, token[:-1])
         elif "~" in token:
             field, _, default = token.partition("~")
-            value = _optional_int_field(record, field)
+            value = transfer_coerce._optional_int_field(record, field)
             if value is None and default:
                 value = int(default)
             kwargs[field] = value
         elif token.endswith("*"):
-            kwargs[token[:-1]] = _set_field(record, token[:-1])
+            kwargs[token[:-1]] = transfer_coerce._set_field(record, token[:-1])
         elif "#" in token:
             field, _, default = token.partition("#")
-            kwargs[field] = _bool_field(record, field, default == "true")
+            kwargs[field] = transfer_coerce._bool_field(record, field, default == "true")
         elif "=" in token:
             field, _, default = token.partition("=")
-            kwargs[field] = _text_field(record, field, default) or default
+            kwargs[field] = transfer_coerce._text_field(record, field, default) or default
         else:
-            kwargs[token] = _text_field(record, token)
+            kwargs[token] = transfer_coerce._text_field(record, token)
     return kwargs
 
 
@@ -159,7 +78,7 @@ def _register_importer(
         validation.reject_unknown_fields(record, fields, label)
         if gate is not None:
             allowed, default, code, message = gate
-            status = _text_field(record, "status", default) or default
+            status = transfer_coerce._text_field(record, "status", default) or default
             if status not in allowed:
                 raise ValidationError(message(status), code=code)
         if refuse is not None:
@@ -198,7 +117,7 @@ def _zero_gate(field: str, label: str, code: str, earned_text: str) -> Callable[
     """
 
     def refuse(record: _Record) -> None:
-        value = _optional_int_field(record, field)
+        value = transfer_coerce._optional_int_field(record, field)
         if value:
             raise ValidationError(
                 f"{label} {field} {value} cannot be imported; only zero imports, and {earned_text}",

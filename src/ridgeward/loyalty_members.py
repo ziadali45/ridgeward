@@ -17,7 +17,7 @@ from datetime import date
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError, NotFoundError, ValidationError
+from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.loyalty_common import account_state, account_states, creator, state_or_blank, updater
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -185,41 +185,3 @@ update_member = updater(
     view=_member_update_view,
     extra_defaults={"as_of": None},
 )
-
-
-def link_pass(
-    store: Store,
-    actor: str,
-    member_code: str,
-    *,
-    pass_code: str | None = None,
-    clear: bool = False,
-) -> dict[str, object]:
-    """Link one active pass to an account, or clear the link."""
-    if clear == bool(pass_code):
-        raise ValidationError("state exactly one of --pass or --clear", code="invalid_pass_link")
-    with store.write_transaction():
-        member = get_member(store.conn, member_code)
-        if member["status"] == "closed":
-            raise ConflictError(
-                f"loyalty member {member['code']} is closed and links no pass",
-                code="loyalty_member_not_active",
-            )
-        linked = (
-            None if clear else _validate_pass_link(store.conn, str(pass_code), str(member["code"]))
-        )
-        if linked == member["pass_code"]:
-            raise ValidationError(
-                f"loyalty member {member['code']} already links {linked}",
-                code="no_changes",
-            )
-        store.execute_audited(
-            actor,
-            "update",
-            "loyalty_member",
-            int(str(member["id"])),
-            "UPDATE loyalty_members SET pass_code = ?, updated_at = ? WHERE id = ?",
-            (linked, timeutil.now_stamp(), member["id"]),
-            {"code": member["code"], "from": member["pass_code"], "to": linked},
-        )
-    return member_view(store.conn, member_code)

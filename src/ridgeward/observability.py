@@ -19,6 +19,7 @@ from ridgeward import __version__, timeutil
 from ridgeward.config import LOG_LEVELS
 from ridgeward.errors import ValidationError
 from ridgeward.migrations import SCHEMA_VERSION
+from ridgeward.store_migrations import read_schema_version
 
 
 class JsonLogFormatter(logging.Formatter):
@@ -68,8 +69,7 @@ def health(conn: sqlite3.Connection, db_path: Path) -> dict[str, object]:
     integrity_rows = conn.execute("PRAGMA integrity_check").fetchall()
     integrity = [str(row[0]) for row in integrity_rows]
     fk_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
-    version_row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-    schema_version = int(version_row["value"]) if version_row is not None else 0
+    schema_version = read_schema_version(conn)
     checks = {
         "database_exists": db_path.exists(),
         "integrity_ok": integrity == ["ok"],

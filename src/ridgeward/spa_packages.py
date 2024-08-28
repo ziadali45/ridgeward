@@ -21,7 +21,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.declared_creates import parent_prepare
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.spa_common import creator, move_status
+from ridgeward.spa_common import creator
 from ridgeward.spa_treatments import get_treatment
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -111,34 +111,6 @@ def list_packages(
         search_columns=("p.code", "p.guest_name"),
     )
     return [_package_dict(row) for row in rows]
-
-
-def cancel_package(
-    store: Store, actor: str, code: str, *, reason: str | None = None
-) -> dict[str, object]:
-    """Cancel a package terminally, stating why.
-
-    Live bookings already redeemed against it keep their
-    session and their price; only future redemptions stop.
-    """
-    clean_reason = dc.require_reason(reason, "cancel a package")
-    with store.write_transaction():
-        package = get_package(store.conn, code)
-        if package["status"] != "active":
-            raise ConflictError(
-                f"package {package['code']} is {package['status']} and cannot cancel",
-                code="package_not_active",
-            )
-        move_status(
-            store,
-            actor,
-            "package",
-            package,
-            "cancelled",
-            clean_reason,
-            extra={"sessions_remaining": package["sessions_remaining"]},
-        )
-    return get_package(store.conn, code)
 
 
 def require_redeemable(
