@@ -12,6 +12,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     parking_entries,
     parking_exit,
+    parking_incident_resolution,
     parking_incidents,
     parking_lots,
     parking_permits,
@@ -142,7 +143,7 @@ cmd_incident_list = hc.read(
     fields=(("lot_code", "lot"), "status kind severity from_on to_on search"),
 )
 cmd_incident_resolve = hc.write(
-    parking_incidents.resolve_incident,
+    parking_incident_resolution.resolve_incident,
     positional="code",
     fields=("outcome resolution resolved_at tow_company tow_fee_cents",),
 )
