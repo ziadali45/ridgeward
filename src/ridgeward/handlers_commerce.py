@@ -26,6 +26,7 @@ from ridgeward import (
     commerce_pipeline,
     commerce_receivables,
     commerce_refund_ageing,
+    commerce_retail_cover,
     commerce_revenue,
     commerce_unused,
     commerce_yield,
@@ -69,7 +70,9 @@ cmd_parking_yield = hc.attention_read(commerce_yield_parking.parking_yield, "fro
 
 cmd_dining_yield = hc.attention_read(commerce_capacity.dining_yield, "from_on to_on")
 
-cmd_retail_stock_cover = hc.attention_read(commerce_capacity.retail_stock_cover, "from_on to_on")
+cmd_retail_stock_cover = hc.attention_read(
+    commerce_retail_cover.retail_stock_cover, "from_on to_on"
+)
 
 cmd_ticket_yield = hc.attention_read(commerce_capacity_gates.ticket_yield, "by from_on to_on")
 
