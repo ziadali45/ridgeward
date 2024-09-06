@@ -65,14 +65,8 @@ _INT_BOUNDS = {
 }
 
 
-def _clean_int(value: int, field: str) -> int:
-    low, high = _INT_BOUNDS[field]
-    return validation.require_int(value, field, minimum=low, maximum=high)
 
 
-def _int_cleaner(field: str) -> validation.Cleaner:
-    low, high = _INT_BOUNDS[field]
-    return validation.bounded(field, high, low)
 
 
 create_product = creator(
@@ -85,10 +79,10 @@ create_product = creator(
         ("code", validation.code_field("product code")),
         ("name", dc.clean_name),
         ("kind", validation.choice("kind", PRODUCT_KINDS)),
-        ("duration_minutes", lambda v: _clean_int(v, "duration_minutes")),
-        ("capacity", lambda v: _clean_int(v, "capacity")),
-        ("price_cents", lambda v: _clean_int(v, "price_cents")),
-        ("min_age", lambda v: _clean_int(v, "min_age"), 0),
+        ("duration_minutes", validation.bounded_cleaner(_INT_BOUNDS, "duration_minutes")),
+        ("capacity", validation.bounded_cleaner(_INT_BOUNDS, "capacity")),
+        ("price_cents", validation.bounded_cleaner(_INT_BOUNDS, "price_cents")),
+        ("min_age", validation.bounded_cleaner(_INT_BOUNDS, "min_age"), 0),
         ("ability_level", validation.choice("ability_level", ABILITY_LEVELS), "first_time"),
         ("notes", dc.clean_notes, ""),
     ),
@@ -110,10 +104,10 @@ update_product = updater(
     get_product,
     (
         ("name", dc.clean_name),
-        ("duration_minutes", _int_cleaner("duration_minutes")),
-        ("capacity", _int_cleaner("capacity")),
-        ("price_cents", _int_cleaner("price_cents")),
-        ("min_age", _int_cleaner("min_age")),
+        ("duration_minutes", validation.bounded_cleaner(_INT_BOUNDS, "duration_minutes")),
+        ("capacity", validation.bounded_cleaner(_INT_BOUNDS, "capacity")),
+        ("price_cents", validation.bounded_cleaner(_INT_BOUNDS, "price_cents")),
+        ("min_age", validation.bounded_cleaner(_INT_BOUNDS, "min_age")),
         ("ability_level", validation.choice("ability_level", ABILITY_LEVELS)),
         ("status", validation.choice("status", PRODUCT_STATUSES)),
         ("notes", dc.clean_notes),
