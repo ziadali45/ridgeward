@@ -23,12 +23,8 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import members, records, validation
 from ridgeward.dining_common import mapped_getter
-from ridgeward.tour_common import (
-    EQUIPMENT_OUTSTANDING,
-    guests_subquery,
-    unsigned_subquery,
-    window_rows,
-)
+from ridgeward.tour_common import window_rows
+from ridgeward.tour_manifest import EQUIPMENT_OUTSTANDING, guests_subquery, unsigned_subquery
 from ridgeward.tour_products import get_product
 from ridgeward.vocab_tour import DEPARTURE_STATUSES, GUIDE_CERTIFICATIONS, PRODUCT_KINDS
 
