@@ -25,8 +25,9 @@ from ridgeward.dining_common import mapped_getter
 from ridgeward.errors import ConflictError
 from ridgeward.register_window import booking_listing
 from ridgeward.store import Store
-from ridgeward.tour_common import EQUIPMENT_OUTSTANDING, booking_money, discount_pct, manifest
+from ridgeward.tour_common import booking_money, discount_pct
 from ridgeward.tour_departures import get_departure
+from ridgeward.tour_manifest import EQUIPMENT_OUTSTANDING, manifest
 from ridgeward.tour_products import get_product
 from ridgeward.vocab_tour import (
     ABILITY_LEVELS,
