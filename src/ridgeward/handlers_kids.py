@@ -17,6 +17,7 @@ import argparse
 from ridgeward import handlers_common as hc
 from ridgeward import (
     kids_attendance,
+    kids_attendance_report,
     kids_carer_signout,
     kids_carers,
     kids_checkout,
@@ -158,7 +159,7 @@ cmd_incident_list = hc.read(
 )
 cmd_incident_notify = hc.write(kids_incidents.notify_parent, positional="code", fields=("at",))
 cmd_summary = hc.attention_read(kids_reports.summary, "as_of")
-cmd_attendance_report = hc.attention_read(kids_reports.attendance, "from_on to_on")
+cmd_attendance_report = hc.attention_read(kids_attendance_report.attendance, "from_on to_on")
 cmd_ratio_report = hc.read(
     kids_reports.ratio, fields=("as_of",), negative=hc.key_negative("breaches")
 )
