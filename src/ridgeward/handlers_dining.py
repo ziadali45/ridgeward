@@ -135,7 +135,7 @@ cmd_stock_adjust = hc.write(
     fields=(("ingredient_code", "ingredient"), "delta_units kind reason at"),
 )
 cmd_waste_add = hc.write(
-    dining_stock.record_waste,
+    dining_waste.record_waste,
     fields=(("ingredient_code", "ingredient"), "units kind reason at"),
 )
 cmd_roster_add = hc.write(
