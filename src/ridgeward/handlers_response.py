@@ -13,6 +13,7 @@ from ridgeward import (
     mutual,
     patient_followup_report,
     patients,
+    team_members,
     teams,
 )
 from ridgeward import handlers_common as hc
@@ -26,16 +27,16 @@ cmd_team_add = hc.write(
 cmd_team_list = hc.read(teams.list_teams, fields=("status kind",))
 
 
-cmd_team_show = hc.detail(teams.get_team, ("roster", teams.team_roster, None))
+cmd_team_show = hc.detail(teams.get_team, ("roster", team_members.team_roster, None))
 
 
 cmd_team_status = hc.write(teams.set_team_status, positional="code status")
 cmd_team_member_add = hc.write(
-    teams.add_team_member,
+    team_members.add_team_member,
     fields=(("team_code", "team"), ("member_code", "member"), ("team_role", "role"), "on_date"),
 )
 cmd_team_member_remove = hc.write(
-    teams.remove_team_member, fields=(("team_code", "team"), ("member_code", "member"))
+    team_members.remove_team_member, fields=(("team_code", "team"), ("member_code", "member"))
 )
 cmd_dispatch_assign = hc.write(
     dispatch.assign_team,

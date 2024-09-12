@@ -15,7 +15,6 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, updater
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.kids_common import bounded_cleaner, bounded_int
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_kids import (
@@ -72,12 +71,8 @@ _INT_BOUNDS = {
 }
 
 
-def _clean_int(value: int, field: str) -> int:
-    return bounded_int(_INT_BOUNDS, value, field)
 
 
-def _int_cleaner(field: str) -> validation.Cleaner:
-    return bounded_cleaner(_INT_BOUNDS, field)
 
 
 def _check_shape(kind: str, min_age: int, max_age: int, start: int, end: int) -> None:
@@ -107,6 +102,17 @@ def _programme_midcheck(cleaned: dict[str, object]) -> None:
     )
 
 
+# Bounded integer fields creation and correction share, declared
+# once so the two paths clean them identically.
+_BOUNDED_FIELDS = (
+    ("price_cents", validation.bounded_cleaner(_INT_BOUNDS, "price_cents")),
+    ("min_age_months", validation.bounded_cleaner(_INT_BOUNDS, "min_age_months")),
+    ("max_age_months", validation.bounded_cleaner(_INT_BOUNDS, "max_age_months")),
+    ("start_minute", validation.bounded_cleaner(_INT_BOUNDS, "start_minute")),
+    ("end_minute", validation.bounded_cleaner(_INT_BOUNDS, "end_minute")),
+)
+
+
 create_programme = creator(
     "kids_programmes",
     "kids_programme",
@@ -117,12 +123,8 @@ create_programme = creator(
         ("code", validation.code_field("programme code")),
         ("kind", validation.choice("kind", PROGRAMME_KINDS)),
         ("name", dc.clean_name),
-        ("price_cents", lambda v: _clean_int(v, "price_cents")),
-        ("min_age_months", lambda v: _clean_int(v, "min_age_months")),
-        ("max_age_months", lambda v: _clean_int(v, "max_age_months")),
-        ("start_minute", lambda v: _clean_int(v, "start_minute")),
-        ("end_minute", lambda v: _clean_int(v, "end_minute")),
-        ("late_fee_cents", lambda v: _clean_int(v, "late_fee_cents"), 0),
+        *_BOUNDED_FIELDS,
+        ("late_fee_cents", validation.bounded_cleaner(_INT_BOUNDS, "late_fee_cents"), 0),
         ("notes", dc.clean_notes, ""),
     ),
     "code name kind price_cents min_age_months max_age_months start_minute "
@@ -166,12 +168,8 @@ update_programme = updater(
     get_programme,
     (
         ("name", dc.clean_name),
-        ("price_cents", _int_cleaner("price_cents")),
-        ("min_age_months", _int_cleaner("min_age_months")),
-        ("max_age_months", _int_cleaner("max_age_months")),
-        ("start_minute", _int_cleaner("start_minute")),
-        ("end_minute", _int_cleaner("end_minute")),
-        ("late_fee_cents", _int_cleaner("late_fee_cents")),
+        *_BOUNDED_FIELDS,
+        ("late_fee_cents", validation.bounded_cleaner(_INT_BOUNDS, "late_fee_cents")),
         ("status", validation.choice("status", PROGRAMME_STATUSES)),
         ("notes", dc.clean_notes),
     ),

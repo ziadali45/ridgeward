@@ -1,4 +1,4 @@
-"""Banquet catering: per-head menu upgrades and tastings.
+"""Banquet catering: per-head menu upgrades.
 
 A menu line upgrades one course -- starter, main, dessert,
 drinks, late night -- at an exact per-head price, so its total
@@ -6,10 +6,8 @@ is per-head times the booking's exact guest count and moves
 with that count. Adding a line re-derives the booking's menu
 and total cents in the same write transaction, audited on the
 booking, so the deposit schedule always prices the menu the
-client actually chose. A tasting records the couple or client
-sampling that menu before the event: exact attendees, exact
-fee, and an outcome the kitchen answers to. Neither attaches
-to a completed or cancelled booking.
+client actually chose. Menu lines never attach to a completed
+or cancelled booking; tastings live in ``banquet_tastings``.
 """
 
 from __future__ import annotations
@@ -19,22 +17,15 @@ from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
 from ridgeward.banquet_bookings import get_booking
 from ridgeward.banquet_common import booking_money
-from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import (
     MAX_MENU_UPGRADE_CENTS,
-    MAX_TASTING_ATTENDEES,
-    MAX_TASTING_FEE_CENTS,
     MENU_COURSES,
-    TASTING_OUTCOMES,
 )
 
 _MENU_FIELDS: tuple[str, ...] = records.field_tuple(
     "id booking_code course name per_head_cents guests total_cents notes"
-)
-_TASTING_FIELDS: tuple[str, ...] = records.field_tuple(
-    "id booking_code scheduled_on attendees fee_cents outcome notes"
 )
 
 
@@ -122,78 +113,4 @@ def add_menu_line(
         "menu_cents": settled["menu_cents"],
         "booking_total_cents": settled["total_cents"],
         "balance_cents": settled["balance_cents"],
-    }
-
-
-def list_tastings(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:
-    """Every tasting recorded for one booking, oldest first."""
-    booking = get_booking(conn, booking_code)
-    rows = conn.execute(
-        "SELECT t.*, b.code AS booking_code FROM banquet_tastings t "
-        "JOIN banquet_bookings b ON b.id = t.booking_id "
-        "WHERE t.booking_id = ? ORDER BY t.scheduled_on, t.id",
-        (records.record_id(booking),),
-    ).fetchall()
-    return [records.row_dict(row, _TASTING_FIELDS) for row in rows]
-
-
-def add_tasting(
-    store: Store,
-    actor: str,
-    *,
-    booking_code: str,
-    scheduled_on: str,
-    attendees: int,
-    fee_cents: int = 0,
-    outcome: str = "pending",
-    notes: str = "",
-) -> dict[str, object]:
-    """Record a menu tasting held before the event day.
-
-    A tasting on or after the event date samples nothing the
-    kitchen can still change, so it refuses; the fee is exact
-    cents recorded beside the booking, never folded silently
-    into the invoice total.
-    """
-    tasting_date = timeutil.parse_date(scheduled_on, "scheduled_on")
-    attendee_count = validation.require_int(
-        attendees, "attendees", minimum=1, maximum=MAX_TASTING_ATTENDEES
-    )
-    fee = validation.require_int(fee_cents, "fee_cents", minimum=0, maximum=MAX_TASTING_FEE_CENTS)
-    clean_outcome = validation.require_choice(outcome, "outcome", TASTING_OUTCOMES)
-    with store.write_transaction():
-        booking = get_booking(store.conn, booking_code)
-        require_live_booking(booking, "take tastings")
-        event_date = timeutil.parse_stored_datetime(str(booking["starts_at"])).date()
-        if tasting_date >= event_date:
-            raise ConflictError(
-                f"tasting {timeutil.format_date(tasting_date)} is not before "
-                f"the {timeutil.format_date(event_date)} event",
-                code="tasting_not_before_event",
-            )
-        tasting_id = store.insert_stamped(
-            actor,
-            "create",
-            "banquet_tasting",
-            "INSERT INTO banquet_tastings(booking_id, scheduled_on, attendees, "
-            "fee_cents, outcome, notes, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                records.record_id(booking),
-                timeutil.format_date(tasting_date),
-                attendee_count,
-                fee,
-                clean_outcome,
-                dc.clean_notes(notes),
-            ),
-            {"booking_code": booking["code"], "outcome": clean_outcome, "fee_cents": fee},
-        )
-    return {
-        "id": tasting_id,
-        "booking_code": booking_code,
-        "scheduled_on": timeutil.format_date(tasting_date),
-        "attendees": attendee_count,
-        "fee_cents": fee,
-        "outcome": clean_outcome,
-        "days_before_event": (event_date - tasting_date).days,
     }

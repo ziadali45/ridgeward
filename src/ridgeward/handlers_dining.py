@@ -22,6 +22,7 @@ from ridgeward import (
     dining_tab_items,
     dining_tab_money,
     dining_tab_open,
+    dining_tab_settlement,
     dining_tabs,
     dining_venues,
     dining_waste,
@@ -109,9 +110,9 @@ cmd_tab_item_add = hc.write(
 cmd_tab_adjust = hc.write(
     dining_tab_money.adjust_tab, positional="code", fields=("kind amount_cents reason at",)
 )
-cmd_tab_split = hc.read(dining_tab_money.split_tab, positional="code", fields=("ways",))
+cmd_tab_split = hc.read(dining_tab_settlement.split_tab, positional="code", fields=("ways",))
 cmd_tab_pay = hc.write(
-    dining_tab_money.pay_tab,
+    dining_tab_settlement.pay_tab,
     positional="code",
     fields=("amount_cents method", hc.blank("reference"), "paid_at"),
 )
@@ -134,7 +135,7 @@ cmd_stock_adjust = hc.write(
     fields=(("ingredient_code", "ingredient"), "delta_units kind reason at"),
 )
 cmd_waste_add = hc.write(
-    dining_stock.record_waste,
+    dining_waste.record_waste,
     fields=(("ingredient_code", "ingredient"), "units kind reason at"),
 )
 cmd_roster_add = hc.write(
