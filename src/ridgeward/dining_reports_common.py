@@ -192,10 +192,11 @@ def window_span(start: str | None, end: str | None) -> tuple[date, date]:
     One stated end pins the other to it, so a single-day report
     needs only one bound.
     """
-    first = timeutil.parse_stored_date(start) if start else as_of_date(None)
-    last = timeutil.parse_stored_date(end) if end else first
-    if start and not end:
-        last = first
-    if end and not start:
-        first = last
-    return first, last
+    if start:
+        first = timeutil.parse_stored_date(start)
+        return first, timeutil.parse_stored_date(end) if end else first
+    if end:
+        last = timeutil.parse_stored_date(end)
+        return last, last
+    today = as_of_date(None)
+    return today, today
