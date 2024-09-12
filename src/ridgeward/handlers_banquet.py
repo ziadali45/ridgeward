@@ -25,6 +25,7 @@ from ridgeward import (
     banquet_reports,
     banquet_spaces,
     banquet_staffing,
+    banquet_tastings,
     banquet_vendors,
 )
 from ridgeward import handlers_common as hc
@@ -138,7 +139,7 @@ cmd_menu_add = hc.write(
     fields=(("booking_code", "booking"), "course name per_head_cents", hc.NOTES),
 )
 cmd_tasting_add = hc.write(
-    banquet_catering.add_tasting,
+    banquet_tastings.add_tasting,
     fields=(("booking_code", "booking"), "scheduled_on attendees fee_cents outcome", hc.NOTES),
 )
 cmd_vendor_add = hc.write(
@@ -175,7 +176,7 @@ cmd_booking_show = hc.detail(
     banquet_bookings.get_booking,
     ("payments", banquet_payments.list_payments, "booking_code"),
     ("menu_lines", banquet_catering.list_menu_lines, "booking_code"),
-    ("tastings", banquet_catering.list_tastings, "booking_code"),
+    ("tastings", banquet_tastings.list_tastings, "booking_code"),
     ("vendors", banquet_vendors.list_vendors, "booking_code"),
     ("milestones", banquet_coordination.list_milestones, "booking_code"),
     ("staffing", banquet_staffing.get_staffing, "booking_code"),

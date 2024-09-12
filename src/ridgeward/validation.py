@@ -149,6 +149,16 @@ def bounded(field: str, maximum: int, minimum: int = 0) -> Callable[[int], int]:
     return lambda value: require_int(value, field, minimum=minimum, maximum=maximum)
 
 
+def bounded_cleaner(bounds: dict[str, tuple[int, int]], field: str) -> Cleaner:
+    """The bounded cleaner for ``field`` in a module's bounds table.
+
+    Create and update paths share the table, so the two can
+    never disagree about a limit.
+    """
+    low, high = bounds[field]
+    return bounded(field, high, low)
+
+
 def optional_int_field(
     field: str, maximum: int, minimum: int = 0
 ) -> Callable[[int | None], int | None]:

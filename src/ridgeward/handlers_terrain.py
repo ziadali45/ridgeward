@@ -22,6 +22,7 @@ from ridgeward import (
     terrain_repair_flow,
     terrain_repairs,
     terrain_reports,
+    terrain_segment_updates,
     terrain_sweep,
 )
 from ridgeward.config import Settings
@@ -41,7 +42,7 @@ cmd_segment_list = hc.read(
     fields=("status kind", hc.ZONE, "overdue_only as_of search"),
     negative=hc.flag_rows_negative("overdue_only"),
 )
-cmd_segment_status = hc.write(terrain_boundary.set_segment_status, positional="code status")
+cmd_segment_status = hc.write(terrain_segment_updates.set_segment_status, positional="code status")
 cmd_check_record = hc.write(
     terrain_boundary_checks.record_check,
     fields=(
@@ -158,7 +159,7 @@ def cmd_feature_show(store: Store, settings: Settings, args: argparse.Namespace)
 
 
 cmd_segment_update = hc.write(
-    terrain_boundary.update_segment,
+    terrain_segment_updates.update_segment,
     positional="code",
     fields=("name length_m check_interval_days", hc.NOTES),
 )

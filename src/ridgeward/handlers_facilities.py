@@ -16,6 +16,7 @@ from ridgeward import (
     facility_contractors,
     facility_inspections,
     facility_reports,
+    facility_spend_report,
     facility_updates,
     facility_workload,
     work_order_aging,
@@ -164,7 +165,7 @@ cmd_contractor_expiring = hc.read(
 cmd_summary = hc.read(
     facility_reports.facility_summary, fields=("as_of from_on to_on",), negative=_summary_negative
 )
-cmd_spend = hc.read(facility_reports.spend_report, fields=("from_on to_on as_of",))
+cmd_spend = hc.read(facility_spend_report.spend_report, fields=("from_on to_on as_of",))
 cmd_contractor_workload = hc.read(
     facility_workload.contractor_workload,
     fields=("from_on to_on as_of",),

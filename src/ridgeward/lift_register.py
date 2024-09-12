@@ -28,14 +28,8 @@ _INT_BOUNDS: dict[str, tuple[int, int]] = {
 }
 
 
-def _bounded(field: str, value: int | None) -> int:
-    low, high = _INT_BOUNDS[field]
-    return validation.require_int(value, field, minimum=low, maximum=high)
 
 
-def _int_cleaner(field: str) -> validation.Cleaner:
-    low, high = _INT_BOUNDS[field]
-    return validation.bounded(field, high, low)
 
 
 def _lift_midcheck(cleaned: dict[str, object]) -> None:
@@ -56,11 +50,15 @@ create_lift = creator(
         ("code", validation.code_field("lift code")),
         ("name", validation.text("name", 160)),
         ("kind", validation.choice("kind", vocab.LIFT_KINDS)),
-        ("capacity_per_hour", lambda v: _bounded("capacity_per_hour", v)),
-        ("length_m", lambda v: _bounded("length_m", v)),
-        ("vertical_m", lambda v: _bounded("vertical_m", v)),
-        ("carriers", lambda v: _bounded("carriers", v)),
-        ("wind_limit_kmh", lambda v: _bounded("wind_limit_kmh", v), vocab.DEFAULT_WIND_LIMIT_KMH),
+        ("capacity_per_hour", validation.bounded_cleaner(_INT_BOUNDS, "capacity_per_hour")),
+        ("length_m", validation.bounded_cleaner(_INT_BOUNDS, "length_m")),
+        ("vertical_m", validation.bounded_cleaner(_INT_BOUNDS, "vertical_m")),
+        ("carriers", validation.bounded_cleaner(_INT_BOUNDS, "carriers")),
+        (
+            "wind_limit_kmh",
+            validation.bounded_cleaner(_INT_BOUNDS, "wind_limit_kmh"),
+            vocab.DEFAULT_WIND_LIMIT_KMH,
+        ),
         (
             "installed_on",
             lambda v: lifts_common.past_date(v, "installed_on").isoformat(),
@@ -140,9 +138,17 @@ def update_lift(
     """Correct register facts; retired is frozen, operating keeps its limits."""
     updates = validation.collect_updates(
         ("name", name, validation.text("name")),
-        ("capacity_per_hour", capacity_per_hour, _int_cleaner("capacity_per_hour")),
-        ("carriers", carriers, _int_cleaner("carriers")),
-        ("wind_limit_kmh", wind_limit_kmh, _int_cleaner("wind_limit_kmh")),
+        (
+            "capacity_per_hour",
+            capacity_per_hour,
+            validation.bounded_cleaner(_INT_BOUNDS, "capacity_per_hour"),
+        ),
+        ("carriers", carriers, validation.bounded_cleaner(_INT_BOUNDS, "carriers")),
+        (
+            "wind_limit_kmh",
+            wind_limit_kmh,
+            validation.bounded_cleaner(_INT_BOUNDS, "wind_limit_kmh"),
+        ),
         ("notes", notes, validation.optional("notes")),
     )
     with store.write_transaction():

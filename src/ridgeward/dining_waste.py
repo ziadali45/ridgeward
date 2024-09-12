@@ -1,15 +1,48 @@
-"""Dining waste report by venue and kind.
+"""Dining stock waste: recording and reporting spoilage.
 
-Split from ``dining_reports``: waste, spoilage, breakage, and
-expiry over a window, answering negative when any waste lands
-in it. Day summary and revenue stay in ``dining_reports``.
+Waste always states why and can never take stock below zero;
+the exact-cent cost is the units times the ingredient's unit
+cost, so the waste report argues from figures, not
+impressions. The report answers negative when any waste
+lands in its window.
 """
 
 from __future__ import annotations
 
-from ridgeward import dining_venues, records
-from ridgeward.dining_reports_common import dc
-from ridgeward.vocab_dining import WASTE_KINDS
+from ridgeward import dining_common as dc
+from ridgeward import dining_stock, dining_venues, records, validation
+from ridgeward.store import Store
+from ridgeward.vocab_dining import MAX_STOCK_UNITS, WASTE_KINDS
+
+
+def record_waste(
+    store: Store,
+    actor: str,
+    *,
+    ingredient_code: str,
+    units: int,
+    kind: str = "waste",
+    reason: str | None = None,
+    at: str | None = None,
+) -> dict[str, object]:
+    """Log waste, spoilage, breakage, or expiry against stock.
+
+    The reason is required and the exact-cent cost is the units
+    times the ingredient's unit cost, so the waste report argues
+    from figures, not impressions.
+    """
+    clean_kind = validation.require_choice(kind, "kind", WASTE_KINDS)
+    clean_units = validation.require_int(units, "units", minimum=1, maximum=MAX_STOCK_UNITS)
+    clean_reason = dc.require_reason(reason, f"record {clean_kind}")
+    return dining_stock.apply_movement(
+        store,
+        actor,
+        ingredient_code,
+        kind=clean_kind,
+        delta_units=-clean_units,
+        reason=clean_reason,
+        at=at,
+    )
 
 
 def waste_report(

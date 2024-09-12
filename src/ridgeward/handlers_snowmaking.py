@@ -19,6 +19,7 @@ from ridgeward import (
     snow_service_advance,
     snow_source_adjustments,
     snow_sources,
+    snow_summary_report,
     snow_windows,
 )
 
@@ -146,4 +147,4 @@ cmd_service_overdue = hc.read(
 cmd_production = hc.read(snow_reports.production, fields=("by from_on to_on",))
 cmd_season = hc.read(snow_reports.season, fields=("from_on to_on",))
 cmd_utilization = hc.read(snow_reports.utilization, fields=("from_on to_on",))
-cmd_summary = hc.attention_read(snow_reports.summary, "as_of")
+cmd_summary = hc.attention_read(snow_summary_report.summary, "as_of")

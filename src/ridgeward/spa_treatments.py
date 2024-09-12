@@ -47,10 +47,6 @@ _TREATMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "status bookings_count live_bookings net_revenue_cents "
     "active_packages notes"
 )
-_INT_BOUNDS = {
-    "duration_minutes": (MIN_DURATION_MINUTES, MAX_DURATION_MINUTES),
-    "price_cents": (0, MAX_PRICE_CENTS),
-}
 # Retiring is terminal: an active treatment may retire, never return.
 _TREATMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
 
