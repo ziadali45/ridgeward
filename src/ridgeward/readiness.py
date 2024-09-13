@@ -115,10 +115,11 @@ def readiness_show(
     conn: records.Connection, member_code: str, *, on_date: str | None = None
 ) -> dict[str, object]:
     member = members.get_member(conn, member_code)
-    detail = member_readiness(conn, member, fatigue.report_day(on_date))
-    detail["compliance"] = fatigue.member_compliance(conn, member, fatigue.report_day(on_date))
+    on = fatigue.report_day(on_date)
+    detail = member_readiness(conn, member, on)
+    detail["compliance"] = fatigue.member_compliance(conn, member, on)
     detail["latest_checkin"] = wellness.latest_checkin(
-        conn, records.record_id(member), on_or_before=fatigue.report_day(on_date)
+        conn, records.record_id(member), on_or_before=on
     )
     return detail
 
