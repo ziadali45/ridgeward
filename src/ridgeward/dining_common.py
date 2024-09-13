@@ -176,3 +176,17 @@ def clean_guest(name: str) -> str:
 def clean_notes(notes: str) -> str:
     """Optional register notes, trimmed and length-checked once."""
     return validation.optional_text(notes, "notes")
+
+
+def average_x10(total: int, count: int) -> int:
+    """A signed average in tenths, half up on magnitude.
+
+    Early stays early and a refunded day stays negative, so the
+    sign rides outside the rounding instead of through it; no
+    observations average to zero. Commerce and parking reports
+    share this one rule rather than restating it per area.
+    """
+    if count <= 0 or total == 0:
+        return 0
+    magnitude = ratio_round(abs(total) * 10, count)
+    return -magnitude if total < 0 else magnitude

@@ -66,12 +66,8 @@ def per_unit(cents: int, units: int) -> int:
     return -magnitude if cents < 0 else magnitude
 
 
-def average_x10(total: int, count: int) -> int:
-    """A signed average in tenths, for days and guests per booking."""
-    if count <= 0 or total == 0:
-        return 0
-    magnitude = dc.ratio_round(abs(total) * 10, count)
-    return -magnitude if total < 0 else magnitude
+# The signed tenths average is the guest-area rule in dining_common.
+average_x10 = dc.average_x10
 
 
 def bucket_of(days: int, buckets: tuple[tuple[str, int | None], ...]) -> str:

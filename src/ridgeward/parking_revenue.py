@@ -107,14 +107,6 @@ def revenue(
     }
 
 
-def _average_x10(total: int, count: int) -> int:
-    """Signed average in tenths, half up on magnitude: early stays early."""
-    if not count:
-        return 0
-    magnitude = dc.ratio_round(abs(total) * 10, count)
-    return -magnitude if total < 0 else magnitude
-
-
 def shuttle_report(
     conn: sqlite3.Connection, *, route_code: str | None = None, from_on: str | None = None,
     to_on: str | None = None
@@ -172,7 +164,7 @@ def shuttle_report(
                 "seats_offered": seats_offered,
                 "load_pct_x10": dc.pct_x10(boarded, seats_offered),
                 "delay_minutes_total": delay_total,
-                "average_delay_minutes_x10": _average_x10(delay_total, completed),
+                "average_delay_minutes_x10": dc.average_x10(delay_total, completed),
                 "late_runs": int(stats["late_runs"] or 0),
                 "on_time_runs": int(stats["on_time_runs"] or 0),
             }
