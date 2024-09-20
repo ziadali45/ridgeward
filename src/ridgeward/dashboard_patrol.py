@@ -1,6 +1,6 @@
 """Patrol-core dashboard counts, stated as data.
 
-Each entry is one aliased count subquery; ``reports.dashboard``
+Each entry is one aliased count subquery; ``dashboard.dashboard``
 executes the groups in order and merges them, so the morning
 snapshot reads area by area instead of as one giant statement.
 Every value still arrives as a bound parameter (``:today`` /
