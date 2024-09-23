@@ -2,7 +2,8 @@
 
 Throughput counts training delivered against plan; plan risk
 flags shifts the roster cannot cover as stated. Certification,
-fill-rate, and hours-equity reports stay in ops_people_reports."""
+fill-rate report stays in ops_people_reports and hours equity
+in ops_people_hours."""
 
 from __future__ import annotations
 
