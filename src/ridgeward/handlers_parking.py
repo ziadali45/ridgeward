@@ -23,6 +23,7 @@ from ridgeward import (
     parking_runs,
     parking_schedules,
     parking_shuttle,
+    parking_shuttle_report,
 )
 
 cmd_lot_add = hc.write(
@@ -151,7 +152,7 @@ cmd_summary = hc.attention_read(parking_reports.summary, "as_of")
 cmd_occupancy = hc.attention_read(parking_reports.occupancy, ("lot_code", "lot"))
 cmd_revenue = hc.read(parking_revenue.revenue, fields=("by from_on to_on",))
 cmd_shuttle_report = hc.attention_read(
-    parking_revenue.shuttle_report, ("route_code", "route"), "from_on to_on"
+    parking_shuttle_report.shuttle_report, ("route_code", "route"), "from_on to_on"
 )
 
 
