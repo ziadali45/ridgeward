@@ -19,6 +19,7 @@ from ridgeward import (
     fleet_reports,
     fleet_service,
     fleet_service_completion,
+    fleet_service_list,
     fleet_wear,
     fleet_work,
     fleet_work_close,
@@ -42,7 +43,7 @@ cmd_service_add = hc.write(
     ),
 )
 cmd_service_list = hc.read(
-    fleet_service.list_schedules,
+    fleet_service_list.list_schedules,
     fields=(("vehicle_code", "vehicle"), "kind status state"),
 )
 
