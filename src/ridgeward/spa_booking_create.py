@@ -14,7 +14,7 @@ from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.spa_bookings import get_booking
 from ridgeward.spa_common import booking_money, register, require_pool_ready
-from ridgeward.spa_packages import require_redeemable, take_session
+from ridgeward.spa_package_sessions import require_redeemable, take_session
 from ridgeward.spa_rooms import require_open_room, room_capacity
 from ridgeward.spa_shifts import require_shift_cover
 from ridgeward.spa_therapists import require_bookable_therapist
