@@ -8,7 +8,7 @@ quarantine only after its recall rows carry an inspection note.
 
 from __future__ import annotations
 
-from ridgeward import assets, records, timeutil, validation, vocab
+from ridgeward import asset_list, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store
 
@@ -105,7 +105,7 @@ def issue_recall(
             stamp=stamp,
         )
         recall = get_recall(store.conn, clean_code)
-        candidates = assets.list_assets(store.conn, as_of=timeutil.format_date(issued))
+        candidates = asset_list.list_assets(store.conn, as_of=timeutil.format_date(issued))
         for asset in candidates:
             if asset["status"] not in ("in_service", "quarantined"):
                 continue
