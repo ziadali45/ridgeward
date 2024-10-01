@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ridgeward import (
-    assets,
+    asset_list,
     banquet_coordinators,
     banquet_packages,
     banquet_spaces,
@@ -154,7 +154,7 @@ _KINDS: dict[str, tuple[_ListRows, tuple[str, ...]] | None] = {
     "permits": None,
     "bulletins": (forecast.list_bulletins, BULLETIN_FIELDS),
     "requirements": (scheduling.list_requirements, REQUIREMENT_FIELDS),
-    "assets": (assets.list_assets, ASSET_FIELDS),
+    "assets": (asset_list.list_assets, ASSET_FIELDS),
     "segments": (terrain_boundary.list_segments, SEGMENT_FIELDS),
     "features": (terrain_features.list_features, FEATURE_FIELDS),
     "debriefs": (debriefs.list_debriefs, DEBRIEF_FIELDS),
