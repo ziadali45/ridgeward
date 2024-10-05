@@ -27,7 +27,7 @@ from ridgeward import (
     retail_sales_settlement,
     retail_shops,
     retail_shrinkage,
-    retail_stock,
+    retail_stock_actions,
     retail_suppliers,
 )
 from ridgeward.config import Settings
@@ -97,10 +97,12 @@ cmd_return_add = hc.write(
     ),
 )
 cmd_stock_count = hc.write(
-    retail_stock.count_stock, fields=(("product_code", "product"), "counted_units reason at")
+    retail_stock_actions.count_stock,
+    fields=(("product_code", "product"), "counted_units reason at"),
 )
 cmd_stock_adjust = hc.write(
-    retail_stock.adjust_stock, fields=(("product_code", "product"), "delta_units kind reason at")
+    retail_stock_actions.adjust_stock,
+    fields=(("product_code", "product"), "delta_units kind reason at"),
 )
 cmd_supplier_add = hc.write(
     retail_suppliers.create_supplier,
