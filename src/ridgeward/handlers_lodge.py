@@ -14,6 +14,7 @@ from __future__ import annotations
 from ridgeward import handlers_common as hc
 from ridgeward import (
     lodge_catalog,
+    lodge_checkout,
     lodge_folio,
     lodge_folio_payments,
     lodge_housekeeping,
@@ -120,7 +121,7 @@ cmd_reservation_checkin = hc.write(
     positional="code",
     fields=(("room_code", "room"), "at"),
 )
-cmd_reservation_checkout = hc.write(lodge_stays.check_out, positional="code", fields=("at",))
+cmd_reservation_checkout = hc.write(lodge_checkout.check_out, positional="code", fields=("at",))
 cmd_housekeeping_add = hc.write(
     lodge_housekeeping.create_task,
     fields=(
