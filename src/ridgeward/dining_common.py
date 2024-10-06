@@ -190,3 +190,17 @@ def average_x10(total: int, count: int) -> int:
         return 0
     magnitude = ratio_round(abs(total) * 10, count)
     return -magnitude if total < 0 else magnitude
+
+
+def bps(part: int, whole: int) -> int:
+    """Basis points of a base, signed, zero when the base is not positive.
+
+    250 of 10,000 is 250 bps; -1 of 3 is -3,333 bps, the mirror
+    of the positive rounding, so a loss rate reads the same way
+    a gain rate does. Commerce reports and work-order variance
+    share this one rule rather than restating it per area.
+    """
+    if whole <= 0 or part == 0:
+        return 0
+    magnitude = ratio_round(abs(part) * 10_000, whole)
+    return -magnitude if part < 0 else magnitude
