@@ -45,17 +45,8 @@ def as_of_day(as_of: str | None) -> date:
     return dc.as_of_date(as_of)
 
 
-def bps(part: int, whole: int) -> int:
-    """Basis points of a base, signed, zero when the base is not positive.
-
-    250 of 10,000 is 250 bps; -1 of 3 is -3,333 bps, the mirror
-    of the positive rounding, so a loss rate reads the same way
-    a gain rate does.
-    """
-    if whole <= 0 or part == 0:
-        return 0
-    magnitude = dc.ratio_round(abs(part) * 10_000, whole)
-    return -magnitude if part < 0 else magnitude
+# The signed basis-point rule is the guest-area rule in dining_common.
+bps = dc.bps
 
 
 def per_unit(cents: int, units: int) -> int:
