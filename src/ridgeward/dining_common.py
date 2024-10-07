@@ -27,6 +27,8 @@ ratio_round = snowmaking_common.ratio_round
 date_range = snowmaking_common.date_range
 window_bounds = snowmaking_common.window_bounds
 pct_x10 = snowmaking_common.pct_x10
+average_x10 = snowmaking_common.average_x10
+bps = snowmaking_common.bps
 apply_updates = records.apply_updates
 audited_update = records.audited_update
 as_of_date = terrain_common.as_of_date
@@ -176,31 +178,3 @@ def clean_guest(name: str) -> str:
 def clean_notes(notes: str) -> str:
     """Optional register notes, trimmed and length-checked once."""
     return validation.optional_text(notes, "notes")
-
-
-def average_x10(total: int, count: int) -> int:
-    """A signed average in tenths, half up on magnitude.
-
-    Early stays early and a refunded day stays negative, so the
-    sign rides outside the rounding instead of through it; no
-    observations average to zero. Commerce and parking reports
-    share this one rule rather than restating it per area.
-    """
-    if count <= 0 or total == 0:
-        return 0
-    magnitude = ratio_round(abs(total) * 10, count)
-    return -magnitude if total < 0 else magnitude
-
-
-def bps(part: int, whole: int) -> int:
-    """Basis points of a base, signed, zero when the base is not positive.
-
-    250 of 10,000 is 250 bps; -1 of 3 is -3,333 bps, the mirror
-    of the positive rounding, so a loss rate reads the same way
-    a gain rate does. Commerce reports and work-order variance
-    share this one rule rather than restating it per area.
-    """
-    if whole <= 0 or part == 0:
-        return 0
-    magnitude = ratio_round(abs(part) * 10_000, whole)
-    return -magnitude if part < 0 else magnitude
