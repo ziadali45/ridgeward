@@ -18,7 +18,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.parking_common import clean_plate
-from ridgeward.parking_lots import get_lot
+from ridgeward.parking_lots import lot_id
 from ridgeward.parking_permit_rules import check_window, overlapping_permit
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
@@ -90,7 +90,7 @@ def create_permit(
     )
     sold = timeutil.parse_date(sold_on, "sold_on") if sold_on else timeutil.today_utc()
     with store.write_transaction():
-        lot_pk = records.record_id(get_lot(store.conn, lot_code)) if lot_code else None
+        lot_pk = lot_id(store.conn, lot_code)
         clash = overlapping_permit(store.conn, clean_plate_value, lot_pk, start, end)
         if clash is not None:
             raise ConflictError(
@@ -141,7 +141,7 @@ def list_permits(
     on = dc.as_of_date(as_of)
     clean_kind = validation.optional_choice(kind, "kind", PERMIT_KINDS)
     clean_status = validation.optional_choice(status, "status", PERMIT_STATUSES)
-    lot_pk = records.record_id(get_lot(conn, lot_code)) if lot_code else None
+    lot_pk = lot_id(conn, lot_code)
     clean_plate_value = clean_plate(plate) if plate else None
     permits = records.filtered_rows(
         conn,
