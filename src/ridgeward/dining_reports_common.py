@@ -186,6 +186,24 @@ def per_unit(numerator: int, denominator: int) -> int:
     return ratio_round(numerator, denominator) if denominator else 0
 
 
+def net_per_guest(entry: dict[str, object]) -> None:
+    """Derive one grouped entry's net cents per guest, in place.
+
+    Banquet, spa, and tour revenue all state guests and net
+    cents per group and read the same per-guest figure off
+    them, so the derivation lives with the grouped-revenue
+    mechanics instead of as a closure per area.
+    """
+    entry["net_per_guest_cents"] = per_unit(
+        records.int_field(entry, "net_cents"), records.int_field(entry, "guests")
+    )
+
+
+def net_per_guest_total(totals: dict[str, int]) -> dict[str, int]:
+    """The totals-side net cents per guest, as an extra-totals part."""
+    return {"net_per_guest_cents": per_unit(totals["net_cents"], totals["guests"])}
+
+
 def window_span(start: str | None, end: str | None) -> tuple[date, date]:
     """Both ends of a report window, defaulting to today.
 
