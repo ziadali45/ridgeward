@@ -134,9 +134,6 @@ def revenue(
         "day": "date(b.starts_at)",
     }[grouping]
 
-    def derive(entry: dict[str, object]) -> None:
-        entry["net_per_guest_cents"] = drc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
-
     def extra(totals: dict[str, int]) -> dict[str, int]:
         package_row = conn.execute(
             "SELECT COUNT(*) AS packages_sold, "
@@ -147,7 +144,7 @@ def revenue(
             (start, start, end, end),
         ).fetchone()
         return {
-            "net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"]),
+            **drc.net_per_guest_total(totals),
             "packages_sold": int(package_row["packages_sold"]),
             "package_sales_cents": int(package_row["package_sales_cents"]),
             "sessions_sold": int(package_row["sessions_sold"]),
@@ -171,6 +168,6 @@ def revenue(
         group_sql,
         _MONEY_FIELDS,
         drc.RevenueWindow(grouping, start, end),
-        derive=derive,
+        derive=drc.net_per_guest,
         extra=extra,
     )

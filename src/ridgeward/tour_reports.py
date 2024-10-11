@@ -136,14 +136,6 @@ def revenue(
     start, end = dc.window_bounds(from_on, to_on)
     group_sql = {"product": "p.code", "kind": "p.kind", "day": "date(t.starts_at)"}[grouping]
 
-    def derive(entry: dict[str, object]) -> None:
-        entry["net_per_guest_cents"] = drc.per_unit(
-            dc.num(entry, "net_cents"), dc.num(entry, "guests")
-        )
-
-    def extra(totals: dict[str, int]) -> dict[str, int]:
-        return {"net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"])}
-
     return drc.grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
@@ -164,6 +156,6 @@ def revenue(
         f"GROUP BY {group_sql} ORDER BY grp",
         ("bookings", "guests", *_MONEY_FIELDS),
         drc.RevenueWindow(grouping, start, end),
-        derive=derive,
-        extra=extra,
+        derive=drc.net_per_guest,
+        extra=drc.net_per_guest_total,
     )
