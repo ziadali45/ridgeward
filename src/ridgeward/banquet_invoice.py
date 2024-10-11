@@ -80,17 +80,17 @@ def settle_invoice(
                 f"booking {booking['code']} still owes {balance} cents of {booking['total_cents']}",
                 code="invoice_balance_outstanding",
             )
-        store.update_stamped(
+        dc.audited_update(
+            store,
             actor,
-            "update",
-            "banquet_booking",
-            records.record_id(booking),
-            "UPDATE banquet_bookings SET invoice_status = 'settled', "
-            "invoice_settled_at = ?, updated_at = ? WHERE id = ?",
-            (
-                timeutil.format_datetime(settled_at),
-            ),
-            {
+            table="banquet_bookings",
+            entity="banquet_booking",
+            record=booking,
+            updates={
+                "invoice_status": "settled",
+                "invoice_settled_at": timeutil.format_datetime(settled_at),
+            },
+            detail={
                 "code": booking["code"],
                 "invoice_status": "settled",
                 "total_cents": booking["total_cents"],
