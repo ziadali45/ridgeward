@@ -18,9 +18,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_window import check_holds
 from ridgeward.banquet_bookings import get_booking
-from ridgeward.banquet_common import (
-    booking_money,
-)
+from ridgeward.banquet_common import apply_booking_update, booking_money
 from ridgeward.banquet_coordinators import get_coordinator, require_active_coordinator
 from ridgeward.banquet_spaces import get_space, require_layout_capacity
 from ridgeward.errors import ConflictError, ValidationError
@@ -158,14 +156,12 @@ def update_booking(
             updates["contact"] = validation.optional_text(contact, "contact", max_length=120)
         if notes is not None:
             updates["notes"] = dc.clean_notes(notes)
-        dc.audited_update(
+        apply_booking_update(
             store,
             actor,
-            table="banquet_bookings",
-            entity="banquet_booking",
-            record=booking,
-            updates=updates,
-            detail={
+            booking,
+            updates,
+            {
                 "code": booking["code"],
                 "fields": sorted(updates),
                 "total_cents": money["total_cents"],
