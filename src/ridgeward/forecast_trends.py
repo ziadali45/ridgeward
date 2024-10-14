@@ -25,6 +25,13 @@ def _window(at: str | None, days: int) -> tuple[datetime, datetime, datetime]:
     return start, start + timedelta(days=span) / 2, end
 
 
+def _region_pk(conn: sqlite3.Connection, region_code: str | None) -> int | None:
+    """The region primary key a trend report filters by, if named."""
+    if not region_code:
+        return None
+    return int(str(forecast_regions.get_region(conn, region_code)["id"]))
+
+
 def problem_trends(
     conn: sqlite3.Connection,
     *,
@@ -34,9 +41,7 @@ def problem_trends(
 ) -> dict[str, object]:
     """Avalanche problem mix over a window, with half-on-half delta."""
     start, midpoint, end = _window(at, days)
-    region_pk = (
-        int(str(forecast_regions.get_region(conn, region_code)["id"])) if region_code else None
-    )
+    region_pk = _region_pk(conn, region_code)
     rows = conn.execute(
         "SELECT p.problem_type, p.likelihood, p.destructive_size, b.valid_from, "
         "b.region_id FROM forecast_problems p "
@@ -121,9 +126,7 @@ def danger_trends(
     not an average of averages.
     """
     start, midpoint, end = _window(at, days)
-    region_pk = (
-        int(str(forecast_regions.get_region(conn, region_code)["id"])) if region_code else None
-    )
+    region_pk = _region_pk(conn, region_code)
     rows = conn.execute(
         "SELECT r.band, r.level, r.trend, b.code AS bulletin_code, b.valid_from "
         "FROM forecast_ratings r JOIN forecast_bulletins b ON b.id = r.bulletin_id "
