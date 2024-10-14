@@ -13,6 +13,7 @@ from ridgeward import (
     forecast,
     forecast_content,
     forecast_create,
+    forecast_danger_trends,
     forecast_editing,
     forecast_evidence,
     forecast_problem_content,
@@ -97,7 +98,7 @@ cmd_problem_trends = hc.read(
     forecast_trends.problem_trends, fields=("at days", ("region_code", "region"))
 )
 cmd_danger_trends = hc.read(
-    forecast_trends.danger_trends, fields=("at days", ("region_code", "region"))
+    forecast_danger_trends.danger_trends, fields=("at days", ("region_code", "region"))
 )
 
 
