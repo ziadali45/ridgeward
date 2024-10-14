@@ -118,7 +118,7 @@ def revenue(
     }[grouping]
 
     def derive(entry: dict[str, object]) -> None:
-        entry["net_per_guest_cents"] = drc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
+        drc.net_per_guest(entry)
         entry["balance_cents"] = num(entry, "total_cents") - num(entry, "paid_cents")
 
     def extra(totals: dict[str, int]) -> dict[str, int]:
@@ -131,7 +131,7 @@ def revenue(
         ).fetchone()
         return {
             "balance_cents": totals["total_cents"] - totals["paid_cents"],
-            "net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"]),
+            **drc.net_per_guest_total(totals),
             "payments_received": int(payment_row["payments_received"]),
             "payments_cents": int(payment_row["payments_cents"]),
         }

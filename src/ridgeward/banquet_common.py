@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, tour_common, validation
 from ridgeward.stem_registers import StemRegisters
+from ridgeward.store import Store
 from ridgeward.ticketing_common import num, pct_of_cents
 from ridgeward.vocab_banquet import (
     CANCELLATION_TIERS,
@@ -33,6 +34,7 @@ from ridgeward.vocab_banquet import (
 # Re-exported for the banquet modules, which state their registers
 # locally but share these mechanics under one import.
 __all__ = [
+    "apply_booking_update",
     "apply_inline_update",
     "apply_register_update",
     "booking_money",
@@ -163,3 +165,28 @@ def staffing_shortfalls(guests: int, planned: dict[str, int]) -> dict[str, int]:
     """How far one staffing plan falls short of the ratios."""
     required = required_staffing(guests)
     return {role: max(0, required[role] - planned.get(role, 0)) for role in required}
+
+
+def apply_booking_update(
+    store: Store,
+    actor: str,
+    booking: dict[str, object],
+    updates: dict[str, object],
+    detail: dict[str, object],
+) -> None:
+    """One audited field update on a banquet booking row.
+
+    Resizing a live booking and settling its invoice both land
+    earned field changes on the same row; the table and entity
+    names live here once so call sites state only the fields
+    and the figures the audit trail should carry.
+    """
+    dc.audited_update(
+        store,
+        actor,
+        table="banquet_bookings",
+        entity="banquet_booking",
+        record=booking,
+        updates=updates,
+        detail=detail,
+    )

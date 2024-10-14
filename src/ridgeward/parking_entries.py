@@ -19,7 +19,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.parking_common import clean_plate
-from ridgeward.parking_lots import get_lot
+from ridgeward.parking_lots import get_lot, lot_id
 from ridgeward.store import Store
 from ridgeward.vocab_parking import ENTRY_STATUSES, SPACE_KINDS
 
@@ -162,7 +162,7 @@ def list_entries(
     search: str | None = None
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", ENTRY_STATUSES)
-    lot_pk = records.record_id(get_lot(conn, lot_code)) if lot_code else None
+    lot_pk = lot_id(conn, lot_code)
     clean_plate_value = clean_plate(plate) if plate else None
     pattern = validation.search_pattern(search)
     rows = conn.execute(

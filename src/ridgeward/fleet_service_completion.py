@@ -2,15 +2,16 @@
 
 Completing a service advances the baseline to the completion
 meters and books the exact-cent cost; due state derives from
-the register meters against that baseline. Schedule creation
-and listing stay in fleet_service."""
+the register meters against that baseline. Schedule creation stays in fleet_service and listing in
+fleet_service_list."""
 
 from __future__ import annotations
 
 from ridgeward import fleet_common as fc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
-from ridgeward.fleet_service import _schedule_view, list_schedules
+from ridgeward.fleet_service import _schedule_view
+from ridgeward.fleet_service_list import list_schedules
 from ridgeward.store import Store
 
 

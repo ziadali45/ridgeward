@@ -186,16 +186,35 @@ def per_unit(numerator: int, denominator: int) -> int:
     return ratio_round(numerator, denominator) if denominator else 0
 
 
+def net_per_guest(entry: dict[str, object]) -> None:
+    """Derive one grouped entry's net cents per guest, in place.
+
+    Banquet, spa, and tour revenue all state guests and net
+    cents per group and read the same per-guest figure off
+    them, so the derivation lives with the grouped-revenue
+    mechanics instead of as a closure per area.
+    """
+    entry["net_per_guest_cents"] = per_unit(
+        records.int_field(entry, "net_cents"), records.int_field(entry, "guests")
+    )
+
+
+def net_per_guest_total(totals: dict[str, int]) -> dict[str, int]:
+    """The totals-side net cents per guest, as an extra-totals part."""
+    return {"net_per_guest_cents": per_unit(totals["net_cents"], totals["guests"])}
+
+
 def window_span(start: str | None, end: str | None) -> tuple[date, date]:
     """Both ends of a report window, defaulting to today.
 
     One stated end pins the other to it, so a single-day report
     needs only one bound.
     """
-    first = timeutil.parse_stored_date(start) if start else as_of_date(None)
-    last = timeutil.parse_stored_date(end) if end else first
-    if start and not end:
-        last = first
-    if end and not start:
-        first = last
-    return first, last
+    if start:
+        first = timeutil.parse_stored_date(start)
+        return first, timeutil.parse_stored_date(end) if end else first
+    if end:
+        last = timeutil.parse_stored_date(end)
+        return last, last
+    today = as_of_date(None)
+    return today, today

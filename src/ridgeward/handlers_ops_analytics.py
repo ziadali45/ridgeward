@@ -15,6 +15,7 @@ from ridgeward import (
     ops_fleet_reports,
     ops_lift_forecast,
     ops_lift_reports,
+    ops_people_hours,
     ops_people_reports,
     ops_people_training,
     ops_response_aid,
@@ -73,7 +74,7 @@ cmd_cert_expiry_forecast = hc.attention_read(
     ops_people_reports.cert_expiry_forecast, "as_of within_days"
 )
 cmd_shift_fill_rate = hc.attention_read(ops_people_reports.shift_fill_rate, "from_on to_on")
-cmd_member_hours_equity = hc.attention_read(ops_people_reports.member_hours_equity, "from_on to_on")
+cmd_member_hours_equity = hc.attention_read(ops_people_hours.member_hours_equity, "from_on to_on")
 cmd_training_throughput = hc.attention_read(
     ops_people_training.training_throughput, "from_on to_on"
 )

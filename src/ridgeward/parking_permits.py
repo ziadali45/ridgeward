@@ -16,12 +16,12 @@ from datetime import date
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
-from ridgeward.errors import ConflictError, ValidationError
+from ridgeward.errors import ConflictError
 from ridgeward.parking_common import clean_plate
-from ridgeward.parking_lots import get_lot
+from ridgeward.parking_lots import lot_id
+from ridgeward.parking_permit_rules import check_window, overlapping_permit
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
-    MAX_PERMIT_DAYS,
     MAX_PERMIT_PRICE_CENTS,
     PERMIT_KINDS,
     PERMIT_STATUSES,
@@ -63,46 +63,6 @@ def get_permit(
     return _permit_dict(row, dc.as_of_date(as_of))
 
 
-def _check_window(kind: str, valid_from: date, valid_until: date) -> None:
-    if valid_until < valid_from:
-        raise ValidationError(
-            "valid_until must not be before valid_from", code="invalid_permit_window"
-        )
-    days = (valid_until - valid_from).days + 1
-    if kind == "day" and days != 1:
-        raise ValidationError(
-            f"a day permit covers exactly one day, got {days}", code="invalid_permit_window"
-        )
-    if days > MAX_PERMIT_DAYS:
-        raise ValidationError(
-            f"permit validity must be at most {MAX_PERMIT_DAYS} days, got {days}",
-            code="invalid_permit_window",
-        )
-
-
-def _overlapping_permit(
-    conn: records.Connection,
-    plate: str,
-    lot_pk: int | None,
-    valid_from: date,
-    valid_until: date,
-) -> records.Row | None:
-    """A live permit for this plate whose window and lot coverage clash."""
-    row: records.Row | None = conn.execute(
-        "SELECT code FROM parking_permits WHERE plate = ? AND status = 'active' "
-        "AND valid_from <= ? AND valid_until >= ? "
-        "AND (lot_id IS NULL OR ? IS NULL OR lot_id = ?) ORDER BY code LIMIT 1",
-        (
-            plate,
-            timeutil.format_date(valid_until),
-            timeutil.format_date(valid_from),
-            lot_pk,
-            lot_pk,
-        ),
-    ).fetchone()
-    return row
-
-
 def create_permit(
     store: Store,
     actor: str,
@@ -124,14 +84,14 @@ def create_permit(
     holder = validation.require_text(holder_name, "holder_name", max_length=160)
     start = timeutil.parse_date(valid_from, "valid_from")
     end = timeutil.parse_date(valid_until, "valid_until")
-    _check_window(clean_kind, start, end)
+    check_window(clean_kind, start, end)
     price = validation.require_int(
         price_cents, "price_cents", minimum=0, maximum=MAX_PERMIT_PRICE_CENTS
     )
     sold = timeutil.parse_date(sold_on, "sold_on") if sold_on else timeutil.today_utc()
     with store.write_transaction():
-        lot_pk = records.record_id(get_lot(store.conn, lot_code)) if lot_code else None
-        clash = _overlapping_permit(store.conn, clean_plate_value, lot_pk, start, end)
+        lot_pk = lot_id(store.conn, lot_code)
+        clash = overlapping_permit(store.conn, clean_plate_value, lot_pk, start, end)
         if clash is not None:
             raise ConflictError(
                 f"plate {clean_plate_value} already holds permit {clash['code']} "
@@ -181,7 +141,7 @@ def list_permits(
     on = dc.as_of_date(as_of)
     clean_kind = validation.optional_choice(kind, "kind", PERMIT_KINDS)
     clean_status = validation.optional_choice(status, "status", PERMIT_STATUSES)
-    lot_pk = records.record_id(get_lot(conn, lot_code)) if lot_code else None
+    lot_pk = lot_id(conn, lot_code)
     clean_plate_value = clean_plate(plate) if plate else None
     permits = records.filtered_rows(
         conn,

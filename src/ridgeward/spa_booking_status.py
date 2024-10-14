@@ -14,7 +14,7 @@ from ridgeward import records, stem_booking_status, timeutil, tour_common
 from ridgeward.spa_booking_create import _check_slot
 from ridgeward.spa_bookings import get_booking
 from ridgeward.spa_common import cancellation_terms, move_status, no_show_terms
-from ridgeward.spa_packages import return_session
+from ridgeward.spa_package_sessions import return_session
 from ridgeward.spa_rooms import require_open_room
 from ridgeward.spa_therapists import require_bookable_therapist
 from ridgeward.spa_treatments import require_active_treatment

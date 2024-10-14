@@ -10,7 +10,8 @@ All three read the register; none of them writes to it.
 from __future__ import annotations
 
 from ridgeward import depreciation, records, timeutil
-from ridgeward.assets import get_asset, list_assets
+from ridgeward.asset_list import list_assets
+from ridgeward.assets import get_asset
 
 
 def asset_schedule(conn: records.Connection, code: str) -> dict[str, object]:

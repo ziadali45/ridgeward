@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from ridgeward import dining_common as dc
 from ridgeward import facilities, facility_contractors, members, records, timeutil, validation
 from ridgeward import vocab_facilities as vocab
 from ridgeward.errors import ValidationError
@@ -37,11 +38,7 @@ def variance_basis_points(estimated: int, actual: int) -> int | None:
     """Signed variance in basis points; None when the estimate is zero."""
     if estimated == 0:
         return None
-    numerator = (actual - estimated) * 10_000
-    quotient, remainder = divmod(abs(numerator), estimated)
-    if remainder * 2 >= estimated:
-        quotient += 1
-    return quotient if numerator >= 0 else -quotient
+    return dc.bps(actual - estimated, estimated)
 
 
 def _enrich(order: dict[str, object], as_of: date) -> dict[str, object]:
