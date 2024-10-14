@@ -12,13 +12,10 @@ refused, so pass-back attempts stay visible in reports.
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from ridgeward import (
     records,
     snowmaking_common,
     terrain_common,
-    ticket_blackouts,
     ticket_gates,
     ticket_passes,
     ticketing_common,
@@ -28,6 +25,7 @@ from ridgeward import (
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.records_core import field_tuple
 from ridgeward.store import Store
+from ridgeward.ticket_scan_verdict import last_accepted_minutes, verdict
 
 _SCAN_SELECT = (
     "SELECT sc.*, pa.code AS pass_code, pa.holder_name AS holder_name, "
@@ -39,71 +37,12 @@ _SCAN_FIELDS: tuple[str, ...] = field_tuple(
     "id pass_code holder_name gate_code zone_code scanned_at result reason "
     "points_deducted duplicate minutes_since_last notes"
 )
-_STATUS_REASONS = {"suspended": "suspended", "lost": "lost", "refunded": "refunded"}
 
 
 def _scan_dict(row: records.Row) -> dict[str, object]:
     scan = records.row_dict(row, _SCAN_FIELDS)
     scan["duplicate"] = bool(ticketing_common.num(scan, "duplicate"))
     return scan
-
-
-def _last_accepted_minutes(
-    conn: records.Connection, pass_pk: int, gate_pk: int, scanned: datetime
-) -> int | None:
-    """Whole minutes since the previous accepted scan at this gate."""
-    row = conn.execute(
-        "SELECT MAX(scanned_at) AS last_at FROM ticket_scans WHERE pass_id = ? "
-        "AND gate_id = ? AND result = 'accepted' AND scanned_at <= ?",
-        (pass_pk, gate_pk, timeutil.format_datetime(scanned)),
-    ).fetchone()
-    if row is None or row["last_at"] is None:
-        return None
-    previous = timeutil.parse_stored_datetime(str(row["last_at"]))
-    return int((scanned - previous).total_seconds()) // 60
-
-
-def _verdict(
-    conn: records.Connection,
-    holder_pass: dict[str, object],
-    gate: dict[str, object],
-    scanned: datetime,
-    minutes_since_last: int | None,
-) -> tuple[str, bool]:
-    """The refusal reason for a scan, or ok; plus the duplicate flag."""
-    if gate["status"] != "open":
-        return "gate_closed", False
-    status = str(holder_pass["status"])
-    if status in _STATUS_REASONS:
-        return _STATUS_REASONS[status], False
-    scan_day = scanned.date()
-    if status == "expired" or scan_day > timeutil.parse_stored_date(
-        str(holder_pass["valid_until"])
-    ):
-        return "expired", False
-    if scan_day < timeutil.parse_stored_date(str(holder_pass["valid_from"])):
-        return "not_yet_valid", False
-    product_pk = _product_pk(conn, holder_pass)
-    if ticket_blackouts.is_blackout(conn, product_pk, scan_day):
-        return "blackout", False
-    scope = holder_pass["zone_code"]
-    if scope is not None and scope != gate["zone_code"]:
-        return "wrong_zone", False
-    window = ticketing_common.num(gate, "duplicate_window_minutes")
-    if minutes_since_last is not None and window > 0 and minutes_since_last <= window:
-        return "duplicate_scan", True
-    if holder_pass["product_kind"] == "points" and ticketing_common.num(
-        holder_pass, "points_balance"
-    ) < ticketing_common.num(gate, "points_cost"):
-        return "points_exhausted", False
-    return "ok", False
-
-
-def _product_pk(conn: records.Connection, holder_pass: dict[str, object]) -> int:
-    row = conn.execute(
-        "SELECT product_id FROM ticket_passes WHERE id = ?", (holder_pass["id"],)
-    ).fetchone()
-    return int(row["product_id"])
 
 
 def record_scan(
@@ -120,10 +59,10 @@ def record_scan(
     with store.write_transaction():
         holder_pass = ticket_passes.get_pass(store.conn, pass_code)
         gate = ticket_gates.get_gate(store.conn, gate_code)
-        minutes = _last_accepted_minutes(
+        minutes = last_accepted_minutes(
             store.conn, records.record_id(holder_pass), records.record_id(gate), scanned
         )
-        reason, duplicate = _verdict(store.conn, holder_pass, gate, scanned, minutes)
+        reason, duplicate = verdict(store.conn, holder_pass, gate, scanned, minutes)
         accepted = reason == "ok"
         deducted = (
             ticketing_common.num(gate, "points_cost")
