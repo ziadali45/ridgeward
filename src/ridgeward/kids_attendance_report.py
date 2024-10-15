@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc
+from ridgeward.grouped_revenue import grouped_entries
 from ridgeward.kids_common import window
 from ridgeward.records_core import field_tuple
 
@@ -46,7 +46,7 @@ def attendance(
         "GROUP BY e.session_date ORDER BY e.session_date",
         (start, start, end, end),
     ).fetchall()
-    report_rows, totals = drc.grouped_entries(rows, _ATTENDANCE_FIELDS, group_key="day")
+    report_rows, totals = grouped_entries(rows, _ATTENDANCE_FIELDS, group_key="day")
     for entry in report_rows:
         checked = dc.num(entry, "checked_out")
         entry["mean_minutes_present"] = (
