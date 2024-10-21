@@ -26,6 +26,7 @@ from ridgeward import (
     patients,
     safety,
     safety_inspections,
+    safety_signs,
     transfer,
     zones,
 )
@@ -208,7 +209,7 @@ def test_listing_past_default_page_size_is_exhaustive(store: Store) -> None:
 def test_not_found_codes_are_stable_and_exit_1(store: Store) -> None:
     checks = [
         (lambda: safety.get_campaign(store.conn, "C-99"), "campaign_not_found"),
-        (lambda: safety.get_sign(store.conn, "S-99"), "sign_not_found"),
+        (lambda: safety_signs.get_sign(store.conn, "S-99"), "sign_not_found"),
         (lambda: patients.get_patient(store.conn, "P-99"), "patient_not_found"),
     ]
     for call, expected_code in checks:
