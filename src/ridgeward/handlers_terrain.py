@@ -15,6 +15,7 @@ from ridgeward import (
     terrain_boundary_checks,
     terrain_closure_flow,
     terrain_closures,
+    terrain_feature_create,
     terrain_feature_update,
     terrain_features,
     terrain_history,
@@ -81,7 +82,7 @@ cmd_repair_advance = hc.write(
     terrain_repair_flow.advance_repair, positional="code status", fields=("on",)
 )
 cmd_feature_add = hc.write(
-    terrain_features.create_feature,
+    terrain_feature_create.create_feature,
     fields=(
         "code",
         ("zone_code", "zone"),
