@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ridgeward import (
     avalanche,
+    avalanche_advance,
     avalanche_paths,
     avalanche_reports,
     evacplans,
@@ -37,7 +38,7 @@ cmd_mission_add = hc.write(
 cmd_mission_list = hc.read(avalanche.list_missions, fields=("status", ("path_code", "path")))
 cmd_mission_show = hc.read(avalanche.get_mission, positional="code")
 cmd_mission_advance = hc.write(
-    avalanche.advance_mission,
+    avalanche_advance.advance_mission,
     positional="code status",
     fields=("at result crown_depth_cm release_width_m", hc.blank("note")),
 )
