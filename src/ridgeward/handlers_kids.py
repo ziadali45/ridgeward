@@ -29,6 +29,7 @@ from ridgeward import (
     kids_programmes,
     kids_reports,
     kids_revenue,
+    kids_room_status,
     kids_rooms,
 )
 from ridgeward.config import Settings
@@ -45,7 +46,7 @@ cmd_room_update = hc.write(
     kids_rooms.update_room, positional="code", fields=("name capacity notes",)
 )
 cmd_room_status = hc.write(
-    kids_rooms.set_room_status, positional="code status", fields=("reason on",)
+    kids_room_status.set_room_status, positional="code status", fields=("reason on",)
 )
 cmd_programme_add = hc.write(
     kids_programmes.create_programme,
