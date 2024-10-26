@@ -17,6 +17,7 @@ from ridgeward import (
     k9_certifications,
     k9_common,
     k9_deployment_close,
+    k9_deployment_create,
     k9_deployment_reports,
     k9_deployments,
     k9_dogs,
@@ -83,7 +84,7 @@ cmd_training_weekly = hc.read(
     ),
 )
 cmd_deploy_add = hc.write(
-    k9_deployments.create_deployment,
+    k9_deployment_create.create_deployment,
     fields=(
         "code",
         ("dog_code", "dog"),
