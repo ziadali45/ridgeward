@@ -12,6 +12,8 @@ import sqlite3
 
 from ridgeward.fleet_reports import windowed_report
 
+_SETTLED_FIELDS = ("service_cents", "parts_cents", "labour_cents", "fuel_cents")
+
 
 def _cost_vehicles(
     conn: sqlite3.Connection, start: str | None, end: str | None, vehicle_pk: int | None
@@ -52,20 +54,12 @@ def _cost_vehicles(
     ).fetchall()
     vehicles = []
     for row in rows:
-        settled = (
-            int(row["service_cents"])
-            + int(row["parts_cents"])
-            + int(row["labour_cents"])
-            + int(row["fuel_cents"])
-        )
+        settled = {field: int(row[field]) for field in _SETTLED_FIELDS}
         vehicles.append(
             {
                 "vehicle_code": row["vehicle_code"],
-                "service_cents": int(row["service_cents"]),
-                "parts_cents": int(row["parts_cents"]),
-                "labour_cents": int(row["labour_cents"]),
-                "fuel_cents": int(row["fuel_cents"]),
-                "settled_cents": settled,
+                **settled,
+                "settled_cents": sum(settled.values()),
                 "open_committed_cents": int(row["open_parts_cents"])
                 + int(row["open_labour_cents"]),
             }
