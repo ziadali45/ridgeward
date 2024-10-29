@@ -44,35 +44,36 @@ def danger_trends(
         "AND (? IS NULL OR b.region_id = ?) ORDER BY b.valid_from, b.code, r.band",
         (timeutil.format_datetime(start), timeutil.format_datetime(end), region_pk, region_pk),
     ).fetchall()
+    by_band: dict[str, list[sqlite3.Row]] = {}
+    overall: dict[str, int] = {}
+    for row in rows:
+        by_band.setdefault(str(row["band"]), []).append(row)
+        code = str(row["bulletin_code"])
+        overall[code] = max(overall.get(code, 0), int(row["level"]))
     bands: dict[str, dict[str, object]] = {}
     for band in vocab.ELEVATION_BANDS:
-        levels = [int(row["level"]) for row in rows if row["band"] == band]
+        band_rows = by_band.get(band, [])
+        levels = [int(row["level"]) for row in band_rows]
         first = [
             int(row["level"])
-            for row in rows
-            if row["band"] == band
-            and timeutil.parse_stored_datetime(str(row["valid_from"])) < midpoint
+            for row in band_rows
+            if timeutil.parse_stored_datetime(str(row["valid_from"])) < midpoint
         ]
         second = [
             int(row["level"])
-            for row in rows
-            if row["band"] == band
-            and timeutil.parse_stored_datetime(str(row["valid_from"])) >= midpoint
+            for row in band_rows
+            if timeutil.parse_stored_datetime(str(row["valid_from"])) >= midpoint
         ]
         bands[band] = {
             "ratings": len(levels),
             "avg_level_x100": round(100 * sum(levels) / len(levels)) if levels else None,
             "max_level": max(levels) if levels else None,
             "considerable_or_worse": sum(1 for level in levels if level >= 3),
-            "rising": sum(1 for row in rows if row["band"] == band and row["trend"] == "rising"),
-            "falling": sum(1 for row in rows if row["band"] == band and row["trend"] == "falling"),
+            "rising": sum(1 for row in band_rows if row["trend"] == "rising"),
+            "falling": sum(1 for row in band_rows if row["trend"] == "falling"),
             "first_half_avg_x100": round(100 * sum(first) / len(first)) if first else None,
             "second_half_avg_x100": round(100 * sum(second) / len(second)) if second else None,
         }
-    overall: dict[str, int] = {}
-    for row in rows:
-        code = str(row["bulletin_code"])
-        overall[code] = max(overall.get(code, 0), int(row["level"]))
     ordered = list(overall.values())
     return {
         **window_payload(start, midpoint, end, days, region_code),
