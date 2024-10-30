@@ -13,7 +13,9 @@ from ridgeward import (
     fleet_assignments,
     fleet_availability,
     fleet_common,
+    fleet_cost_report,
     fleet_inspection_complete,
+    fleet_inspection_items,
     fleet_inspections,
     fleet_ops,
     fleet_reports,
@@ -111,7 +113,7 @@ cmd_inspection_add = hc.write(
     ),
 )
 cmd_inspection_item_add = hc.write(
-    fleet_inspections.add_item,
+    fleet_inspection_items.add_item,
     positional="code",
     fields=("item result severity", hc.NOTES),
 )
@@ -169,6 +171,6 @@ cmd_operator_list = hc.read(
 cmd_availability = hc.attention_read(fleet_availability.availability_report, "kind")
 
 cmd_cost_report = hc.read(
-    fleet_reports.cost_report,
+    fleet_cost_report.cost_report,
     fields=(("vehicle_code", "vehicle"), "from_on to_on"),
 )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ridgeward import handlers_common as hc
-from ridgeward import safety, safety_inspections, volunteer_hours, volunteers
+from ridgeward import safety, safety_inspections, safety_signs, volunteer_hours, volunteers
 
 cmd_volunteer_add = hc.write(
     volunteers.create_volunteer,
@@ -43,7 +43,7 @@ cmd_campaign_add = hc.write(
 cmd_campaign_list = hc.read(safety.list_campaigns, fields=("status theme",))
 cmd_campaign_status = hc.write(safety.set_campaign_status, positional="code status")
 cmd_sign_add = hc.write(
-    safety.create_sign,
+    safety_signs.create_sign,
     fields=(
         "code",
         ("zone_code", "zone"),
@@ -54,11 +54,11 @@ cmd_sign_add = hc.write(
         hc.NOTES,
     ),
 )
-cmd_sign_list = hc.read(safety.list_signs, fields=(("zone_code", "zone"), "status kind"))
+cmd_sign_list = hc.read(safety_signs.list_signs, fields=(("zone_code", "zone"), "status kind"))
 
 
 cmd_sign_show = hc.detail(
-    safety.get_sign,
+    safety_signs.get_sign,
     ("inspections", safety_inspections.list_inspections, None),
     negative=hc.value_negative("status", "needs_repair"),
 )

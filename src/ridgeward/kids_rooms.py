@@ -3,22 +3,20 @@
 A room sits in a zone, serves one age band, and holds at most
 the band's capacity ceiling -- an infant room cannot be sized
 like a junior room by typing a bigger number. Rooms start
-``closed``; ``open`` is earned, never asserted: carers signed in
-that day must ratio-cover the children enrolled that day, with a
-lead among them. A room with children still present cannot close
-or go to maintenance under them.
+``closed``; earning ``open`` and every other status move live
+in ``kids_room_status``.
 """
 
 from __future__ import annotations
 
 from ridgeward import dining_common as dc
-from ridgeward import records, timeutil, validation, zones
+from ridgeward import records, validation
 from ridgeward.declared_creates import creator, parent_prepare, updater
 from ridgeward.errors import ConflictError
-from ridgeward.kids_common import audit_status, enrolled_children, present_children, require_ratio
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
-from ridgeward.vocab_kids import AGE_BANDS, ROOM_STATUSES, ROOM_TRANSITIONS
+from ridgeward.vocab_kids import AGE_BANDS, ROOM_STATUSES
+from ridgeward.zones import get_zone, zone_id
 
 _ROOM_SELECT = (
     "SELECT r.*, z.code AS zone_code, "
@@ -73,7 +71,7 @@ create_room = creator(
     "code name zone_id age_band capacity status notes",
     literals={"status": "closed"},
     midcheck=("capacity", _room_midcheck),
-    prepare=parent_prepare(zones.get_zone, "zone_code", "zone_id"),
+    prepare=parent_prepare(get_zone, "zone_code", "zone_id"),
 )
 
 
@@ -81,7 +79,7 @@ list_rooms = listing(
     _ROOM_SELECT,
     _ROOM_FIELDS,
     (
-        ("zone_code", "r.zone_id", lambda conn, v: zones.zone_id(conn, str(v)) if v else None),
+        ("zone_code", "r.zone_id", lambda conn, v: zone_id(conn, str(v)) if v else None),
         ("age_band", "r.age_band", tuple(AGE_BANDS)),
         ("status", "r.status", ROOM_STATUSES),
     ),
@@ -125,58 +123,6 @@ update_room = updater(
     ),
     guard=_room_guard,
 )
-
-
-def set_room_status(
-    store: Store,
-    actor: str,
-    room_code: str,
-    status: str,
-    *,
-    reason: str | None = None,
-    on: str | None = None,
-) -> dict[str, object]:
-    """Open earned, close or maintain only over an empty room.
-
-    Opening checks the duty day (``on``, default today): carers
-    present must ratio-cover that day's enrolled children with a
-    lead among them, and at least one carer must be present even
-    with nobody enrolled yet, because an open room is a staffed
-    room. Maintenance states its reason.
-    """
-    clean_status = validation.require_choice(status, "status", ROOM_STATUSES)
-    day = timeutil.parse_date(on, "on") if on else timeutil.today_utc()
-    clean_reason = (
-        dc.require_reason(reason, "put a room into maintenance")
-        if clean_status == "maintenance"
-        else validation.optional_text(reason, "reason", max_length=300)
-    )
-    with store.write_transaction():
-        room = get_room(store.conn, room_code)
-        records.require_status_change(room, clean_status, "kids room")
-        records.require_transition(ROOM_TRANSITIONS, room, clean_status, "kids room")
-        if clean_status == "open":
-            day_text = timeutil.format_date(day)
-            children = enrolled_children(store.conn, int(str(room["id"])), day_text)
-            require_ratio(
-                store.conn, room=room, day_text=day_text, children=children, action="open"
-            )
-        elif present_children(store.conn, int(str(room["id"]))) > 0:
-            raise ConflictError(
-                f"room {room['code']} still has children present and cannot move to {clean_status}",
-                code="room_occupied",
-            )
-        audit_status(
-            store,
-            actor,
-            record=room,
-            table="kids_rooms",
-            entity="kids_room",
-            status=clean_status,
-            reason=clean_reason,
-            extra={"on": timeutil.format_date(day)} if clean_status == "open" else None,
-        )
-    return get_room(store.conn, room_code)
 
 
 require_open_room = records.status_guard(get_room, "open", "room", "room_not_open")

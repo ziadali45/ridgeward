@@ -24,6 +24,7 @@ import sqlite3
 from ridgeward import dining_reports_common as drc
 from ridgeward import records
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.grouped_revenue import RevenueWindow, booking_revenue
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import BOOKING_STATUSES, REVENUE_GROUPINGS, SPACE_STATUSES
 
@@ -136,7 +137,7 @@ def revenue(
             "payments_cents": int(payment_row["payments_cents"]),
         }
 
-    return drc.booking_revenue(
+    return booking_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.guests), 0) AS guests, "
@@ -155,7 +156,7 @@ def revenue(
         "JOIN banquet_packages p ON p.id = b.package_id ",
         group_sql,
         _MONEY_FIELDS,
-        drc.RevenueWindow(grouping, start, end),
+        RevenueWindow(grouping, start, end),
         derive=derive,
         extra=extra,
     )

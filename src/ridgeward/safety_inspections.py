@@ -3,8 +3,8 @@
 Inspections drive a sign's condition and status: a damaged or
 missing sign needs repair until an inspection records the repair
 or replacement, and the next inspection due date is always derived
-from the last one. Campaigns and the sign register stay in
-``safety``.
+from the last one. Campaigns stay in ``safety`` and the sign
+register in ``safety_signs``.
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
-from ridgeward.safety import (
-    _SIGN_FIELDS,
-    _SIGN_SELECT,
+from ridgeward.safety_signs import (
     DEFAULT_INSPECTION_INTERVAL_DAYS,
+    SIGN_FIELDS,
+    SIGN_SELECT,
     get_sign,
     list_signs,
 )
@@ -128,10 +128,10 @@ def overdue_signs(conn: records.Connection) -> list[dict[str, object]]:
     """In-place signs past their inspection due date, worst first."""
     return records.list_rows(
         conn,
-        _SIGN_SELECT + "WHERE s.status != 'removed' AND s.next_due_on IS NOT NULL "
+        SIGN_SELECT + "WHERE s.status != 'removed' AND s.next_due_on IS NOT NULL "
         "AND s.next_due_on < date('now') ORDER BY s.next_due_on, s.code",
         (),
-        _SIGN_FIELDS,
+        SIGN_FIELDS,
     )
 
 

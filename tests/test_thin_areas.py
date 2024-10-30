@@ -9,7 +9,17 @@ from pathlib import Path
 import pytest
 
 from conftest import TEST_SECRET, Cli, flags
-from ridgeward import auth, exports, exports_render, incidents, patients, safety, transfer, zones
+from ridgeward import (
+    auth,
+    exports,
+    exports_render,
+    incidents,
+    patients,
+    safety,
+    safety_signs,
+    transfer,
+    zones,
+)
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
 
@@ -76,7 +86,7 @@ def test_campaign_window_and_filters(store: Store) -> None:
 def test_sign_creation_rules_and_filters(store: Store) -> None:
     zones.create_zone(store, "dispatch", code="T-01", name="North", kind="trail")
     _campaign(store)
-    sign = safety.create_sign(
+    sign = safety_signs.create_sign(
         store,
         "dispatch",
         code="S-01",
@@ -90,7 +100,7 @@ def test_sign_creation_rules_and_filters(store: Store) -> None:
     assert sign["next_due_on"] == "2026-12-31"
     assert sign["campaign_code"] == "C-01"
     with pytest.raises(RidgewardError) as future:
-        safety.create_sign(
+        safety_signs.create_sign(
             store,
             "dispatch",
             code="S-02",
@@ -101,7 +111,7 @@ def test_sign_creation_rules_and_filters(store: Store) -> None:
         )
     assert future.value.code == "date_in_future"
     with pytest.raises(RidgewardError) as interval:
-        safety.create_sign(
+        safety_signs.create_sign(
             store,
             "dispatch",
             code="S-03",
@@ -111,9 +121,11 @@ def test_sign_creation_rules_and_filters(store: Store) -> None:
             inspection_interval_days=3,
         )
     assert interval.value.code == "out_of_range"
-    assert [row["code"] for row in safety.list_signs(store.conn, zone_code="T-01")] == ["S-01"]
-    assert safety.list_signs(store.conn, kind="closure") == []
-    assert [row["code"] for row in safety.list_signs(store.conn, status="in_place")] == ["S-01"]
+    listed = safety_signs.list_signs(store.conn, zone_code="T-01")
+    assert [row["code"] for row in listed] == ["S-01"]
+    assert safety_signs.list_signs(store.conn, kind="closure") == []
+    in_place = safety_signs.list_signs(store.conn, status="in_place")
+    assert [row["code"] for row in in_place] == ["S-01"]
 
 
 def _incident(store: Store, code: str = "I-01", patient_count: int = 3) -> dict[str, object]:
