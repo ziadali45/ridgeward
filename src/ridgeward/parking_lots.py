@@ -71,6 +71,16 @@ def get_lot(conn: records.Connection, code: str) -> dict[str, object]:
     return _lot_dict(row)
 
 
+def lot_id(conn: records.Connection, lot_code: str | None) -> int | None:
+    """The primary key an optional lot code names, or None for every lot.
+
+    Permits, entries, and shuttle stops all state an optional
+    lot the same way -- no code means unscoped -- so the lookup
+    and its refusal for an unknown code live here once.
+    """
+    return records.record_id(get_lot(conn, lot_code)) if lot_code else None
+
+
 create_lot = creator(
     "parking_lots",
     "parking_lot",

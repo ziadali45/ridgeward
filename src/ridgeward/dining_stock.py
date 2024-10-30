@@ -1,11 +1,10 @@
-"""Dining stock movements: adjustments and waste.
+"""Dining stock movements: adjustments.
 
 Every stock change is a movement row -- receive, use, count
 correction, transfer, and the waste family -- recording the signed
 delta, the stock after, and the exact-cent cost of what moved at
-the ingredient's unit cost. Waste always states why and can never
-take stock below zero. The ingredient register stays in
-``dining_inventory``.
+the ingredient's unit cost. Waste lives in ``dining_waste`` and
+the ingredient register stays in ``dining_inventory``.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from ridgeward import records, timeutil, validation
 from ridgeward.dining_inventory import get_ingredient
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
-from ridgeward.vocab_dining import ADJUSTMENT_MOVEMENT_KINDS, MAX_STOCK_UNITS, WASTE_KINDS
+from ridgeward.vocab_dining import ADJUSTMENT_MOVEMENT_KINDS, MAX_STOCK_UNITS
 
 _MOVEMENT_FIELDS: tuple[str, ...] = records.field_tuple(
     "id ingredient_code venue_code kind delta_units stock_after cost_cents reason occurred_at"
@@ -96,7 +95,7 @@ def _move_stock(
     return movement
 
 
-def _apply_movement(
+def apply_movement(
     store: Store,
     actor: str,
     ingredient_code: str,
@@ -162,42 +161,12 @@ def adjust_stock(
             code="movement_sign_mismatch",
         )
     clean_reason = validation.optional_text(reason, "reason", max_length=300)
-    return _apply_movement(
+    return apply_movement(
         store,
         actor,
         ingredient_code,
         kind=clean_kind,
         delta_units=delta,
-        reason=clean_reason,
-        at=at,
-    )
-
-
-def record_waste(
-    store: Store,
-    actor: str,
-    *,
-    ingredient_code: str,
-    units: int,
-    kind: str = "waste",
-    reason: str | None = None,
-    at: str | None = None,
-) -> dict[str, object]:
-    """Log waste, spoilage, breakage, or expiry against stock.
-
-    The reason is required and the exact-cent cost is the units
-    times the ingredient's unit cost, so the waste report argues
-    from figures, not impressions.
-    """
-    clean_kind = validation.require_choice(kind, "kind", WASTE_KINDS)
-    clean_units = validation.require_int(units, "units", minimum=1, maximum=MAX_STOCK_UNITS)
-    clean_reason = dc.require_reason(reason, f"record {clean_kind}")
-    return _apply_movement(
-        store,
-        actor,
-        ingredient_code,
-        kind=clean_kind,
-        delta_units=-clean_units,
         reason=clean_reason,
         at=at,
     )

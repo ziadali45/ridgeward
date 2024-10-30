@@ -25,6 +25,7 @@ from functools import partial
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.grouped_revenue import RevenueWindow, booking_revenue
 from ridgeward.records_core import field_tuple
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_spa import BOOKING_STATUSES, REVENUE_GROUPINGS, ROOM_STATUSES
@@ -134,9 +135,6 @@ def revenue(
         "day": "date(b.starts_at)",
     }[grouping]
 
-    def derive(entry: dict[str, object]) -> None:
-        entry["net_per_guest_cents"] = drc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
-
     def extra(totals: dict[str, int]) -> dict[str, int]:
         package_row = conn.execute(
             "SELECT COUNT(*) AS packages_sold, "
@@ -147,13 +145,13 @@ def revenue(
             (start, start, end, end),
         ).fetchone()
         return {
-            "net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"]),
+            **drc.net_per_guest_total(totals),
             "packages_sold": int(package_row["packages_sold"]),
             "package_sales_cents": int(package_row["package_sales_cents"]),
             "sessions_sold": int(package_row["sessions_sold"]),
         }
 
-    return drc.booking_revenue(
+    return booking_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.party_size), 0) AS guests, "
@@ -170,7 +168,7 @@ def revenue(
         "JOIN spa_rooms r ON r.id = b.room_id ",
         group_sql,
         _MONEY_FIELDS,
-        drc.RevenueWindow(grouping, start, end),
-        derive=derive,
+        RevenueWindow(grouping, start, end),
+        derive=drc.net_per_guest,
         extra=extra,
     )

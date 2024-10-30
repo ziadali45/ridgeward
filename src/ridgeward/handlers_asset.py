@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from ridgeward import (
     asset_lifecycle,
+    asset_list,
     asset_reports,
     assets,
     procurement,
@@ -34,7 +35,7 @@ cmd_asset_add = hc.write(
     ),
 )
 cmd_asset_list = hc.read(
-    assets.list_assets,
+    asset_list.list_assets,
     fields=(
         "status kind",
         hc.ZONE,

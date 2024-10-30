@@ -16,6 +16,7 @@ from __future__ import annotations
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.banquet_bookings import get_booking
+from ridgeward.banquet_common import apply_booking_update
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
 from ridgeward.ticketing_common import num
@@ -80,16 +81,14 @@ def settle_invoice(
                 f"booking {booking['code']} still owes {balance} cents of {booking['total_cents']}",
                 code="invoice_balance_outstanding",
             )
-        store.update_stamped(
+        apply_booking_update(
+            store,
             actor,
-            "update",
-            "banquet_booking",
-            records.record_id(booking),
-            "UPDATE banquet_bookings SET invoice_status = 'settled', "
-            "invoice_settled_at = ?, updated_at = ? WHERE id = ?",
-            (
-                timeutil.format_datetime(settled_at),
-            ),
+            booking,
+            {
+                "invoice_status": "settled",
+                "invoice_settled_at": timeutil.format_datetime(settled_at),
+            },
             {
                 "code": booking["code"],
                 "invoice_status": "settled",

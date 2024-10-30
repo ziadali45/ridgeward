@@ -9,6 +9,7 @@ from ridgeward import (
     briefing,
     conditions,
     conditions_reports,
+    dashboard,
     equipment,
     error_journal,
     error_journal_reports,
@@ -29,7 +30,7 @@ def cmd_init(store: Store, settings: Settings, args: argparse.Namespace) -> Resu
     return ({"database": str(settings.db_path), "schema_version": store.schema_version()}, 0)
 
 
-cmd_dashboard = hc.read(reports.dashboard)
+cmd_dashboard = hc.read(dashboard.dashboard)
 
 
 def cmd_health(store: Store, settings: Settings, args: argparse.Namespace) -> Result:

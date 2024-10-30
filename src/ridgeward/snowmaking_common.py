@@ -49,6 +49,35 @@ def pct_x10(part: int, whole: int) -> int | None:
     return ratio_round(part * 1_000, whole)
 
 
+
+def average_x10(total: int, count: int) -> int:
+    """A signed average in tenths, half up on magnitude.
+
+    Early stays early and a refunded day stays negative, so the
+    sign rides outside the rounding instead of through it; no
+    observations average to zero. Commerce and parking reports
+    reuse it through ``dining_common`` rather than restating it.
+    """
+    if count <= 0 or total == 0:
+        return 0
+    magnitude = ratio_round(abs(total) * 10, count)
+    return -magnitude if total < 0 else magnitude
+
+
+def bps(part: int, whole: int) -> int:
+    """Basis points of a base, signed, zero when the base is not positive.
+
+    250 of 10,000 is 250 bps; -1 of 3 is -3,333 bps, the mirror
+    of the positive rounding, so a loss rate reads the same way
+    a gain rate does. Commerce reports and work-order variance
+    reuse it through ``dining_common`` rather than restating it.
+    """
+    if whole <= 0 or part == 0:
+        return 0
+    magnitude = ratio_round(abs(part) * 10_000, whole)
+    return -magnitude if part < 0 else magnitude
+
+
 def verdict(wet_bulb_c_x10: int, wind_kmh: int) -> str:
     """Judge a forecast window for making snow that stays put."""
     if wet_bulb_c_x10 <= vocab_snowmaking.SUITABLE_WET_BULB_C_X10 and (

@@ -12,6 +12,7 @@ from ridgeward import handlers_common as hc
 from ridgeward import (
     parking_entries,
     parking_exit,
+    parking_incident_resolution,
     parking_incidents,
     parking_lots,
     parking_permits,
@@ -22,6 +23,7 @@ from ridgeward import (
     parking_runs,
     parking_schedules,
     parking_shuttle,
+    parking_shuttle_report,
 )
 
 cmd_lot_add = hc.write(
@@ -142,7 +144,7 @@ cmd_incident_list = hc.read(
     fields=(("lot_code", "lot"), "status kind severity from_on to_on search"),
 )
 cmd_incident_resolve = hc.write(
-    parking_incidents.resolve_incident,
+    parking_incident_resolution.resolve_incident,
     positional="code",
     fields=("outcome resolution resolved_at tow_company tow_fee_cents",),
 )
@@ -150,7 +152,7 @@ cmd_summary = hc.attention_read(parking_reports.summary, "as_of")
 cmd_occupancy = hc.attention_read(parking_reports.occupancy, ("lot_code", "lot"))
 cmd_revenue = hc.read(parking_revenue.revenue, fields=("by from_on to_on",))
 cmd_shuttle_report = hc.attention_read(
-    parking_revenue.shuttle_report, ("route_code", "route"), "from_on to_on"
+    parking_shuttle_report.shuttle_report, ("route_code", "route"), "from_on to_on"
 )
 
 

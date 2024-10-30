@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ridgeward import (
-    assets,
+    asset_list,
     banquet_coordinators,
     banquet_packages,
     banquet_spaces,
@@ -25,7 +25,7 @@ from ridgeward import (
     facility_contractors,
     fleet,
     fleet_ops,
-    fleet_service,
+    fleet_service_list,
     forecast,
     guest_groups,
     guest_lost,
@@ -154,7 +154,7 @@ _KINDS: dict[str, tuple[_ListRows, tuple[str, ...]] | None] = {
     "permits": None,
     "bulletins": (forecast.list_bulletins, BULLETIN_FIELDS),
     "requirements": (scheduling.list_requirements, REQUIREMENT_FIELDS),
-    "assets": (assets.list_assets, ASSET_FIELDS),
+    "assets": (asset_list.list_assets, ASSET_FIELDS),
     "segments": (terrain_boundary.list_segments, SEGMENT_FIELDS),
     "features": (terrain_features.list_features, FEATURE_FIELDS),
     "debriefs": (debriefs.list_debriefs, DEBRIEF_FIELDS),
@@ -194,7 +194,7 @@ _KINDS: dict[str, tuple[_ListRows, tuple[str, ...]] | None] = {
     "sparooms": (spa_rooms.list_rooms, SPA_ROOM_FIELDS),
     "spatreatments": (spa_treatments.list_treatments, SPA_TREATMENT_FIELDS),
     "spatherapists": (spa_therapists.list_therapists, SPA_THERAPIST_FIELDS),
-    "fleetservices": (fleet_service.list_schedules, FLEET_SERVICE_FIELDS),
+    "fleetservices": (fleet_service_list.list_schedules, FLEET_SERVICE_FIELDS),
     "fleetlicences": (fleet_ops.list_licences, FLEET_LICENCE_FIELDS),
     "lodgeproperties": (lodge_catalog.list_properties, LODGE_PROPERTY_FIELDS),
     "lodgeroomtypes": (lodge_catalog.list_room_types, LODGE_ROOM_TYPE_FIELDS),

@@ -10,14 +10,18 @@ import sqlite3
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.grouped_revenue import RevenueWindow, grouped_revenue
 from ridgeward.records_core import field_tuple
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_lodge import REVENUE_GROUPINGS
 
 
 def revenue(
-    conn: sqlite3.Connection, *, grouping: str = "room_type", from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    grouping: str = "room_type",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Reservation revenue by property, room type, or check-in day.
 
@@ -44,7 +48,7 @@ def revenue(
     def totals_derive(entries: list[dict[str, object]], totals: dict[str, int]) -> None:
         totals["net_cents"] = sum(num(entry, "net_cents") for entry in entries)
 
-    return drc.grouped_revenue(
+    return grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS reservations, "
         "COALESCE(SUM(v.nights), 0) AS nights, "
@@ -66,13 +70,14 @@ def revenue(
         "WHERE (? IS NULL OR v.check_in_on >= ?) AND (? IS NULL OR v.check_in_on <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
         ("reservations", "nights", "guests", *_MONEY_FIELDS[:-1]),
-        drc.RevenueWindow(grouping, start, end),
+        RevenueWindow(grouping, start, end),
         derive=derive,
         totals_derive=totals_derive,
         extra=lambda totals: {
             "net_per_night_cents": drc.per_unit(totals["net_cents"], totals["nights"])
         },
     )
+
 
 _MONEY_FIELDS: tuple[str, ...] = field_tuple(
     "room_cents charges_cents fee_cents refund_cents deposit_cents payments_cents net_cents"
