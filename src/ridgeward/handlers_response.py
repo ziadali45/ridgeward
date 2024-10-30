@@ -10,6 +10,7 @@ from ridgeward import (
     care_treatments,
     dispatch,
     dispatch_reports,
+    dispatch_response_times,
     dispatch_summary,
     mutual,
     patient_followup_report,
@@ -54,7 +55,7 @@ cmd_dispatch_advance = hc.write(
 cmd_dispatch_summary = hc.read(dispatch_summary.dispatch_summary)
 cmd_dispatch_load = hc.read(dispatch_reports.dispatch_load, fields=("from_at to_at",))
 cmd_dispatch_response_times = hc.read(
-    dispatch_reports.response_times,
+    dispatch_response_times.response_times,
     fields=("target_minutes from_at to_at",),
     negative=hc.key_negative("breach_count"),
 )

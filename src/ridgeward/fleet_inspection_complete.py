@@ -10,7 +10,7 @@ from __future__ import annotations
 from ridgeward import fleet, records, timeutil, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError
-from ridgeward.fleet_inspections import _view
+from ridgeward.fleet_inspections import inspection_view
 from ridgeward.store import Store
 
 
@@ -23,7 +23,7 @@ def complete_inspection(store: Store, actor: str, code: str) -> dict[str, object
     not whenever someone next edits the register.
     """
     with store.write_transaction():
-        inspection = _view(store.conn, code)
+        inspection = inspection_view(store.conn, code)
         if inspection["status"] != "open":
             raise ConflictError(
                 f"inspection {code} is already {inspection['status']}",
@@ -66,7 +66,7 @@ def complete_inspection(store: Store, actor: str, code: str) -> dict[str, object
                 "vehicle_pulled_out_of_service": pulled,
             },
         )
-    entry = _view(store.conn, code)
+    entry = inspection_view(store.conn, code)
     entry["vehicle_status"] = fleet.get_vehicle(store.conn, str(entry["vehicle_code"]))["status"]
     entry["gate"] = fc.inspection_gate(
         store.conn, fleet.get_vehicle(store.conn, str(entry["vehicle_code"]))
