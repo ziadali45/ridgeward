@@ -15,7 +15,7 @@ from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
-from ridgeward.parking_lots import get_lot
+from ridgeward.parking_lots import lot_id
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 from ridgeward.vocab_parking import (
@@ -117,7 +117,7 @@ def _check_stop_position(
 def _stop_prepare(store: Store, cleaned: dict[str, object]) -> None:
     route = get_route(store.conn, str(cleaned["route_code"]))
     lot_code = cleaned["lot_code"]
-    cleaned["lot_id"] = records.record_id(get_lot(store.conn, str(lot_code))) if lot_code else None
+    cleaned["lot_id"] = lot_id(store.conn, str(lot_code) if lot_code else None)
     _check_stop_position(
         store.conn,
         records.record_id(route),
@@ -155,7 +155,7 @@ def list_stops(
     search: str | None = None,
 ) -> list[dict[str, object]]:
     route_pk = records.record_id(get_route(conn, route_code)) if route_code else None
-    lot_pk = records.record_id(get_lot(conn, lot_code)) if lot_code else None
+    lot_pk = lot_id(conn, lot_code)
     pattern = validation.search_pattern(search)
     rows = conn.execute(
         _STOP_SELECT + "WHERE (? IS NULL OR s.route_id = ?) AND (? IS NULL OR s.lot_id = ?) "

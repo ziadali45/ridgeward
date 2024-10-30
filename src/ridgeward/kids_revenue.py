@@ -12,6 +12,7 @@ import sqlite3
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.grouped_revenue import RevenueWindow, grouped_revenue
 from ridgeward.kids_common import window
 from ridgeward.records_core import field_tuple
 from ridgeward.vocab_kids import REVENUE_GROUPINGS
@@ -46,7 +47,7 @@ def revenue(
             dc.num(entry, "net_cents"), dc.num(entry, "enrolments")
         )
 
-    return drc.grouped_revenue(
+    return grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS enrolments, "
         "COALESCE(SUM(e.price_cents), 0) AS gross_cents, "
@@ -65,7 +66,7 @@ def revenue(
         "AND (? IS NULL OR e.session_date <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
         ("enrolments", *_MONEY_FIELDS),
-        drc.RevenueWindow(grouping, start, end),
+        RevenueWindow(grouping, start, end),
         derive=derive,
         extra=lambda totals: {
             "net_per_enrolment_cents": drc.per_unit(totals["net_cents"], totals["enrolments"])

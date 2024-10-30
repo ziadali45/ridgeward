@@ -12,8 +12,9 @@ from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
-from ridgeward.tour_common import audit_status, manifest, require_qualified_guide
+from ridgeward.tour_common import audit_status, require_qualified_guide
 from ridgeward.tour_departures import get_departure
+from ridgeward.tour_manifest import manifest
 from ridgeward.vocab_tour import DEPARTURE_STATUSES, DEPARTURE_TRANSITIONS
 
 

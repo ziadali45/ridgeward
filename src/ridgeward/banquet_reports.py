@@ -24,6 +24,7 @@ import sqlite3
 from ridgeward import dining_reports_common as drc
 from ridgeward import records
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.grouped_revenue import RevenueWindow, booking_revenue
 from ridgeward.ticketing_common import num
 from ridgeward.vocab_banquet import BOOKING_STATUSES, REVENUE_GROUPINGS, SPACE_STATUSES
 
@@ -118,7 +119,7 @@ def revenue(
     }[grouping]
 
     def derive(entry: dict[str, object]) -> None:
-        entry["net_per_guest_cents"] = drc.per_unit(num(entry, "net_cents"), num(entry, "guests"))
+        drc.net_per_guest(entry)
         entry["balance_cents"] = num(entry, "total_cents") - num(entry, "paid_cents")
 
     def extra(totals: dict[str, int]) -> dict[str, int]:
@@ -131,12 +132,12 @@ def revenue(
         ).fetchone()
         return {
             "balance_cents": totals["total_cents"] - totals["paid_cents"],
-            "net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"]),
+            **drc.net_per_guest_total(totals),
             "payments_received": int(payment_row["payments_received"]),
             "payments_cents": int(payment_row["payments_cents"]),
         }
 
-    return drc.booking_revenue(
+    return booking_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.guests), 0) AS guests, "
@@ -155,7 +156,7 @@ def revenue(
         "JOIN banquet_packages p ON p.id = b.package_id ",
         group_sql,
         _MONEY_FIELDS,
-        drc.RevenueWindow(grouping, start, end),
+        RevenueWindow(grouping, start, end),
         derive=derive,
         extra=extra,
     )

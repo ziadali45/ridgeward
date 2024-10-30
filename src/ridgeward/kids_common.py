@@ -154,14 +154,3 @@ def clean_day(value: str | None, field: str) -> date:
 
 window = dc.window_bounds
 
-
-def bounded_int(bounds: dict[str, tuple[int, int]], value: int, field: str) -> int:
-    """One integer field cleaned against a module's bounds table."""
-    low, high = bounds[field]
-    return validation.require_int(value, field, minimum=low, maximum=high)
-
-
-def bounded_cleaner(bounds: dict[str, tuple[int, int]], field: str) -> validation.Cleaner:
-    """The update cleaner matching ``bounded_int`` for one field."""
-    low, high = bounds[field]
-    return validation.bounded(field, high, low)

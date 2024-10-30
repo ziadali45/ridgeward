@@ -7,7 +7,7 @@ explicit.
 
 from __future__ import annotations
 
-from ridgeward import billing, billing_lines, payments, rates
+from ridgeward import billing, billing_lines, billing_summary, payments, rates
 from ridgeward import handlers_common as hc
 
 cmd_rate_add = hc.write(
@@ -49,7 +49,9 @@ cmd_invoice_pay = hc.write(
         hc.blank("reference"),
     ),
 )
-cmd_billing_summary = hc.read(billing.billing_summary, negative=hc.key_negative("overdue_invoices"))
+cmd_billing_summary = hc.read(
+    billing_summary.billing_summary, negative=hc.key_negative("overdue_invoices")
+)
 
 
 cmd_invoice_show = hc.detail(

@@ -20,6 +20,7 @@ from ridgeward import (
     event_register,
     event_report_results,
     event_reports,
+    event_result_lists,
     event_results,
     event_updates,
 )
@@ -90,10 +91,10 @@ cmd_result_record = hc.write(
     fields=(("entry_code", "entry"), "outcome finish_time_ms at", hc.NOTES),
 )
 cmd_result_list = hc.read(
-    event_results.list_results,
+    event_result_lists.list_results,
     fields=(("event_code", "event"), "category outcome"),
 )
-cmd_podium = hc.read(event_results.podiums, fields=(("event_code", "event"),))
+cmd_podium = hc.read(event_result_lists.podiums, fields=(("event_code", "event"),))
 cmd_protest_file = hc.write(
     event_protests.file_protest,
     positional="code",

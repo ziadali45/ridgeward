@@ -19,6 +19,7 @@ from ridgeward import (
     wellness,
     wellness_sleep,
     wellness_submit,
+    wellness_summary,
     wellness_trends,
 )
 from ridgeward import handlers_common as hc
@@ -125,7 +126,7 @@ cmd_standdown_clear = hc.write(
 )
 cmd_standdown_active = hc.read(standdowns.active_on, fields=("on_date",), negative=hc.rows_negative)
 cmd_summary = hc.read(
-    readiness.wellness_summary,
+    wellness_summary.wellness_summary,
     fields=("on_date from_on to_on",),
     negative=_summary_negative,
 )

@@ -10,9 +10,12 @@ from ridgeward import (
     care_treatments,
     dispatch,
     dispatch_reports,
+    dispatch_response_times,
+    dispatch_summary,
     mutual,
     patient_followup_report,
     patients,
+    team_members,
     teams,
 )
 from ridgeward import handlers_common as hc
@@ -26,16 +29,16 @@ cmd_team_add = hc.write(
 cmd_team_list = hc.read(teams.list_teams, fields=("status kind",))
 
 
-cmd_team_show = hc.detail(teams.get_team, ("roster", teams.team_roster, None))
+cmd_team_show = hc.detail(teams.get_team, ("roster", team_members.team_roster, None))
 
 
 cmd_team_status = hc.write(teams.set_team_status, positional="code status")
 cmd_team_member_add = hc.write(
-    teams.add_team_member,
+    team_members.add_team_member,
     fields=(("team_code", "team"), ("member_code", "member"), ("team_role", "role"), "on_date"),
 )
 cmd_team_member_remove = hc.write(
-    teams.remove_team_member, fields=(("team_code", "team"), ("member_code", "member"))
+    team_members.remove_team_member, fields=(("team_code", "team"), ("member_code", "member"))
 )
 cmd_dispatch_assign = hc.write(
     dispatch.assign_team,
@@ -49,10 +52,10 @@ cmd_dispatch_show = hc.read(dispatch.get_dispatch, positional="code")
 cmd_dispatch_advance = hc.write(
     dispatch.advance_dispatch, positional="code status", fields=("at", hc.blank("note"))
 )
-cmd_dispatch_summary = hc.read(dispatch.dispatch_summary)
+cmd_dispatch_summary = hc.read(dispatch_summary.dispatch_summary)
 cmd_dispatch_load = hc.read(dispatch_reports.dispatch_load, fields=("from_at to_at",))
 cmd_dispatch_response_times = hc.read(
-    dispatch_reports.response_times,
+    dispatch_response_times.response_times,
     fields=("target_minutes from_at to_at",),
     negative=hc.key_negative("breach_count"),
 )

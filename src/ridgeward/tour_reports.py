@@ -22,8 +22,9 @@ from functools import partial
 
 from ridgeward import dining_reports_common as drc
 from ridgeward.dining_reports_common import dc, validation
+from ridgeward.grouped_revenue import RevenueWindow, grouped_revenue
 from ridgeward.records_core import field_tuple
-from ridgeward.tour_common import EQUIPMENT_OUTSTANDING
+from ridgeward.tour_manifest import EQUIPMENT_OUTSTANDING
 from ridgeward.vocab_tour import BOOKING_STATUSES, DEPARTURE_STATUSES, REVENUE_GROUPINGS
 
 _day_booking_sum = partial(
@@ -136,15 +137,7 @@ def revenue(
     start, end = dc.window_bounds(from_on, to_on)
     group_sql = {"product": "p.code", "kind": "p.kind", "day": "date(t.starts_at)"}[grouping]
 
-    def derive(entry: dict[str, object]) -> None:
-        entry["net_per_guest_cents"] = drc.per_unit(
-            dc.num(entry, "net_cents"), dc.num(entry, "guests")
-        )
-
-    def extra(totals: dict[str, int]) -> dict[str, int]:
-        return {"net_per_guest_cents": drc.per_unit(totals["net_cents"], totals["guests"])}
-
-    return drc.grouped_revenue(
+    return grouped_revenue(
         conn,
         f"SELECT {group_sql} AS grp, COUNT(*) AS bookings, "
         "COALESCE(SUM(b.party_size), 0) AS guests, "
@@ -163,7 +156,7 @@ def revenue(
         "AND (? IS NULL OR date(t.starts_at) <= ?) "
         f"GROUP BY {group_sql} ORDER BY grp",
         ("bookings", "guests", *_MONEY_FIELDS),
-        drc.RevenueWindow(grouping, start, end),
-        derive=derive,
-        extra=extra,
+        RevenueWindow(grouping, start, end),
+        derive=drc.net_per_guest,
+        extra=drc.net_per_guest_total,
     )
