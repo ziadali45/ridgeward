@@ -9,6 +9,8 @@ any exchange against the refund in one transaction.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from ridgeward import dining_common as dc
 from ridgeward import validation
 from ridgeward.retail_common import refuse
@@ -44,6 +46,28 @@ def _cumulative_refund(lines: list[dict[str, object]], returned_units: int) -> i
         refund += dc.ratio_round(dc.num(line, "total_cents") * allocated, dc.num(line, "quantity"))
         remaining -= allocated
     return refund
+
+
+def _days_since_sale(sale: dict[str, object], returned: datetime) -> int:
+    """Whole days from completion to the return, window enforced.
+
+    A return cannot predate its sale or land outside the
+    return window; both refusals name the exact day counts.
+    """
+    completed_day = parse_stored_datetime(str(sale["completed_at"])).date()
+    days_since = (returned.date() - completed_day).days
+    if days_since < 0:
+        refuse(
+            f"return on {returned.date()} predates sale {sale['code']} completed {completed_day}",
+            "return_before_sale",
+        )
+    if days_since > RETURN_WINDOW_DAYS:
+        refuse(
+            f"sale {sale['code']} completed {days_since} days ago,"
+            f"outside the {RETURN_WINDOW_DAYS}-day return window",
+            "return_window_expired",
+        )
+    return days_since
 
 
 def create_return(
@@ -82,20 +106,7 @@ def create_return(
                 f"sale {sale['code']} is {sale['status']}; only completed sales take returns",
                 "sale_not_completed",
             )
-        completed_day = parse_stored_datetime(str(sale["completed_at"])).date()
-        days_since = (returned.date() - completed_day).days
-        if days_since < 0:
-            refuse(
-                f"return on {returned.date()} predates sale {sale['code']} "
-                f"completed {completed_day}",
-                "return_before_sale",
-            )
-        if days_since > RETURN_WINDOW_DAYS:
-            refuse(
-                f"sale {sale['code']} completed {days_since} days ago,"
-                f"outside the {RETURN_WINDOW_DAYS}-day return window",
-                "return_window_expired",
-            )
+        days_since = _days_since_sale(sale, returned)
         product = get_product(store.conn, product_code)
         lines = [
             line for line in sale_lines(store.conn, sale) if line["product_code"] == product["code"]
