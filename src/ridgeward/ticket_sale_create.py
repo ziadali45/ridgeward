@@ -9,7 +9,7 @@ so later price moves never rewrite a completed sale.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from ridgeward import records, terrain_common, ticket_passes, ticket_products, timeutil, validation
 from ridgeward import ticketing_common as tc
@@ -49,6 +49,31 @@ def _channel_terms(
     return discount, 0, ""
 
 
+def _sale_dates(
+    sold_on: str | None, valid_from: str | None, birth_date: str
+) -> tuple[date, date, date, int]:
+    """Sale day, validity start, birth date, and age at sale.
+
+    Validity cannot start before the sale, and the holder's
+    age on the sale day must be a plausible human age.
+    """
+    sold = terrain_common.past_date(sold_on, "sold_on")
+    starts = timeutil.parse_date(valid_from, "valid_from") if valid_from else sold
+    if starts < sold:
+        raise ValidationError(
+            f"valid_from {timeutil.format_date(starts)} is before the sale date "
+            f"{timeutil.format_date(sold)}",
+            code="valid_from_before_sale",
+        )
+    born = timeutil.parse_date(birth_date, "birth_date")
+    age = tc.age_on(born, sold)
+    if age < 0 or age > vocab.MAX_AGE_YEARS:
+        raise ValidationError(
+            f"birth_date {birth_date} gives age {age} at sale", code="invalid_birth_date"
+        )
+    return sold, starts, born, age
+
+
 def sell_pass(
     store: Store,
     actor: str,
@@ -71,20 +96,7 @@ def sell_pass(
     discount, commission, partner = _channel_terms(
         clean_channel, discount_pct, commission_pct, partner_name
     )
-    sold = terrain_common.past_date(sold_on, "sold_on")
-    starts = timeutil.parse_date(valid_from, "valid_from") if valid_from else sold
-    if starts < sold:
-        raise ValidationError(
-            f"valid_from {timeutil.format_date(starts)} is before the sale date "
-            f"{timeutil.format_date(sold)}",
-            code="valid_from_before_sale",
-        )
-    born = timeutil.parse_date(birth_date, "birth_date")
-    age = tc.age_on(born, sold)
-    if age < 0 or age > vocab.MAX_AGE_YEARS:
-        raise ValidationError(
-            f"birth_date {birth_date} gives age {age} at sale", code="invalid_birth_date"
-        )
+    sold, starts, born, age = _sale_dates(sold_on, valid_from, birth_date)
     stamp = timeutil.now_stamp()
     with store.write_transaction():
         product = ticket_products.get_product(store.conn, product_code)
