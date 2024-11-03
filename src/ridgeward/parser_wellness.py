@@ -2,186 +2,134 @@
 
 from __future__ import annotations
 
-import argparse
+from ridgeward import handlers_wellness as h
+from ridgeward import vocab_wellness
+from ridgeward.parser_spec import Leaf, spec_adder
 
-from ridgeward import handlers_wellness, vocab_wellness
-
-
-def add_wellness_commands(
-    sub: argparse._SubParsersAction[argparse.ArgumentParser],
-) -> None:
-    group = sub.add_parser("wellness", help="check-ins, exposure, fatigue, readiness, stand-downs")
-    g = group.add_subparsers(dest="wellness_command", required=True)
-
-    def leaf(name: str, help_text: str, handler: object) -> argparse.ArgumentParser:
-        parser = g.add_parser(name, help=help_text)
-        parser.set_defaults(handler=handler)
-        return parser
-
-    def window(parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--from", dest="from_on")
-        parser.add_argument("--to", dest="to_on")
-
-    checkin = leaf("checkin", "submit or update a daily check-in", handlers_wellness.cmd_checkin)
-    checkin.add_argument("--member", required=True)
-    checkin.add_argument("--on-date")
-    checkin.add_argument("--sleep-minutes", type=int, required=True)
-    checkin.add_argument("--fatigue", type=int, required=True)
-    checkin.add_argument("--soreness", type=int, required=True)
-    checkin.add_argument("--illness", action="store_true")
-    checkin.add_argument("--notes")
-
-    listing = leaf("checkin-list", "list check-ins", handlers_wellness.cmd_checkin_list)
-    listing.add_argument("--member")
-    listing.add_argument("--on-date")
-    window(listing)
-    listing.add_argument("--illness-only", action="store_true")
-    listing.add_argument("--min-fatigue", type=int)
-
-    show = leaf("checkin-show", "one member's check-in", handlers_wellness.cmd_checkin_show)
-    show.add_argument("member_code")
-    show.add_argument("--on-date")
-
-    history = leaf(
+_LEAVES: tuple[Leaf, ...] = (
+    (
+        "checkin",
+        "submit or update a daily check-in",
+        h.cmd_checkin,
+        "--member! --on-date --sleep-minutes!:int --fatigue!:int --soreness!:int "
+        "--illness:flag --notes",
+    ),
+    (
+        "checkin-list",
+        "list check-ins",
+        h.cmd_checkin_list,
+        "--member --on-date --from>from_on --to>to_on --illness-only:flag --min-fatigue:int",
+    ),
+    ("checkin-show", "one member's check-in", h.cmd_checkin_show, "member_code --on-date"),
+    (
         "checkin-history",
         "a member's check-ins over a window",
-        handlers_wellness.cmd_checkin_history,
-    )
-    history.add_argument("member_code")
-    window(history)
-
-    trends = leaf(
+        h.cmd_checkin_history,
+        "member_code --from>from_on --to>to_on",
+    ),
+    (
         "checkin-trends",
         "exact check-in averages over a window",
-        handlers_wellness.cmd_checkin_trends,
-    )
-    trends.add_argument("member_code")
-    window(trends)
-
-    missing = leaf(
+        h.cmd_checkin_trends,
+        "member_code --from>from_on --to>to_on",
+    ),
+    (
         "checkin-missing",
         "rostered members without a check-in; exits 1",
-        handlers_wellness.cmd_checkin_missing,
-    )
-    missing.add_argument("--on-date")
-
-    exposure_add = leaf("exposure-add", "log field exposure", handlers_wellness.cmd_exposure_add)
-    exposure_add.add_argument("--member", required=True)
-    exposure_add.add_argument("--kind", required=True, choices=vocab_wellness.EXPOSURE_KINDS)
-    exposure_add.add_argument("--started-at", required=True)
-    exposure_add.add_argument("--ended-at", required=True)
-    exposure_add.add_argument("--zone")
-    exposure_add.add_argument("--altitude-m", type=int)
-    exposure_add.add_argument("--temperature-c-x10", type=int)
-    exposure_add.add_argument("--notes")
-
-    exposure_list = leaf("exposure-list", "list exposure logs", handlers_wellness.cmd_exposure_list)
-    exposure_list.add_argument("--member")
-    exposure_list.add_argument("--zone")
-    exposure_list.add_argument("--kind", choices=vocab_wellness.EXPOSURE_KINDS)
-    window(exposure_list)
-    exposure_list.add_argument("--min-minutes", type=int)
-
-    totals = leaf(
+        h.cmd_checkin_missing,
+        "--on-date",
+    ),
+    (
+        "exposure-add",
+        "log field exposure",
+        h.cmd_exposure_add,
+        "--member! --kind!:EXPOSURE_KINDS --started-at! --ended-at! --zone --altitude-m:int "
+        "--temperature-c-x10:int --notes",
+    ),
+    (
+        "exposure-list",
+        "list exposure logs",
+        h.cmd_exposure_list,
+        "--member --zone --kind:EXPOSURE_KINDS --from>from_on --to>to_on --min-minutes:int",
+    ),
+    (
         "exposure-totals",
         "exposure minutes per member and kind",
-        handlers_wellness.cmd_exposure_totals,
-    )
-    totals.add_argument("--member")
-    window(totals)
-
-    zones_leaf = leaf(
-        "exposure-zones", "exposure minutes per zone", handlers_wellness.cmd_exposure_zones
-    )
-    window(zones_leaf)
-
-    flags = leaf(
+        h.cmd_exposure_totals,
+        "--member --from>from_on --to>to_on",
+    ),
+    (
+        "exposure-zones",
+        "exposure minutes per zone",
+        h.cmd_exposure_zones,
+        "--from>from_on --to>to_on",
+    ),
+    (
         "flags",
         "fatigue flags with reasons; exits 1 when flagged",
-        handlers_wellness.cmd_flags,
-    )
-    flags.add_argument("--on-date")
-    flags.add_argument("--max-hours-7d", type=int)
-
-    compliance = leaf(
+        h.cmd_flags,
+        "--on-date --max-hours-7d:int",
+    ),
+    (
         "compliance",
         "rest compliance vs rest rules; exits 1 on violations",
-        handlers_wellness.cmd_compliance,
-    )
-    compliance.add_argument("--on-date")
-    compliance.add_argument("--member")
-    compliance.add_argument("--violations-only", action="store_true")
-
-    readiness = leaf(
+        h.cmd_compliance,
+        "--on-date --member --violations-only:flag",
+    ),
+    (
         "readiness",
         "team readiness counts and members; exits 1 when any red",
-        handlers_wellness.cmd_readiness,
-    )
-    readiness.add_argument("--on-date")
-
-    readiness_show = leaf(
+        h.cmd_readiness,
+        "--on-date",
+    ),
+    (
         "readiness-show",
         "one member's readiness detail; exits 1 when red",
-        handlers_wellness.cmd_readiness_show,
-    )
-    readiness_show.add_argument("member_code")
-    readiness_show.add_argument("--on-date")
-
-    standdown_add = leaf(
-        "standdown-add", "order a member stood down", handlers_wellness.cmd_standdown_add
-    )
-    standdown_add.add_argument("code")
-    standdown_add.add_argument("--member", required=True)
-    standdown_add.add_argument("--ordered-by", required=True)
-    standdown_add.add_argument("--starts-on", required=True)
-    standdown_add.add_argument("--ends-on", required=True)
-    standdown_add.add_argument("--reason", required=True, choices=vocab_wellness.STANDDOWN_REASONS)
-    standdown_add.add_argument("--notes")
-
-    standdown_list = leaf(
-        "standdown-list", "list stand-down orders", handlers_wellness.cmd_standdown_list
-    )
-    standdown_list.add_argument("--member")
-    standdown_list.add_argument("--status", choices=vocab_wellness.STANDDOWN_STATUSES)
-    standdown_list.add_argument("--reason", choices=vocab_wellness.STANDDOWN_REASONS)
-    standdown_list.add_argument("--as-of")
-
-    standdown_show = leaf(
-        "standdown-show", "one stand-down order", handlers_wellness.cmd_standdown_show
-    )
-    standdown_show.add_argument("code")
-    standdown_show.add_argument("--as-of")
-
-    standdown_clear = leaf(
+        h.cmd_readiness_show,
+        "member_code --on-date",
+    ),
+    (
+        "standdown-add",
+        "order a member stood down",
+        h.cmd_standdown_add,
+        "code --member! --ordered-by! --starts-on! --ends-on! --reason!:STANDDOWN_REASONS --notes",
+    ),
+    (
+        "standdown-list",
+        "list stand-down orders",
+        h.cmd_standdown_list,
+        "--member --status:STANDDOWN_STATUSES --reason:STANDDOWN_REASONS --as-of",
+    ),
+    ("standdown-show", "one stand-down order", h.cmd_standdown_show, "code --as-of"),
+    (
         "standdown-clear",
         "clear a stand-down (lead, not the member)",
-        handlers_wellness.cmd_standdown_clear,
-    )
-    standdown_clear.add_argument("code")
-    standdown_clear.add_argument("--cleared-by", required=True)
-    standdown_clear.add_argument("--cleared-on")
-
-    standdown_active = leaf(
+        h.cmd_standdown_clear,
+        "code --cleared-by! --cleared-on",
+    ),
+    (
         "standdown-active",
         "stand-downs covering a date; exits 1 when any",
-        handlers_wellness.cmd_standdown_active,
-    )
-    standdown_active.add_argument("--on-date")
-
-    summary = leaf(
+        h.cmd_standdown_active,
+        "--on-date",
+    ),
+    (
         "summary",
         "wellness summary; exits 1 on flags, violations, or missing",
-        handlers_wellness.cmd_summary,
-    )
-    summary.add_argument("--on-date")
-    window(summary)
-
-    debt = leaf(
+        h.cmd_summary,
+        "--on-date --from>from_on --to>to_on",
+    ),
+    (
         "sleep-debt",
         "cumulative sleep debt per member; exits 1 when flagged",
-        handlers_wellness.cmd_sleep_debt,
-    )
-    debt.add_argument("--on-date")
-    debt.add_argument("--days", type=int, default=7)
-    debt.add_argument("--target-minutes", type=int, default=480)
-    debt.add_argument("--flag-debt-minutes", type=int, default=600)
+        h.cmd_sleep_debt,
+        "--on-date --days:int=7 --target-minutes:int=480 --flag-debt-minutes:int=600",
+    ),
+)
+
+add_wellness_commands = spec_adder(
+    "wellness",
+    "check-ins, exposure, fatigue, readiness, stand-downs",
+    _LEAVES,
+    vocab_wellness,
+)
