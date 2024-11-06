@@ -5,6 +5,7 @@ terrain builders in ``terrain_support``; both are re-exported here
 so suites keep importing their starting point from one place.
 """
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -39,6 +40,8 @@ from cli_support import (
     seeded_cli,
     write_json,
 )
+from ridgeward import auth
+from ridgeward.store import Store
 from terrain_support import (
     add_closure,
     check_segment,
@@ -104,6 +107,19 @@ def cli(
     runner = Cli(tmp_path / "ridgeward.db", capsys)
     runner.init_and_bootstrap()
     return runner
+
+
+@pytest.fixture()
+def store(tmp_path: Path) -> Iterator[Store]:
+    """A bootstrapped store on a fresh database, closed after.
+
+    Domain-level suites that call create functions directly
+    share this instead of each opening its own database.
+    """
+    opened = Store(tmp_path / "ridgeward.db").open(create=True)
+    auth.bootstrap(opened, "dispatch", TEST_SECRET)
+    yield opened
+    opened.close()
 
 
 @pytest.fixture()
