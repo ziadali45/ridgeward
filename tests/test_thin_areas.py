@@ -4,13 +4,10 @@ Safety campaigns/signs, patient listing/status, import payload parsing,
 and every export kind, asserted on exact values and error codes.
 """
 
-from pathlib import Path
-
 import pytest
 
-from conftest import TEST_SECRET, Cli, flags
+from conftest import Cli, flags
 from ridgeward import (
-    auth,
     exports,
     exports_render,
     incidents,
@@ -22,14 +19,6 @@ from ridgeward import (
 )
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
-
-
-@pytest.fixture()
-def store(tmp_path: Path) -> Store:
-    opened = Store(tmp_path / "thin.db").open(create=True)
-    auth.bootstrap(opened, "dispatch", TEST_SECRET)
-    yield opened
-    opened.close()
 
 
 def _campaign(store: Store, code: str = "C-01", theme: str = "speed") -> dict[str, object]:

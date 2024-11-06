@@ -1,25 +1,15 @@
 """Store, migration, and transaction-boundary behaviour."""
 
 import sqlite3
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from conftest import TEST_SECRET
-from ridgeward import audit, auth, members
+from ridgeward import audit, members
 from ridgeward.errors import DatabaseNotInitializedError, EnvironmentError_
 from ridgeward.migrations import MIGRATIONS, SCHEMA_VERSION
 from ridgeward.store import Store
 from ridgeward.store_migrations import split_statements
-
-
-@pytest.fixture()
-def store(tmp_path: Path) -> Iterator[Store]:
-    opened = Store(tmp_path / "ridgeward.db").open(create=True)
-    auth.bootstrap(opened, "dispatch", TEST_SECRET)
-    yield opened
-    opened.close()
 
 
 def test_migrations_are_contiguous() -> None:
