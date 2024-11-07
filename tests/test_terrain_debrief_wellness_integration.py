@@ -1,144 +1,57 @@
-"""Cross-area integration: exports, imports, dashboard, and metrics.
+"""Cross-area integration: exports and imports.
 
 The terrain, debrief, and wellness areas land with their own suites;
-this file pins how they surface through the shared operational
-plumbing every other area already uses.
+this file pins how their records travel through export and import
+on one seeded hill (``terrain_debrief_support``). Dashboard,
+metrics, and briefing over the same hill live in
+``test_terrain_debrief_wellness_briefing``.
 """
 
 import json
 from pathlib import Path
 
 from cli_support import BRIEFING_HEADER_KEYS
-from conftest import Cli, answer, day_offset, flags, seed_member, seed_zone, write_json
-
-
-def _resolve_incident(cli: Cli, code: str, title: str, severity: str) -> None:
-    cli.ok(
-        "incident",
-        "report",
-        code,
-        *flags(title=title, severity=severity, zone="T-01", lead="M-01"),
-    )
-    for status in ("dispatched", "on_scene", "resolved"):
-        cli.ok("incident", "advance", code, status)
-
-
-def _seed(cli: Cli) -> None:
-    seed_zone(cli)
-    cli.ok("zone", "add", "TP-01", *flags(name="Park", kind="terrain_park"))
-    seed_member(cli, "M-01", role="lead")
-    seed_member(cli, "M-02", role="patroller", certs=("patrol",))
-    cli.ok(
-        "terrain",
-        "segment-add",
-        "SEG-01",
-        *flags(
-            zone="T-01",
-            name="North rope",
-            kind="rope_line",
-            length_m="400",
-            check_interval_days="7",
-            installed_on=day_offset(-30),
-        ),
-    )
-    cli.ok(
-        "terrain",
-        "feature-add",
-        "F-01",
-        *flags(
-            zone="TP-01",
-            name="Big jump",
-            kind="jump",
-            size_m="12",
-            built_on=day_offset(0),
-        ),
-    )
-    _resolve_incident(cli, "INC-01", "Skier down", "minor")
-    cli.ok(
-        "debrief",
-        "add",
-        "DB-01",
-        *flags(
-            incident="INC-01",
-            facilitator="M-02",
-            scheduled_at=f"{day_offset(-2)}T09:00",
-        ),
-    )
-    cli.ok("debrief", "hold", "DB-01", *flags(held_at=f"{day_offset(-1)}T09:00"))
-    cli.ok(
-        "debrief",
-        "action-add",
-        "ACT-01",
-        *flags(debrief="DB-01", title="Restock splints", owner="M-02", due_on=day_offset(-1)),
-    )
-    cli.ok(
-        "wellness",
-        "checkin",
-        *flags(member="M-02", sleep_minutes="300", fatigue="5", soreness="3"),
-    )
-    cli.ok(
-        "wellness",
-        "standdown-add",
-        "SD-01",
-        *flags(
-            member="M-02",
-            ordered_by="M-01",
-            starts_on=day_offset(0),
-            ends_on=day_offset(2),
-            reason="fatigue",
-        ),
-    )
-
-
-def _briefing(cli: Cli) -> dict[str, object]:
-    code, briefing, err = cli.json("report", "briefing")
-    assert code == 1, err  # not a quiet morning
-    assert isinstance(briefing, dict)
-    return briefing
-
-
-def _export(cli: Cli, kind: str) -> list[dict[str, object]]:
-    code, out, err = cli.run("export", kind)
-    assert code == 0, err
-    payload = json.loads(out)
-    assert payload["kind"] == kind
-    records = payload["records"]
-    assert isinstance(records, list)
-    return records
+from conftest import Cli, answer, day_offset, flags, write_json
+from terrain_debrief_support import (
+    export_records,
+    morning_briefing,
+    resolve_incident,
+    seed_hill,
+)
 
 
 def test_new_area_exports_carry_the_record(cli: Cli) -> None:
-    _seed(cli)
-    segments = _export(cli, "segments")
+    seed_hill(cli)
+    segments = export_records(cli, "segments")
     assert len(segments) == 1
     assert segments[0]["code"] == "SEG-01"
     assert segments[0]["zone_code"] == "T-01"
     assert segments[0]["length_m"] == 400
     assert segments[0]["status"] == "ok"
-    features = _export(cli, "features")
+    features = export_records(cli, "features")
     assert features[0]["code"] == "F-01"
     assert features[0]["kind"] == "jump"
     assert features[0]["status"] == "open"
-    debriefs = _export(cli, "debriefs")
+    debriefs = export_records(cli, "debriefs")
     assert debriefs[0]["incident_code"] == "INC-01"
     assert debriefs[0]["facilitator_code"] == "M-02"
     assert debriefs[0]["action_count"] == 1
     assert debriefs[0]["open_action_count"] == 1
-    actions = _export(cli, "actions")
+    actions = export_records(cli, "actions")
     assert actions[0]["owner_code"] == "M-02"
     assert actions[0]["status"] == "open"
-    standdowns = _export(cli, "standdowns")
+    standdowns = export_records(cli, "standdowns")
     assert standdowns[0]["member_code"] == "M-02"
     assert standdowns[0]["ordered_by_code"] == "M-01"
     assert standdowns[0]["status"] == "active"
-    checkins = _export(cli, "checkins")
+    checkins = export_records(cli, "checkins")
     assert checkins[0]["member_code"] == "M-02"
     assert checkins[0]["fatigue"] == 5
     assert checkins[0]["illness"] is False
 
 
 def test_segment_and_feature_import_round_trip(cli: Cli, tmp_path: Path) -> None:
-    _seed(cli)
+    seed_hill(cli)
     segment_file = tmp_path / "segments.json"
     segment_file.write_text(
         json.dumps(
@@ -193,71 +106,8 @@ def test_segment_and_feature_import_round_trip(cli: Cli, tmp_path: Path) -> None
     assert imported["failed_count"] == 0
 
 
-def test_dashboard_counts_new_areas(cli: Cli) -> None:
-    _seed(cli)
-    board = cli.ok("dashboard")
-    assert isinstance(board, dict)
-    assert board["segments_needs_repair"] == 0
-    assert board["segment_checks_overdue"] == 1
-    assert board["boundary_repairs_overdue"] == 0
-    assert board["features_closed"] == 0
-    assert board["features_maintenance"] == 0
-    assert board["debriefs_overdue"] == 0
-    assert board["debrief_actions_overdue"] == 1
-    assert board["standdowns_active"] == 1
-    assert board["wellness_flags_today"] == 1
-    assert board["error_events_7d"] == 0
-
-
-def test_metrics_gauges_cover_new_areas(cli: Cli) -> None:
-    _seed(cli)
-    payload = cli.ok("metrics")
-    assert isinstance(payload, dict)
-    gauges = payload["gauges"]
-    assert isinstance(gauges, dict)
-    assert gauges["segments_needs_repair"] == 0
-    assert gauges["debrief_actions_open"] == 1
-    assert gauges["standdowns_active"] == 1
-    assert gauges["error_events_7d"] == 0
-    counts = payload["table_counts"]
-    assert isinstance(counts, dict)
-    assert counts["boundary_segments"] == 1
-    assert counts["debriefs"] == 1
-    assert counts["wellness_checkins"] == 1
-
-
-def test_morning_briefing_collects_attention(cli: Cli) -> None:
-    _seed(cli)
-    briefing = _briefing(cli)
-    assert briefing["quiet"] is False
-    attention = briefing["attention"]
-    assert isinstance(attention, list)
-    items = {(entry["area"], entry["item"]) for entry in attention}
-    assert ("terrain", "SEG-01") in items
-    assert ("debrief", "ACT-01") in items
-    assert ("wellness", "M-02") in items
-    assert ("wellness", "SD-01") in items
-    assert briefing["attention_count"] == len(attention)
-    header = briefing["header"]
-    assert isinstance(header, dict)
-    assert header["segment_checks_overdue"] == 1
-    assert header["standdowns_active"] == 1
-    counts = briefing["readiness_counts"]
-    assert isinstance(counts, dict)
-    assert counts["red"] >= 1
-    assert briefing["error_events_7d"] == 0
-
-
-def test_morning_briefing_quiet_on_empty_database(cli: Cli) -> None:
-    briefing = answer(cli, 0, "report", "briefing")
-    assert isinstance(briefing, dict)
-    assert briefing["quiet"] is True
-    assert briefing["attention"] == []
-    assert briefing["attention_count"] == 0
-
-
 def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
-    _seed(cli)
+    seed_hill(cli)
     checkin_file = write_json(
         tmp_path,
         "checkins.json",
@@ -340,24 +190,24 @@ def test_checkin_standdown_action_imports(cli: Cli, tmp_path: Path) -> None:
 
 
 def test_repair_and_lesson_exports(cli: Cli) -> None:
-    _seed(cli)
+    seed_hill(cli)
     cli.ok(
         "terrain",
         "repair-add",
         "REP-01",
         *flags(segment="SEG-01", title="Re-tension rope", priority="critical"),
     )
-    repairs = _export(cli, "repairs")
+    repairs = export_records(cli, "repairs")
     assert len(repairs) == 1
     assert repairs[0]["segment_code"] == "SEG-01"
     assert repairs[0]["priority"] == "critical"
     assert repairs[0]["status"] == "open"
-    lessons = _export(cli, "lessons")
+    lessons = export_records(cli, "lessons")
     assert lessons == []
 
 
 def test_exposure_export_and_overdue_debrief_attention(cli: Cli) -> None:
-    _seed(cli)
+    seed_hill(cli)
     cli.ok(
         "wellness",
         "exposure-add",
@@ -371,7 +221,7 @@ def test_exposure_export_and_overdue_debrief_attention(cli: Cli) -> None:
             temperature_c_x10="-85",
         ),
     )
-    rows = _export(cli, "exposure")
+    rows = export_records(cli, "exposure")
     assert len(rows) == 1
     assert rows[0]["member_code"] == "M-01"
     assert rows[0]["minutes"] == 270
@@ -379,15 +229,15 @@ def test_exposure_export_and_overdue_debrief_attention(cli: Cli) -> None:
 
 
 def test_error_export_and_overdue_debrief_in_briefing(cli: Cli) -> None:
-    _seed(cli)
+    seed_hill(cli)
     assert cli.error("member", "show", "M-99") == "member_not_found"
-    rows = _export(cli, "errors")
+    rows = export_records(cli, "errors")
     assert len(rows) == 1
     assert rows[0]["code"] == "member_not_found"
     assert rows[0]["command"] == "member show"
     assert rows[0]["exit_code"] == 1
 
-    _resolve_incident(cli, "INC-02", "Lost skier", "moderate")
+    resolve_incident(cli, "INC-02", "Lost skier", "moderate")
     cli.ok(
         "debrief",
         "add",
@@ -398,7 +248,7 @@ def test_error_export_and_overdue_debrief_in_briefing(cli: Cli) -> None:
             scheduled_at=f"{day_offset(-3)}T09:00",
         ),
     )
-    briefing = _briefing(cli)
+    briefing = morning_briefing(cli)
     attention = briefing["attention"]
     assert isinstance(attention, list)
     items = {(entry["area"], entry["item"]) for entry in attention}
@@ -407,7 +257,7 @@ def test_error_export_and_overdue_debrief_in_briefing(cli: Cli) -> None:
 
 
 def test_briefing_flags_rostered_member_without_checkin(cli: Cli) -> None:
-    _seed(cli)
+    seed_hill(cli)
     cli.ok(
         "shift",
         "add",
@@ -420,7 +270,7 @@ def test_briefing_flags_rostered_member_without_checkin(cli: Cli) -> None:
         ),
     )
     cli.ok("shift", "assign", "S-01", "M-01", *flags(role="lead"))
-    briefing = _briefing(cli)
+    briefing = morning_briefing(cli)
     attention = briefing["attention"]
     assert isinstance(attention, list)
     missing = [
@@ -432,7 +282,7 @@ def test_briefing_flags_rostered_member_without_checkin(cli: Cli) -> None:
 
 
 def test_segment_export_csv_headers(cli: Cli) -> None:
-    _seed(cli)
+    seed_hill(cli)
     code, out, err = cli.run("export", "segments", "--format", "csv")
     assert code == 0, err
     lines = out.strip().splitlines()
@@ -443,7 +293,7 @@ def test_segment_export_csv_headers(cli: Cli) -> None:
 
 
 def test_briefing_header_shape_and_explicit_date(cli: Cli) -> None:
-    _seed(cli)
+    seed_hill(cli)
     briefing = answer(cli, 1, "report", "briefing", "--on-date", day_offset(0))
     assert isinstance(briefing, dict)
     assert briefing["on_date"] == day_offset(0)
