@@ -18,10 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from conftest import TEST_SECRET, Cli
+from conftest import Cli
 from ridgeward import (
     __version__,
-    auth,
     members,
     patients,
     safety,
@@ -37,14 +36,6 @@ from ridgeward.store import Store
 from ridgeward.validation import require_code, require_email, require_int
 
 REPO_ROOT = Path(__file__).parent.parent
-
-
-@pytest.fixture()
-def store(tmp_path: Path) -> Store:
-    opened = Store(tmp_path / "deep.db").open(create=True)
-    auth.bootstrap(opened, "dispatch", TEST_SECRET)
-    yield opened
-    opened.close()
 
 
 # -- failure injection: transaction boundaries -------------------------
