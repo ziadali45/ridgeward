@@ -138,11 +138,12 @@ def add_review(
 
 def list_reviews(conn: records.Connection, action_code: str) -> list[dict[str, object]]:
     action = get_action(conn, action_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _REVIEW_SELECT + "WHERE r.action_id = ? ORDER BY r.reviewed_at, r.id",
         (action["id"],),
-    ).fetchall()
-    return [records.row_dict(row, _REVIEW_FIELDS) for row in rows]
+        _REVIEW_FIELDS,
+    )
 
 
 def stale_actions(conn: records.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:

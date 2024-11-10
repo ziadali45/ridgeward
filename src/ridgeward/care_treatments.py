@@ -66,12 +66,13 @@ def record_treatment(
 
 def list_treatments(conn: records.Connection, patient_code: str) -> list[dict[str, object]]:
     patient = patients.get_patient(conn, patient_code)
-    rows = conn.execute(
+    fields = ("id", "patient_code", "treated_at", "kind", "detail", "provider_member_code")
+    return records.list_rows(
+        conn,
         "SELECT t.*, p.code AS patient_code, m.code AS provider_member_code "
         "FROM treatments t JOIN patients p ON p.id = t.patient_id "
         "LEFT JOIN members m ON m.id = t.provider_member_id "
         "WHERE t.patient_id = ? ORDER BY t.treated_at, t.id",
         (records.record_id(patient),),
-    ).fetchall()
-    fields = ("id", "patient_code", "treated_at", "kind", "detail", "provider_member_code")
-    return [records.row_dict(row, fields) for row in rows]
+        fields,
+    )
