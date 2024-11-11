@@ -148,13 +148,19 @@ def create_reservation(
 
 
 def list_reservations(
-    conn: records.Connection, *, venue_code: str | None = None, status: str | None = None,
-    from_on: str | None = None, to_on: str | None = None, search: str | None = None
+    conn: records.Connection,
+    *,
+    venue_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", RESERVATION_STATUSES)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _RESERVATION_SELECT + "WHERE (? IS NULL OR r.venue_id = ?) AND (? IS NULL OR r.status = ?) "
         "AND (? IS NULL OR date(r.starts_at) >= ?) "
         "AND (? IS NULL OR date(r.starts_at) <= ?) "
@@ -162,5 +168,5 @@ def list_reservations(
         "OR r.guest_name LIKE ? ESCAPE '\\') "
         "ORDER BY r.starts_at, r.code",
         dc.list_params((venue_pk, clean_status), from_on, to_on, pattern, pattern_slots=2),
-    ).fetchall()
-    return [records.row_dict(row, _RESERVATION_FIELDS) for row in rows]
+        _RESERVATION_FIELDS,
+    )
