@@ -43,12 +43,13 @@ def list_pickups(
     """Authorised pickups on one enrolment, removed ones included."""
     enrolment = get_enrolment(conn, enrolment_code)
     clean_status = validation.optional_choice(status, "status", PICKUP_STATUSES)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _PICKUP_SELECT + "WHERE k.enrolment_id = ? AND (? IS NULL OR k.status = ?) "
         "ORDER BY k.name, k.id",
         (enrolment["id"], clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _PICKUP_FIELDS) for row in rows]
+        _PICKUP_FIELDS,
+    )
 
 
 def add_pickup(
