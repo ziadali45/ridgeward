@@ -31,5 +31,6 @@ get_return = records.code_getter(
 
 def list_returns(conn: records.Connection, sale_pk: int) -> list[dict[str, object]]:
     """One sale's returns and exchanges, oldest first."""
-    rows = conn.execute(_RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk,)).fetchall()
-    return [records.row_dict(row, _RETURN_FIELDS) for row in rows]
+    return records.list_rows(
+        conn, _RETURN_SELECT + "WHERE r.sale_id = ? ORDER BY r.id", (sale_pk,), _RETURN_FIELDS
+    )

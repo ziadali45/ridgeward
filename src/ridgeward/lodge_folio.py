@@ -43,13 +43,14 @@ def _folio_rows(
     res_pk = (
         records.record_id(get_reservation(conn, reservation_code)) if reservation_code else None
     )
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         f"SELECT {alias}.*, v.code AS reservation_code FROM {table} {alias} "
         f"JOIN lodge_reservations v ON v.id = {alias}.reservation_id "
         f"WHERE (? IS NULL OR {alias}.reservation_id = ?) ORDER BY {alias}.id",
         (res_pk, res_pk),
-    ).fetchall()
-    return [records.row_dict(row, fields) for row in rows]
+        fields,
+    )
 
 
 def list_charges(

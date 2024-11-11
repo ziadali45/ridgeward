@@ -157,10 +157,11 @@ def list_stops(
     route_pk = records.record_id(get_route(conn, route_code)) if route_code else None
     lot_pk = lot_id(conn, lot_code)
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _STOP_SELECT + "WHERE (? IS NULL OR s.route_id = ?) AND (? IS NULL OR s.lot_id = ?) "
         "AND (? IS NULL OR s.code LIKE ? ESCAPE '\\' OR s.name LIKE ? ESCAPE '\\') "
         "ORDER BY r.code, s.sequence",
         (route_pk, route_pk, lot_pk, lot_pk, pattern, pattern, pattern),
-    ).fetchall()
-    return [records.row_dict(row, _STOP_FIELDS) for row in rows]
+        _STOP_FIELDS,
+    )
