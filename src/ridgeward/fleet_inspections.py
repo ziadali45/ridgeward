@@ -111,9 +111,10 @@ def list_inspections(
     clean_status = validation.optional_choice(status, "status", vocab_fleet.INSPECTION_STATUSES)
     clean_result = validation.optional_choice(result, "result", ("pass", "fail"))
     vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _SELECT + "WHERE (? IS NULL OR i.vehicle_id = ?) AND (? IS NULL OR i.status = ?) "
         "AND (? IS NULL OR i.result = ?) ORDER BY i.inspected_on DESC, i.id DESC",
         (vehicle_pk, vehicle_pk, clean_status, clean_status, clean_result, clean_result),
-    ).fetchall()
-    return [records.row_dict(row, _FIELDS) for row in rows]
+        _FIELDS,
+    )

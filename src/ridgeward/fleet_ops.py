@@ -115,13 +115,14 @@ def list_licences(
     clean_kind = validation.optional_choice(vehicle_kind, "vehicle_kind", vocab.VEHICLE_KINDS)
     clean_status = validation.optional_choice(status, "status", vocab_fleet.LICENCE_STATUSES)
     member_pk = members.member_id(conn, member_code) if member_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _LICENCE_SELECT
         + "WHERE (? IS NULL OR l.member_id = ?) AND (? IS NULL OR l.vehicle_kind = ?) "
         "AND (? IS NULL OR l.status = ?) ORDER BY m.code, l.vehicle_kind, l.code",
         (member_pk, member_pk, clean_kind, clean_kind, clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _LICENCE_FIELDS) for row in rows]
+        _LICENCE_FIELDS,
+    )
 
 
 def licensed_operator(
