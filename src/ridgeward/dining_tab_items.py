@@ -33,12 +33,13 @@ _TAB_CHILDREN: dict[str, tuple[str, tuple[str, ...]]] = {
 def tab_children(conn: records.Connection, tab_pk: int, kind: str) -> list[dict[str, object]]:
     """One tab's lines, adjustments, or payments, oldest first."""
     table, fields = _TAB_CHILDREN[kind]
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         f"SELECT c.*, t.code AS tab_code FROM {table} c "
         "JOIN dining_tabs t ON t.id = c.tab_id WHERE c.tab_id = ? ORDER BY c.id",
         (tab_pk,),
-    ).fetchall()
-    return [records.row_dict(row, fields) for row in rows]
+        fields,
+    )
 
 
 def add_tab_item(
