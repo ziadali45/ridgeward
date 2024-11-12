@@ -105,14 +105,15 @@ def list_items(
     clean_kind = validation.optional_choice(kind, "kind", vocab_school.ITEM_KINDS)
     clean_size = validation.optional_text(size, "size", max_length=40) or None
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _ITEM_SELECT + "WHERE (? IS NULL OR i.status = ?) AND (? IS NULL OR i.kind = ?) "
         "AND (? IS NULL OR i.size = ?) "
         "AND (? IS NULL OR i.code LIKE ? ESCAPE '\\' OR i.size LIKE ? ESCAPE '\\') "
         "ORDER BY i.kind, i.code",
         (clean_status,) * 2 + (clean_kind,) * 2 + (clean_size,) * 2 + (pattern,) * 3,
-    ).fetchall()
-    return [records.row_dict(row, _ITEM_FIELDS) for row in rows]
+        _ITEM_FIELDS,
+    )
 
 
 set_item_status = records.status_setter(
@@ -126,12 +127,13 @@ set_item_status = records.status_setter(
 
 
 def list_damage(conn: records.Connection, rental_id: object) -> list[dict[str, object]]:
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT id, description, charge_cents, reported_at FROM rental_damage "
         "WHERE rental_id = ? ORDER BY id",
         (rental_id,),
-    ).fetchall()
-    return [records.row_dict(row, _DAMAGE_FIELDS) for row in rows]
+        _DAMAGE_FIELDS,
+    )
 
 
 def record_damage(
