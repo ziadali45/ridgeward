@@ -112,7 +112,8 @@ def list_instructors(
     )
     clean_language = validation.optional_choice(language, "language", vocab_school.LANGUAGES)
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _SELECT + "WHERE (? IS NULL OR i.status = ?) AND (? IS NULL OR i.cert_level = ?) "
         "AND (? IS NULL OR ',' || i.disciplines || ',' LIKE '%,' || ? || ',%') "
         "AND (? IS NULL OR ',' || i.languages || ',' LIKE '%,' || ? || ',%') "
@@ -124,8 +125,8 @@ def list_instructors(
         + (clean_discipline,) * 2
         + (clean_language,) * 2
         + (pattern,) * 4,
-    ).fetchall()
-    return [records.row_dict(row, _FIELDS) for row in rows]
+        _FIELDS,
+    )
 
 
 def _instructor_guard(_store: Store, instructor: dict[str, object], status: str) -> None:
