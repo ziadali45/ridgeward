@@ -105,13 +105,14 @@ def list_gates(
     clean_status = validation.optional_choice(status, "status", vocab.GATE_STATUSES)
     zone_pk = zones.zone_id(conn, zone_code) if zone_code else None
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _GATE_SELECT + "WHERE (? IS NULL OR g.status = ?) AND (? IS NULL OR g.zone_id = ?) "
         "AND (? IS NULL OR g.code LIKE ? ESCAPE '\\' OR g.name LIKE ? ESCAPE '\\') "
         "ORDER BY g.code",
         (clean_status,) * 2 + (zone_pk,) * 2 + (pattern,) * 3,
-    ).fetchall()
-    return [records.row_dict(row, _GATE_FIELDS) for row in rows]
+        _GATE_FIELDS,
+    )
 
 
 def update_gate(
