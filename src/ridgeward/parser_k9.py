@@ -4,8 +4,103 @@ from __future__ import annotations
 
 import argparse
 
-from ridgeward import handlers_k9, vocab_k9
+from ridgeward import handlers_k9 as h
+from ridgeward import vocab_k9
 from ridgeward.parser_k9_health import add_k9_health_commands
+from ridgeward.parser_spec import Leaf, add_spec_leaves
+
+_LEAVES: tuple[Leaf, ...] = (
+    (
+        "dog-add",
+        "register a rescue dog with its handler",
+        h.cmd_dog_add,
+        "code --name! --breed! --born-on! --sex!:DOG_SEXES "
+        "--handler>handler_code! --status:training:DOG_STATUSES --notes",
+    ),
+    (
+        "dog-list",
+        "dogs by status or handler, with derived age",
+        h.cmd_dog_list,
+        "--status:DOG_STATUSES --handler>handler_code --search --as-of",
+    ),
+    ("dog-show", "one dog with certifications and health state", h.cmd_dog_show, "code --as-of"),
+    (
+        "dog-status",
+        "move a dog to a new status",
+        h.cmd_dog_status,
+        "code status:DOG_STATUSES --on-date",
+    ),
+    (
+        "dog-update",
+        "rename, rebreed, or reassign a dog's handler",
+        h.cmd_dog_update,
+        "code --name --breed --handler>handler_code --notes",
+    ),
+    (
+        "cert-add",
+        "record an independently assessed certification",
+        h.cmd_cert_add,
+        "--dog! --kind!:CERT_KINDS --issued-on! --expires-on! --assessor! --notes",
+    ),
+    (
+        "cert-list",
+        "certifications with derived validity state",
+        h.cmd_cert_list,
+        "--dog --kind:CERT_KINDS --as-of",
+    ),
+    (
+        "cert-expiring",
+        "expired or soon-expiring certifications; exits 1 when any",
+        h.cmd_cert_expiring,
+        "--as-of --within-days:int=@CERT_EXPIRY_WARNING_DAYS",
+    ),
+    (
+        "training-add",
+        "log a training session",
+        h.cmd_training_add,
+        "--dog! --handler>handler_code! --on-date! --kind!:TRAINING_KINDS "
+        "--duration-minutes!:int --result!:TRAINING_RESULTS --notes",
+    ),
+    (
+        "training-list",
+        "training sessions in a window",
+        h.cmd_training_list,
+        "--dog --handler>handler_code --kind:TRAINING_KINDS --from-on --to-on",
+    ),
+    (
+        "training-weekly",
+        "weekly minutes per dog vs target; exits 1 when any below",
+        h.cmd_training_weekly,
+        "--as-of --week-start --target-minutes:int=@WEEKLY_TRAINING_TARGET_MINUTES",
+    ),
+    (
+        "deploy-add",
+        "deploy an operational dog to an open incident",
+        h.cmd_deploy_add,
+        "code --dog! --incident! --deployed-at! --handler>handler_code "
+        "--substitute-reason --returned-at --outcome:DEPLOYMENT_OUTCOMES "
+        "--area-searched-m2:int=0 --notes",
+    ),
+    (
+        "deploy-close",
+        "record a deployed dog's return",
+        h.cmd_deploy_close,
+        "code --returned-at! --outcome!:DEPLOYMENT_OUTCOMES --area-searched-m2:int=0",
+    ),
+    (
+        "deploy-list",
+        "deployments by dog, incident, or outcome",
+        h.cmd_deploy_list,
+        "--dog --incident --handler>handler_code --outcome:DEPLOYMENT_OUTCOMES --open-only:flag",
+    ),
+    ("deploy-show", "one deployment by code", h.cmd_deploy_show, "code"),
+    (
+        "deploy-stats",
+        "outcome counts, deployed time, area",
+        h.cmd_deploy_stats,
+        "--from-on --to-on",
+    ),
+)
 
 
 def add_k9_commands(
@@ -13,131 +108,5 @@ def add_k9_commands(
 ) -> None:
     group = sub.add_parser("k9", help="avalanche rescue dogs, training, deployments, health")
     g = group.add_subparsers(dest="k9_command", required=True)
-
-    dog_add = g.add_parser("dog-add", help="register a rescue dog with its handler")
-    dog_add.add_argument("code")
-    dog_add.add_argument("--name", required=True)
-    dog_add.add_argument("--breed", required=True)
-    dog_add.add_argument("--born-on", required=True)
-    dog_add.add_argument("--sex", required=True, choices=vocab_k9.DOG_SEXES)
-    dog_add.add_argument("--handler", required=True, dest="handler_code")
-    dog_add.add_argument("--status", default="training", choices=vocab_k9.DOG_STATUSES)
-    dog_add.add_argument("--notes")
-    dog_add.set_defaults(handler=handlers_k9.cmd_dog_add)
-
-    dog_list = g.add_parser("dog-list", help="dogs by status or handler, with derived age")
-    dog_list.add_argument("--status", choices=vocab_k9.DOG_STATUSES)
-    dog_list.add_argument("--handler", dest="handler_code")
-    dog_list.add_argument("--search")
-    dog_list.add_argument("--as-of")
-    dog_list.set_defaults(handler=handlers_k9.cmd_dog_list)
-
-    dog_show = g.add_parser("dog-show", help="one dog with certifications and health state")
-    dog_show.add_argument("code")
-    dog_show.add_argument("--as-of")
-    dog_show.set_defaults(handler=handlers_k9.cmd_dog_show)
-
-    dog_status = g.add_parser("dog-status", help="move a dog to a new status")
-    dog_status.add_argument("code")
-    dog_status.add_argument("status", choices=vocab_k9.DOG_STATUSES)
-    dog_status.add_argument("--on-date")
-    dog_status.set_defaults(handler=handlers_k9.cmd_dog_status)
-
-    dog_update = g.add_parser("dog-update", help="rename, rebreed, or reassign a dog's handler")
-    dog_update.add_argument("code")
-    dog_update.add_argument("--name")
-    dog_update.add_argument("--breed")
-    dog_update.add_argument("--handler", dest="handler_code")
-    dog_update.add_argument("--notes")
-    dog_update.set_defaults(handler=handlers_k9.cmd_dog_update)
-
-    cert_add = g.add_parser("cert-add", help="record an independently assessed certification")
-    cert_add.add_argument("--dog", required=True)
-    cert_add.add_argument("--kind", required=True, choices=vocab_k9.CERT_KINDS)
-    cert_add.add_argument("--issued-on", required=True)
-    cert_add.add_argument("--expires-on", required=True)
-    cert_add.add_argument("--assessor", required=True)
-    cert_add.add_argument("--notes")
-    cert_add.set_defaults(handler=handlers_k9.cmd_cert_add)
-
-    cert_list = g.add_parser("cert-list", help="certifications with derived validity state")
-    cert_list.add_argument("--dog")
-    cert_list.add_argument("--kind", choices=vocab_k9.CERT_KINDS)
-    cert_list.add_argument("--as-of")
-    cert_list.set_defaults(handler=handlers_k9.cmd_cert_list)
-
-    cert_expiring = g.add_parser(
-        "cert-expiring", help="expired or soon-expiring certifications; exits 1 when any"
-    )
-    cert_expiring.add_argument("--as-of")
-    cert_expiring.add_argument("--within-days", type=int, default=vocab_k9.CERT_EXPIRY_WARNING_DAYS)
-    cert_expiring.set_defaults(handler=handlers_k9.cmd_cert_expiring)
-    _add_activity_commands(g)
+    add_spec_leaves(g, _LEAVES, vocab_k9)
     add_k9_health_commands(g)
-
-
-def _add_activity_commands(g: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    training_add = g.add_parser("training-add", help="log a training session")
-    training_add.add_argument("--dog", required=True)
-    training_add.add_argument("--handler", required=True, dest="handler_code")
-    training_add.add_argument("--on-date", required=True)
-    training_add.add_argument("--kind", required=True, choices=vocab_k9.TRAINING_KINDS)
-    training_add.add_argument("--duration-minutes", required=True, type=int)
-    training_add.add_argument("--result", required=True, choices=vocab_k9.TRAINING_RESULTS)
-    training_add.add_argument("--notes")
-    training_add.set_defaults(handler=handlers_k9.cmd_training_add)
-
-    training_list = g.add_parser("training-list", help="training sessions in a window")
-    training_list.add_argument("--dog")
-    training_list.add_argument("--handler", dest="handler_code")
-    training_list.add_argument("--kind", choices=vocab_k9.TRAINING_KINDS)
-    training_list.add_argument("--from-on")
-    training_list.add_argument("--to-on")
-    training_list.set_defaults(handler=handlers_k9.cmd_training_list)
-
-    weekly = g.add_parser(
-        "training-weekly", help="weekly minutes per dog vs target; exits 1 when any below"
-    )
-    weekly.add_argument("--as-of")
-    weekly.add_argument("--week-start")
-    weekly.add_argument(
-        "--target-minutes", type=int, default=vocab_k9.WEEKLY_TRAINING_TARGET_MINUTES
-    )
-    weekly.set_defaults(handler=handlers_k9.cmd_training_weekly)
-
-    deploy_add = g.add_parser("deploy-add", help="deploy an operational dog to an open incident")
-    deploy_add.add_argument("code")
-    deploy_add.add_argument("--dog", required=True)
-    deploy_add.add_argument("--incident", required=True)
-    deploy_add.add_argument("--deployed-at", required=True)
-    deploy_add.add_argument("--handler", dest="handler_code")
-    deploy_add.add_argument("--substitute-reason")
-    deploy_add.add_argument("--returned-at")
-    deploy_add.add_argument("--outcome", choices=vocab_k9.DEPLOYMENT_OUTCOMES)
-    deploy_add.add_argument("--area-searched-m2", type=int, default=0)
-    deploy_add.add_argument("--notes")
-    deploy_add.set_defaults(handler=handlers_k9.cmd_deploy_add)
-
-    deploy_close = g.add_parser("deploy-close", help="record a deployed dog's return")
-    deploy_close.add_argument("code")
-    deploy_close.add_argument("--returned-at", required=True)
-    deploy_close.add_argument("--outcome", required=True, choices=vocab_k9.DEPLOYMENT_OUTCOMES)
-    deploy_close.add_argument("--area-searched-m2", type=int, default=0)
-    deploy_close.set_defaults(handler=handlers_k9.cmd_deploy_close)
-
-    deploy_list = g.add_parser("deploy-list", help="deployments by dog, incident, or outcome")
-    deploy_list.add_argument("--dog")
-    deploy_list.add_argument("--incident")
-    deploy_list.add_argument("--handler", dest="handler_code")
-    deploy_list.add_argument("--outcome", choices=vocab_k9.DEPLOYMENT_OUTCOMES)
-    deploy_list.add_argument("--open-only", action="store_true")
-    deploy_list.set_defaults(handler=handlers_k9.cmd_deploy_list)
-
-    deploy_show = g.add_parser("deploy-show", help="one deployment by code")
-    deploy_show.add_argument("code")
-    deploy_show.set_defaults(handler=handlers_k9.cmd_deploy_show)
-
-    deploy_stats = g.add_parser("deploy-stats", help="outcome counts, deployed time, area")
-    deploy_stats.add_argument("--from-on")
-    deploy_stats.add_argument("--to-on")
-    deploy_stats.set_defaults(handler=handlers_k9.cmd_deploy_stats)
