@@ -30,136 +30,145 @@ from ridgeward import (
 from ridgeward import handlers_common as hc
 
 cmd_venue_add = hc.write(
-    dining_venues.create_venue, fields=("code name kind", hc.ZONE, "seats status", hc.NOTES)
+    dining_venues.create_venue,
+    "code name kind",
+    hc.ZONE,
+    "seats status",
+    hc.NOTES,
 )
-cmd_venue_list = hc.read(dining_venues.list_venues, fields=("status kind", hc.ZONE, "search"))
+cmd_venue_list = hc.read(dining_venues.list_venues, "status kind", hc.ZONE, "search")
 cmd_venue_update = hc.write(
-    dining_venues.update_venue, positional="code", fields=("name kind seats status notes",)
+    dining_venues.update_venue,
+    "name kind seats status notes",
+    positional="code",
 )
 cmd_menu_add = hc.write(
     dining_menus.create_menu,
-    fields=("code", ("venue_code", "venue"), "name service starts_minute ends_minute", hc.NOTES),
+    "code",
+    ("venue_code", "venue"),
+    "name service starts_minute ends_minute",
+    hc.NOTES,
 )
-cmd_menu_list = hc.read(dining_menus.list_menus, fields=(("venue_code", "venue"), "service search"))
+cmd_menu_list = hc.read(dining_menus.list_menus, ("venue_code", "venue"), "service search")
 cmd_item_add = hc.write(
     dining_menu_items.create_item,
-    fields=(
-        "code",
-        ("menu_code", "menu"),
-        "name category price_cents",
-        ("allergens", "allergens", hc.split_csv),
-        ("dietary", "dietary", hc.split_csv),
-        "prep_minutes unavailable",
-        hc.NOTES,
-    ),
+    "code",
+    ("menu_code", "menu"),
+    "name category price_cents",
+    ("allergens", "allergens", hc.split_csv),
+    ("dietary", "dietary", hc.split_csv),
+    "prep_minutes unavailable",
+    hc.NOTES,
 )
 cmd_item_list = hc.read(
     dining_menu_items.list_items,
-    fields=(
-        ("venue_code", "venue"),
-        ("menu_code", "menu"),
-        "category dietary exclude_allergen available_only search",
-    ),
+    ("venue_code", "venue"),
+    ("menu_code", "menu"),
+    "category dietary exclude_allergen available_only search",
 )
 cmd_item_update = hc.write(
     dining_menu_items.update_item,
+    "name category price_cents prep_minutes",
+    ("allergens", "allergens", hc.split_csv),
+    ("dietary", "dietary", hc.split_csv),
+    "available unavailable notes",
     positional="code",
-    fields=(
-        "name category price_cents prep_minutes",
-        ("allergens", "allergens", hc.split_csv),
-        ("dietary", "dietary", hc.split_csv),
-        "available unavailable notes",
-    ),
 )
 cmd_reservation_add = hc.write(
     dining_bookings.create_reservation,
-    fields=(
-        "code",
-        ("venue_code", "venue"),
-        ("guest_name", "guest"),
-        "party_size starts_at duration_minutes contact",
-        hc.NOTES,
-    ),
+    "code",
+    ("venue_code", "venue"),
+    ("guest_name", "guest"),
+    "party_size starts_at duration_minutes contact",
+    hc.NOTES,
 )
 cmd_reservation_list = hc.read(
     dining_bookings.list_reservations,
-    fields=(("venue_code", "venue"), "status from_on to_on search"),
+    ("venue_code", "venue"),
+    "status from_on to_on search",
 )
 cmd_reservation_status = hc.write(
-    dining_booking_status.set_reservation_status, positional="code status", fields=("reason",)
+    dining_booking_status.set_reservation_status,
+    "reason",
+    positional="code status",
 )
 cmd_tab_open = hc.write(
     dining_tab_open.open_tab,
-    fields=(
-        "code",
-        ("venue_code", "venue"),
-        ("guest_name", "guest"),
-        "covers",
-        ("table_label", "table"),
-        ("reservation_code", "reservation"),
-        "tax_bps opened_at",
-        hc.NOTES,
-    ),
+    "code",
+    ("venue_code", "venue"),
+    ("guest_name", "guest"),
+    "covers",
+    ("table_label", "table"),
+    ("reservation_code", "reservation"),
+    "tax_bps opened_at",
+    hc.NOTES,
 )
 cmd_tab_list = hc.read(
-    dining_tabs.list_tabs, fields=(("venue_code", "venue"), "status from_on to_on search")
+    dining_tabs.list_tabs,
+    ("venue_code", "venue"),
+    "status from_on to_on search",
 )
 cmd_tab_item_add = hc.write(
-    dining_tab_items.add_tab_item, fields=(("tab_code", "tab"), ("item_code", "item"), "quantity")
+    dining_tab_items.add_tab_item,
+    ("tab_code", "tab"),
+    ("item_code", "item"),
+    "quantity",
 )
 cmd_tab_adjust = hc.write(
-    dining_tab_money.adjust_tab, positional="code", fields=("kind amount_cents reason at",)
+    dining_tab_money.adjust_tab,
+    "kind amount_cents reason at",
+    positional="code",
 )
-cmd_tab_split = hc.read(dining_tab_settlement.split_tab, positional="code", fields=("ways",))
+cmd_tab_split = hc.read(dining_tab_settlement.split_tab, "ways", positional="code")
 cmd_tab_pay = hc.write(
     dining_tab_settlement.pay_tab,
+    "amount_cents method",
+    hc.blank("reference"),
+    "paid_at",
     positional="code",
-    fields=("amount_cents method", hc.blank("reference"), "paid_at"),
 )
 cmd_ingredient_add = hc.write(
     dining_inventory.create_ingredient,
-    fields=(
-        "code",
-        ("venue_code", "venue"),
-        "name unit stock_units par_units cost_cents_per_unit",
-        hc.NOTES,
-    ),
+    "code",
+    ("venue_code", "venue"),
+    "name unit stock_units par_units cost_cents_per_unit",
+    hc.NOTES,
 )
 cmd_ingredient_list = hc.read(
     dining_inventory.list_ingredients,
-    fields=(("venue_code", "venue"), "unit low_only search"),
+    ("venue_code", "venue"),
+    "unit low_only search",
     negative=hc.flag_rows_negative("low_only"),
 )
 cmd_stock_adjust = hc.write(
     dining_stock.adjust_stock,
-    fields=(("ingredient_code", "ingredient"), "delta_units kind reason at"),
+    ("ingredient_code", "ingredient"),
+    "delta_units kind reason at",
 )
 cmd_waste_add = hc.write(
     dining_waste.record_waste,
-    fields=(("ingredient_code", "ingredient"), "units kind reason at"),
+    ("ingredient_code", "ingredient"),
+    "units kind reason at",
 )
 cmd_roster_add = hc.write(
     dining_roster.create_roster_shift,
-    fields=(
-        ("venue_code", "venue"),
-        ("member_code", "member"),
-        "role starts_at ends_at",
-        hc.NOTES,
-    ),
+    ("venue_code", "venue"),
+    ("member_code", "member"),
+    "role starts_at ends_at",
+    hc.NOTES,
 )
 cmd_roster_list = hc.read(
     dining_roster.list_roster_shifts,
-    fields=(
-        ("venue_code", "venue"),
-        ("member_code", "member"),
-        "role from_on to_on",
-    ),
+    ("venue_code", "venue"),
+    ("member_code", "member"),
+    "role from_on to_on",
 )
 cmd_summary = hc.attention_read(dining_reports.summary, "as_of")
-cmd_revenue = hc.read(dining_revenue.revenue, fields=("by from_on to_on",))
+cmd_revenue = hc.read(dining_revenue.revenue, "by from_on to_on")
 cmd_waste_report = hc.read(
     dining_waste.waste_report,
-    fields=(("venue_code", "venue"), "from_on to_on"),
+    ("venue_code", "venue"),
+    "from_on to_on",
     negative=hc.key_negative("waste_cents_total"),
 )
 
