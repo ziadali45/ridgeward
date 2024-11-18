@@ -16,16 +16,8 @@ from ridgeward.store import Store
 _LICENCE_SELECT = (
     "SELECT l.*, m.code AS member_code FROM fleet_licences l JOIN members m ON m.id = l.member_id "
 )
-_LICENCE_FIELDS = (
-    "id",
-    "code",
-    "member_code",
-    "vehicle_kind",
-    "licence_number",
-    "issued_on",
-    "expires_on",
-    "status",
-    "notes",
+_LICENCE_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code member_code vehicle_kind licence_number issued_on expires_on status notes"
 )
 
 

@@ -23,18 +23,8 @@ _SELECT = (
     "v.engine_hours AS vehicle_hours FROM fleet_service_schedules s "
     "JOIN vehicles v ON v.id = s.vehicle_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "vehicle_code",
-    "kind",
-    "interval_hours",
-    "interval_km",
-    "last_hours",
-    "last_km",
-    "last_on",
-    "status",
-    "notes",
+_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code vehicle_code kind interval_hours interval_km last_hours last_km last_on status notes"
 )
 
 

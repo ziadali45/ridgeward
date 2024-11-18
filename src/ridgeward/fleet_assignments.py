@@ -20,16 +20,8 @@ _ASSIGN_SELECT = (
     "FROM fleet_operator_assignments a "
     "JOIN vehicles v ON v.id = a.vehicle_id JOIN members m ON m.id = a.member_id "
 )
-_ASSIGN_FIELDS = (
-    "id",
-    "code",
-    "vehicle_code",
-    "member_code",
-    "starts_at",
-    "ends_at",
-    "purpose",
-    "status",
-    "notes",
+_ASSIGN_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code vehicle_code member_code starts_at ends_at purpose status notes"
 )
 
 
