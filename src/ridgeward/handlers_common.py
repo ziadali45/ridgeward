@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
-from typing import TypedDict, Unpack
 
 from ridgeward import validation
 from ridgeward.config import Settings
@@ -85,7 +84,7 @@ def split_csv(value: object) -> tuple[str, ...]:
 
 def attention_read(call: Callable[..., object], *fields: Field) -> Handler:
     """A problem report: exits 1 when its attention count is non-zero."""
-    return read(call, fields=fields, negative=key_negative("attention"))
+    return read(call, *fields, negative=key_negative("attention"))
 
 
 def _bound(args: argparse.Namespace, fields: tuple[Field, ...]) -> dict[str, object]:
@@ -124,30 +123,35 @@ def _handler(
     return handler
 
 
-class _Options(TypedDict, total=False):
-    positional: str
-    fields: tuple[Field, ...]
-    negative: Negative | None
+def write(
+    call: Callable[..., object],
+    *bound: Field,
+    positional: str = "",
+    negative: Negative | None = None,
+    fields: tuple[Field, ...] = (),
+) -> Handler:
+    """A mutation handler: the actor resolves first, then the call.
+
+    Field bindings state positionally, as attention_read already
+    states them; the fields tuple remains while declarations
+    migrate to that spelling.
+    """
+    return _handler(
+        call, mutate=True, positional=positional, fields=bound + fields, negative=negative
+    )
 
 
-def _declared(mutate: bool) -> Callable[..., Handler]:
-    """A declared handler factory: write resolves the actor first,
-    read passes the connection; both forward the declared bindings."""
-
-    def declare(call: Callable[..., object], **options: Unpack[_Options]) -> Handler:
-        return _handler(
-            call,
-            mutate=mutate,
-            positional=options.get("positional", ""),
-            fields=options.get("fields", ()),
-            negative=options.get("negative"),
-        )
-
-    return declare
-
-
-write = _declared(True)
-read = _declared(False)
+def read(
+    call: Callable[..., object],
+    *bound: Field,
+    positional: str = "",
+    negative: Negative | None = None,
+    fields: tuple[Field, ...] = (),
+) -> Handler:
+    """A query handler: the connection passes, no actor resolves."""
+    return _handler(
+        call, mutate=False, positional=positional, fields=bound + fields, negative=negative
+    )
 
 
 # A detail attachment: payload key, child call, and how the parent
