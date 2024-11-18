@@ -19,17 +19,9 @@ _WEAR_SELECT = (
     "SELECT w.*, v.code AS vehicle_code FROM fleet_wear_measurements w "
     "JOIN vehicles v ON v.id = w.vehicle_id "
 )
-_WEAR_FIELDS = (
-    "id",
-    "vehicle_code",
-    "component",
-    "position",
-    "measured_on",
-    "remaining_tenths_mm",
-    "limit_tenths_mm",
-    "odometer_km",
-    "engine_hours",
-    "notes",
+_WEAR_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id vehicle_code component position measured_on remaining_tenths_mm limit_tenths_mm "
+    "odometer_km engine_hours notes"
 )
 
 

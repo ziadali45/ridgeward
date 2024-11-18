@@ -29,20 +29,9 @@ _SELECT = (
     "FROM fleet_inspections i JOIN vehicles v ON v.id = i.vehicle_id "
     "JOIN members m ON m.id = i.inspector_member_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "vehicle_code",
-    "inspector_code",
-    "inspected_on",
-    "odometer_km",
-    "engine_hours",
-    "status",
-    "result",
-    "notes",
-    "items_recorded",
-    "items_failed",
-    "critical_defects",
+_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code vehicle_code inspector_code inspected_on odometer_km engine_hours status result "
+    "notes items_recorded items_failed critical_defects"
 )
 
 
