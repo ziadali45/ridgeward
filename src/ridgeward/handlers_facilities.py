@@ -53,121 +53,129 @@ OVERDUE_FIELDS = ("as_of", FACILITY)
 
 cmd_add = hc.write(
     facilities.create_facility,
-    fields=("code name kind", hc.ZONE, "status capacity opened_on", hc.NOTES),
+    "code name kind",
+    hc.ZONE,
+    "status capacity opened_on",
+    hc.NOTES,
 )
-cmd_list = hc.read(facilities.list_facilities, fields=("status kind", hc.ZONE, "search"))
-cmd_show = hc.read(facilities.facility_detail, positional=CODE, fields=("as_of",))
+cmd_list = hc.read(facilities.list_facilities, "status kind", hc.ZONE, "search")
+cmd_show = hc.read(facilities.facility_detail, "as_of", positional=CODE)
 cmd_status = hc.write(
-    facility_updates.set_facility_status, positional=CODE, fields=("status", hc.blank("reason"))
+    facility_updates.set_facility_status,
+    "status",
+    hc.blank("reason"),
+    positional=CODE,
 )
 cmd_update = hc.write(
     facility_updates.update_facility,
+    "name capacity",
+    hc.ZONE,
+    "clear_zone notes",
     positional=CODE,
-    fields=("name capacity", hc.ZONE, "clear_zone notes"),
 )
 cmd_system_add = hc.write(
     building_systems.create_system,
+    FACILITY,
+    "kind installed_on service_interval_days status",
+    hc.NOTES,
     positional=CODE,
-    fields=(FACILITY, "kind installed_on service_interval_days status", hc.NOTES),
 )
-cmd_system_list = hc.read(building_systems.list_systems, fields=(FACILITY, "kind status as_of"))
-cmd_system_show = hc.read(building_systems.get_system, positional=CODE, fields=("as_of",))
+cmd_system_list = hc.read(building_systems.list_systems, FACILITY, "kind status as_of")
+cmd_system_show = hc.read(building_systems.get_system, "as_of", positional=CODE)
 cmd_service_record = hc.write(
     building_services.record_service,
-    fields=(
-        ("system_code", "system"),
-        "on_date result",
-        ("member_code", "member"),
-        CONTRACTOR,
-        "cost_cents",
-        hc.NOTES,
-    ),
+    ("system_code", "system"),
+    "on_date result",
+    ("member_code", "member"),
+    CONTRACTOR,
+    "cost_cents",
+    hc.NOTES,
 )
 cmd_service_overdue = hc.read(
-    building_services.overdue_services, fields=OVERDUE_FIELDS, negative=hc.rows_negative
+    building_services.overdue_services,
+    *OVERDUE_FIELDS,
+    negative=hc.rows_negative,
 )
 cmd_work_add = hc.write(
     work_orders.create_work_order,
+    FACILITY,
+    "title category priority",
+    ("requested_by_code", "requested_by"),
+    ("assigned_member_code", "assigned_member"),
+    CONTRACTOR,
+    "opened_on due_on estimated_cost_cents",
+    hc.NOTES,
     positional=CODE,
-    fields=(
-        FACILITY,
-        "title category priority",
-        ("requested_by_code", "requested_by"),
-        ("assigned_member_code", "assigned_member"),
-        CONTRACTOR,
-        "opened_on due_on estimated_cost_cents",
-        hc.NOTES,
-    ),
 )
 cmd_work_list = hc.read(
     work_orders.list_work_orders,
-    fields=(
-        FACILITY,
-        "status priority category",
-        CONTRACTOR,
-        ("assigned_member_code", "assigned_member"),
-        "as_of",
-    ),
+    FACILITY,
+    "status priority category",
+    CONTRACTOR,
+    ("assigned_member_code", "assigned_member"),
+    "as_of",
 )
-cmd_work_show = hc.read(work_orders.get_work_order, positional=CODE, fields=("as_of",))
+cmd_work_show = hc.read(work_orders.get_work_order, "as_of", positional=CODE)
 cmd_work_advance = hc.write(
     work_order_status.advance_work_order,
+    "status",
+    hc.blank("blocked_reason"),
+    "actual_cost_cents",
+    hc.blank("completion_note"),
+    "completed_on",
     positional=CODE,
-    fields=(
-        "status",
-        hc.blank("blocked_reason"),
-        "actual_cost_cents",
-        hc.blank("completion_note"),
-        "completed_on",
-    ),
 )
 cmd_work_overdue = hc.read(
-    work_order_aging.overdue_work_orders, fields=OVERDUE_FIELDS, negative=hc.rows_negative
+    work_order_aging.overdue_work_orders,
+    *OVERDUE_FIELDS,
+    negative=hc.rows_negative,
 )
 cmd_work_aging = hc.read(
-    work_order_aging.aging_report, fields=("as_of",), negative=hc.key_negative("overdue_count")
+    work_order_aging.aging_report,
+    "as_of",
+    negative=hc.key_negative("overdue_count"),
 )
 cmd_inspection_record = hc.write(
     facility_inspections.record_inspection,
+    FACILITY,
+    ("inspector_code", "inspector"),
+    "on_date kind result findings_count next_due_on",
+    hc.NOTES,
     positional=CODE,
-    fields=(
-        FACILITY,
-        ("inspector_code", "inspector"),
-        "on_date kind result findings_count next_due_on",
-        hc.NOTES,
-    ),
 )
 cmd_inspection_list = hc.read(
-    facility_inspections.list_inspections, fields=(FACILITY, "kind result from_on to_on as_of")
+    facility_inspections.list_inspections,
+    FACILITY,
+    "kind result from_on to_on as_of",
 )
 cmd_inspection_overdue = hc.read(
-    facility_inspections.overdue_inspections, fields=OVERDUE_FIELDS, negative=hc.rows_negative
+    facility_inspections.overdue_inspections,
+    *OVERDUE_FIELDS,
+    negative=hc.rows_negative,
 )
 cmd_contractor_add = hc.write(
     facility_contractors.create_contractor,
+    "name trade insurance_expires_on",
+    hc.blank("email"),
+    hc.blank("phone"),
+    "status",
+    hc.NOTES,
     positional=CODE,
-    fields=(
-        "name trade insurance_expires_on",
-        hc.blank("email"),
-        hc.blank("phone"),
-        "status",
-        hc.NOTES,
-    ),
 )
-cmd_contractor_list = hc.read(
-    facility_contractors.list_contractors, fields=("status trade as_of search",)
-)
+cmd_contractor_list = hc.read(facility_contractors.list_contractors, "status trade as_of search")
 cmd_contractor_expiring = hc.read(
     facility_contractors.expiring_insurance,
-    fields=("as_of within_days",),
+    "as_of within_days",
     negative=hc.rows_negative,
 )
 cmd_summary = hc.read(
-    facility_reports.facility_summary, fields=("as_of from_on to_on",), negative=_summary_negative
+    facility_reports.facility_summary,
+    "as_of from_on to_on",
+    negative=_summary_negative,
 )
-cmd_spend = hc.read(facility_spend_report.spend_report, fields=("from_on to_on as_of",))
+cmd_spend = hc.read(facility_spend_report.spend_report, "from_on to_on as_of")
 cmd_contractor_workload = hc.read(
     facility_workload.contractor_workload,
-    fields=("from_on to_on as_of",),
+    "from_on to_on as_of",
     negative=_workload_negative,
 )
