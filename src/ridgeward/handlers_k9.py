@@ -32,52 +32,42 @@ from ridgeward.store import Store
 
 cmd_dog_add = hc.write(
     k9_dogs.create_dog,
-    fields=("code name breed", ("born_on", "born_on"), "sex handler_code status", hc.NOTES),
+    "code name breed",
+    ("born_on", "born_on"),
+    "sex handler_code status",
+    hc.NOTES,
 )
-cmd_dog_list = hc.read(
-    k9_dogs.list_dogs,
-    fields=("status handler_code", "search as_of"),
-)
-cmd_dog_status = hc.write(k9_dogs.change_dog_status, positional="code status", fields=("on_date",))
-cmd_dog_update = hc.write(
-    k9_dogs.update_dog,
-    positional="code",
-    fields=("name breed", "handler_code notes"),
-)
+cmd_dog_list = hc.read(k9_dogs.list_dogs, "status handler_code", "search as_of")
+cmd_dog_status = hc.write(k9_dogs.change_dog_status, "on_date", positional="code status")
+cmd_dog_update = hc.write(k9_dogs.update_dog, "name breed", "handler_code notes", positional="code")
 cmd_cert_add = hc.write(
     k9_certifications.add_certification,
-    fields=(
-        ("dog_code", "dog"),
-        "kind issued_on expires_on",
-        ("assessor_code", "assessor"),
-        hc.NOTES,
-    ),
+    ("dog_code", "dog"),
+    "kind issued_on expires_on",
+    ("assessor_code", "assessor"),
+    hc.NOTES,
 )
-cmd_cert_list = hc.read(
-    k9_certifications.list_certifications,
-    fields=(("dog_code", "dog"), "kind as_of"),
-)
+cmd_cert_list = hc.read(k9_certifications.list_certifications, ("dog_code", "dog"), "kind as_of")
 cmd_cert_expiring = hc.read(
     k9_certifications.expiring_certifications,
-    fields=("as_of within_days",),
+    "as_of within_days",
     negative=hc.rows_negative,
 )
 
 cmd_training_add = hc.write(
     k9_training.add_training,
-    fields=(
-        ("dog_code", "dog"),
-        "handler_code on_date kind duration_minutes result",
-        hc.NOTES,
-    ),
+    ("dog_code", "dog"),
+    "handler_code on_date kind duration_minutes result",
+    hc.NOTES,
 )
 cmd_training_list = hc.read(
     k9_training.list_training,
-    fields=(("dog_code", "dog"), "handler_code kind from_on to_on"),
+    ("dog_code", "dog"),
+    "handler_code kind from_on to_on",
 )
 cmd_training_weekly = hc.read(
     k9_training.weekly_training,
-    fields=("as_of week_start target_minutes",),
+    "as_of week_start target_minutes",
     negative=lambda payload, _args: (
         isinstance(payload, list)
         and any(isinstance(row, dict) and not row.get("met") for row in payload)
@@ -85,52 +75,43 @@ cmd_training_weekly = hc.read(
 )
 cmd_deploy_add = hc.write(
     k9_deployment_create.create_deployment,
-    fields=(
-        "code",
-        ("dog_code", "dog"),
-        ("incident_code", "incident"),
-        "deployed_at handler_code",
-        hc.blank("substitute_reason"),
-        "returned_at outcome area_searched_m2",
-        hc.NOTES,
-    ),
+    "code",
+    ("dog_code", "dog"),
+    ("incident_code", "incident"),
+    "deployed_at handler_code",
+    hc.blank("substitute_reason"),
+    "returned_at outcome area_searched_m2",
+    hc.NOTES,
 )
 cmd_deploy_close = hc.write(
     k9_deployment_close.close_deployment,
+    "returned_at outcome area_searched_m2",
     positional="code",
-    fields=("returned_at outcome area_searched_m2",),
 )
 cmd_deploy_list = hc.read(
     k9_deployment_reports.list_deployments,
-    fields=(
-        ("dog_code", "dog"),
-        ("incident_code", "incident"),
-        "handler_code outcome open_only",
-    ),
+    ("dog_code", "dog"),
+    ("incident_code", "incident"),
+    "handler_code outcome open_only",
 )
 cmd_deploy_show = hc.read(k9_deployments.get_deployment, positional="code")
-cmd_deploy_stats = hc.read(k9_deployment_reports.deployment_stats, fields=("from_on to_on",))
+cmd_deploy_stats = hc.read(k9_deployment_reports.deployment_stats, "from_on to_on")
 
 cmd_vet_add = hc.write(
     k9_health.add_vet_visit,
-    fields=(
-        ("dog_code", "dog"),
-        "on_date kind",
-        ("vet_name", "vet_name"),
-        "next_due_on cleared",
-        hc.NOTES,
-    ),
+    ("dog_code", "dog"),
+    "on_date kind",
+    ("vet_name", "vet_name"),
+    "next_due_on cleared",
+    hc.NOTES,
 )
-cmd_vet_list = hc.read(k9_health.list_vet_visits, fields=(("dog_code", "dog"), "kind"))
-cmd_vet_overdue = hc.read(k9_health.overdue_vet, fields=("as_of",), negative=hc.rows_negative)
-cmd_weight_add = hc.write(
-    k9_health.add_weight,
-    fields=(("dog_code", "dog"), "on_date kg_x10", hc.NOTES),
-)
+cmd_vet_list = hc.read(k9_health.list_vet_visits, ("dog_code", "dog"), "kind")
+cmd_vet_overdue = hc.read(k9_health.overdue_vet, "as_of", negative=hc.rows_negative)
+cmd_weight_add = hc.write(k9_health.add_weight, ("dog_code", "dog"), "on_date kg_x10", hc.NOTES)
 cmd_weight_list = hc.read(k9_health.list_weights, positional="dog_code")
 cmd_readiness = hc.read(
     k9_readiness.readiness,
-    fields=("at rest_hours target_minutes dog_code",),
+    "at rest_hours target_minutes dog_code",
     negative=lambda payload, _args: (
         isinstance(payload, list)
         and any(
@@ -141,8 +122,8 @@ cmd_readiness = hc.read(
         )
     ),
 )
-cmd_summary = hc.read(k9_reports.summary, fields=("as_of",), negative=hc.key_negative("problems"))
-cmd_handler_workload = hc.read(k9_reports.handler_workload, fields=("as_of days",))
+cmd_summary = hc.read(k9_reports.summary, "as_of", negative=hc.key_negative("problems"))
+cmd_handler_workload = hc.read(k9_reports.handler_workload, "as_of days")
 
 
 def cmd_dog_show(store: Store, settings: Settings, args: argparse.Namespace) -> hc.Result:
