@@ -24,96 +24,75 @@ from ridgeward import (
 
 cmd_instructor_add = hc.write(
     school_instructors.create_instructor,
-    fields=(
-        "code",
-        ("member_code", "member"),
-        "cert_level languages disciplines",
-        hc.NOTES,
-    ),
+    "code",
+    ("member_code", "member"),
+    "cert_level languages disciplines",
+    hc.NOTES,
 )
 cmd_instructor_list = hc.read(
     school_instructors.list_instructors,
-    fields=("status cert_level discipline language search",),
+    "status cert_level discipline language search",
 )
 cmd_instructor_status = hc.write(school_instructors.set_instructor_status, positional="code status")
 cmd_product_add = hc.write(
     school_products.create_product,
-    fields=(
-        "code name kind discipline duration_minutes max_students price_cents cancel_fee_pct",
-        hc.NOTES,
-    ),
+    "code name kind discipline duration_minutes max_students price_cents cancel_fee_pct",
+    hc.NOTES,
 )
-cmd_product_list = hc.read(school_products.list_products, fields=("status kind discipline search",))
+cmd_product_list = hc.read(school_products.list_products, "status kind discipline search")
 cmd_product_status = hc.write(school_products.set_product_status, positional="code status")
 cmd_booking_add = hc.write(
     school_bookings.create_booking,
-    fields=(
-        "code",
-        ("product_code", "product"),
-        ("instructor_code", "instructor"),
-        "starts_at students_count",
-        hc.NOTES,
-    ),
+    "code",
+    ("product_code", "product"),
+    ("instructor_code", "instructor"),
+    "starts_at students_count",
+    hc.NOTES,
 )
 cmd_booking_list = hc.read(
     school_booking_list.list_bookings,
-    fields=(
-        "status",
-        ("product_code", "product"),
-        ("instructor_code", "instructor"),
-        "from_on to_on search",
-    ),
+    "status",
+    ("product_code", "product"),
+    ("instructor_code", "instructor"),
+    "from_on to_on search",
 )
 cmd_booking_advance = hc.write(school_booking_status.advance_booking, positional="code status")
-cmd_booking_cancel = hc.write(
-    school_booking_status.cancel_booking, positional="code", fields=("at",)
-)
+cmd_booking_cancel = hc.write(school_booking_status.cancel_booking, "at", positional="code")
 cmd_student_add = hc.write(
     school_students.add_student,
-    fields=(
-        ("booking_code", "booking"),
-        "name age ability_level guardian_name guardian_phone",
-    ),
+    ("booking_code", "booking"),
+    "name age ability_level guardian_name guardian_phone",
 )
-cmd_item_add = hc.write(
-    school_rentals.create_item,
-    fields=("code kind size daily_rate_cents", hc.NOTES),
-)
-cmd_item_list = hc.read(school_rentals.list_items, fields=("status kind size search",))
+cmd_item_add = hc.write(school_rentals.create_item, "code kind size daily_rate_cents", hc.NOTES)
+cmd_item_list = hc.read(school_rentals.list_items, "status kind size search")
 cmd_item_status = hc.write(school_rentals.set_item_status, positional="code status")
 cmd_rental_out = hc.write(
     school_rental_moves.rent_out,
-    fields=(
-        "code",
-        ("item_code", "item"),
-        "customer_name",
-        ("booking_code", "booking"),
-        "out_at due_at",
-        hc.NOTES,
-    ),
+    "code",
+    ("item_code", "item"),
+    "customer_name",
+    ("booking_code", "booking"),
+    "out_at due_at",
+    hc.NOTES,
 )
-cmd_rental_in = hc.write(school_rental_moves.rent_in, positional="code", fields=("in_at",))
+cmd_rental_in = hc.write(school_rental_moves.rent_in, "in_at", positional="code")
 cmd_rental_list = hc.read(
     school_rental_moves.list_rentals,
-    fields=(
-        "status",
-        ("item_code", "item"),
-        ("booking_code", "booking"),
-        "overdue_only as_of search",
-    ),
+    "status",
+    ("item_code", "item"),
+    ("booking_code", "booking"),
+    "overdue_only as_of search",
     negative=hc.flag_rows_negative("overdue_only"),
 )
 cmd_rental_damage = hc.write(
     school_rentals.record_damage,
-    fields=(
-        ("rental_code", "rental"),
-        "description charge_cents reported_at",
-    ),
+    ("rental_code", "rental"),
+    "description charge_cents reported_at",
 )
 cmd_summary = hc.attention_read(school_reports.summary, "on as_of")
-cmd_revenue = hc.read(school_revenue.revenue, fields=(("group_by", "by"), "from_on to_on"))
-cmd_workload = hc.read(school_workload.workload, fields=("from_on to_on",))
-cmd_overdue = hc.read(school_workload.overdue, fields=("as_of",), negative=hc.rows_negative)
+cmd_revenue = hc.read(school_revenue.revenue, ("group_by", "by"), "from_on to_on")
+cmd_workload = hc.read(school_workload.workload, "from_on to_on")
+cmd_overdue = hc.read(school_workload.overdue, "as_of", negative=hc.rows_negative)
 
 
 cmd_instructor_show = hc.detail(

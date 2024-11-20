@@ -33,100 +33,109 @@ from ridgeward import (
 from ridgeward.config import Settings
 from ridgeward.store import Store
 
-cmd_shop_add = hc.write(
-    retail_shops.create_shop, fields=("code name kind", hc.ZONE, "status", hc.NOTES)
-)
-cmd_shop_list = hc.read(retail_shops.list_shops, fields=("status kind", hc.ZONE, "search"))
-cmd_shop_update = hc.write(
-    retail_shops.update_shop, positional="code", fields=("name kind status notes",)
-)
+cmd_shop_add = hc.write(retail_shops.create_shop, "code name kind", hc.ZONE, "status", hc.NOTES)
+cmd_shop_list = hc.read(retail_shops.list_shops, "status kind", hc.ZONE, "search")
+cmd_shop_update = hc.write(retail_shops.update_shop, "name kind status notes", positional="code")
 cmd_product_add = hc.write(
     retail_products.create_product,
-    fields=(
-        "code",
-        ("shop_code", "shop"),
-        "name category price_cents cost_cents tax_bps stock_units reorder_point status",
-        hc.NOTES,
-    ),
+    "code",
+    ("shop_code", "shop"),
+    "name category price_cents cost_cents tax_bps stock_units reorder_point status",
+    hc.NOTES,
 )
 cmd_product_list = hc.read(
     retail_products.list_products,
-    fields=(("shop_code", "shop"), "category status low_only search"),
+    ("shop_code", "shop"),
+    "category status low_only search",
     negative=hc.flag_rows_negative("low_only"),
 )
 cmd_product_update = hc.write(
     retail_products.update_product,
+    "name category price_cents cost_cents tax_bps reorder_point status notes",
     positional="code",
-    fields=("name category price_cents cost_cents tax_bps reorder_point status notes",),
 )
 cmd_sale_add = hc.write(
     retail_sales.open_sale,
-    fields=(
-        "code",
-        ("shop_code", "shop"),
-        ("customer_name", "customer", hc.text_or_blank),
-        "discount_pct discount_reason opened_at",
-        hc.NOTES,
-    ),
+    "code",
+    ("shop_code", "shop"),
+    ("customer_name", "customer", hc.text_or_blank),
+    "discount_pct discount_reason opened_at",
+    hc.NOTES,
 )
 cmd_sale_line_add = hc.write(
     retail_sale_lines.add_sale_line,
-    fields=(("sale_code", "sale"), ("product_code", "product"), "quantity at"),
+    ("sale_code", "sale"),
+    ("product_code", "product"),
+    "quantity at",
 )
 cmd_sale_list = hc.read(
-    retail_sales.list_sales, fields=(("shop_code", "shop"), "status from_on to_on search")
+    retail_sales.list_sales,
+    ("shop_code", "shop"),
+    "status from_on to_on search",
 )
 cmd_sale_pay = hc.write(
     retail_sales_settlement.pay_sale,
+    "amount_cents method",
+    hc.blank("reference"),
+    "paid_at",
     positional="code",
-    fields=("amount_cents method", hc.blank("reference"), "paid_at"),
 )
-cmd_sale_void = hc.write(
-    retail_sales_settlement.void_sale, positional="code", fields=("reason at",)
-)
+cmd_sale_void = hc.write(retail_sales_settlement.void_sale, "reason at", positional="code")
 cmd_return_add = hc.write(
     retail_return_create.create_return,
-    fields=(
-        "code",
-        ("sale_code", "sale"),
-        ("product_code", "product"),
-        "quantity condition method reason",
-        ("exchange_product_code", "exchange_product"),
-        "exchange_quantity returned_at",
-        hc.NOTES,
-    ),
+    "code",
+    ("sale_code", "sale"),
+    ("product_code", "product"),
+    "quantity condition method reason",
+    ("exchange_product_code", "exchange_product"),
+    "exchange_quantity returned_at",
+    hc.NOTES,
 )
 cmd_stock_count = hc.write(
     retail_stock_actions.count_stock,
-    fields=(("product_code", "product"), "counted_units reason at"),
+    ("product_code", "product"),
+    "counted_units reason at",
 )
 cmd_stock_adjust = hc.write(
     retail_stock_actions.adjust_stock,
-    fields=(("product_code", "product"), "delta_units kind reason at"),
+    ("product_code", "product"),
+    "delta_units kind reason at",
 )
 cmd_supplier_add = hc.write(
     retail_suppliers.create_supplier,
-    fields=("code name", hc.blank("contact"), "lead_days status", hc.NOTES),
+    "code name",
+    hc.blank("contact"),
+    "lead_days status",
+    hc.NOTES,
 )
 cmd_po_add = hc.write(
     retail_orders.create_order,
-    fields=("code", ("supplier_code", "supplier"), ("shop_code", "shop"), "expected_on", hc.NOTES),
+    "code",
+    ("supplier_code", "supplier"),
+    ("shop_code", "shop"),
+    "expected_on",
+    hc.NOTES,
 )
 cmd_po_line_add = hc.write(
     retail_order_lines.add_order_line,
-    fields=(("order_code", "order"), ("product_code", "product"), "quantity unit_cost_cents"),
+    ("order_code", "order"),
+    ("product_code", "product"),
+    "quantity unit_cost_cents",
 )
 cmd_po_list = hc.read(
     retail_orders.list_orders,
-    fields=(("shop_code", "shop"), ("supplier_code", "supplier"), "status search"),
+    ("shop_code", "shop"),
+    ("supplier_code", "supplier"),
+    "status search",
 )
 cmd_po_receive = hc.write(
     retail_receiving.receive_order,
+    ("product_code", "product"),
+    "quantity actual_unit_cost_cents at",
     positional="code",
-    fields=(("product_code", "product"), "quantity actual_unit_cost_cents at"),
 )
 cmd_summary = hc.attention_read(retail_reports.summary, "as_of")
-cmd_revenue = hc.read(retail_revenue.revenue, fields=("by from_on to_on",))
+cmd_revenue = hc.read(retail_revenue.revenue, "by from_on to_on")
 cmd_shrinkage = hc.attention_read(
     retail_shrinkage.shrinkage_report, ("shop_code", "shop"), "from_on to_on"
 )

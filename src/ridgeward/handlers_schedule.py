@@ -23,51 +23,47 @@ from ridgeward.store import Store
 
 cmd_requirement_add = hc.write(
     scheduling.create_requirement,
-    fields=(
-        "code",
-        hc.ZONE,
-        "role min_count weekdays starts_on ends_on start_time end_time priority",
-        hc.NOTES,
-    ),
+    "code",
+    hc.ZONE,
+    "role min_count weekdays starts_on ends_on start_time end_time priority",
+    hc.NOTES,
 )
-cmd_requirement_list = hc.read(
-    scheduling.list_requirements,
-    fields=(hc.ZONE, "role status priority"),
-)
+cmd_requirement_list = hc.read(scheduling.list_requirements, hc.ZONE, "role status priority")
 cmd_requirement_show = hc.read(scheduling.show_requirement, positional="code")
 cmd_requirement_status = hc.write(scheduling.set_requirement_status, positional="code status")
 cmd_availability_add = hc.write(
     scheduling_availability.add_availability,
-    fields=(
-        ("member_code", "member"),
-        ("on_date", "date"),
-        "kind start_time end_time",
-        hc.NOTES,
-    ),
+    ("member_code", "member"),
+    ("on_date", "date"),
+    "kind start_time end_time",
+    hc.NOTES,
 )
 cmd_availability_list = hc.read(
     scheduling_availability.list_availability,
-    fields=(("member_code", "member"), ("on_date", "date"), "kind"),
+    ("member_code", "member"),
+    ("on_date", "date"),
+    "kind",
 )
 cmd_availability_remove = hc.write(scheduling_availability.remove_availability, positional="id")
 cmd_rest_set = hc.write(
     rest_rules.set_rest_rule,
-    fields=("role min_rest_hours max_consecutive_days max_hours_7d",),
+    "role min_rest_hours max_consecutive_days max_hours_7d",
 )
 cmd_rest_list = hc.read(rest_rules.list_rest_rules)
 cmd_plan_generate = hc.write(
     schedule_plan_generate.generate_plan,
-    fields=("code starts_on ends_on", hc.NOTES),
+    "code starts_on ends_on",
+    hc.NOTES,
     negative=hc.key_negative("unfilled"),
 )
-cmd_plan_list = hc.read(schedule_plan.list_plans, fields=("status",))
+cmd_plan_list = hc.read(schedule_plan.list_plans, "status")
 cmd_plan_show = hc.read(
     schedule_plan.show_plan, positional="code", negative=hc.key_negative("unfilled")
 )
 cmd_plan_approve = hc.write(
     schedule_lifecycle.approve_plan,
+    "force",
     positional="code",
-    fields=("force",),
     negative=hc.key_negative("unfilled"),
 )
 cmd_plan_discard = hc.write(schedule_lifecycle.discard_plan, positional="code")
