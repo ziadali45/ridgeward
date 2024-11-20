@@ -125,33 +125,26 @@ def _handler(
 
 def write(
     call: Callable[..., object],
-    *bound: Field,
+    *fields: Field,
     positional: str = "",
     negative: Negative | None = None,
-    fields: tuple[Field, ...] = (),
 ) -> Handler:
     """A mutation handler: the actor resolves first, then the call.
 
     Field bindings state positionally, as attention_read already
-    states them; the fields tuple remains while declarations
-    migrate to that spelling.
+    states them.
     """
-    return _handler(
-        call, mutate=True, positional=positional, fields=bound + fields, negative=negative
-    )
+    return _handler(call, mutate=True, positional=positional, fields=fields, negative=negative)
 
 
 def read(
     call: Callable[..., object],
-    *bound: Field,
+    *fields: Field,
     positional: str = "",
     negative: Negative | None = None,
-    fields: tuple[Field, ...] = (),
 ) -> Handler:
     """A query handler: the connection passes, no actor resolves."""
-    return _handler(
-        call, mutate=False, positional=positional, fields=bound + fields, negative=negative
-    )
+    return _handler(call, mutate=False, positional=positional, fields=fields, negative=negative)
 
 
 # A detail attachment: payload key, child call, and how the parent
