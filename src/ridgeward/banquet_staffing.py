@@ -9,8 +9,6 @@ Confirmation re-reads the plan and refuses while any role is
 short; over-rostering is allowed and reported as planned.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import planned_staffing, require_live_booking

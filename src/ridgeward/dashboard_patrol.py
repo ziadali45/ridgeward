@@ -7,8 +7,6 @@ Every value still arrives as a bound parameter (``:today`` /
 ``:moment``); the fragments themselves are literals.
 """
 
-from __future__ import annotations
-
 PATROL_COUNTS: tuple[str, ...] = (
     "(SELECT COUNT(*) FROM members WHERE status = 'active') AS active_members",
     "(SELECT COUNT(*) FROM zones WHERE status = 'open') AS open_zones",

@@ -6,8 +6,6 @@ the original error. Argument parsing and the entry point stay
 in ``cli``.
 """
 
-from __future__ import annotations
-
 import argparse
 import logging
 

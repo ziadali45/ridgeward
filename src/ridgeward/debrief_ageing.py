@@ -5,8 +5,6 @@ due; linkage states which lessons carry actions and which
 stand alone. Summary, coverage, and facilitator load stay in
 debrief_reports."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, vocab_debrief
 
 

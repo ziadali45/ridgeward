@@ -3,8 +3,6 @@
 Split from ``billing``: line entry with its totals rules;
 invoice creation, issuing, and voiding stay there."""
 
-from __future__ import annotations
-
 from ridgeward import rates, records, timeutil, validation, vocab
 from ridgeward.billing import _LINE_FIELDS, get_invoice
 from ridgeward.errors import ConflictError, ValidationError

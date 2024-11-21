@@ -8,8 +8,6 @@ requires a reason. This module records what was done and observed; it
 contains no instructions for handling control materials.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.avalanche_paths import get_path
 from ridgeward.errors import CertificationError, ConflictError

@@ -6,8 +6,6 @@ It never attaches to a completed or cancelled booking, and a
 tasting on or after the event date refuses outright.
 """
 
-from __future__ import annotations
-
 from ridgeward import banquet_booking_changes, banquet_bookings, records, timeutil, validation
 from ridgeward import dining_common as dc
 from ridgeward.errors import ConflictError

@@ -4,8 +4,6 @@ debrief_actions owns the action lifecycle; this module holds
 the independent progress reviews and the reports that read
 them: overdue, owner workload, and stale actions."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab_debrief

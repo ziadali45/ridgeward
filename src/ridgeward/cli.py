@@ -9,8 +9,6 @@ Command definitions live in the ``parser_*`` modules and handlers in the
 into a god file as command groups are added.
 """
 
-from __future__ import annotations
-
 import argparse
 import logging
 import sys

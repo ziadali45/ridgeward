@@ -5,8 +5,6 @@ seat capacity stay there; the classroom leaf keeps the
 kids area money definition and states its denominator.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

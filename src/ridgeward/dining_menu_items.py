@@ -5,8 +5,6 @@ prices, allergen and dietary sets, and the last-available-item
 guard. Menus and their service windows stay in ``dining_menus``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, updater

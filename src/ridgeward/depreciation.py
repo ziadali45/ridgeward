@@ -7,8 +7,6 @@ value never falls below salvage. Depreciation stops at retirement, so
 a retired asset's book value is frozen at its retirement date.
 """
 
-from __future__ import annotations
-
 import calendar
 from datetime import date
 

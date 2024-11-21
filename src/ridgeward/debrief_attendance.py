@@ -3,8 +3,6 @@
 debriefs schedules and closes the debrief; this module
 seats attendees and marks who actually came."""
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab_debrief
 from ridgeward.debriefs import get_debrief
 from ridgeward.errors import ConflictError, DuplicateError

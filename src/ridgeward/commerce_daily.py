@@ -5,8 +5,6 @@ grouping where it has one, direct cohort SQL where it does
 not, weekends split out. Payment mix stays there.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from collections.abc import Callable
 from datetime import timedelta

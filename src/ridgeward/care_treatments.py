@@ -8,8 +8,6 @@ treatment, at a time inside the care episode; the treatment
 list is the episode's record of what was actually done.
 """
 
-from __future__ import annotations
-
 from ridgeward import patients, records, timeutil, validation, vocab
 from ridgeward.care import _care_time, _checked_provider, _open_patient
 from ridgeward.errors import ValidationError

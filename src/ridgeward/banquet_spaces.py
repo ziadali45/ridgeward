@@ -11,8 +11,6 @@ repricing the rental never rewrites a booking already sold:
 bookings snapshot the rental they were quoted.
 """
 
-from __future__ import annotations
-
 from sqlite3 import Connection, Row
 
 from ridgeward.banquet_common import creator, dc, layout_capacity, records, updater, validation

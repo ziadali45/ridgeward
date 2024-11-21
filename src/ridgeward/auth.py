@@ -20,8 +20,6 @@ CLI or in-process domain code. The only write allowed without a
 principal is bootstrap of the first admin.
 """
 
-from __future__ import annotations
-
 import os
 import sqlite3
 

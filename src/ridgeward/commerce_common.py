@@ -7,8 +7,6 @@ belongs to. Money stays exact integer cents throughout; a rate
 is basis points of a stated base, rounded half up on magnitude.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

@@ -8,8 +8,6 @@ completed only by recording when. An incomplete milestone past
 its due date on a live booking is attention in every report.
 """
 
-from __future__ import annotations
-
 from sqlite3 import Connection, Row
 
 from ridgeward import dining_common as dc

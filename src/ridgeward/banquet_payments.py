@@ -11,8 +11,6 @@ still takes its final payment, because settling the invoice
 is earned only once the balance reaches exactly zero.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_bookings import get_booking

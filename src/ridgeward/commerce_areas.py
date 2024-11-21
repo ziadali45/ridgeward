@@ -7,8 +7,6 @@ the whole set once, here, instead of restating the import list
 in every leaf that reconciles across areas.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from collections.abc import Callable
 
