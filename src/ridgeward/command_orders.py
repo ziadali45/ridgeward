@@ -6,8 +6,6 @@ A command post cannot demobilize while orders are still open, so an
 unfilled need is never lost in the paperwork.
 """
 
-from __future__ import annotations
-
 from ridgeward import command, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

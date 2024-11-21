@@ -10,8 +10,6 @@ an explicit statement that there were none. Follow-up actions live
 in :mod:`ridgeward.debrief_actions`.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, members, records, timeutil, validation, vocab_debrief
 from ridgeward.errors import ConflictError, DuplicateError
 from ridgeward.store import Store

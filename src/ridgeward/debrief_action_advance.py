@@ -6,8 +6,6 @@ terminal state can be reached by clicking through; the transition
 table in ``vocab_debrief`` states which moves are allowed.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab_debrief
 from ridgeward.debrief_actions import get_action
 from ridgeward.errors import ValidationError

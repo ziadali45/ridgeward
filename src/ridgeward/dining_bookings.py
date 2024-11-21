@@ -15,8 +15,6 @@ across the mountain: overlapping shifts for one person are refused
 wherever they are.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import dining_common as dc

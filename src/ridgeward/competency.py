@@ -1,7 +1,5 @@
 """Competency sign-offs and derived certification eligibility."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab

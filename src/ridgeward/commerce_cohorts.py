@@ -8,8 +8,6 @@ Definitions still come from the owning areas; nothing here
 re-prices a booking.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

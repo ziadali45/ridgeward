@@ -4,8 +4,6 @@ Guest impact states how the commercial areas touched guests
 over the window, in exact counts and cents. School and rental
 yield stay in commerce_people."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

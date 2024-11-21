@@ -5,8 +5,6 @@ through its statuses -- a recorded result to complete, a
 reason to abort -- reads on its own.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.avalanche import get_mission
 from ridgeward.errors import ValidationError

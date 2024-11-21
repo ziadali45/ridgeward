@@ -7,8 +7,6 @@ exact-cent fee and a booked/confirmed status; their fees are
 summed on the booking view but never folded into its total.
 """
 
-from __future__ import annotations
-
 from sqlite3 import Connection
 
 from ridgeward import dining_common as dc

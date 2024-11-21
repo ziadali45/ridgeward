@@ -7,8 +7,6 @@ closes the episode; listing reads handovers back per patient
 in the order they were handed over.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, patients, records, timeutil, validation, vocab
 from ridgeward.care import _care_time, _open_patient
 from ridgeward.store import Store

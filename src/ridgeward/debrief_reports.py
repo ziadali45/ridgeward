@@ -7,8 +7,6 @@ any are missing, so a scheduler can alert on it. Facilitator load
 shows who is carrying the review work, open debriefs first.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import debrief_action_reviews, debrief_lessons, records, timeutil, vocab_debrief

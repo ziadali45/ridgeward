@@ -7,8 +7,6 @@ held -- not scheduled, when nobody has met, and not closed, when the
 record is settled. Follow-up actions may link back to one lesson.
 """
 
-from __future__ import annotations
-
 from ridgeward import debriefs, members, records, timeutil, validation, vocab, vocab_debrief
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store

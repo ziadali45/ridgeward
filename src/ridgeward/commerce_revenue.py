@@ -12,8 +12,6 @@ deposit-returned money honestly live instead of being forced
 into a refund column they do not belong in.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_areas as areas

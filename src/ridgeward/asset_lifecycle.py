@@ -6,8 +6,6 @@ value disposal is measured against, an open recall blocks
 both exits, and returning to service is earned, never declared
 over a quarantined asset."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.asset_reports import open_recall_codes
 from ridgeward.assets import get_asset

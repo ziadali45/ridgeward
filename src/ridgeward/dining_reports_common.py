@@ -6,8 +6,6 @@ The grouped-revenue engine lives in ``grouped_revenue``;
 dining_common keeps the write-side mechanics: tax, bill
 splitting, set cleaning, and status prologues."""
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import dining_common as dc

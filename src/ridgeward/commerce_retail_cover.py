@@ -5,8 +5,6 @@ states the capacity it divides by, keeping retail's own money
 definition so the figure traces to the retail revenue report.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

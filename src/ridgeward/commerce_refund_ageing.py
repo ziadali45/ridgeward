@@ -4,8 +4,6 @@ The reconciliation in commerce_revenue states each area's revenue;
 this module ages the refunds behind those totals by how long ago
 they were issued, reading the same per-area refund sources."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

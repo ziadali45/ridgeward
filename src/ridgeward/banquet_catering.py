@@ -10,8 +10,6 @@ client actually chose. Menu lines never attach to a completed
 or cancelled booking; tastings live in ``banquet_tastings``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking

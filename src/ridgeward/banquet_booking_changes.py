@@ -10,8 +10,6 @@ live booking can still take, plus the staffing plan and
 live-booking guard its sibling modules read.
 """
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc

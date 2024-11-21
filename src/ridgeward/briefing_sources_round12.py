@@ -8,8 +8,6 @@ warning window, and suspended or closed members still holding a
 balance. Composition lives in ``briefing``.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import (

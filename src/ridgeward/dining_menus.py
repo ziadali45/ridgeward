@@ -10,8 +10,6 @@ item of an open venue is refused. Repricing never rewrites tab
 lines already sold, because lines snapshot the charged price.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, parent_prepare
