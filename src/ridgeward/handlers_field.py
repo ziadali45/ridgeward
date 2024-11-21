@@ -1,7 +1,5 @@
 """Handlers for weather telemetry and snowpack."""
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

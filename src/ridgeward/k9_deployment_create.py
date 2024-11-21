@@ -6,8 +6,6 @@ operational, certified, injury-free dog to an open incident
 never overlapping another deployment -- reads on its own.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, k9_common, members, records, timeutil, validation, vocab_k9
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.k9_deployments import checked_return, get_deployment

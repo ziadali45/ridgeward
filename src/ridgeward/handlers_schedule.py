@@ -4,8 +4,6 @@ Declared as data through the shared handler factories; only the two
 reports whose negative answer needs inspection stay explicit.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

@@ -1,7 +1,5 @@
 """Handlers for members, certifications, zones, and shifts."""
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

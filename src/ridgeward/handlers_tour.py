@@ -9,8 +9,6 @@ refunded anything, an outstanding-only equipment list that found
 kit still out, and an incident list carrying a serious entry.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

@@ -9,8 +9,6 @@ as the batch that caused them, so progress can never drift
 from the chair log.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, DuplicateError, ValidationError
 from ridgeward.liftevac_queries import get_event

@@ -5,8 +5,6 @@ the case record back -- how timeline events distribute over a
 window, and how long open incidents have been waiting by
 severity -- so reporting arithmetic stays out of the lifecycle."""
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import records, timeutil, validation

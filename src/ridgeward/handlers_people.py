@@ -1,7 +1,5 @@
 """Handlers for volunteers and safety campaigns/signage."""
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import safety, safety_inspections, safety_signs, volunteer_hours, volunteers
 

@@ -5,8 +5,6 @@ current-bulletin answer, which branches on the public summary, stays
 explicit.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

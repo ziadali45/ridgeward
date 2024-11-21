@@ -5,8 +5,6 @@ Only the composed detail views stay explicit. Problem reports
 ``attention`` count; revenue and the registers answer plainly.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

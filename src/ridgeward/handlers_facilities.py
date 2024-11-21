@@ -5,8 +5,6 @@ surface a problem (overdue services, work, or inspections, expiring
 insurance, summary attention) exit 1 so scripts can gate on them.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

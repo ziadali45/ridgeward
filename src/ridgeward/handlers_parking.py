@@ -6,8 +6,6 @@ negative: a summary, occupancy, or shuttle report with attention
 items, and a full-only lot list that found a full lot.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     parking_entries,

@@ -5,8 +5,6 @@ composed detail views stay explicit. Overdue rentals and a summary
 carrying them answer negative (exit 1).
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     school_booking_list,

@@ -6,8 +6,6 @@ A window with late pickups or children still present answers
 negative.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward.dining_reports_common import dc

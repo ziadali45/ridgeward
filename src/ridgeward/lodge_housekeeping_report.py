@@ -3,8 +3,6 @@
 lodge_reports covers occupancy and revenue; this module
 reports the housekeeping load behind the rooms."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_common as dc

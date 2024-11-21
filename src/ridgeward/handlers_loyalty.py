@@ -9,8 +9,6 @@ suspended points, and an expiry report that found lots all
 exit 1.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     loyalty_campaigns,

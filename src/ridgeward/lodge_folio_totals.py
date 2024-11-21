@@ -7,8 +7,6 @@ refresh earns the settled state only when the stay is over
 and the balance is exactly zero.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import timeutil

@@ -10,8 +10,6 @@ second implementation would be a second chance to drift by a
 cent or an audit row.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date, timedelta
 

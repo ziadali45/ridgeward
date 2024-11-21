@@ -1,7 +1,5 @@
 """Handlers for teams, dispatch assignments, and mutual aid."""
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

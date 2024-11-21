@@ -7,8 +7,6 @@ name, and removal is a status change so the record of who was
 once authorised survives.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError

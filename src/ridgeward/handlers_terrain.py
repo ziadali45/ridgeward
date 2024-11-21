@@ -5,8 +5,6 @@ segment and feature details (which compose history) stay explicit.
 Overdue reports answer negative (exit 1) when they find anything.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

@@ -9,8 +9,6 @@ that refunded anything; and a housekeeping window with
 overdue or inspection-waiting tasks all exit 1.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import timedelta
 

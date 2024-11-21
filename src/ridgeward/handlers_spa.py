@@ -10,8 +10,6 @@ out-of-range or unchecked pools, and an out-of-range-only water
 check list that found any.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     spa_addons,

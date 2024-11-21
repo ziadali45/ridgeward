@@ -4,8 +4,6 @@ Split from ``kids_enrolments``: cancelling an enrolment
 settles sibling and refund rules in one transaction;
 creating and listing enrolments stay there."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import timeutil
 from ridgeward.errors import ConflictError

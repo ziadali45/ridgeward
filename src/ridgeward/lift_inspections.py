@@ -9,8 +9,6 @@ through the register's blockers; the due report lists every lift
 whose inspection state is not current.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import lift_moves, lifts_common, members, records, timeutil, validation

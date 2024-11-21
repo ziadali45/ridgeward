@@ -4,8 +4,6 @@ Split from lodge_reports: summary and occupancy stay there;
 the money definition commerce reconciles against lives here.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_reports_common as drc
