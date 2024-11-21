@@ -7,8 +7,6 @@ confirmation, the cancellation tier against the deposit held,
 the no-show first night, and the early/late stay tiers.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime
 
 from ridgeward.ticketing_common import pct_of_cents

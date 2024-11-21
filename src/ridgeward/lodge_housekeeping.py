@@ -9,8 +9,6 @@ the board honest; check-out raises its turnover task in the
 same transaction that dirties the room.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError

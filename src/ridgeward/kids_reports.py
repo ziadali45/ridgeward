@@ -11,8 +11,6 @@ window with a breached room, both exit 1. Attendance lives in
 ``kids_attendance_report``.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from functools import partial
 

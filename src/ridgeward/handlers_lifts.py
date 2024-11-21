@@ -7,8 +7,6 @@ summary's attention count, downtime, wind holds -- exit 1 when they
 find something to act on.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

@@ -7,8 +7,6 @@ report with any waste in its window, and a low-only ingredient
 list that found something below par.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     dining_booking_status,
     dining_bookings,

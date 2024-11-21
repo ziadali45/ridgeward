@@ -5,8 +5,6 @@ that surface a problem (missing check-ins, flags, violations, red
 readiness, active stand-downs) exit 1 so scripts can gate on them.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

@@ -9,8 +9,6 @@ a housekeeping window with overdue or inspection-waiting
 tasks; and an overdue-only task list that found any.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     lodge_catalog,

@@ -6,8 +6,6 @@ helpers here, so the reports can never disagree about a
 suspended or expiring balance.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date, timedelta
 

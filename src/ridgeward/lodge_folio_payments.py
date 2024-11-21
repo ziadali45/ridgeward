@@ -4,8 +4,6 @@ Split from lodge_folio: charge lines stay there; deposit
 and folio payments, with the settle refresh, live here.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError

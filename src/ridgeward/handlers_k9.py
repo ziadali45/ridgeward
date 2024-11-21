@@ -8,8 +8,6 @@ overdue vet care, unready operational dogs -- answer negative so
 schedulers can alert on them.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

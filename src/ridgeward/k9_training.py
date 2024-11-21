@@ -5,8 +5,6 @@ dog owes the target minutes in each ISO week, and the weekly report
 names the dogs below it, including dogs with no sessions at all.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import k9_common, members, records, timeutil, validation, vocab_k9

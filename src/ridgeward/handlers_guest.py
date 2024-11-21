@@ -7,8 +7,6 @@ and retention reports while anything stands on them, and the
 summary while its attention count is non-zero.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     guest_access,
     guest_access_create,

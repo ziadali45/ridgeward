@@ -7,8 +7,6 @@ logged in the room is not a parent informed until someone marks
 it, and the reports keep counting it until then.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError

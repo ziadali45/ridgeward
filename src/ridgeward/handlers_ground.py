@@ -1,7 +1,5 @@
 """Handlers for ground operations: fleet, grooming, and radio."""
 
-from __future__ import annotations
-
 from ridgeward import (
     fleet,
     fleet_fuel,

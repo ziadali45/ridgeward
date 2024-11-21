@@ -4,8 +4,6 @@ lodge_reservations creates the reservation; this module
 moves it through confirm, check-in, and settle, folio
 included."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import dining_status, records, timeutil, tour_common, validation
 from ridgeward.errors import ConflictError

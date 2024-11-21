@@ -6,8 +6,6 @@ with its outcome and the area searched; closing an already
 returned deployment is refused rather than overwritten.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.k9_deployments import checked_return, get_deployment

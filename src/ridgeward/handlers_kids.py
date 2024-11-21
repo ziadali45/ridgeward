@@ -10,8 +10,6 @@ incident list carrying a serious or unnotified entry, and a
 present-only attendance list that found children still in.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

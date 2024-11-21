@@ -1,7 +1,5 @@
 """Handlers for avalanche control, materials, lift evacuation, and search."""
 
-from __future__ import annotations
-
 from ridgeward import (
     avalanche,
     avalanche_advance,

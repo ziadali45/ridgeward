@@ -6,8 +6,6 @@ out is refused while it would leave children present in
 the room below ratio or without a lead.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import members, timeutil
 from ridgeward.errors import ConflictError, ValidationError

@@ -9,8 +9,6 @@ update path can dirty, maintain, take out of service, or
 retire a room but can never assert it clean or occupied.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError

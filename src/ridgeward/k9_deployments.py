@@ -7,8 +7,6 @@ and a deployment stays open until the dog returns with an outcome
 and the area it searched.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import records, timeutil, validation, vocab_k9

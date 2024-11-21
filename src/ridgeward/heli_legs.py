@@ -5,8 +5,6 @@ capped by the limits in ``vocab``; a leg cannot end before it starts,
 and only one leg per flight is open at a time.
 """
 
-from __future__ import annotations
-
 from ridgeward import heli, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

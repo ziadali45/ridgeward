@@ -9,8 +9,6 @@ kind may not cover overlapping windows, so renewal is a new record
 after the old one lapses or is superseded by dates that do not clash.
 """
 
-from __future__ import annotations
-
 from ridgeward import k9_common, members, records, timeutil, validation, vocab_k9
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

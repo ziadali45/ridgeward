@@ -8,8 +8,6 @@ complete without at least one recorded leg, so the hoist or short-haul
 work is always on the record.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError

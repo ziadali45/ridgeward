@@ -4,8 +4,6 @@ A certification is assessed by an active member other than the
 handler, and two certifications of the same kind may not cover
 overlapping windows. The dog register itself lives in k9_dogs."""
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import k9_common, members, records, timeutil, validation, vocab_k9

@@ -8,8 +8,6 @@ authorised pickup may collect, and the exact minutes present
 and late fee per started 15 minutes settle on the row.
 """
 
-from __future__ import annotations
-
 from ridgeward.kids_common import (
     ConflictError,
     dc,

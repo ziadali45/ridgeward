@@ -5,8 +5,6 @@ composed detail views stay explicit. A refused scan is recorded
 and still answers negative, as do the problem reports.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

@@ -6,8 +6,6 @@ reconciles to the cent. Summary, attendance, and ratio stay
 in ``kids_reports``.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_reports_common as drc

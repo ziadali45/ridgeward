@@ -7,8 +7,6 @@ a cost report is a plain account. The base register handlers stay
 in handlers_ground beside grooming and radio.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     fleet_assignments,
     fleet_availability,

@@ -8,8 +8,6 @@ its window, and a low-only product list that found something at
 or below its reorder point.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc

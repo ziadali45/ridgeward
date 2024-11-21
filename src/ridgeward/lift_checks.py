@@ -7,8 +7,6 @@ until a later check that day passes every critical item. Failed
 non-critical items are recorded on the check but do not block.
 """
 
-from __future__ import annotations
-
 from ridgeward import lift_moves, lifts_common, members, records, timeutil, validation
 from ridgeward.errors import NotFoundError
 from ridgeward.store import Store

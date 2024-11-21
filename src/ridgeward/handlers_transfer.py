@@ -6,8 +6,6 @@ records or the whole database file across the tool's edge,
 so their file and format handling lives together.
 """
 
-from __future__ import annotations
-
 import argparse
 from pathlib import Path
 

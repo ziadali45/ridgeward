@@ -10,8 +10,6 @@ stay over and balance exactly zero, refreshed in the same
 transaction as every line that moves it.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError

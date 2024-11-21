@@ -9,8 +9,6 @@ repricing a programme never rewrites a session already sold.
 Retiring stops new enrolments while leaving sold ones to run.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, updater

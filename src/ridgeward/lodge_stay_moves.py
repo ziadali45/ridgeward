@@ -7,8 +7,6 @@ reservation, and a folio charge only when the fee is non-zero
 state the amounts and let this module write them.
 """
 
-from __future__ import annotations
-
 from ridgeward import records
 from ridgeward.lodge_folio import insert_charge
 from ridgeward.store import Store
