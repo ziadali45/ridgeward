@@ -9,8 +9,6 @@ order is active, :func:`active_standdown_on` is the single check the
 shift assignment path consults.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import members, records, timeutil, validation, vocab_wellness

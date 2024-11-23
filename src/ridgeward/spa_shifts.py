@@ -9,8 +9,6 @@ must fit within one window, so the last guest of a shift still
 leaves the room cleaned before the therapist goes home.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import dining_common as dc

@@ -9,8 +9,6 @@ register/status/update mechanics themselves stay in
 them.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable, Mapping
 
 from ridgeward import dining_status, records, validation

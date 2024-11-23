@@ -11,8 +11,6 @@ the snapshotted fee percent inside that window, refunding the rest
 to the exact cent.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import (

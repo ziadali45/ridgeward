@@ -4,8 +4,6 @@ Negative when a source runs low or service is overdue, so the
 morning check can gate on the exit code alone.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, snowmaking_common, timeutil

@@ -6,8 +6,6 @@ arithmetic in USD cents: minutes at the hourly rate, with hours beyond
 forty in an ISO week paid at time-and-a-half.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.store import Store

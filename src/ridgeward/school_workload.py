@@ -4,8 +4,6 @@ Workload states each instructor's booked teaching against the
 window; overdue lists enrolments and rentals past their stated
 dates. Summary and revenue stay in school_reports."""
 
-from __future__ import annotations
-
 from ridgeward import records, school_common, timeutil
 from ridgeward.school_revenue import _range_bounds
 

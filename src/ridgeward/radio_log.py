@@ -7,8 +7,6 @@ retired channel takes no new traffic and restricted channels
 refuse routine traffic so emergency capacity stays clear.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.radio import _usable_channel, get_channel

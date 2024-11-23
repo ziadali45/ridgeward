@@ -5,8 +5,6 @@ unit cost, and tax rate, and takes its stock off the shelf as
 it is rung up. Opening, listing, payment, and voiding stay in
 retail_sales and retail_sales_settlement."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
 from ridgeward.retail_common import refuse

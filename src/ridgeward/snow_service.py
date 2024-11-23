@@ -6,8 +6,6 @@ returns to ready only when the last open critical task closes, and
 the manual gun-status command refuses to shortcut that hold.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import (

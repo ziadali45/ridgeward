@@ -18,8 +18,6 @@ quality window with out-of-range checks or unchecked pools all
 exit 1.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from functools import partial
 

@@ -3,8 +3,6 @@
 school_rentals holds the item register and damage; this
 module moves items out on rental and back in."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, school_bookings, school_common, timeutil, validation, vocab_school

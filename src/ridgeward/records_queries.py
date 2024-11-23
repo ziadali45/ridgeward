@@ -7,8 +7,6 @@ filters stay literal at call sites; only the repeated mechanics live
 here, on top of ``records_core``. ``records`` re-exports these names.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from collections.abc import Callable
 

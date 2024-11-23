@@ -6,8 +6,6 @@ before the start settles through the area terms. Tour guide,
 overlap, and manifest mechanics stay in ``tour_common``.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from datetime import datetime
 

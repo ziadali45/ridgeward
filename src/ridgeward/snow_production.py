@@ -7,8 +7,6 @@ stops the gun. Recording lands the same actuals for work logged
 after the fact.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import (

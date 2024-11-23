@@ -6,8 +6,6 @@ stands and, once cancelled, only the fee kept; the refund
 is reported alongside so the day reconciles to the cent.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, school_common, timeutil, validation, vocab_school
 
 

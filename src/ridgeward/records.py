@@ -8,8 +8,6 @@ field corrections). This module re-exports every name so domain
 modules keep one namespace; their literal SQL and rules stay local.
 """
 
-from __future__ import annotations
-
 from ridgeward.records_core import Connection as Connection
 from ridgeward.records_core import Row as Row
 from ridgeward.records_core import dict_list as dict_list

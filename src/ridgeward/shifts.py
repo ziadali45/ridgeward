@@ -6,8 +6,6 @@ be rostered on an overlapping shift. All checks re-read inside the write
 transaction so two dispatchers cannot double-book the same patroller.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation, vocab, zones

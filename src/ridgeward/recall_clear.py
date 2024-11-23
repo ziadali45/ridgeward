@@ -5,8 +5,6 @@ asset leaves quarantine only after its recall rows carry
 an inspection note.
 """
 
-from __future__ import annotations
-
 from ridgeward import assets, records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.recalls import get_recall

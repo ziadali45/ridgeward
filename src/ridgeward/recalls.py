@@ -6,8 +6,6 @@ in service is quarantined in the same transaction. An asset leaves
 quarantine only after its recall rows carry an inspection note.
 """
 
-from __future__ import annotations
-
 from ridgeward import asset_list, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

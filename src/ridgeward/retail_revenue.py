@@ -9,8 +9,6 @@ returns in the window ride alongside as refunds, never netted
 away silently, and margin is discounted revenue less cost.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.retail_common import MONEY_KEYS, margin_bps

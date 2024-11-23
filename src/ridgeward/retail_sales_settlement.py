@@ -5,8 +5,6 @@ closes the money side -- payments against the exact total and
 the void that returns every line to stock -- so the register
 mechanics and the settlement rules each stay readable alone."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import refuse

@@ -11,8 +11,6 @@ a later cancellation tier applies to the whole total the guest
 actually paid. Settled bookings take no add-ons.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError

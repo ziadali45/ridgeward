@@ -6,8 +6,6 @@ field updates are reused from the snowmaking commons and
 ``records`` rather than copied: they are the same rules under a second name.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime, time, timedelta
 
 from ridgeward import (

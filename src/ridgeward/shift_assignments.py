@@ -6,8 +6,6 @@ no overlapping roster entry -- while shift creation and
 listing stay in shifts.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, roster, standdowns, timeutil, validation, vocab
 from ridgeward.errors import (
     CertificationError,
