@@ -3,8 +3,6 @@
 Split from ``radio``: recording channel checks and the
 summary roll-up; channels and message log stay there."""
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.radio import _CHECK_FIELDS, _usable_channel

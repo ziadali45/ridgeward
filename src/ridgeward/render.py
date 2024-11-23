@@ -4,8 +4,6 @@ Renderers format only. Every derivation (counts, shortfalls, statuses)
 happens in the domain layer before a value reaches this module.
 """
 
-from __future__ import annotations
-
 import json
 
 

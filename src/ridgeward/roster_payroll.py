@@ -5,8 +5,6 @@ shift assignment; payroll is exact integer arithmetic in
 USD cents, with weekly overtime at time-and-a-half.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation
 from ridgeward.store import Store
 

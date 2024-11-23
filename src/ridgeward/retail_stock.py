@@ -10,8 +10,6 @@ book stock is exact, a shortfall is shrinkage priced to the
 cent, and any variance at all states why.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.retail_common import refuse

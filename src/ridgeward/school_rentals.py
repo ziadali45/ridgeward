@@ -10,8 +10,6 @@ the item is out or after it comes back; a returned rental's total
 moves with each report, in the same transaction.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, school_common, timeutil, validation, vocab_school
 from ridgeward.store import Store
 

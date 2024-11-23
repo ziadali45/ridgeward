@@ -13,8 +13,6 @@ value or a repeat is refused rather than silently cleaned up,
 because a safety list that quietly drops a typo is a hazard.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError

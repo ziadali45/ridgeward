@@ -3,8 +3,6 @@
 school_bookings holds the booking; this module seats the
 students on it, guardian details included."""
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.school_bookings import get_booking

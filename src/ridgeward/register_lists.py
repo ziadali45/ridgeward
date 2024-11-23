@@ -5,8 +5,6 @@ search, and ordering; each area states its select, fields, and
 filters instead of restating that function body.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import records, validation

@@ -8,8 +8,6 @@ instructor codes -- each row carrying its session seats and
 rentals total from the register select.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, vocab_school
 from ridgeward.register_window import window_listing
 from ridgeward.school_bookings import _FIELDS, _SELECT

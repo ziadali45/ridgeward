@@ -8,8 +8,6 @@ that took it commit together, and an early cancellation can
 return the session the same way.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import records, timeutil

@@ -5,8 +5,6 @@ stay there; listing orders with batched lines and the
 send/cancel transitions live here.
 """
 
-from __future__ import annotations
-
 import json
 
 from ridgeward import records, timeutil, validation, vocab

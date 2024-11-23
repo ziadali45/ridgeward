@@ -6,8 +6,6 @@ to each recorded kind over the window, per shop, from the
 stock movements themselves rather than from sales money.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records
 from ridgeward.retail_shops import get_shop

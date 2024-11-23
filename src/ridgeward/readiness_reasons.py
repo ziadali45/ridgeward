@@ -6,8 +6,6 @@ cap -- so the readiness verdict itself stays a short composition
 with red beating amber beating green.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import records, timeutil

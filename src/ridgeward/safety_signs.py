@@ -6,8 +6,6 @@ kind, condition, and the derived next inspection due date
 ``safety_inspections`` drive condition from here.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation, vocab, zones

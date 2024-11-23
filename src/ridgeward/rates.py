@@ -5,8 +5,6 @@ the same service supersedes it; invoices copy the rate onto each line,
 so editing the price list never rewrites an issued invoice.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.register_lists import listing

@@ -7,8 +7,6 @@ from the last one. Campaigns stay in ``safety`` and the sign
 register in ``safety_signs``.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab

@@ -8,8 +8,6 @@ window it names, and no declaration at all means ordinarily available.
 Rest rules are stored per role with a seeded global row as fallback.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import records, timeutil, validation, vocab, zones

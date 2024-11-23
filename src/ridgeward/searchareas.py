@@ -1,7 +1,5 @@
 """Search areas: probability, coverage, and team assignment."""
 
-from __future__ import annotations
-
 from ridgeward import records, searchops, teams, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

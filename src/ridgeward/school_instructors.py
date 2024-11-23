@@ -7,8 +7,6 @@ instructor whose member record is still active may take a booking:
 standing a member down on patrol also stands them down here.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, school_common, validation, vocab_school
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store

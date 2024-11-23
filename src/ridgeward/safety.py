@@ -5,8 +5,6 @@ in ``safety_inspections``; campaigns -- theme, window, and
 audience -- register and advance here.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing

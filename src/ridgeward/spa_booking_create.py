@@ -5,8 +5,6 @@ therapist slot before inserting; lookup, listing, and status
 moves stay in spa_bookings and spa_booking_status.
 """
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc

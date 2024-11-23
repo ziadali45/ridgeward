@@ -7,8 +7,6 @@ only states what a return row looks like when read back, with
 its sale, product, and exchange product named by code.
 """
 
-from __future__ import annotations
-
 from ridgeward import records
 
 _RETURN_SELECT = (
