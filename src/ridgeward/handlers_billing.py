@@ -5,8 +5,6 @@ invoice detail and list, which inspect overdue state per row, stay
 explicit.
 """
 
-from __future__ import annotations
-
 from ridgeward import billing, billing_lines, billing_summary, payments, rates
 from ridgeward import handlers_common as hc
 

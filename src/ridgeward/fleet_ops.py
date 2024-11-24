@@ -7,8 +7,6 @@ the licensed-operator check assignments rely on lives here
 with the licence register it reads.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

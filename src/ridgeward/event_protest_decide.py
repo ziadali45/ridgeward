@@ -7,8 +7,6 @@ the result in the same transaction; either decision is
 final and cannot be decided again.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_results, records, timeutil, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, ValidationError

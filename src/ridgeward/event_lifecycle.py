@@ -6,8 +6,6 @@ in place, starting with waitlist refunds, completing only when
 every entry is resulted and no protest stands, and cancelling
 with exact refunds -- in one transaction each."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab

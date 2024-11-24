@@ -6,8 +6,6 @@ the exact cost in USD cents. Overdue safety checks surface in the due
 report instead of being silently rescheduled.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError

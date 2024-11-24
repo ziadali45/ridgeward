@@ -7,8 +7,6 @@ or the vehicle, so nobody and no machine is ever in two
 places at once; the licence check itself stays with licences.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet, members, records, timeutil, validation, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError, ValidationError

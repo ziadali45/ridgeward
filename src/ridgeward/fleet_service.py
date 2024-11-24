@@ -11,8 +11,6 @@ completion meters and books the exact-cent cost as a completion
 row the cost report sums.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet_common as fc
 from ridgeward import records, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError

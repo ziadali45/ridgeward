@@ -12,8 +12,6 @@ once retention has elapsed with no claim standing. Valuable items
 whether by return or by disposal.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 from functools import partial
 

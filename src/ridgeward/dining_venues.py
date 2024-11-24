@@ -12,8 +12,6 @@ availability; repricing an item never rewrites tab lines already
 sold at the old price, because lines snapshot what was charged.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.declared_creates import creator, parent_prepare, updater

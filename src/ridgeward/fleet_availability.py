@@ -5,8 +5,6 @@ cost stay there; availability derives each vehicle
 readiness from its stored state over the window.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import fleet

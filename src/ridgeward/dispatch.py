@@ -6,8 +6,6 @@ transition stamps its time and appends to the incident timeline so the
 rescue record reads as one story.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, records, teams, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

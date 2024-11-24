@@ -5,8 +5,6 @@ daily-check item once -- a failure naming its defect
 severity, a pass carrying none -- reads on its own.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet_common as fc
 from ridgeward import timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError

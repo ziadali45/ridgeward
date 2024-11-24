@@ -7,8 +7,6 @@ integer field accessor is reused from ``ticketing_common`` rather
 than copied: it is the same rule under a second name.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime
 
 from ridgeward import terrain_common, ticketing_common, timeutil

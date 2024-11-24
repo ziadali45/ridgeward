@@ -1,7 +1,5 @@
 """Handlers for incident command, helicopter, and permit operations."""
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

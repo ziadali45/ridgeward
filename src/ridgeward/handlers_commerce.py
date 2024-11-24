@@ -8,8 +8,6 @@ count -- a negative-net area, an aged refund, a short deposit
 yield and mix reports always answer plainly.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     commerce_capacity,
     commerce_capacity_gates,

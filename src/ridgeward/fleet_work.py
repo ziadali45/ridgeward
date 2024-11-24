@@ -11,8 +11,6 @@ must say what was done. A critical-priority open order holds its
 vehicle out of the availability report until it closes.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import fleet_common as fc

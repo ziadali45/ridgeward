@@ -7,8 +7,6 @@ being silently rescheduled. The vehicle register stays in
 ``fleet``.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.fleet import get_vehicle
