@@ -6,8 +6,6 @@ minutes per active member over a window, zeros included, so a
 bench that is really one person is visible before they burn out.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import ops_analytics_common as oc

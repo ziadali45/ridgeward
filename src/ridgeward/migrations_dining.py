@@ -11,8 +11,6 @@ member-linked venue roster shifts. Append-only like every era: a
 schema change is a new entry, never an edit to a released migration.
 """
 
-from __future__ import annotations
-
 DINING_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         35,

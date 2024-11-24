@@ -4,8 +4,6 @@ loyalty_reports aggregates the programme; this module renders
 one member statement: lots, allocations, and the exact point
 balance on a stated date."""
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import timedelta
 

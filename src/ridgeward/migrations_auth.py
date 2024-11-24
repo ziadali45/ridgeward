@@ -7,8 +7,6 @@ enabled flag. Bootstrap creates the first admin; after that every
 mutation requires an authenticated actor whose role allows it.
 """
 
-from __future__ import annotations
-
 AUTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         29,

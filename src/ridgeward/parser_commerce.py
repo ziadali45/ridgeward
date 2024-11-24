@@ -7,8 +7,6 @@ default. Commerce leaves are reports only; nothing here
 creates, moves, or settles a record in any trading area.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_commerce as h
 from ridgeward import vocab_commerce
 from ridgeward.parser_spec import Leaf, spec_adder

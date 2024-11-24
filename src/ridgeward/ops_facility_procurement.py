@@ -4,8 +4,6 @@ Split from ``ops_facility_reports``: warranty expiry and
 procurement vendor scoring read asset and contractor registers;
 backlog, cost variance, and inspection forecast stay there."""
 
-from __future__ import annotations
-
 import calendar
 import sqlite3
 from datetime import date

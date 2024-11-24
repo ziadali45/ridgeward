@@ -11,8 +11,6 @@ orders received in part at a recorded cost variance. Append-only
 like every era: a schema change is a new entry, never an edit.
 """
 
-from __future__ import annotations
-
 RETAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         37,

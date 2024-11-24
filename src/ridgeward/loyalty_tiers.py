@@ -12,8 +12,6 @@ and future earns only: earn lots snapshot the multiplier they
 were posted under.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError

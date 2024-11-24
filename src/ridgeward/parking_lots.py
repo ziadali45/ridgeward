@@ -9,8 +9,6 @@ Closing a lot stops new entries; vehicles already inside may always
 leave, and capacity may not shrink below the cars already parked.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.declared_creates import creator, parent_prepare, updater

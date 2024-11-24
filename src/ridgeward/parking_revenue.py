@@ -4,8 +4,6 @@ parking_reports covers summary and occupancy and
 parking_shuttle_report the shuttle runs; this module reports
 the money, refunds netted against the day they were paid."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_common as dc

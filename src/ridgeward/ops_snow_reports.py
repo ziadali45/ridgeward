@@ -5,8 +5,6 @@ turn them into per-gun and per-source quality numbers without
 inventing a conversion the register does not state.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import timedelta
 

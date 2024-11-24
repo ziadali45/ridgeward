@@ -5,8 +5,6 @@ are identifiers and cannot be bound parameters, so they never come
 from user input; observability imports this allowlist for its
 counts and gauges."""
 
-from __future__ import annotations
-
 from ridgeward.records_tables import (
     BANQUET_CODE_TABLES,
     DINING_CODE_TABLES,

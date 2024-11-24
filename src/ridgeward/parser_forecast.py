@@ -1,7 +1,5 @@
 """Argument definitions for the avalanche forecast command group."""
 
-from __future__ import annotations
-
 from ridgeward import handlers_forecast as h
 from ridgeward import vocab
 from ridgeward.parser_spec import Leaf, spec_adder
