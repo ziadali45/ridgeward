@@ -9,8 +9,6 @@ schedule is a headway over a minute-of-day window for one day kind;
 windows that could both govern the same morning may not overlap.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator

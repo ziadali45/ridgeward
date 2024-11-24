@@ -5,8 +5,6 @@ certified, who actually shows up, and where one person is the
 whole bench. Exact counts and minutes throughout.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

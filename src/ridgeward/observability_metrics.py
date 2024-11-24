@@ -4,8 +4,6 @@ Split from ``observability``: counting register states for
 the metrics endpoint and rendering them as Prometheus text;
 logging, health, and error tracking stay there."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import __version__, timeutil

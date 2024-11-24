@@ -6,8 +6,6 @@ unfilled seats share ``plan_assignments`` so a gap is a stored fact with
 its explanation, not the absence of a row.
 """
 
-from __future__ import annotations
-
 SCHEDULE_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         20,

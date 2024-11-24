@@ -11,8 +11,6 @@ cent value snapshot from the catalogue at redemption time.
 Cancelling lives in ``loyalty_redemption_cancel``.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import validation

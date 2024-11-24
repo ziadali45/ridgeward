@@ -7,8 +7,6 @@ carrying serial numbers registers one capital asset per serial in the
 same transaction, so stock and the asset register can never disagree.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

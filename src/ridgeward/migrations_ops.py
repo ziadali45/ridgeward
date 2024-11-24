@@ -1,7 +1,5 @@
 """Schema migrations 6-11: deep operations."""
 
-from __future__ import annotations
-
 OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         6,

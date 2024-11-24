@@ -6,8 +6,6 @@ before applying anything, and each migration runs inside the same
 transaction as its version bump.
 """
 
-from __future__ import annotations
-
 from ridgeward.migrations_asset import ASSET_MIGRATIONS
 from ridgeward.migrations_auth import AUTH_MIGRATIONS
 from ridgeward.migrations_banquet import BANQUET_MIGRATIONS

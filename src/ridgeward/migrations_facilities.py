@@ -8,8 +8,6 @@ likewise derived from estimated and actual cents at read time.
 Append-only like every era: a schema change is a new entry.
 """
 
-from __future__ import annotations
-
 FACILITIES_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         27,

@@ -10,8 +10,6 @@ Refunding returns the pro-rata share of the days after the refund
 day and ends the permit for good.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import dining_common as dc

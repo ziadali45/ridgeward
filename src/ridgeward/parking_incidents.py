@@ -6,8 +6,6 @@ vehicle is involved, its plate. Resolution and towing live in
 ``parking_incident_resolution``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.parking_common import clean_plate

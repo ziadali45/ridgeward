@@ -4,8 +4,6 @@ Split from ``ops_fleet_reports``: parts/labour mix and the
 maintenance forecast read workshop and inspection registers;
 cost-per-hour, fuel anomalies, and backlog stay there."""
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 
