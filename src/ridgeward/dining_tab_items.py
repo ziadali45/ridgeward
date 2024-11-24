@@ -3,8 +3,6 @@
 dining_tabs opens and lists tabs; this module adds items
 to a tab and reads its lines, adjustments, and payments."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_menu_items import get_item

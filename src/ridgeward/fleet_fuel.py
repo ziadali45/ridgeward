@@ -7,8 +7,6 @@ maintenance due now. The vehicle register stays in ``fleet`` and maintenance
 records in ``fleet_maintenance``.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.fleet import get_vehicle

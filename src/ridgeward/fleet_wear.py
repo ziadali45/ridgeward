@@ -9,8 +9,6 @@ beyond that -- and only the latest measurement per component and
 position speaks for the machine.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet, records, timeutil, validation, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.store import Store

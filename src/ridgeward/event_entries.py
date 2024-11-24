@@ -10,8 +10,6 @@ of the waitlist in the same transaction. Check-in issues the bib:
 an entry races under the number it was checked in with.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_register, records, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab

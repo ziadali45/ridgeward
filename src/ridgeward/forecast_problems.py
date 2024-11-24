@@ -7,8 +7,6 @@ the live bulletins. Current, public, and danger-matrix reports stay
 in ``forecast_reports``; both build on ``forecast_reports_common``.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import forecast_regions, vocab

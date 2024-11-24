@@ -6,8 +6,6 @@ running event still without a result count as attention,
 so the desk sees unfinished timing in the exit code.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import event_register

@@ -6,8 +6,6 @@ its last holder of either required role cannot be removed, so an
 open event never quietly loses the people who made it openable.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_register, members, records, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, DuplicateError, NotFoundError

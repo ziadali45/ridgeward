@@ -9,8 +9,6 @@ it changes nothing but the protest itself. Either way the decision
 is final: a decided protest cannot be decided again.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import event_entries, event_register, event_results, records, timeutil, validation

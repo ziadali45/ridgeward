@@ -8,8 +8,6 @@ arithmetic is exact minutes against the member's effective rest rule
 exact numbers behind every reason so a lead can defend the call.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import records, rest_rules, timeutil, wellness_sleep

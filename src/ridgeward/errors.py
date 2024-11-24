@@ -6,8 +6,6 @@ Exit codes everywhere in Ridgeward:
     2  unusable input or environment (validation, usage, missing database)
 """
 
-from __future__ import annotations
-
 
 class RidgewardError(Exception):
     """Base class for every error Ridgeward raises on purpose."""

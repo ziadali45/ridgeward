@@ -7,8 +7,6 @@ the database file is the only store, and pruning is explicit and
 audited like any other mutation.
 """
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from datetime import timedelta
 

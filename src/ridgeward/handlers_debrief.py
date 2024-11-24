@@ -7,8 +7,6 @@ overdue or blocked actions, stale actions, incidents missing a
 closed debrief -- answer negative so schedulers can alert on them.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import (

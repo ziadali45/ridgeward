@@ -4,8 +4,6 @@ Split from ``dining_common``: comparable status sets, the
 reason rules for status moves, and the booking prologue;
 money and field cleaning stay there."""
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import validation

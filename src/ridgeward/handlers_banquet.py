@@ -9,8 +9,6 @@ pipeline holding any deposit shortfall, coordinator gap,
 staffing shortfall, or overdue milestone.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     banquet_booking_changes,
     banquet_booking_status,

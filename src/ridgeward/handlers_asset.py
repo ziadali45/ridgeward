@@ -5,8 +5,6 @@ detail (which composes recalls and claims) and the recall-affected
 report stay explicit.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     asset_lifecycle,
     asset_list,

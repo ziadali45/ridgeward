@@ -4,8 +4,6 @@ Spend detail lives in ``facility_spend_report``; the summary
 folds its by-facility totals into the attention rows.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     building_services,
     facilities,

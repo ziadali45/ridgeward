@@ -7,8 +7,6 @@ never per-row loops, so the report stays flat as the
 register grows.
 """
 
-from __future__ import annotations
-
 from ridgeward import facilities, records, timeutil, work_orders
 from ridgeward import vocab_facilities as vocab
 from ridgeward.facility_workload import spend_window

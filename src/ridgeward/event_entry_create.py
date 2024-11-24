@@ -9,8 +9,6 @@ or is refused outright when the caller will not wait, and a
 bib number is held by one live entry at a time.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_register, event_updates, records, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab

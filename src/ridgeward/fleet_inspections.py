@@ -12,8 +12,6 @@ Returning to service afterwards is earned through the gate in
 fleet_common: a current passing inspection, no critical defect.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet, members, records, timeutil, validation, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.store import Store

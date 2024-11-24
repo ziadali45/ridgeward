@@ -5,8 +5,6 @@ handlers pass them straight to the auth domain and never render,
 log, or audit them.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import auth, auth_verify

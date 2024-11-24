@@ -8,8 +8,6 @@ One result per entry: changing it afterwards is a protest's job,
 audited as an amendment, never a quiet overwrite.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_entries, event_register, records, timeutil, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, DuplicateError, ValidationError

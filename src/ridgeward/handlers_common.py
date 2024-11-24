@@ -10,8 +10,6 @@ the CLI spelling differs), and when the answer is negative. Handlers
 with real logic of their own stay explicit functions.
 """
 
-from __future__ import annotations
-
 import argparse
 from collections.abc import Callable
 

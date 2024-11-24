@@ -4,8 +4,6 @@ forecast creates the bulletin; this module edits it while
 editable and advances its status, refusing to orphan
 evidence."""
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab

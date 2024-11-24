@@ -7,8 +7,6 @@ their import contract here. ``export_fields`` re-exports
 every name, so exporters and importers keep one import.
 """
 
-from __future__ import annotations
-
 from ridgeward.records_core import field_tuple
 
 # Snowmaking register exports carry the inputs plus earned status.

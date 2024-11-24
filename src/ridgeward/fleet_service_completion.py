@@ -5,8 +5,6 @@ meters and books the exact-cent cost; due state derives from
 the register meters against that baseline. Schedule creation stays in fleet_service and listing in
 fleet_service_list."""
 
-from __future__ import annotations
-
 from ridgeward import fleet_common as fc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ValidationError
