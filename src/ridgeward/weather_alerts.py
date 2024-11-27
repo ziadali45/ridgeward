@@ -5,8 +5,6 @@ this module owns what happens after: acknowledgement, resolution, and
 the morning-board summary. A resolved alert is terminal.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, telemetry, timeutil, validation, vocab
 from ridgeward.errors import NotFoundError, ValidationError
 from ridgeward.store import Store

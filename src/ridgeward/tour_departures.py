@@ -18,8 +18,6 @@ live booking in full, to the cent, in the same transaction.
 snapshotted capacity, never stored.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import members, records, validation
 from ridgeward.dining_common import mapped_getter

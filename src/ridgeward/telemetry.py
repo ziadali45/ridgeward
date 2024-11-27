@@ -4,8 +4,6 @@ Readings live in ``telemetry_readings``; a station is a coded
 register row in a zone, and readings refuse a retired station.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.register_lists import listing

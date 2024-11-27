@@ -5,8 +5,6 @@ stay there; the sweep lists what is blocking opening so
 the morning check has one ordered answer.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import (

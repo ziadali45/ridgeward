@@ -17,8 +17,6 @@ guests against the departure's snapshotted capacity, so a party
 that would overfill the tour is refused with the seats left.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_common import mapped_getter

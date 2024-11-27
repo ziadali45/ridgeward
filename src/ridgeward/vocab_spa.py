@@ -19,8 +19,6 @@ Water chemistry is exact integer tenths: chlorine and pH travel
 as ``x10`` figures, never floats.
 """
 
-from __future__ import annotations
-
 from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
 
 ROOM_KINDS = ("treatment", "couples", "sauna", "pool", "hydro", "relaxation")

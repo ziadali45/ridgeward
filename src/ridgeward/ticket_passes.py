@@ -8,8 +8,6 @@ Used days are distinct calendar days with an accepted scan, which
 is what refund pro-rating counts.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, terrain_common, ticketing_common, timeutil, validation
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.errors import ConflictError

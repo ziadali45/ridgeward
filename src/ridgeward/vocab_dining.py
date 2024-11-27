@@ -19,8 +19,6 @@ divides the total into exact-cent shares whose remainder cents land
 one each on the first shares, so the shares always sum to the total.
 """
 
-from __future__ import annotations
-
 VENUE_KINDS = ("restaurant", "cafe", "bar", "food_truck")
 VENUE_STATUSES = ("open", "closed", "seasonal")
 MAX_SEATS = 2_000

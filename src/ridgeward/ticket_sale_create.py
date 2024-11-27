@@ -7,8 +7,6 @@ partner sales, the partner commission on the amount paid,
 so later price moves never rewrite a completed sale.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import records, terrain_common, ticket_passes, ticket_products, timeutil, validation

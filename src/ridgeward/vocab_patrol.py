@@ -5,8 +5,6 @@ are re-exported by ``vocab``, which stays the one namespace
 every call site reads.
 """
 
-from __future__ import annotations
-
 MEMBER_ROLES = ("patroller", "medic", "dispatcher", "lead", "candidate")
 MEMBER_STATUSES = ("active", "leave", "inactive")
 

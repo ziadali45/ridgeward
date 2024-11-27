@@ -4,8 +4,6 @@ Blackouts are per product: a scan on a blackout date is refused
 even when the pass is otherwise valid. The product register
 itself lives in ticket_products."""
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import records, snowmaking_common, timeutil, validation

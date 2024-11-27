@@ -4,8 +4,6 @@ tour_bookings creates the booking; this module moves it:
 cancel with settlement, waiver signing, check-in, and
 no-show."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError

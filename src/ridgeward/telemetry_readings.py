@@ -6,8 +6,6 @@ transaction, so the alert log can never disagree with the
 readings that caused it; alert lifecycle lives in weather_alerts.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

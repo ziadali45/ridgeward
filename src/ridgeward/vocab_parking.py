@@ -13,8 +13,6 @@ November does nothing in October, however it was paid for, and a
 refunded permit does nothing at all.
 """
 
-from __future__ import annotations
-
 LOT_STATUSES = ("open", "closed", "maintenance")
 MAX_CAPACITY = 10_000
 MAX_HOURLY_CENTS = 100_000

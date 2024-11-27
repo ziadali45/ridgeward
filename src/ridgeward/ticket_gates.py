@@ -6,8 +6,6 @@ inside its duplicate window. A closed gate refuses every scan
 until it is reopened; closing a gate never rewrites past scans.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, zones
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.store import Store

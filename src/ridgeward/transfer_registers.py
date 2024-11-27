@@ -9,8 +9,6 @@ importers (terrain, wellness, debrief) live in
 ``transfer_workflow``.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     assets,
     equipment,

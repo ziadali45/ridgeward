@@ -7,8 +7,6 @@ importers, with earned-status gates wherever a status is
 earned through a workflow.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     event_register,
     facilities,

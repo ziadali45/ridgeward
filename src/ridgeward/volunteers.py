@@ -6,8 +6,6 @@ daily amounts. Recognition tiers derive from total hours, never from a
 hand-set flag.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing

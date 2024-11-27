@@ -5,8 +5,6 @@ joining date, mirroring shift assignment rules; a disbanded
 team takes no new members.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import members, records, teams, timeutil, validation, vocab

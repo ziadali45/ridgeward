@@ -5,8 +5,6 @@ boundary is verified ok, how much of the park is open, and what
 is blocking. Only segment state blocks an open zone; repair and
 feature issues are listed without blocking the verdict."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import (
