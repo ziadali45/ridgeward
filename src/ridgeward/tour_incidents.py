@@ -4,8 +4,6 @@ tour_field issues and returns avalanche kits; this module
 records what happened on tour: incidents against a departure,
 their kind and severity, and the party affected."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError

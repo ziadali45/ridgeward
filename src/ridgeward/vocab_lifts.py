@@ -14,8 +14,6 @@ a failed critical check item, or a failed inspection is what stops a
 running lift. ``retired`` is terminal.
 """
 
-from __future__ import annotations
-
 LIFT_KINDS = ("chairlift", "gondola", "tbar", "magic_carpet")
 LIFT_STATUSES = ("operating", "standby", "maintenance", "closed", "retired")
 # Manual moves only. Entering operating is the open command's job;

@@ -8,8 +8,6 @@ certification, and retirement is terminal. These tuples are the only
 values K9 records may carry; the domain modules import them directly.
 """
 
-from __future__ import annotations
-
 # Dog lifecycle. Training dogs are learning the job, operational dogs
 # may deploy, resting dogs are stood down temporarily, and retired
 # dogs are done for good: no transition leaves retirement.

@@ -5,8 +5,6 @@ active closure reopens it. Overlapping active closures on one zone
 are refused so the reason on record stays unambiguous.
 Conditions re-exports the closure commands."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.store import Store

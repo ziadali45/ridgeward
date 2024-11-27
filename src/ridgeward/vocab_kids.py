@@ -15,8 +15,6 @@ rate snapshotted onto the enrolment, so repricing a programme
 never rewrites a session already sold.
 """
 
-from __future__ import annotations
-
 # Age bands as (youngest months, oldest months, children per
 # carer, largest room capacity). The youngest band is the
 # strictest roster in the club; school-age juniors run looser.

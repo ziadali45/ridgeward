@@ -11,8 +11,6 @@ floats: ``flow_lpm_x10`` is tenths of a litre per minute and
 of water turned into snow.
 """
 
-from __future__ import annotations
-
 # Gun kinds: fan guns throw furthest, lance guns are the tall thin
 # sticks along a trail edge, tower guns sit on a fixed mast.
 GUN_KINDS = ("fan", "lance", "tower")

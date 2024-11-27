@@ -10,8 +10,6 @@ zone. Validity is whole days counting the first day: a five-day
 pass valid from 10 January runs through 14 January.
 """
 
-from __future__ import annotations
-
 PRODUCT_KINDS = ("day", "multi_day", "season", "points")
 # Inclusive validity-day bounds per kind. A day pass is exactly one
 # day; a points pass carries a window in which its points may be

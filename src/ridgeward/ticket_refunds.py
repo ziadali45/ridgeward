@@ -8,8 +8,6 @@ refunded share is clawed back so net revenue stays honest. Sales
 stay in ``ticket_sales``.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, terrain_common, ticket_passes, ticket_products, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward.errors import ConflictError, ValidationError

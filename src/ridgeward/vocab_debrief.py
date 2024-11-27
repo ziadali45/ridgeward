@@ -9,8 +9,6 @@ tuples are the only values those records may carry; the domain
 modules import them from here directly.
 """
 
-from __future__ import annotations
-
 # Debrief lifecycle. A debrief is scheduled, then held, then closed
 # once its close gate passes; cancelling is only possible before it
 # is held, because a held review is evidence and cannot be erased.

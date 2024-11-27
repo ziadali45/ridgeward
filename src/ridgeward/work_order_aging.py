@@ -4,8 +4,6 @@ The register and its lifecycle live in work_orders; this module
 reads the same rows against a date and buckets open orders by how
 long they have waited past their due date."""
 
-from __future__ import annotations
-
 from ridgeward import facilities, records, timeutil
 from ridgeward import vocab_facilities as vocab
 from ridgeward.work_orders import list_work_orders

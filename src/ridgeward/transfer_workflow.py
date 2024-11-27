@@ -12,8 +12,6 @@ state. Earned states refuse with a typed error rather than being
 fabricated by the import.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_menu_items, scheduling, validation, vocab
 from ridgeward import export_fields as ef
 from ridgeward import terrain_boundary as _boundary

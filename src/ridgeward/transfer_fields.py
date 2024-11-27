@@ -6,8 +6,6 @@ integer, or a malformed weekday list fails loudly with a stable code
 instead of being coerced, clamped, or skipped.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import transfer_coerce, validation

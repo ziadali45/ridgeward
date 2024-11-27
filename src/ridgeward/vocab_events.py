@@ -9,8 +9,6 @@ result (a DNS result counts) and no protest is still open, and
 ``cancelled`` refunds every live entry exactly what it paid.
 """
 
-from __future__ import annotations
-
 EVENT_KINDS = ("race", "freestyle", "enduro", "festival", "clinic")
 # Youngest entrant age in whole years on the start date, per kind: an
 # enduro course is no place for a child, a festival takes everyone.

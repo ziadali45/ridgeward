@@ -6,8 +6,6 @@ coverage, fatigue flags, active stand-downs, exposure minutes
 by kind, and compliance violations over the stated window.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import (

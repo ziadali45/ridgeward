@@ -4,8 +4,6 @@ Split from training: courses and sessions stay there; who
 registered, attended, or scored lives here. Capacity is enforced
 on registration, and a score exists only for attended members."""
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

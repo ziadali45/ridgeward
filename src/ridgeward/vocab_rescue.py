@@ -5,8 +5,6 @@ search areas state their enumerated values here; ``vocab``
 re-exports every name so call sites keep one namespace.
 """
 
-from __future__ import annotations
-
 CONTROL_PATH_STATUSES = ("active", "retired")
 CONTROL_METHODS = ("hand_charge", "remote_system", "ski_cut", "cornice_drop", "other")
 MISSION_STATUSES = ("planned", "in_progress", "completed", "aborted")

@@ -5,8 +5,6 @@ a segment or reopens a closed one into needs_repair, and a
 shorter check interval pulls the next due date in with it.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, terrain_boundary, timeutil, validation, vocab_terrain

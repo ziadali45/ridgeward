@@ -15,8 +15,6 @@ Group chaperone ratios are guests per chaperone, rounded up, and
 bundle discounts are whole percents of the exact-cent subtotal.
 """
 
-from __future__ import annotations
-
 LOST_KINDS = (
     "phone",
     "wallet",
