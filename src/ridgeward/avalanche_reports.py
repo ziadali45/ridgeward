@@ -3,8 +3,6 @@
 avalanche records paths and missions; this module reads them
 back as the summary and per-path history a duty lead scans."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.avalanche_paths import get_path
 

@@ -4,8 +4,6 @@ Blackouts are per product: a scan on a blackout date is refused
 even when the pass is otherwise valid. The product register
 itself lives in ticket_products."""
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import records, snowmaking_common, timeutil, validation
@@ -73,12 +71,16 @@ def add_blackout(
 
 
 def list_blackouts(
-    conn: records.Connection, *, product_code: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    product_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     start, end = snowmaking_common.date_range(from_on, to_on)
     product_pk = records.record_id(get_product(conn, product_code)) if product_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _BLACKOUT_SELECT + "WHERE (? IS NULL OR b.product_id = ?) "
         "AND (? IS NULL OR b.blackout_on >= ?) AND (? IS NULL OR b.blackout_on <= ?) "
         "ORDER BY b.blackout_on, p.code",
@@ -90,8 +92,8 @@ def list_blackouts(
             timeutil.format_date(end) if end else None,
             timeutil.format_date(end) if end else None,
         ),
-    ).fetchall()
-    return [records.row_dict(row, _BLACKOUT_FIELDS) for row in rows]
+        _BLACKOUT_FIELDS,
+    )
 
 
 def remove_blackout(

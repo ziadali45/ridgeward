@@ -4,8 +4,6 @@ Split from k9_readiness: per-dog readiness judgement stays
 there; these reports aggregate it for coordinators.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import (

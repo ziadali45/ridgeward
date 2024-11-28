@@ -4,8 +4,6 @@ Every helper either returns a clean value or raises :class:`ValidationError`.
 Nothing here clamps, truncates, or substitutes a default for bad input.
 """
 
-from __future__ import annotations
-
 import re
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any

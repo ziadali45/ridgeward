@@ -6,8 +6,6 @@ earned order counts; orders refuse a supplier that is not
 active, so the register stands on its own.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.store import Store

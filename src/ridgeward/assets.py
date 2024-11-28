@@ -5,8 +5,6 @@ Money is exact USD cents; the schedule arithmetic itself lives in
 the book value frozen at retirement.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import depreciation, equipment, records, timeutil, validation, vocab, zones

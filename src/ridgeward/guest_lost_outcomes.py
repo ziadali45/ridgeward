@@ -4,8 +4,6 @@ A valuable item needs a supervisor note before it leaves the
 register by any outcome. Registering and listing found items
 stay in guest_lost."""
 
-from __future__ import annotations
-
 from ridgeward import guest_common as gc
 from ridgeward import terrain_common, timeutil, validation
 from ridgeward import vocab_guest as vocab

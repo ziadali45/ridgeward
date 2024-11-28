@@ -19,8 +19,6 @@ an active schedule at or past its meter interval, as service-due
 reads it. Every value still arrives as a bound parameter.
 """
 
-from __future__ import annotations
-
 # Open-work counts the dashboard and the metrics gauges share, stated
 # once so the two surfaces can never drift: kids incidents today the
 # parents have not been told about, open pools whose latest water

@@ -5,8 +5,6 @@ govern the same morning may not overlap, and departure counts
 derive from the headway. Routes and stops stay there.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator

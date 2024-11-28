@@ -8,8 +8,6 @@ that produced it. Rates are basis points, rounded half up on
 magnitude so a negative margin mirrors a positive one.
 """
 
-from __future__ import annotations
-
 # The trading areas in the order reconciliation states them:
 # mountain access first, then food, beds, and the rest.
 AREAS = (

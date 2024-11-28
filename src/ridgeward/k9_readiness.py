@@ -9,8 +9,6 @@ list, not just a colour. One query gathers every dog's facts; the
 blockers are judged in Python from that single result.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime, timedelta
 
 from ridgeward import (

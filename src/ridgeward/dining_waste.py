@@ -7,8 +7,6 @@ impressions. The report answers negative when any waste
 lands in its window.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import dining_stock, dining_venues, records, validation
 from ridgeward.store import Store

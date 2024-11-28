@@ -4,8 +4,6 @@ Starting earns the run against gun, source, and party checks;
 cancelling releases them. Planning and overlap rules stay in
 snow_runs."""
 
-from __future__ import annotations
-
 from ridgeward import records, snow_guns, snow_windows, timeutil, vocab_snowmaking
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.snow_runs import get_run, require_no_overlap, stop_gun

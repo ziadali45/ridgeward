@@ -9,8 +9,6 @@ terminal. Multi-agency holders are recorded by agency name when they
 are not patrol members.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing

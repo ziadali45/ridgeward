@@ -10,8 +10,6 @@ out-of-range or unchecked pools, and an out-of-range-only water
 check list that found any.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     spa_addons,
@@ -29,131 +27,124 @@ from ridgeward import (
     spa_water,
 )
 
-cmd_room_add = hc.write(spa_rooms.create_room, fields=("code name zone kind capacity", hc.NOTES))
-cmd_room_list = hc.read(spa_rooms.list_rooms, fields=("kind zone status search",))
+cmd_room_add = hc.write(spa_rooms.create_room, "code name zone kind capacity", hc.NOTES)
+cmd_room_list = hc.read(spa_rooms.list_rooms, "kind zone status search")
 cmd_room_update = hc.write(
-    spa_rooms.update_room, positional="code", fields=("name capacity status reason at notes",)
+    spa_rooms.update_room,
+    "name capacity status reason at notes",
+    positional="code",
 )
 cmd_treatment_add = hc.write(
     spa_treatments.create_treatment,
-    fields=(
-        "code name kind duration_minutes price_cents qualification",
-        ("contraindications", "contraindications", hc.split_csv),
-        hc.NOTES,
-    ),
+    "code name kind duration_minutes price_cents qualification",
+    ("contraindications", "contraindications", hc.split_csv),
+    hc.NOTES,
 )
-cmd_treatment_list = hc.read(
-    spa_treatments.list_treatments, fields=("kind qualification status search",)
-)
+cmd_treatment_list = hc.read(spa_treatments.list_treatments, "kind qualification status search")
 cmd_treatment_update = hc.write(
     spa_treatments.update_treatment,
-    positional="code",
-    fields=(
-        "name duration_minutes price_cents qualification status notes",
-        (
-            "contraindications",
-            "contraindications",
-            lambda value: hc.split_csv(value) if isinstance(value, str) else None,
-        ),
+    "name duration_minutes price_cents qualification status notes",
+    (
+        "contraindications",
+        "contraindications",
+        lambda value: hc.split_csv(value) if isinstance(value, str) else None,
     ),
+    positional="code",
 )
 cmd_therapist_add = hc.write(
     spa_therapists.create_therapist,
-    fields=(
-        "code",
-        ("member_code", "member"),
-        ("qualifications", "qualifications", hc.split_csv),
-        "turnaround_minutes",
-        hc.NOTES,
-    ),
+    "code",
+    ("member_code", "member"),
+    ("qualifications", "qualifications", hc.split_csv),
+    "turnaround_minutes",
+    hc.NOTES,
 )
-cmd_therapist_list = hc.read(
-    spa_therapists.list_therapists, fields=("status qualification search",)
-)
+cmd_therapist_list = hc.read(spa_therapists.list_therapists, "status qualification search")
 cmd_therapist_update = hc.write(
     spa_therapists.update_therapist,
-    positional="code",
-    fields=(
-        "turnaround_minutes status notes",
-        (
-            "qualifications",
-            "qualifications",
-            lambda value: hc.split_csv(value) if isinstance(value, str) else None,
-        ),
+    "turnaround_minutes status notes",
+    (
+        "qualifications",
+        "qualifications",
+        lambda value: hc.split_csv(value) if isinstance(value, str) else None,
     ),
+    positional="code",
 )
 cmd_shift_add = hc.write(
     spa_shifts.create_shift,
-    fields=("code", ("therapist_code", "therapist"), "starts_at ends_at", hc.NOTES),
+    "code",
+    ("therapist_code", "therapist"),
+    "starts_at ends_at",
+    hc.NOTES,
 )
-cmd_shift_list = hc.read(
-    spa_shifts.list_shifts, fields=(("therapist_code", "therapist"), "from_on to_on")
-)
+cmd_shift_list = hc.read(spa_shifts.list_shifts, ("therapist_code", "therapist"), "from_on to_on")
 cmd_booking_add = hc.write(
     spa_booking_create.create_booking,
-    fields=(
-        "code",
-        ("treatment_code", "treatment"),
-        ("room_code", "room"),
-        ("therapist_code", "therapist"),
-        ("guest_name", "guest"),
-        "starts_at party_size",
-        ("guest_conditions", "conditions", hc.split_csv),
-        "member_discount",
-        ("package_code", "package"),
-        hc.blank("contact"),
-        hc.NOTES,
-    ),
+    "code",
+    ("treatment_code", "treatment"),
+    ("room_code", "room"),
+    ("therapist_code", "therapist"),
+    ("guest_name", "guest"),
+    "starts_at party_size",
+    ("guest_conditions", "conditions", hc.split_csv),
+    "member_discount",
+    ("package_code", "package"),
+    hc.blank("contact"),
+    hc.NOTES,
 )
 cmd_booking_list = hc.read(
     spa_bookings.list_bookings,
-    fields=(
-        ("therapist_code", "therapist"),
-        ("room_code", "room"),
-        ("treatment_code", "treatment"),
-        "status from_on to_on search",
-    ),
+    ("therapist_code", "therapist"),
+    ("room_code", "room"),
+    ("treatment_code", "treatment"),
+    "status from_on to_on search",
 )
 cmd_booking_status = hc.write(
     spa_booking_status.set_booking_status,
+    "reason",
+    ("settled_at_text", "at"),
     positional="code status",
-    fields=("reason", ("settled_at_text", "at")),
 )
 cmd_package_add = hc.write(
     spa_packages.create_package,
-    fields=(
-        "code",
-        ("guest_name", "guest"),
-        "sessions_total price_cents expires_on",
-        ("treatment_code", "treatment"),
-        "purchased_on",
-        hc.NOTES,
-    ),
+    "code",
+    ("guest_name", "guest"),
+    "sessions_total price_cents expires_on",
+    ("treatment_code", "treatment"),
+    "purchased_on",
+    hc.NOTES,
 )
 cmd_package_list = hc.read(
     spa_packages.list_packages,
-    fields=("status", ("guest_name", "guest"), ("guest_search", "search"), "from_on to_on"),
+    "status",
+    ("guest_name", "guest"),
+    ("guest_search", "search"),
+    "from_on to_on",
 )
-cmd_package_cancel = hc.write(
-    spa_package_cancel.cancel_package, positional="code", fields=("reason",)
-)
+cmd_package_cancel = hc.write(spa_package_cancel.cancel_package, "reason", positional="code")
 cmd_addon_add = hc.write(
     spa_addons.add_addon,
-    fields=(("booking_code", "booking"), "name kind quantity unit_price_cents", hc.NOTES),
+    ("booking_code", "booking"),
+    "name kind quantity unit_price_cents",
+    hc.NOTES,
 )
 cmd_water_check_add = hc.write(
     spa_water.record_water_check,
-    fields=(("room_code", "room"), "chlorine_x10 ph_x10 temperature_x10 at", hc.NOTES),
+    ("room_code", "room"),
+    "chlorine_x10 ph_x10 temperature_x10 at",
+    hc.NOTES,
 )
 cmd_water_check_list = hc.read(
     spa_water.list_water_checks,
-    fields=(("room_code", "room"), "out_of_range_only from_on to_on"),
+    ("room_code", "room"),
+    "out_of_range_only from_on to_on",
     negative=hc.flag_rows_negative("out_of_range_only"),
 )
 cmd_summary = hc.attention_read(spa_reports.summary, "as_of")
 cmd_revenue = hc.read(
     spa_reports.revenue,
-    fields=(("grouping", "by"), "from_on to_on"),
+    ("grouping", "by"),
+    "from_on to_on",
     negative=hc.key_negative("refunds_total"),
 )
 cmd_utilisation = hc.attention_read(spa_utilisation.utilisation, "from_on to_on")

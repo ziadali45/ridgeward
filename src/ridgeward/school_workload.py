@@ -4,8 +4,6 @@ Workload states each instructor's booked teaching against the
 window; overdue lists enrolments and rentals past their stated
 dates. Summary and revenue stay in school_reports."""
 
-from __future__ import annotations
-
 from ridgeward import records, school_common, timeutil
 from ridgeward.school_revenue import _range_bounds
 
@@ -15,7 +13,23 @@ def workload(
 ) -> list[dict[str, object]]:
     """Per-instructor sessions, minutes, students, and gross in a window."""
     start, end = _range_bounds(from_on, to_on)
-    rows = conn.execute(
+    fields = (
+        "instructor_code",
+        "instructor_name",
+        "cert_level",
+        "status",
+        "bookings",
+        "students",
+        "live",
+        "completed",
+        "cancelled",
+        "no_shows",
+        "gross_cents",
+        "sessions",
+        "minutes",
+    )
+    return records.list_rows(
+        conn,
         "SELECT i.code AS instructor_code, m.name AS instructor_name, "
         "i.cert_level AS cert_level, i.status AS status, "
         "COUNT(b.id) AS bookings, "
@@ -41,23 +55,8 @@ def workload(
         "ON s.instructor_id = i.id "
         "GROUP BY i.id ORDER BY minutes DESC, i.code",
         (start,) * 2 + (end,) * 2 + (start,) * 2 + (end,) * 2,
-    ).fetchall()
-    fields = (
-        "instructor_code",
-        "instructor_name",
-        "cert_level",
-        "status",
-        "bookings",
-        "students",
-        "live",
-        "completed",
-        "cancelled",
-        "no_shows",
-        "gross_cents",
-        "sessions",
-        "minutes",
+        fields,
     )
-    return [records.row_dict(row, fields) for row in rows]
 
 
 def overdue(conn: records.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:

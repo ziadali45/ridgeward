@@ -5,8 +5,6 @@ slots stay there; whether one member may take one seat, and
 the stable rejection category when not, is judged here.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import schedule_clock, timeutil, vocab

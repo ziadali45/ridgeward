@@ -1,7 +1,5 @@
 """Argument definitions for the wellness group."""
 
-from __future__ import annotations
-
 from ridgeward import handlers_wellness as h
 from ridgeward import vocab_wellness
 from ridgeward.parser_spec import Leaf, spec_adder

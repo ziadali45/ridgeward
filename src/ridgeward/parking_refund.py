@@ -5,8 +5,6 @@ there; a refund ends the permit so entry scans no longer
 match it, without rewriting stays already bound to it.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.errors import ConflictError, StateTransitionError

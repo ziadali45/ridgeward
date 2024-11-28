@@ -8,8 +8,6 @@ terminal that happened to run the command. Messages are the same
 operator-facing text the CLI prints; no record contents are stored.
 """
 
-from __future__ import annotations
-
 JOURNAL_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         22,

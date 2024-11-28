@@ -12,8 +12,6 @@ implementation would be a second chance to drift by a cent or
 an audit row.
 """
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc

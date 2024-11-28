@@ -8,8 +8,6 @@ totals without payments behind them are exposure, not
 receivables, and stay out.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

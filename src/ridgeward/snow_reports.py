@@ -7,8 +7,6 @@ derived rates reuse the same round-half-up integer division as the
 run records, so a report never disagrees with the runs under it.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 

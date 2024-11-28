@@ -7,8 +7,6 @@ occupying booking refuses the slot -- the same checks at
 creation, change, and confirmation.
 """
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 
 from ridgeward import records, timeutil, tour_common

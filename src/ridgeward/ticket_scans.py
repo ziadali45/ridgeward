@@ -10,8 +10,6 @@ never deducts. A duplicate is flagged on the record as well as
 refused, so pass-back attempts stay visible in reports.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     records,
     snowmaking_common,

@@ -5,8 +5,6 @@ exposure, and vendor scorecards -- exact cents and days throughout,
 derived from the registers the domain commands maintain.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

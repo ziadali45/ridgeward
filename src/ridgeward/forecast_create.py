@@ -8,8 +8,6 @@ earlier bulletin as the starting draft the author then edits.
 Publication gates stay in ``forecast_publish``.
 """
 
-from __future__ import annotations
-
 from ridgeward import forecast_regions, members, records, timeutil, validation
 from ridgeward.errors import ConflictError
 from ridgeward.forecast import get_bulletin, validate_window

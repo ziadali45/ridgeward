@@ -3,8 +3,6 @@
 Split from ``register_lists``: incident rows and their
 filtered listing; the generic window listing stays there."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import records, validation

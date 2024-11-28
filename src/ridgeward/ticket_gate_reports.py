@@ -7,8 +7,6 @@ stay in ``ticket_reports``. A gate report with refusals and
 passes about to expire answer negative, as documented there.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import timedelta
 

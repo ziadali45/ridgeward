@@ -7,8 +7,6 @@ inspection, so the work crew never hands a feature straight back to
 the public.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, terrain_features, timeutil, validation, vocab_terrain
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

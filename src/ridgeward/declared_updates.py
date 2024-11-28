@@ -5,8 +5,6 @@ correction declarations live here, and ``declared_creates``
 re-exports ``updater`` so area modules keep one import home.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable, Mapping
 
 from ridgeward import dining_common as dc

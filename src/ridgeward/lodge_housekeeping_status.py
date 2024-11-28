@@ -8,8 +8,6 @@ task to ``pending`` with the reason stated and the attempt counted.
 Task creation and listing stay in ``lodge_housekeeping``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.lodge_common import move_status, register

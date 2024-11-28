@@ -6,8 +6,6 @@ reports declare their leaves here; plant and fleet reports
 stay with the group adder there.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_ops_analytics as h
 from ridgeward.parser_spec import Leaf
 

@@ -6,8 +6,6 @@ exact cents billed on live invoices against cents collected,
 and the overdue invoices with their combined balance.
 """
 
-from __future__ import annotations
-
 from ridgeward import records
 from ridgeward.billing import list_invoices
 

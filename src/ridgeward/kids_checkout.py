@@ -7,8 +7,6 @@ fee per started 15 minutes settle on the row in the same
 transaction as the release.
 """
 
-from __future__ import annotations
-
 from ridgeward.kids_attendance import _attendance_for, _get_attendance
 from ridgeward.kids_common import ConflictError, ValidationError, clean_person, dc, timeutil
 from ridgeward.kids_enrolments import get_enrolment

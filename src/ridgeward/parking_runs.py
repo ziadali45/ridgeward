@@ -9,8 +9,6 @@ decides what counts as late. Cancelling is a finish with no actual
 times and no passengers, kept as history rather than deleted.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import members, records, snowmaking_common, timeutil, validation
 from ridgeward.errors import ConflictError

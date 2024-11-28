@@ -4,8 +4,6 @@ forecast_content holds ratings and problems; this module
 holds the evidence behind a bulletin and the diff between
 two bulletins, detail included."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import forecast, forecast_editing, records, timeutil, validation, vocab

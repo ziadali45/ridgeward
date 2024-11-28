@@ -6,8 +6,6 @@ Patrol, wellness, snowmaking, facilities, lifts, school, and
 events sources stay in ``briefing_sources``.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import (

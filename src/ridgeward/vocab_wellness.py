@@ -6,8 +6,6 @@ Thresholds are minutes, never float hours, so every comparison the
 reports make is exact integer arithmetic.
 """
 
-from __future__ import annotations
-
 # Field exposure kinds. ``patrol`` and ``rescue`` are operational duty,
 # ``training`` and ``avalanche_control`` are planned field work, and
 # ``lift_ops`` covers lift evacuation and loading support.

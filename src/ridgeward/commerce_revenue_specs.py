@@ -10,8 +10,6 @@ several fields that sum (parking's permit, exit, and tow
 money; lodge's room, charges, and fees).
 """
 
-from __future__ import annotations
-
 import sqlite3
 from collections.abc import Callable
 

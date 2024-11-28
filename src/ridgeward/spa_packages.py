@@ -13,8 +13,6 @@ the package itself is terminal and states why; sessions already
 redeemed stay redeemed.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.declared_creates import parent_prepare

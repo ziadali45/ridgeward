@@ -6,8 +6,6 @@ while the elevation-band danger movement -- averages, halves,
 and the earliest-to-latest headline -- reads on its own.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import timeutil, vocab

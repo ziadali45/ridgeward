@@ -6,8 +6,6 @@ cancelled, and scheduled runs, boarded against seats offered,
 and delay split into late and on-time by the stated thresholds.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_common as dc

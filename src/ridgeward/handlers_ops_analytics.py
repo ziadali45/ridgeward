@@ -5,8 +5,6 @@ exits 1 when its ``attention`` count is non-zero: the number names
 exactly what needs a human, and a quiet report stays exit 0.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_common as hc
 from ridgeward import (
     ops_facility_procurement,

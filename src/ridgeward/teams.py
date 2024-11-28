@@ -5,8 +5,6 @@ to two incidents is exactly the double-booking a dispatcher must never
 make silently. Rosters live in ``team_members``.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError

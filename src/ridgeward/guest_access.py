@@ -12,8 +12,6 @@ windows sharing an endpoint allowed. Completed is earned from
 confirmed, never reached directly from requested.
 """
 
-from __future__ import annotations
-
 from functools import partial
 
 from ridgeward import members, records, school_rentals, snowmaking_common, timeutil, validation

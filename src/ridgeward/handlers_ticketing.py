@@ -5,8 +5,6 @@ composed detail views stay explicit. A refused scan is recorded
 and still answers negative, as do the problem reports.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc
@@ -25,73 +23,75 @@ from ridgeward import (
 
 cmd_product_add = hc.write(
     ticket_products.create_product,
-    fields=(
-        "code name kind price_cents age_band validity_days points min_age max_age",
-        ("zone_code", "zone"),
-        "refund_cutoff_on",
-        hc.NOTES,
-    ),
+    "code name kind price_cents age_band validity_days points min_age max_age",
+    ("zone_code", "zone"),
+    "refund_cutoff_on",
+    hc.NOTES,
 )
-cmd_product_list = hc.read(
-    ticket_products.list_products,
-    fields=("status kind age_band", hc.ZONE, "search"),
-)
+cmd_product_list = hc.read(ticket_products.list_products, "status kind age_band", hc.ZONE, "search")
 cmd_product_update = hc.write(
     ticket_products.update_product,
+    "name price_cents status notes",
     positional="code",
-    fields=("name price_cents status notes",),
 )
 cmd_blackout_add = hc.write(
     ticket_blackouts.add_blackout,
-    fields=(("product_code", "product"), "blackout_on reason", hc.NOTES),
+    ("product_code", "product"),
+    "blackout_on reason",
+    hc.NOTES,
 )
 cmd_blackout_list = hc.read(
     ticket_blackouts.list_blackouts,
-    fields=(("product_code", "product"), "from_on to_on"),
+    ("product_code", "product"),
+    "from_on to_on",
 )
 cmd_blackout_remove = hc.write(
     ticket_blackouts.remove_blackout,
-    fields=(("product_code", "product"), "blackout_on"),
+    ("product_code", "product"),
+    "blackout_on",
 )
 cmd_gate_add = hc.write(
     ticket_gates.create_gate,
-    fields=("code", hc.ZONE, "name points_cost duplicate_window_minutes status", hc.NOTES),
+    "code",
+    hc.ZONE,
+    "name points_cost duplicate_window_minutes status",
+    hc.NOTES,
 )
-cmd_gate_list = hc.read(ticket_gates.list_gates, fields=("status", hc.ZONE, "search"))
+cmd_gate_list = hc.read(ticket_gates.list_gates, "status", hc.ZONE, "search")
 cmd_gate_update = hc.write(
     ticket_gates.update_gate,
+    "name points_cost duplicate_window_minutes status notes",
     positional="code",
-    fields=("name points_cost duplicate_window_minutes status notes",),
 )
 cmd_sell = hc.write(
     ticket_sale_create.sell_pass,
+    ("product_code", "product"),
+    ("holder_name", "holder"),
+    "birth_date channel sold_on valid_from discount_pct commission_pct",
+    ("partner_name", "partner"),
+    hc.NOTES,
     positional="code",
-    fields=(
-        ("product_code", "product"),
-        ("holder_name", "holder"),
-        "birth_date channel sold_on valid_from discount_pct commission_pct",
-        ("partner_name", "partner"),
-        hc.NOTES,
-    ),
 )
 cmd_pass_list = hc.read(
     ticket_passes.list_passes,
-    fields=(
-        "status",
-        ("product_code", "product"),
-        "kind age_band channel search",
-    ),
+    "status",
+    ("product_code", "product"),
+    "kind age_band channel search",
 )
-cmd_pass_status = hc.write(ticket_passes.set_pass_status, positional="code status", fields=("on",))
+cmd_pass_status = hc.write(ticket_passes.set_pass_status, "on", positional="code status")
 cmd_pass_expire = hc.write(
-    ticket_passes.expire_passes, fields=("as_of",), negative=hc.key_negative("expired_count")
+    ticket_passes.expire_passes,
+    "as_of",
+    negative=hc.key_negative("expired_count"),
 )
 cmd_sale_list = hc.read(
     ticket_sales.list_sales,
-    fields=("channel", ("product_code", "product"), "from_on to_on search"),
+    "channel",
+    ("product_code", "product"),
+    "from_on to_on search",
 )
 cmd_sale_show = hc.read(ticket_sales.get_sale, positional="code")
-cmd_refund = hc.write(ticket_refunds.refund_pass, positional="code", fields=("on reason",))
+cmd_refund = hc.write(ticket_refunds.refund_pass, "on reason", positional="code")
 
 
 def _scan_refused(payload: object, _args: argparse.Namespace) -> bool:
@@ -100,28 +100,27 @@ def _scan_refused(payload: object, _args: argparse.Namespace) -> bool:
 
 cmd_scan = hc.write(
     ticket_scans.record_scan,
-    fields=(("pass_code", "pass"), ("gate_code", "gate"), "at", hc.NOTES),
+    ("pass_code", "pass"),
+    ("gate_code", "gate"),
+    "at",
+    hc.NOTES,
     negative=_scan_refused,
 )
 cmd_scan_list = hc.read(
     ticket_scans.list_scans,
-    fields=(
-        ("pass_code", "pass"),
-        ("gate_code", "gate"),
-        "result reason from_on to_on",
-    ),
+    ("pass_code", "pass"),
+    ("gate_code", "gate"),
+    "result reason from_on to_on",
 )
 cmd_summary = hc.attention_read(ticket_reports.summary, "as_of")
-cmd_revenue = hc.read(ticket_reports.revenue, fields=("by from_on to_on",))
+cmd_revenue = hc.read(ticket_reports.revenue, "by from_on to_on")
 cmd_gate_report = hc.read(
     ticket_gate_reports.gate_report,
-    fields=("from_on to_on",),
+    "from_on to_on",
     negative=hc.key_negative("refusals_total"),
 )
-cmd_expiring = hc.read(
-    ticket_gate_reports.expiring, fields=("as_of within_days",), negative=hc.rows_negative
-)
-cmd_points_liability = hc.read(ticket_gate_reports.points_liability, fields=("as_of",))
+cmd_expiring = hc.read(ticket_gate_reports.expiring, "as_of within_days", negative=hc.rows_negative)
+cmd_points_liability = hc.read(ticket_gate_reports.points_liability, "as_of")
 
 
 cmd_product_show = hc.detail(

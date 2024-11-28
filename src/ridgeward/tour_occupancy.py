@@ -5,8 +5,6 @@ capacity, and guide load flags any guide over the daily
 tour-minute ceiling however the day splits. Day summary and
 revenue stay in tour_reports."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward.dining_reports_common import dc

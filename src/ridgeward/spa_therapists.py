@@ -12,8 +12,6 @@ Qualifications are stored in vocabulary order; an unknown value
 or a repeat is refused rather than silently cleaned up.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError

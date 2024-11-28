@@ -11,8 +11,6 @@ unexpired points remain on the closing date, so points are
 never silently forfeited by an account move.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import dining_common as dc

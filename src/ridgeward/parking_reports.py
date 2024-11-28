@@ -13,8 +13,6 @@ with any lot full, and a shuttle report with cancellations or late
 runs exit 1 so the desk sees them in the exit code.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_common as dc

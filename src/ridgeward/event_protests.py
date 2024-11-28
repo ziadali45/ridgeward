@@ -9,8 +9,6 @@ it changes nothing but the protest itself. Either way the decision
 is final: a decided protest cannot be decided again.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import event_entries, event_register, event_results, records, timeutil, validation
@@ -120,9 +118,10 @@ def list_protests(
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab.PROTEST_STATUSES)
     event_pk = records.record_id(event_register.get_event(conn, event_code)) if event_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _PROTEST_SELECT + "WHERE (? IS NULL OR pr.event_id = ?) AND (? IS NULL OR pr.status = ?) "
         "ORDER BY pr.filed_at, pr.code",
         (event_pk, event_pk, clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _PROTEST_FIELDS) for row in rows]
+        _PROTEST_FIELDS,
+    )

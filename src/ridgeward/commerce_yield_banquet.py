@@ -7,8 +7,6 @@ neither flatters nor sinks the rate, while enquiry share
 and deposit coverage state how much pipeline is undecided.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

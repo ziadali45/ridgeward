@@ -8,8 +8,6 @@ transition checks, and the checked narrowing of nested record shapes.
 ``records`` re-exports these names, so call sites keep one namespace.
 """
 
-from __future__ import annotations
-
 import re
 import sqlite3
 from collections.abc import Callable, Mapping

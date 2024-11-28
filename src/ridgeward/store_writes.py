@@ -8,8 +8,6 @@ boundaries. Call sites still state their literal SQL, values,
 and detail; only the pairing is shared.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from collections.abc import Callable
 

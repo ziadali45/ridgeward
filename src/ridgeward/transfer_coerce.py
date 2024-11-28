@@ -7,8 +7,6 @@ and earned-status gates stay there. A wrong type fails
 loudly with a stable code instead of being coerced.
 """
 
-from __future__ import annotations
-
 from typing import NoReturn
 
 from ridgeward.errors import ValidationError

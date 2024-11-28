@@ -16,8 +16,6 @@ it is derived from live guests against the capacity snapshotted
 onto the departure when it was scheduled.
 """
 
-from __future__ import annotations
-
 PRODUCT_KINDS = ("snowcat", "guided_ski", "snowshoe", "night")
 PRODUCT_STATUSES = ("active", "retired")
 # Retiring stops new departures; it never rewrites scheduled ones,

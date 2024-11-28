@@ -11,8 +11,6 @@ the area rules stay in the service, work, inspection, operations,
 and report modules; only the shared mechanics live here.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime, timedelta
 
 from ridgeward import fleet, records, snowmaking_common, timeutil, validation, vocab_fleet

@@ -5,8 +5,6 @@ cleaning helpers for the facility modules live here beside the
 register they serve.
 """
 
-from __future__ import annotations
-
 import re
 from datetime import date
 

@@ -6,8 +6,6 @@ of patient records may not exceed the incident's declared patient count,
 so the rescue record and the care record cannot silently disagree.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, records, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.patient_reports import patient_outcomes, patient_summary

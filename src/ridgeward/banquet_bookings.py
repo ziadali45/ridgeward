@@ -17,8 +17,6 @@ since the enquiry block it. Cancellation settles on exact
 tiers by whole days of notice against what was actually paid.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_window import _event_window, check_holds

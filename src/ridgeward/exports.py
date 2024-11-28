@@ -5,8 +5,6 @@ contract: an exported file can be edited and imported back, so
 both sides read the same tuples there.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import (

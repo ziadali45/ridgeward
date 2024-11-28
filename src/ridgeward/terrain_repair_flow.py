@@ -4,8 +4,6 @@ Split from terrain_repairs: opening and listing repairs stay
 there; assigning a member and advancing status live here.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     members,
     records,

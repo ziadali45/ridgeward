@@ -22,8 +22,6 @@ attached for context. An empty attention list is the only quiet
 morning; the handler answers negative whenever it is not empty.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dashboard, error_journal_reports, fatigue, readiness, timeutil

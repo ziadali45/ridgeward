@@ -11,8 +11,6 @@ exact cents, never absorbed. The order's status is earned --
 a line is refused rather than quietly inflating stock.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import refuse

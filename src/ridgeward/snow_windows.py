@@ -8,8 +8,6 @@ otherwise. Planned runs may only attach to a window that is not
 unsuitable, and must sit inside it.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking

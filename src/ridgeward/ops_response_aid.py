@@ -5,8 +5,6 @@ evacuation performance states completed evacuations against
 their chair counts. K9, radio, and volunteer reports stay in
 ops_response_reports."""
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date, datetime
 

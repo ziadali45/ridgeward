@@ -9,8 +9,6 @@ derivation gates the daily open command, so what the register shows
 is what opening enforces.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime
 
 from ridgeward import records, snowmaking_common, terrain_common, timeutil, validation

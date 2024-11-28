@@ -5,8 +5,6 @@ what members declare about themselves. Unavailable always
 wins, a windowed declaration only covers its window, and no
 declaration means ordinarily available."""
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.schedule_clock import format_clock, parse_clock

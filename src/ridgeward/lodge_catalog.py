@@ -11,8 +11,6 @@ reservations already sold; confirmation and check-in
 re-check the catalogue state they depend on.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import parent_prepare

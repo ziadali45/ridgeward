@@ -7,8 +7,6 @@ is exact to the cent, restocks or shrinks the units, and nets
 any exchange against the refund in one transaction.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import dining_common as dc

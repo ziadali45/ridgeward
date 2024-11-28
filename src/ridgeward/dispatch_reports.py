@@ -5,8 +5,6 @@ reads the assignment record back -- how load spread across
 teams over a window. Response-time percentiles live in
 ``dispatch_response_times``."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, vocab
 from ridgeward.dispatch_response_times import elapsed_minutes
 

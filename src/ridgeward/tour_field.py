@@ -16,8 +16,6 @@ completed -- with kind, severity, guests affected, and, for a
 turnaround, the exact minutes the decision cost the tour.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError

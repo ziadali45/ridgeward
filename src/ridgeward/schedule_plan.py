@@ -6,8 +6,6 @@ module reads that record back; filling the seats greedily
 lives in ``schedule_plan_generate``.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     records,
     validation,

@@ -7,8 +7,6 @@ spent, and the booked pipeline by service month. Every
 figure is exact cents or points on a stated anchor date.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

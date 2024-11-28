@@ -7,8 +7,6 @@ they are the same rules (active member, no future install date, audited updates)
 under a second name.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime, timedelta
 
 from ridgeward import records, terrain_common, timeutil, validation, vocab_snowmaking

@@ -8,8 +8,6 @@ in canonical compass order so two forecasters describing
 the same slope produce the same row.
 """
 
-from __future__ import annotations
-
 from ridgeward import forecast, forecast_editing, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError
 from ridgeward.forecast_content import list_problems, parse_aspects

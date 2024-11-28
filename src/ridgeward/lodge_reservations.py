@@ -10,8 +10,6 @@ settles on exact day tiers against the deposit held, and a
 no-show keeps the first night.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError

@@ -13,8 +13,6 @@ state too: a housekeeping task for it was cleaned and then
 passed inspection; no manual status move can assert it.
 """
 
-from __future__ import annotations
-
 from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
 
 PROPERTY_KINDS = ("hotel", "lodge", "chalet", "hostel", "apartment")

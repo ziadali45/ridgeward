@@ -4,8 +4,6 @@ Follow-ups list patients whose care still owes a stated next
 step, by how long it has waited. The patient register,
 outcomes, and summary stay in patients."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 
 

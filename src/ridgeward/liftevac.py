@@ -6,8 +6,6 @@ event counters move in the same transaction as the batch that caused
 them, so progress can never drift from the chair log.
 """
 
-from __future__ import annotations
-
 from ridgeward import evacplans, incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.liftevac_queries import get_event

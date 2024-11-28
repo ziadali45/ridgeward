@@ -10,8 +10,6 @@ so recovery only lifts a hold the rule itself imposed, never a
 manual one.
 """
 
-from __future__ import annotations
-
 from ridgeward import records
 from ridgeward import vocab_facilities as vocab
 from ridgeward.store import Store
