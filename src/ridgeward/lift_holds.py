@@ -5,8 +5,6 @@ stay there; holds are the day downtime, measured in exact
 minutes between hold and resume.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import lift_moves, lifts_common, records, timeutil, validation

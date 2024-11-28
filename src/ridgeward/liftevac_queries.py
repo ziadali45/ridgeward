@@ -5,8 +5,6 @@ record batch, advance) stay there and read back through
 get_event here, so progress is computed in one place.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab
 
 EVENT_SELECT = (

@@ -6,8 +6,6 @@ exact hundredths (``average_score_x100``), never floats,
 so a 4.33 average reads 433 in every consumer.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import snowmaking_common, timeutil, validation

@@ -5,12 +5,44 @@ points, spa package sessions, and parking permits guests hold
 but have not spent. Receivables ageing stays there.
 """
 
-from __future__ import annotations
-
 import sqlite3
+from datetime import timedelta
 
 from ridgeward import commerce_common as cc
-from ridgeward import timeutil
+from ridgeward import timeutil, validation
+from ridgeward.loyalty_liability import liability
+
+
+def _spa_sessions_row(conn: sqlite3.Connection, day: str, horizon: str) -> dict[str, object]:
+    """Unused spa package sessions, prorated from package price.
+
+    Each active package contributes its remaining sessions at
+    the per-session share of what was paid; sessions in a
+    package expiring inside the horizon count as expiring.
+    """
+    units = value = expiring_units = expiring_value = 0
+    for package in cc.query(
+        conn,
+        "SELECT sessions_total, sessions_used, price_cents, expires_on "
+        "FROM spa_packages WHERE status = 'active' AND expires_on >= ?",
+        (day,),
+    ):
+        remaining = int(package["sessions_total"]) - int(package["sessions_used"])
+        if remaining <= 0:
+            continue
+        worth = cc.per_unit(int(package["price_cents"]) * remaining, int(package["sessions_total"]))
+        units += remaining
+        value += worth
+        if str(package["expires_on"]) <= horizon:
+            expiring_units += remaining
+            expiring_value += worth
+    return {
+        "group": "spa_sessions",
+        "units": units,
+        "value_cents": value,
+        "expiring_units": expiring_units,
+        "expiring_value_cents": expiring_value,
+    }
 
 
 def unused_value(
@@ -29,11 +61,6 @@ def unused_value(
     value exits 1, because breakage should be a decision,
     not a surprise.
     """
-    from datetime import timedelta
-
-    from ridgeward import validation
-    from ridgeward.loyalty_liability import liability
-
     anchor = cc.as_of_day(as_of)
     day = cc.day_text(anchor)
     horizon = cc.day_text(anchor + timedelta(days=30))
@@ -65,31 +92,7 @@ def unused_value(
             "expiring_value_cents": int(ticket["expiring"]) * value,
         }
     )
-    spa_units = spa_value = spa_expiring_units = spa_expiring_value = 0
-    for package in cc.query(
-        conn,
-        "SELECT sessions_total, sessions_used, price_cents, expires_on "
-        "FROM spa_packages WHERE status = 'active' AND expires_on >= ?",
-        (day,),
-    ):
-        remaining = int(package["sessions_total"]) - int(package["sessions_used"])
-        if remaining <= 0:
-            continue
-        worth = cc.per_unit(int(package["price_cents"]) * remaining, int(package["sessions_total"]))
-        spa_units += remaining
-        spa_value += worth
-        if str(package["expires_on"]) <= horizon:
-            spa_expiring_units += remaining
-            spa_expiring_value += worth
-    rows.append(
-        {
-            "group": "spa_sessions",
-            "units": spa_units,
-            "value_cents": spa_value,
-            "expiring_units": spa_expiring_units,
-            "expiring_value_cents": spa_expiring_value,
-        }
-    )
+    rows.append(_spa_sessions_row(conn, day, horizon))
     permit_units = permit_value = permit_expiring_units = permit_expiring_value = 0
     for permit in cc.query(
         conn,

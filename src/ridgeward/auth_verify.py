@@ -9,8 +9,6 @@ set in ``auth``, so disabling or rotating a credential clears it for
 both sides. Fail closed throughout, as ``auth`` documents.
 """
 
-from __future__ import annotations
-
 import hashlib
 import hmac
 import sqlite3

@@ -7,8 +7,6 @@ the same room type are refused, touching windows allowed,
 so nightly pricing always finds at most one multiplier.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError

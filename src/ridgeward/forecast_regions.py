@@ -6,8 +6,6 @@ suspended region keeps its bulletin history and drafts, yet nothing
 new may publish for it until it is reactivated.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab, zones
 from ridgeward.register_lists import listing
 from ridgeward.store import Store

@@ -1,7 +1,5 @@
 """Shared mechanics for the boundary and terrain-park modules."""
 
-from __future__ import annotations
-
 from datetime import date, datetime
 
 from ridgeward import records, timeutil

@@ -5,8 +5,6 @@ dog owes the target minutes in each ISO week, and the weekly report
 names the dogs below it, including dogs with no sessions at all.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import k9_common, members, records, timeutil, validation, vocab_k9
@@ -75,8 +73,13 @@ def add_training(
 
 
 def list_training(
-    conn: records.Connection, *, dog_code: str | None = None, handler_code: str | None = None,
-    kind: str | None = None, from_on: str | None = None, to_on: str | None = None
+    conn: records.Connection,
+    *,
+    dog_code: str | None = None,
+    handler_code: str | None = None,
+    kind: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     clean_kind = validation.optional_choice(kind, "kind", vocab_k9.TRAINING_KINDS)
     dog_pk = records.record_id(k9_common.get_dog(conn, dog_code)) if dog_code else None
@@ -85,7 +88,8 @@ def list_training(
     end = timeutil.parse_date(to_on, "to_on") if to_on else None
     if start is not None and end is not None and end < start:
         raise ValidationError("to_on must not precede from_on", code="date_window_invalid")
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _TRAINING_SELECT + "WHERE (? IS NULL OR t.dog_id = ?) AND (? IS NULL OR t.handler_id = ?) "
         "AND (? IS NULL OR t.kind = ?) AND (? IS NULL OR t.on_date >= ?) "
         "AND (? IS NULL OR t.on_date <= ?) ORDER BY t.on_date, t.id",
@@ -98,8 +102,8 @@ def list_training(
             clean_kind,
             *k9_common.window_params(start, end),
         ),
-    ).fetchall()
-    return [records.row_dict(row, _TRAINING_FIELDS) for row in rows]
+        _TRAINING_FIELDS,
+    )
 
 
 def weekly_training(

@@ -8,8 +8,6 @@ Credential management itself (bootstrap, add, enable, rotate)
 stays in ``auth``, which re-exports these names.
 """
 
-from __future__ import annotations
-
 import getpass
 import hashlib
 import os

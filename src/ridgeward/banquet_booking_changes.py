@@ -10,9 +10,7 @@ live booking can still take, plus the staffing plan and
 live-booking guard its sibling modules read.
 """
 
-from __future__ import annotations
-
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
@@ -48,6 +46,32 @@ def require_live_booking(booking: dict[str, object], action: str) -> None:
             f"booking {booking['code']} is {booking['status']} and cannot {action}",
             code="booking_not_live",
         )
+
+
+def _event_window(
+    booking: dict[str, object], starts_at: str | None, ends_at: str | None
+) -> tuple[datetime, datetime]:
+    """The rescheduled window, or the stored one, bounds enforced.
+
+    Either end may move alone; the pair must still be a
+    positive window inside the maximum event length.
+    """
+    starts = (
+        timeutil.parse_datetime(starts_at, "starts_at")
+        if starts_at is not None
+        else timeutil.parse_stored_datetime(str(booking["starts_at"]))
+    )
+    ends = (
+        timeutil.parse_datetime(ends_at, "ends_at")
+        if ends_at is not None
+        else timeutil.parse_stored_datetime(str(booking["ends_at"]))
+    )
+    if ends <= starts or ends - starts > timedelta(minutes=MAX_EVENT_MINUTES):
+        raise ValidationError(
+            f"the event window must be positive and within {MAX_EVENT_MINUTES} minutes",
+            code="invalid_window",
+        )
+    return starts, ends
 
 
 def update_booking(
@@ -103,21 +127,7 @@ def update_booking(
             coordinator = require_active_coordinator(store.conn, coordinator_code)
         elif booking["coordinator_code"]:
             coordinator = get_coordinator(store.conn, str(booking["coordinator_code"]))
-        starts = (
-            timeutil.parse_datetime(starts_at, "starts_at")
-            if starts_at is not None
-            else timeutil.parse_stored_datetime(str(booking["starts_at"]))
-        )
-        ends = (
-            timeutil.parse_datetime(ends_at, "ends_at")
-            if ends_at is not None
-            else timeutil.parse_stored_datetime(str(booking["ends_at"]))
-        )
-        if ends <= starts or ends - starts > timedelta(minutes=MAX_EVENT_MINUTES):
-            raise ValidationError(
-                f"the event window must be positive and within {MAX_EVENT_MINUTES} minutes",
-                code="invalid_window",
-            )
+        starts, ends = _event_window(booking, starts_at, ends_at)
         check_holds(
             store.conn,
             space=space,

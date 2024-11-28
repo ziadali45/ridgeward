@@ -7,8 +7,6 @@ spliced from the per-area tuples (the metrics allowlist in
 observability), never taken from user input.
 """
 
-from __future__ import annotations
-
 # Coded tables of the newest areas, named once: the metrics
 # allowlist in observability splices these same tuples instead of
 # restating every table name a second time.

@@ -6,8 +6,6 @@ The domain layer never reads the environment; it receives a
 The actor and log level follow the same flag-then-environment pattern.
 """
 
-from __future__ import annotations
-
 import os
 from dataclasses import dataclass
 from pathlib import Path

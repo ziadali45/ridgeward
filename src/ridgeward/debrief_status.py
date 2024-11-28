@@ -6,8 +6,6 @@ explicit statement that there were none. Scheduling and
 listing stay in ``debriefs``.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab_debrief
 from ridgeward.debriefs import get_debrief
 from ridgeward.errors import ConflictError, ValidationError

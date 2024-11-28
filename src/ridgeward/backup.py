@@ -6,8 +6,6 @@ existing file unless explicitly forced. Restore validates the candidate
 (integrity check plus schema version) before it replaces anything.
 """
 
-from __future__ import annotations
-
 import contextlib
 import os
 import shutil

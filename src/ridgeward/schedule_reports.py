@@ -7,8 +7,6 @@ required per requirement, and gaps name what is still
 unfilled; all three read stored plan rows only.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, schedule_plan, timeutil, vocab
 from ridgeward.schedule_lifecycle import _parse_explanation
 

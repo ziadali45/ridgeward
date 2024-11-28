@@ -6,8 +6,6 @@ is reused from ``snowmaking_common`` rather than copied: it is the
 same rule under a second name.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import snowmaking_common, timeutil

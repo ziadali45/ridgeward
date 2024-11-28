@@ -7,8 +7,6 @@ like every era: a schema change is a new entry, never an edit to a
 released migration.
 """
 
-from __future__ import annotations
-
 SNOWMAKING_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         26,

@@ -8,8 +8,6 @@ onto the folio, all in one write transaction. Check-out, its
 mirror, lives in ``lodge_checkout``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.errors import ConflictError

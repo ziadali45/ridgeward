@@ -5,8 +5,6 @@ rolled-up summary; the pipeline sources table and its monthly
 aggregation live here so each forward report has one home.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

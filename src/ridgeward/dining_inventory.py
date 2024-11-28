@@ -12,8 +12,6 @@ cost. Waste always states why and can never take stock below zero:
 you cannot spoil what you do not have.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.dining_venues import get_venue

@@ -8,8 +8,6 @@ register mechanics are reused from the dining and tour commons
 rather than copied, as in the spa area.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

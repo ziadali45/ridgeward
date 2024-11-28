@@ -7,8 +7,6 @@ earn lots the points return to, and a lot that expired in
 the meantime stays expired rather than reviving.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward.errors import ConflictError
 from ridgeward.loyalty_common import move_status

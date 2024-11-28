@@ -8,8 +8,6 @@ for each register family sits with its tuple; the rendering and
 projection mechanics live in ``exports``.
 """
 
-from __future__ import annotations
-
 from ridgeward.export_fields_guest import BANQUET_COORDINATOR_FIELDS as BANQUET_COORDINATOR_FIELDS
 from ridgeward.export_fields_guest import BANQUET_PACKAGE_FIELDS as BANQUET_PACKAGE_FIELDS
 from ridgeward.export_fields_guest import BANQUET_SPACE_FIELDS as BANQUET_SPACE_FIELDS

@@ -4,8 +4,6 @@ A roster shift links an active member to a venue in a dining
 role for a time window. Reservations and their seat accounting
 stay in dining_bookings."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import members, records, snowmaking_common, timeutil, validation
 from ridgeward.dining_venues import get_venue

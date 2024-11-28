@@ -11,8 +11,6 @@ most 24 hours, and the wet bulb must be -2.0 C or colder or the
 droplets never freeze.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import members, snow_guns, snow_sources, snow_windows, snowmaking_common

@@ -12,8 +12,6 @@ team, dispatch, patient, and training vocabularies in
 every call site reads.
 """
 
-from __future__ import annotations
-
 from ridgeward.vocab_field import ALERT_KINDS as ALERT_KINDS
 from ridgeward.vocab_field import ALERT_SEVERITIES as ALERT_SEVERITIES
 from ridgeward.vocab_field import ALERT_STATUSES as ALERT_STATUSES

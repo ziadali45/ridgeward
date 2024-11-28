@@ -1,7 +1,5 @@
 """Incidents and rescue cases, driven by an explicit state machine."""
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import members, records, timeutil, validation, vocab, zones

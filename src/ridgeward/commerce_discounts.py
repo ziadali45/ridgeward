@@ -7,8 +7,6 @@ discount concept state a zero base), and leakage is the
 give-away measured against that base over the window.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

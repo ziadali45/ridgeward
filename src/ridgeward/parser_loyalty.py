@@ -8,8 +8,6 @@ positionals. No leaf accepts a tier for a member: tier is
 derived from rolling earn activity, never set.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_loyalty as h
 from ridgeward import vocab_loyalty
 from ridgeward.parser_spec import Leaf, spec_adder

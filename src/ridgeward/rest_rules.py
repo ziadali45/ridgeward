@@ -5,8 +5,6 @@ partial CLI updates merge onto the effective values so setting one limit
 never silently resets the others.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import timeutil, validation, vocab

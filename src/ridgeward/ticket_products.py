@@ -10,8 +10,6 @@ when the pass is otherwise valid. Retiring a product stops new
 sales; passes already sold keep their terms.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, zones
 from ridgeward import vocab_ticketing as vocab
 from ridgeward.declared_creates import updater

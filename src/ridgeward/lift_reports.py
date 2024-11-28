@@ -8,8 +8,6 @@ defects, lifts that should have been checked today and were not,
 and checks that failed today.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import lift_checks, lift_inspections, lift_moves, lifts_common, terrain_common

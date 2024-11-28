@@ -4,8 +4,6 @@ Split from ``ops_snow_reports``: wet-bulb banding and idle
 guns read run and gun registers; efficiency, endurance, and
 plan adherence stay there."""
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

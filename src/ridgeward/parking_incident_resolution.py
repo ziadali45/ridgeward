@@ -6,8 +6,6 @@ scanned inside that lot, the tow closes the entry in the same
 transaction so occupancy never counts a car already gone.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import parking_incidents, records, timeutil, validation
 from ridgeward.errors import ValidationError

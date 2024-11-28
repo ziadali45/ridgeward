@@ -15,8 +15,6 @@ manifest; a guide-load window with an overloaded guide; and a
 revenue window that refunded anything all exit 1.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from functools import partial
 

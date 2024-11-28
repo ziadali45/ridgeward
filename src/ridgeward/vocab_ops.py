@@ -8,8 +8,6 @@ readable; ``vocab`` re-exports every name here, so call sites keep
 reading ``vocab.<NAME>`` and there is still one home per value.
 """
 
-from __future__ import annotations
-
 # Avalanche forecasting: regions, bulletins, danger ratings, problems.
 # A suspended region keeps its history but cannot publish; a bulletin
 # moves draft -> in_review -> published and then expires or is

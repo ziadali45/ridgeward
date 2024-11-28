@@ -6,8 +6,6 @@ gun rating here, and a completed run's water leaves its
 source as an audited adjustment in the same transaction.
 """
 
-from __future__ import annotations
-
 from ridgeward import snow_source_adjustments, snowmaking_common, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

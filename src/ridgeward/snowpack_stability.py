@@ -3,8 +3,6 @@
 Split from ``snowpack``: stability test recording and the
 pit summary; pit and layer creation stay there."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.snowpack import _TEST_FIELDS, WEAK_GRAINS, get_pit, list_layers

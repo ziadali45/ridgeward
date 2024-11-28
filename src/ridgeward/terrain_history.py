@@ -4,8 +4,6 @@ terrain_reports answers the morning readiness question; this
 module looks back: how much inspection work each zone carries
 and how its closures have run over a window."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import terrain_common, timeutil, validation

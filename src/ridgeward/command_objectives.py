@@ -6,8 +6,6 @@ objective stated here is met or dropped on the record, never
 silently forgotten when the period ends.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.command_periods import get_period
 from ridgeward.errors import ConflictError, NotFoundError, ValidationError

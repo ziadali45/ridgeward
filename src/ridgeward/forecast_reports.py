@@ -6,8 +6,6 @@ the same answer the archive gives. A region with no live bulletin is
 stale, and staleness is a negative answer, never a quiet empty list.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import forecast, forecast_content, forecast_evidence, forecast_regions, vocab

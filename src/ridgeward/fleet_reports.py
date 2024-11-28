@@ -12,8 +12,6 @@ it back, and every hold is named. The cost report sums service
 completions, work-order parts and labour, and fuel to the cent.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from collections.abc import Callable
 

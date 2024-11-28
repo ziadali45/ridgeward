@@ -6,8 +6,6 @@ unexpired net of completed redemptions. Every value still
 arrives as a bound parameter.
 """
 
-from __future__ import annotations
-
 # Open-work counts the dashboard and the metrics gauges share, stated
 # once so the two surfaces can never drift.
 LODGE_HOUSEKEEPING_OVERDUE_SQL = (

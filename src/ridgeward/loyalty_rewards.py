@@ -11,8 +11,6 @@ The implied cents per point travel as an exact scaled figure,
 never a float.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.errors import ConflictError, ValidationError

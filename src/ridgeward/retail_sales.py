@@ -12,8 +12,6 @@ Payment and voiding live in ``retail_sales_settlement``:
 ``completed`` is earned there, never declared here.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import MONEY_KEYS, line_money, margin_bps, refuse
@@ -147,8 +145,13 @@ def open_sale(
 
 
 def list_sales(
-    conn: records.Connection, *, shop_code: str | None = None, status: str | None = None,
-    from_on: str | None = None, to_on: str | None = None, search: str | None = None
+    conn: records.Connection,
+    *,
+    shop_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     shop_pk = records.record_id(get_shop(conn, shop_code)) if shop_code else None
     clean_status = validation.optional_choice(status, "status", SALE_STATUSES)
@@ -181,9 +184,10 @@ def list_sales(
 
 
 def sale_payments(conn: records.Connection, sale_pk: int) -> list[dict[str, object]]:
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT p.*, v.code AS sale_code FROM retail_sale_payments p "
         "JOIN retail_sales v ON v.id = p.sale_id WHERE p.sale_id = ? ORDER BY p.id",
         (sale_pk,),
-    ).fetchall()
-    return [records.row_dict(row, _PAYMENT_FIELDS) for row in rows]
+        _PAYMENT_FIELDS,
+    )

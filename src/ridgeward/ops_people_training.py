@@ -5,8 +5,6 @@ flags shifts the roster cannot cover as stated. Certification,
 fill-rate report stays in ops_people_reports and hours equity
 in ops_people_hours."""
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

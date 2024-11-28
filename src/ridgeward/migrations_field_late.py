@@ -6,8 +6,6 @@ eras in version order and the store checks contiguity before
 applying anything.
 """
 
-from __future__ import annotations
-
 FIELD_LATE_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         14,

@@ -7,8 +7,6 @@ money -- while stating plainly where a figure is service
 quality rather than revenue.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

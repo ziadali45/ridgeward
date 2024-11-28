@@ -7,8 +7,6 @@ held -- not scheduled, when nobody has met, and not closed, when the
 record is settled. Follow-up actions may link back to one lesson.
 """
 
-from __future__ import annotations
-
 from ridgeward import debriefs, members, records, timeutil, validation, vocab, vocab_debrief
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store
@@ -96,7 +94,8 @@ def list_lessons(
         records.record_id(debriefs.get_debrief(conn, debrief_code)) if debrief_code else None
     )
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _LESSON_SELECT + "WHERE (? IS NULL OR l.debrief_id = ?) AND (? IS NULL OR l.category = ?) "
         "AND (? IS NULL OR l.severity = ?) AND (? IS NULL OR i.severity = ?) "
         "AND (? IS NULL OR l.text LIKE ? ESCAPE '\\') ORDER BY l.id",
@@ -112,8 +111,8 @@ def list_lessons(
             pattern,
             pattern,
         ),
-    ).fetchall()
-    return [records.row_dict(row, _LESSON_FIELDS) for row in rows]
+        _LESSON_FIELDS,
+    )
 
 
 def lesson_summary(

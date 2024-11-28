@@ -17,8 +17,6 @@ pipeline holding any shortfall, gap, or overdue step all
 exit 1.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_reports_common as drc

@@ -4,8 +4,6 @@ Trends read a member's recent check-ins as exact sleep, fatigue,
 and soreness figures; missing lists who has not reported for a
 date. Check-in submission and listing stay in wellness."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, vocab_wellness

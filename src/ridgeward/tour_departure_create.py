@@ -3,8 +3,6 @@
 Split from ``tour_departures``: creating a departure and its
 guards; fetching and listing departures stay there."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import dining_common as dc

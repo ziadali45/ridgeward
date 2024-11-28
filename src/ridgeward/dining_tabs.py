@@ -17,8 +17,6 @@ total into exact-cent shares, remainder cents first, so the shares
 always sum to the total.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.dining_venues import get_venue

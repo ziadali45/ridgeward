@@ -4,8 +4,6 @@ Split from heli: landing zones and flight reading stay
 there; requesting a flight against usable zones lives here.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.heli import get_flight, get_landing_zone

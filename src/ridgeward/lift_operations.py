@@ -10,8 +10,6 @@ minutes; a hold may start below the wind limit (gusts, icing), and
 the record says whether the reported wind was over the limit.
 """
 
-from __future__ import annotations
-
 from ridgeward import lift_moves, lifts_common, members, records, timeutil, validation
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ConflictError

@@ -8,8 +8,6 @@ Resolution needs a written resolution and a time at or after the
 report, so the record shows what was actually done.
 """
 
-from __future__ import annotations
-
 from ridgeward import lift_moves, lifts_common, members, records, timeutil, validation
 from ridgeward import vocab_lifts as vocab
 from ridgeward.errors import ValidationError

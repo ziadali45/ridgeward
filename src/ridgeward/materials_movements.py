@@ -8,8 +8,6 @@ refused inside the write transaction. A movement tied to a
 control mission names that mission on the entry.
 """
 
-from __future__ import annotations
-
 from ridgeward import avalanche, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.materials import get_stock

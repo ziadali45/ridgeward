@@ -4,8 +4,6 @@ Split from ``observability``: counting register states for
 the metrics endpoint and rendering them as Prometheus text;
 logging, health, and error tracking stay there."""
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import __version__, timeutil
@@ -25,14 +23,24 @@ from ridgeward.observability_tables import METRIC_TABLES
 from ridgeward.store_migrations import table_names
 
 
-def metrics(conn: sqlite3.Connection) -> dict[str, object]:
-    """Row counts and open-work gauges for dashboards and alerting."""
+def _table_counts(conn: sqlite3.Connection) -> dict[str, int]:
+    """Row count per metric table that exists in this database.
+
+    A database mid-migration may lack newer tables; those
+    are absent from the counts rather than reported as zero.
+    """
     existing = table_names(conn)
     counts: dict[str, int] = {}
     for table in METRIC_TABLES:
         if table in existing:
             row = conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
             counts[table] = int(row["n"])
+    return counts
+
+
+def metrics(conn: sqlite3.Connection) -> dict[str, object]:
+    """Row counts and open-work gauges for dashboards and alerting."""
+    counts = _table_counts(conn)
     gauges_row = conn.execute(
         "SELECT "
         "(SELECT COUNT(*) FROM incidents WHERE status IN "

@@ -7,8 +7,6 @@ one write transaction, settling the folio only at exactly
 zero once the fee lands.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.errors import ConflictError

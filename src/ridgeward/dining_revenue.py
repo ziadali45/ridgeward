@@ -6,8 +6,6 @@ waste cents for the same window beside the takings, so a
 venue's revenue and its spoilage argue side by side.
 """
 
-from __future__ import annotations
-
 from ridgeward import records
 from ridgeward.dining_reports import _MONEY_FIELDS, _paid_tab_money
 from ridgeward.dining_reports_common import dc, validation

@@ -5,8 +5,6 @@ values in one place. Money is exact USD cents everywhere; percentages
 are integer basis points, never floats.
 """
 
-from __future__ import annotations
-
 FACILITY_KINDS = ("lodge", "patrol_hut", "workshop", "garage", "lift_station", "storage")
 FACILITY_STATUSES = ("open", "restricted", "closed")
 # Why a facility was forced out of ``open`` by a safety rule rather

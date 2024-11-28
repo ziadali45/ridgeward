@@ -6,8 +6,6 @@ scans, event seats, and classroom places. Each leaf keeps the
 owning area's money definition and states its denominator.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

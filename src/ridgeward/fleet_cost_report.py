@@ -6,8 +6,6 @@ and fuel, with open-order commitments stated separately --
 reads on its own over the shared windowed-report envelope.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward.fleet_reports import windowed_report

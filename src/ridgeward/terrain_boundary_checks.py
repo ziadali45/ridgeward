@@ -5,8 +5,6 @@ needs_repair, a pass returns it to ok and pushes the next due date
 out by its interval. Segment creation and status live in
 terrain_boundary."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import members, records, terrain_common, timeutil, validation, vocab_terrain

@@ -4,8 +4,6 @@ Split from ``stem_registers``: moving one coded row status
 with its audit detail, and resolving a unique member by
 code; the stem register mechanics stay there."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import members, records, timeutil

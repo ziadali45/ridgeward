@@ -10,8 +10,6 @@ refused rather than leaving an open sign on empty shelves.
 sales still open at the till cannot close over them.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation, zones
 from ridgeward.declared_creates import creator, parent_prepare, updater

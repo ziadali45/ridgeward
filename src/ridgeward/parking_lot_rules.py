@@ -7,8 +7,6 @@ never shrink a space class below the vehicles already
 inside it.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import validation
 from ridgeward.errors import ConflictError, ValidationError

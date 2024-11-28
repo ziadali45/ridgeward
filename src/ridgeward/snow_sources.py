@@ -5,8 +5,6 @@ the source view here states capacity, level, and adjustment
 totals so a low source is visible before a run is planned.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, snowmaking_common, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

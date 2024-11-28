@@ -4,8 +4,6 @@ The actor is attribution, not authentication (see SECURITY.md). It is
 required and non-blank for every write path.
 """
 
-from __future__ import annotations
-
 import json
 import sqlite3
 

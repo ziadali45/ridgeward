@@ -4,8 +4,6 @@ Advancing a flight earns each status against weather minima,
 landing-zone usability, and payload weight. Landing zones and
 flight creation stay in heli."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.heli import _check_minima, _check_weight, get_flight

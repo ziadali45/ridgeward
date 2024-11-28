@@ -6,8 +6,6 @@ re-checked at approval time and any failure rolls the whole approval
 back, leaving the plan a draft. Reports read only stored plan rows.
 """
 
-from __future__ import annotations
-
 import json
 from datetime import date
 

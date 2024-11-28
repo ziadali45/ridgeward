@@ -7,8 +7,6 @@ last member checks in. Trailhead capacity caps how many parties may
 hold permits starting the same day.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, trailheads, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

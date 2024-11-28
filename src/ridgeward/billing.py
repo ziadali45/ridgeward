@@ -6,8 +6,6 @@ later never rewrites an issued invoice. Payments cannot exceed the
 outstanding balance, and invoice status follows the money.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import incidents, records, timeutil, validation, vocab

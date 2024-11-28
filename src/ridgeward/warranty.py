@@ -6,8 +6,6 @@ what the asset cost. Claims move filed -> approved/denied -> resolved,
 and a denial or resolution must carry its reason.
 """
 
-from __future__ import annotations
-
 from ridgeward import assets, depreciation, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

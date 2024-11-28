@@ -6,8 +6,6 @@ ready only when the last open critical task closes, so the
 advance that closes it is also the one that frees the gun.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, snow_guns, snowmaking_common, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ValidationError
 from ridgeward.snow_service import get_service

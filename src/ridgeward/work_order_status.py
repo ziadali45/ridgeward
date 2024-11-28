@@ -5,8 +5,6 @@ the advance move enforces the single-assignee and
 completion-cost rules stated in work_orders.
 """
 
-from __future__ import annotations
-
 from ridgeward import facilities, records, timeutil, validation
 from ridgeward import vocab_facilities as vocab
 from ridgeward.errors import ValidationError

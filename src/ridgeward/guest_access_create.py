@@ -9,8 +9,6 @@ inventory, so an overlapping booking of either is refused
 with back-to-back windows sharing an endpoint allowed.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import guest_common as gc

@@ -4,8 +4,6 @@ Split from ``guest_feedback``: the open-feedback transitions
 and their overdue rules; recording and fetching feedback
 stay there."""
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import guest_common as gc

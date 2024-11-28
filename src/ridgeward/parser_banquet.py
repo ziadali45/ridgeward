@@ -7,8 +7,6 @@ choice tuple, ``--flag:flag`` a boolean switch, bare tokens
 positionals.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_banquet as h
 from ridgeward import vocab_banquet
 from ridgeward.parser_spec import Leaf, spec_adder

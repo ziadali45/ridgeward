@@ -8,8 +8,6 @@ outside — never clamped. Care can only be recorded while the patient is
 under care or being transported, and a handover closes the care episode.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import incidents, members, patients, records, timeutil, validation, vocab

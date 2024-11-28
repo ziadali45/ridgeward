@@ -5,8 +5,6 @@ there; weight logging lives here and is re-exported by k9_health.
 A weight entry is refused before the dog's birth or in the future,
 the same day guard vet visits use."""
 
-from __future__ import annotations
-
 from ridgeward import k9_common, records, timeutil, validation, vocab_k9
 from ridgeward.store import Store
 

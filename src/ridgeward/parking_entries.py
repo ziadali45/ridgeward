@@ -11,8 +11,6 @@ overstay per started hour past max stay, or the flat lost-ticket
 fee in place of the base.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import dining_common as dc

@@ -1,7 +1,5 @@
 """Search clues: finds logged against an operation and its areas."""
 
-from __future__ import annotations
-
 from ridgeward import members, records, searchareas, searchops, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

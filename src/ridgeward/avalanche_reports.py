@@ -3,8 +3,6 @@
 avalanche records paths and missions; this module reads them
 back as the summary and per-path history a duty lead scans."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.avalanche_paths import get_path
 
@@ -30,6 +28,32 @@ def avalanche_summary(conn: records.Connection) -> dict[str, object]:
         "missions_by_result": {row["result"]: row["n"] for row in by_result},
         "releases": releases["n"],
         "low_stock": [dict(row) for row in low_stock],
+    }
+
+
+def _path_entry(row: records.Row) -> dict[str, object]:
+    """A zeroed history entry for one control path.
+
+    Counters, result tallies, and maxima start empty and
+    fold in mission by mission as rows stream past.
+    """
+    return {
+        "path_code": row["path_code"],
+        "name": row["name"],
+        "status": row["status"],
+        "aspect": row["aspect"],
+        "zone_code": row["zone_code"],
+        "missions": 0,
+        "completed": 0,
+        "aborted": 0,
+        "planned": 0,
+        "releases": 0,
+        "results": dict.fromkeys(vocab.MISSION_RESULTS, 0),
+        "methods": {},
+        "max_crown_depth_cm": None,
+        "max_release_width_m": None,
+        "last_completed_at": None,
+        "last_result": None,
     }
 
 
@@ -65,27 +89,7 @@ def path_history(
     ).fetchall()
     paths: dict[str, dict[str, object]] = {}
     for row in rows:
-        entry = paths.setdefault(
-            str(row["path_code"]),
-            {
-                "path_code": row["path_code"],
-                "name": row["name"],
-                "status": row["status"],
-                "aspect": row["aspect"],
-                "zone_code": row["zone_code"],
-                "missions": 0,
-                "completed": 0,
-                "aborted": 0,
-                "planned": 0,
-                "releases": 0,
-                "results": dict.fromkeys(vocab.MISSION_RESULTS, 0),
-                "methods": {},
-                "max_crown_depth_cm": None,
-                "max_release_width_m": None,
-                "last_completed_at": None,
-                "last_result": None,
-            },
-        )
+        entry = paths.setdefault(str(row["path_code"]), _path_entry(row))
         if row["mission_status"] is None:
             continue
         entry["missions"] = int(str(entry["missions"])) + 1

@@ -5,8 +5,6 @@ ordinary ones: training consistency, channel health, volunteer
 retention, aid lead times, and evacuation pace.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date, timedelta
 from statistics import median

@@ -9,8 +9,6 @@ pipeline holding any deposit shortfall, coordinator gap,
 staffing shortfall, or overdue milestone.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     banquet_booking_changes,
     banquet_booking_status,
@@ -32,141 +30,132 @@ from ridgeward import handlers_common as hc
 
 cmd_space_add = hc.write(
     banquet_spaces.create_space,
-    fields=(
-        "code name kind seated_capacity standing_capacity theatre_capacity "
-        "cabaret_capacity rental_cents",
-        hc.NOTES,
-    ),
+    "code name kind seated_capacity standing_capacity theatre_capacity "
+    "cabaret_capacity rental_cents",
+    hc.NOTES,
 )
-cmd_space_list = hc.read(
-    banquet_spaces.list_spaces, fields=("kind status layout min_capacity search",)
-)
+cmd_space_list = hc.read(banquet_spaces.list_spaces, "kind status layout min_capacity search")
 cmd_space_update = hc.write(
     banquet_spaces.update_space,
+    "name seated_capacity standing_capacity theatre_capacity "
+    "cabaret_capacity rental_cents status reason notes",
     positional="code",
-    fields=(
-        "name seated_capacity standing_capacity theatre_capacity "
-        "cabaret_capacity rental_cents status reason notes",
-    ),
 )
 cmd_package_add = hc.write(
     banquet_packages.create_package,
-    fields=(
-        "code name kind per_head_cents minimum_guests",
-        ("inclusions", "inclusions", hc.split_csv),
-        hc.NOTES,
-    ),
+    "code name kind per_head_cents minimum_guests",
+    ("inclusions", "inclusions", hc.split_csv),
+    hc.NOTES,
 )
-cmd_package_list = hc.read(banquet_packages.list_packages, fields=("kind status inclusion search",))
+cmd_package_list = hc.read(banquet_packages.list_packages, "kind status inclusion search")
 cmd_package_update = hc.write(
     banquet_packages.update_package,
-    positional="code",
-    fields=(
-        "name per_head_cents minimum_guests status notes",
-        (
-            "inclusions",
-            "inclusions",
-            lambda value: hc.split_csv(value) if isinstance(value, str) else None,
-        ),
+    "name per_head_cents minimum_guests status notes",
+    (
+        "inclusions",
+        "inclusions",
+        lambda value: hc.split_csv(value) if isinstance(value, str) else None,
     ),
+    positional="code",
 )
 cmd_coordinator_add = hc.write(
     banquet_coordinators.create_coordinator,
-    fields=(
-        "code",
-        ("member_code", "member"),
-        ("specialties", "specialties", hc.split_csv),
-        hc.NOTES,
-    ),
+    "code",
+    ("member_code", "member"),
+    ("specialties", "specialties", hc.split_csv),
+    hc.NOTES,
 )
-cmd_coordinator_list = hc.read(
-    banquet_coordinators.list_coordinators, fields=("status specialty search",)
-)
+cmd_coordinator_list = hc.read(banquet_coordinators.list_coordinators, "status specialty search")
 cmd_coordinator_update = hc.write(
     banquet_coordinators.update_coordinator,
-    positional="code",
-    fields=(
-        "status notes",
-        (
-            "specialties",
-            "specialties",
-            lambda value: hc.split_csv(value) if isinstance(value, str) else None,
-        ),
+    "status notes",
+    (
+        "specialties",
+        "specialties",
+        lambda value: hc.split_csv(value) if isinstance(value, str) else None,
     ),
+    positional="code",
 )
 cmd_booking_add = hc.write(
     banquet_bookings.create_booking,
-    fields=(
-        "code",
-        ("space_code", "space"),
-        ("package_code", "package"),
-        ("client_name", "client"),
-        "starts_at ends_at kind layout guests",
-        ("coordinator_code", "coordinator"),
-        hc.blank("contact"),
-        hc.NOTES,
-    ),
+    "code",
+    ("space_code", "space"),
+    ("package_code", "package"),
+    ("client_name", "client"),
+    "starts_at ends_at kind layout guests",
+    ("coordinator_code", "coordinator"),
+    hc.blank("contact"),
+    hc.NOTES,
 )
 cmd_booking_list = hc.read(
     banquet_bookings.list_bookings,
-    fields=(
-        ("space_code", "space"),
-        ("package_code", "package"),
-        ("coordinator_code", "coordinator"),
-        "status kind from_on to_on search",
-    ),
+    ("space_code", "space"),
+    ("package_code", "package"),
+    ("coordinator_code", "coordinator"),
+    "status kind from_on to_on search",
 )
 cmd_booking_update = hc.write(
     banquet_booking_changes.update_booking,
+    "guests layout",
+    ("coordinator_code", "coordinator"),
+    "starts_at ends_at contact notes",
     positional="code",
-    fields=(
-        "guests layout",
-        ("coordinator_code", "coordinator"),
-        "starts_at ends_at contact notes",
-    ),
 )
 cmd_booking_status = hc.write(
     banquet_booking_status.set_booking_status,
+    "reason",
+    ("settled_at_text", "at"),
     positional="code status",
-    fields=("reason", ("settled_at_text", "at")),
 )
 cmd_deposit_add = hc.write(
     banquet_payments.add_payment,
-    fields=(("booking_code", "booking"), "amount_cents kind method paid_on", hc.NOTES),
+    ("booking_code", "booking"),
+    "amount_cents kind method paid_on",
+    hc.NOTES,
 )
 cmd_menu_add = hc.write(
     banquet_catering.add_menu_line,
-    fields=(("booking_code", "booking"), "course name per_head_cents", hc.NOTES),
+    ("booking_code", "booking"),
+    "course name per_head_cents",
+    hc.NOTES,
 )
 cmd_tasting_add = hc.write(
     banquet_tastings.add_tasting,
-    fields=(("booking_code", "booking"), "scheduled_on attendees fee_cents outcome", hc.NOTES),
+    ("booking_code", "booking"),
+    "scheduled_on attendees fee_cents outcome",
+    hc.NOTES,
 )
 cmd_vendor_add = hc.write(
     banquet_vendors.add_vendor,
-    fields=(
-        ("booking_code", "booking"),
-        "kind name fee_cents status",
-        hc.blank("contact"),
-        hc.NOTES,
-    ),
+    ("booking_code", "booking"),
+    "kind name fee_cents status",
+    hc.blank("contact"),
+    hc.NOTES,
 )
 cmd_milestone_add = hc.write(
     banquet_coordination.add_milestone,
-    fields=("code", ("booking_code", "booking"), "kind title due_on", hc.NOTES),
+    "code",
+    ("booking_code", "booking"),
+    "kind title due_on",
+    hc.NOTES,
 )
 cmd_milestone_complete = hc.write(
-    banquet_coordination.complete_milestone, positional="code", fields=("at notes",)
+    banquet_coordination.complete_milestone,
+    "at notes",
+    positional="code",
 )
 cmd_staffing_set = hc.write(
     banquet_staffing.set_staffing,
-    fields=(("booking_code", "booking"), "servers bartenders chefs", hc.NOTES),
+    ("booking_code", "booking"),
+    "servers bartenders chefs",
+    hc.NOTES,
 )
-cmd_invoice_settle = hc.write(banquet_invoice.settle_invoice, positional="code", fields=("at",))
+cmd_invoice_settle = hc.write(banquet_invoice.settle_invoice, "at", positional="code")
 cmd_summary = hc.attention_read(banquet_reports.summary, "as_of")
 cmd_revenue = hc.read(
     banquet_reports.revenue,
-    fields=(("grouping", "by"), "from_on to_on"),
+    ("grouping", "by"),
+    "from_on to_on",
     negative=hc.key_negative("refunds_total"),
 )
 cmd_pipeline = hc.attention_read(banquet_pipeline.pipeline, "from_on to_on as_of")

@@ -8,8 +8,6 @@ these names; guide qualification, overlap, and manifest mechanics
 stay there.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from datetime import datetime
 

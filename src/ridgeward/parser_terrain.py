@@ -5,8 +5,6 @@ Leaves are data rows in the shared spec language
 ``vocab_terrain``.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_terrain as h
 from ridgeward import vocab_terrain
 from ridgeward.parser_spec import Leaf, spec_adder

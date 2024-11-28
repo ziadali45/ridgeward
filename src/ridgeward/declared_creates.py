@@ -1,7 +1,5 @@
 """Declared coded-register creation shared by catalogue areas."""
 
-from __future__ import annotations
-
 import sqlite3
 from collections.abc import Callable
 
