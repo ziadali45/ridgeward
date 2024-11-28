@@ -5,8 +5,6 @@ with any overpayment recorded as change; splitting divides the
 total into exact-cent shares, remainder cents first.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_common as dc

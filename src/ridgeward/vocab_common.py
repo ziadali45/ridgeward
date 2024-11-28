@@ -9,8 +9,6 @@ terminal. The areas alias these names in their own vocabulary
 modules so call sites keep reading the area's word for it.
 """
 
-from __future__ import annotations
-
 FACILITY_STATUSES = ("open", "closed", "maintenance", "retired")
 FACILITY_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "open": ("closed", "maintenance", "retired"),

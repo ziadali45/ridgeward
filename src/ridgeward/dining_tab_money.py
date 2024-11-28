@@ -9,8 +9,6 @@ the mutation, and the trail names who did it either way.
 Payments and splits live in ``dining_tab_settlement``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
 from ridgeward.dining_tabs import get_tab, require_open_tab, settle_if_covered

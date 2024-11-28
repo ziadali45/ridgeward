@@ -5,8 +5,6 @@ once; creation, status moves, and corrections then follow one
 audited shape instead of a copy per register.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable, Mapping
 from typing import NamedTuple
 

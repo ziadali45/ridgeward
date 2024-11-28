@@ -7,8 +7,6 @@ or leave ``operating``; returning to standby is also earned, refused
 while a critical defect is open or the latest inspection failed.
 """
 
-from __future__ import annotations
-
 from ridgeward import lift_moves, lifts_common, records, validation, zones
 from ridgeward import vocab_lifts as vocab
 from ridgeward.declared_creates import creator

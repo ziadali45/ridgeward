@@ -11,8 +11,6 @@ partner commission on the refunded share is clawed back so net
 revenue stays honest.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     records,
     snowmaking_common,

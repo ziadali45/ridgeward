@@ -9,8 +9,6 @@ number of started 24-hour periods the item was out. Nothing here is
 ever a float, so revenue reports reconcile to the cent.
 """
 
-from __future__ import annotations
-
 # Instructors are patrol members seconded to the school. Certification
 # is the teaching level they hold; race coaching needs level2 or above.
 CERT_LEVELS = ("level1", "level2", "level3")

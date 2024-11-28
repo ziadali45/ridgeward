@@ -7,22 +7,14 @@ maintenance due now. The vehicle register stays in ``fleet`` and maintenance
 records in ``fleet_maintenance``.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.fleet import get_vehicle
 from ridgeward.fleet_maintenance import maintenance_due
 from ridgeward.store import Store
 
-_FUEL_FIELDS = (
-    "id",
-    "vehicle_code",
-    "logged_at",
-    "litres_tenths",
-    "odometer_km",
-    "engine_hours",
-    "cost_cents",
+_FUEL_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id vehicle_code logged_at litres_tenths odometer_km engine_hours cost_cents"
 )
 
 

@@ -4,8 +4,6 @@ Split from ``facilities``: setting status and updating a
 facility record; registration stays in facilities and hold
 rules in facility_holds."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, zones
 from ridgeward import vocab_facilities as vocab
 from ridgeward.errors import ConflictError, ValidationError

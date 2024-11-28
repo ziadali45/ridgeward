@@ -11,8 +11,6 @@ must say what was done. A critical-priority open order holds its
 vehicle out of the availability report until it closes.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import fleet_common as fc
@@ -35,24 +33,9 @@ _SELECT = (
     "WHERE l.work_id = w.id) AS labour_cents "
     "FROM fleet_work_orders w JOIN vehicles v ON v.id = w.vehicle_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "vehicle_code",
-    "fault",
-    "priority",
-    "status",
-    "opened_on",
-    "closed_on",
-    "resolution",
-    "none_parts",
-    "none_labour",
-    "notes",
-    "part_lines",
-    "parts_cents",
-    "labour_lines",
-    "labour_minutes",
-    "labour_cents",
+_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code vehicle_code fault priority status opened_on closed_on resolution none_parts "
+    "none_labour notes part_lines parts_cents labour_lines labour_minutes labour_cents"
 )
 
 

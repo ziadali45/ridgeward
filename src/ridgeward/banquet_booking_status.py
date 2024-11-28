@@ -9,8 +9,6 @@ Booking changes (resize, relayout, reschedule) stay in
 setter those changes feed into.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import records, stem_booking_status, timeutil, tour_common

@@ -4,8 +4,6 @@ Snowmaking leaves are data rows in the spec language documented
 in ``parser_terrain``.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_snowmaking as h
 from ridgeward import vocab_snowmaking
 from ridgeward.parser_spec import Leaf, spec_adder

@@ -5,8 +5,6 @@ therapist slot before inserting; lookup, listing, and status
 moves stay in spa_bookings and spa_booking_status.
 """
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 
 from ridgeward import dining_common as dc
@@ -100,14 +98,7 @@ def create_booking(
         )
     with store.write_transaction():
         treatment = require_active_treatment(store.conn, treatment_code)
-        attested = set(dc.stored_list(conditions))
-        barred = treatment["contraindications"]
-        clash = [item for item in barred if item in attested] if isinstance(barred, list) else []
-        if clash:
-            raise ConflictError(
-                f"guest attests {', '.join(clash)}, contraindicated for {treatment['code']}",
-                code="contraindication_present",
-            )
+        _require_no_contraindication(treatment, conditions)
         room = require_open_room(store.conn, room_code)
         if party > room_capacity(room):
             raise ConflictError(
@@ -185,3 +176,19 @@ def create_booking(
     if remaining is not None:
         booking["package_sessions_remaining"] = remaining
     return booking
+
+
+def _require_no_contraindication(treatment: dict[str, object], conditions: str) -> None:
+    """Refuse a guest attesting a condition the treatment bars.
+
+    The attested set is the stored JSON list; only items the
+    treatment itself names can clash, in treatment order.
+    """
+    attested = set(dc.stored_list(conditions))
+    barred = treatment["contraindications"]
+    clash = [item for item in barred if item in attested] if isinstance(barred, list) else []
+    if clash:
+        raise ConflictError(
+            f"guest attests {', '.join(clash)}, contraindicated for {treatment['code']}",
+            code="contraindication_present",
+        )

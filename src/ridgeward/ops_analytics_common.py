@@ -8,8 +8,6 @@ through the same strict date rules as the rest of the tool, and a
 backwards window is refused instead of silently returning nothing.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import timeutil, validation

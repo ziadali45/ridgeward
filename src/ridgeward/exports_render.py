@@ -7,8 +7,6 @@ renders JSON or CSV, and writes the file owner-only, like the
 database and backups.
 """
 
-from __future__ import annotations
-
 import csv
 import io
 import json

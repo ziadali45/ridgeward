@@ -5,8 +5,6 @@ recorded on or after the day the repair opened, so closing the ticket
 always trails a verified line rather than preceding one.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import (

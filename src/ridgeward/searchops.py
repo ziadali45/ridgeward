@@ -6,8 +6,6 @@ cleared low-probability area cannot masquerade as a thorough search.
 An operation completes only when every area is cleared or excluded.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, members, records, timeutil, validation, vocab
 from ridgeward.errors import CertificationError, ConflictError, ValidationError
 from ridgeward.member_certifications import valid_certification_kinds

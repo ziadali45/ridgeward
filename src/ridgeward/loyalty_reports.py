@@ -10,8 +10,6 @@ projected to downgrade, and an expiry report that found lots
 all exit 1.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_common as dc

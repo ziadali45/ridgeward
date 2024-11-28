@@ -4,8 +4,6 @@ A trailhead caps how many parties may start the same day and cannot
 close while parties are still out under its permits.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError

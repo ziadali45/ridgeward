@@ -7,8 +7,6 @@ like a junior room by typing a bigger number. Rooms start
 in ``kids_room_status``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, parent_prepare, updater

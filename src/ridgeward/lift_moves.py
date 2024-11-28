@@ -4,8 +4,6 @@ Split from ``lifts_common``: the audited operation moves
 and event inserts; inspection state and fetch helpers
 stay there."""
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import records, timeutil

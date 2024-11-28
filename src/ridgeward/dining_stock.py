@@ -7,8 +7,6 @@ the ingredient's unit cost. Waste lives in ``dining_waste`` and
 the ingredient register stays in ``dining_inventory``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_inventory import get_ingredient

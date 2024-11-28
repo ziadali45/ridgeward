@@ -6,8 +6,6 @@ rostered shifts) and answers, for one member and one seat, whether the
 member may take it and if not, under which stable rejection category.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta

@@ -8,8 +8,6 @@ the room below ratio or without a lead, so cover cannot quietly
 walk away mid-session.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError, ValidationError

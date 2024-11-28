@@ -10,8 +10,6 @@ of duplicating it, because a member correcting a morning
 report is normal operations.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, timeutil, validation, vocab_wellness
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

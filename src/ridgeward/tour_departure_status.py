@@ -6,8 +6,6 @@ date and a manifest with a live booking -- and cancelling
 settles every live booking's refund in the same transaction,
 so a departure never stands cancelled over unrefunded guests."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import members, records, timeutil, validation
 from ridgeward.errors import ConflictError

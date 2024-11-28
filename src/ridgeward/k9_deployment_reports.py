@@ -7,8 +7,6 @@ roll the same rows into counts and searched area per dog
 and outcome, reading only what the register states.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, k9_common, members, records, timeutil, validation, vocab_k9
 from ridgeward.errors import ValidationError
 from ridgeward.k9_deployments import _DEPLOY_SELECT, _deploy_dict

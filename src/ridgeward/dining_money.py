@@ -7,8 +7,6 @@ set cleaning, list parameters, and coded creation stay
 there. ``dining_common`` re-exports these names.
 """
 
-from __future__ import annotations
-
 from ridgeward import snowmaking_common
 
 ratio_round = snowmaking_common.ratio_round

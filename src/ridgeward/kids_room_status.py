@@ -6,8 +6,6 @@ among them -- and refusing to close under children still
 present read on their own.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError

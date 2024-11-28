@@ -14,8 +14,6 @@ the same day already on the books. Allergies and medical notes
 ride on the enrolment where carers read them at check-in.
 """
 
-from __future__ import annotations
-
 from ridgeward.kids_common import (
     records,
     validation,

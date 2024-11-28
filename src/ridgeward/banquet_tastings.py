@@ -6,8 +6,6 @@ It never attaches to a completed or cancelled booking, and a
 tasting on or after the event date refuses outright.
 """
 
-from __future__ import annotations
-
 from ridgeward import banquet_booking_changes, banquet_bookings, records, timeutil, validation
 from ridgeward import dining_common as dc
 from ridgeward.errors import ConflictError
@@ -26,13 +24,14 @@ _TASTING_FIELDS: tuple[str, ...] = records.field_tuple(
 def list_tastings(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:
     """Every tasting recorded for one booking, oldest first."""
     booking = banquet_bookings.get_booking(conn, booking_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT t.*, b.code AS booking_code FROM banquet_tastings t "
         "JOIN banquet_bookings b ON b.id = t.booking_id "
         "WHERE t.booking_id = ? ORDER BY t.scheduled_on, t.id",
         (records.record_id(booking),),
-    ).fetchall()
-    return [records.row_dict(row, _TASTING_FIELDS) for row in rows]
+        _TASTING_FIELDS,
+    )
 
 
 def add_tasting(

@@ -6,8 +6,6 @@ arithmetic in USD cents: minutes at the hourly rate, with hours beyond
 forty in an ISO week paid at time-and-a-half.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, NotFoundError
 from ridgeward.store import Store
@@ -76,14 +74,15 @@ def list_availability(
     conn: records.Connection, *, member_code: str | None = None
 ) -> list[dict[str, object]]:
     member_pk = records.record_id(members.get_member(conn, member_code)) if member_code else None
-    rows = conn.execute(
+    fields = ("id", "member_code", "kind", "starts_at", "ends_at", "reason")
+    return records.list_rows(
+        conn,
         "SELECT b.*, m.code AS member_code FROM availability_blocks b "
         "JOIN members m ON m.id = b.member_id "
         "WHERE (? IS NULL OR b.member_id = ?) ORDER BY b.starts_at, m.code",
         (member_pk, member_pk),
-    ).fetchall()
-    fields = ("id", "member_code", "kind", "starts_at", "ends_at", "reason")
-    return [records.row_dict(row, fields) for row in rows]
+        fields,
+    )
 
 
 def remove_availability(store: Store, actor: str, block_id: int) -> dict[str, object]:

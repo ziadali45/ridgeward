@@ -6,8 +6,6 @@ passed a competency sign-off, both within the last twelve months. The
 certification record itself is still issued through the cert commands.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.register_lists import listing
 from ridgeward.store import Store

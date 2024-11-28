@@ -10,8 +10,6 @@ Field exposure lives in :mod:`ridgeward.exposure`; fatigue, rest, and
 readiness reporting in :mod:`ridgeward.fatigue`.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab_wellness

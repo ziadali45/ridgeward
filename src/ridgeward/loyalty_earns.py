@@ -12,8 +12,6 @@ taken points from the lot: history that paid for a reward
 does not vanish.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

@@ -9,8 +9,6 @@ a repair can only complete once the segment's latest check is a pass
 recorded on or after the day the repair opened.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import records, terrain_common, timeutil, validation, vocab_terrain, zones

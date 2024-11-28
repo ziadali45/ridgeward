@@ -1,7 +1,5 @@
 """Lift evacuation plans: one per lift, with chair and seat counts."""
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ValidationError

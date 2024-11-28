@@ -6,8 +6,6 @@ frozen. Aspects are stored in canonical compass order so two
 forecasters describing the same slope produce the same row.
 """
 
-from __future__ import annotations
-
 from ridgeward import forecast, forecast_editing, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

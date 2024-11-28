@@ -11,8 +11,6 @@ longer live. Vendor fees and tasting fees ride beside the
 invoice as their own exact figures, never folded in.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.banquet_bookings import get_booking

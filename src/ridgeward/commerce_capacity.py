@@ -11,8 +11,6 @@ area's money definition, so a yield figure can always be
 traced to the area report and the register behind it.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

@@ -7,8 +7,6 @@ and merges them, preserving the key order the single statement
 produced; the windowed operational reports stay in ``reports``.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import timeutil

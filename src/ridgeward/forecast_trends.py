@@ -8,8 +8,6 @@ split at the midpoint so first-half versus second-half deltas
 compare equal spans.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import datetime, timedelta
 

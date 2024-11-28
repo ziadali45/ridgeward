@@ -9,8 +9,6 @@ Problem reports (overdue rentals, a summary with overdue rentals)
 answer negative so the CLI exits 1.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, school_common, timeutil
 
 

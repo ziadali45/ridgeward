@@ -8,8 +8,6 @@ retail product discontinued, a tour product retired, and a kids
 or spa room open are earned states import must not fabricate.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     dining_venues,
     guest_groups,

@@ -8,8 +8,6 @@ arithmetic is exact minutes against the member's effective rest rule
 exact numbers behind every reason so a lead can defend the call.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import records, rest_rules, timeutil, wellness_sleep
@@ -31,17 +29,17 @@ def report_day(value: str | None) -> date:
 
 
 def active_members(conn: records.Connection) -> list[dict[str, object]]:
-    rows = conn.execute("SELECT * FROM members WHERE status = 'active' ORDER BY code").fetchall()
-    return [records.row_dict(row, ("id", "code", "name", "role", "status")) for row in rows]
-
-
+    return records.list_rows(
+        conn,
+        "SELECT * FROM members WHERE status = 'active' ORDER BY code",
+        (),
+        ("id", "code", "name", "role", "status"),
+    )
 
 
 def _rule_for(conn: records.Connection, role: str) -> dict[str, object]:
     scope = role if role in ("lead", "patroller", "medic", "dispatcher") else "global"
     return rest_rules.effective_rest_rule(conn, scope)
-
-
 
 
 def member_compliance(

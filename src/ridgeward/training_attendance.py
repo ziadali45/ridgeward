@@ -4,8 +4,6 @@ Split from training: courses and sessions stay there; who
 registered, attended, or scored lives here. Capacity is enforced
 on registration, and a score exists only for attended members."""
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -87,13 +85,14 @@ def list_attendance(
 ) -> list[dict[str, object]]:
     session_pk = records.record_id(get_session(conn, session_code)) if session_code else None
     member_pk = records.record_id(members.get_member(conn, member_code)) if member_code else None
-    rows = conn.execute(
+    fields = ("id", "session_code", "member_code", "status", "score_percent")
+    return records.list_rows(
+        conn,
         "SELECT a.*, s.code AS session_code, m.code AS member_code FROM attendance a "
         "JOIN course_sessions s ON s.id = a.session_id "
         "JOIN members m ON m.id = a.member_id "
         "WHERE (? IS NULL OR a.session_id = ?) AND (? IS NULL OR a.member_id = ?) "
         "ORDER BY s.starts_at, m.code",
         (session_pk, session_pk, member_pk, member_pk),
-    ).fetchall()
-    fields = ("id", "session_code", "member_code", "status", "score_percent")
-    return [records.row_dict(row, fields) for row in rows]
+        fields,
+    )

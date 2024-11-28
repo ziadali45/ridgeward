@@ -3,8 +3,6 @@
 dining_tabs opens and lists tabs; this module adds items
 to a tab and reads its lines, adjustments, and payments."""
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_menu_items import get_item
@@ -33,12 +31,13 @@ _TAB_CHILDREN: dict[str, tuple[str, tuple[str, ...]]] = {
 def tab_children(conn: records.Connection, tab_pk: int, kind: str) -> list[dict[str, object]]:
     """One tab's lines, adjustments, or payments, oldest first."""
     table, fields = _TAB_CHILDREN[kind]
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         f"SELECT c.*, t.code AS tab_code FROM {table} c "
         "JOIN dining_tabs t ON t.id = c.tab_id WHERE c.tab_id = ? ORDER BY c.id",
         (tab_pk,),
-    ).fetchall()
-    return [records.row_dict(row, fields) for row in rows]
+        fields,
+    )
 
 
 def add_tab_item(

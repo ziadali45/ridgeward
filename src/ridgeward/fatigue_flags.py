@@ -6,8 +6,6 @@ that add check-in, sleep, and exposure reasons beside the duty
 numbers, each carrying the exact figures behind the call.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import members, records, timeutil, validation, wellness, wellness_sleep

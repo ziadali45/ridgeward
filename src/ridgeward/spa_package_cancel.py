@@ -6,8 +6,6 @@ stops future redemptions only: sessions already redeemed
 stay redeemed, and live bookings keep their price.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward.errors import ConflictError
 from ridgeward.spa_common import move_status

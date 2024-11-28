@@ -5,8 +5,6 @@ ties sharing a rank and the next rank skipped, exact gaps
 to the winner, and each category's podium read on their own.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_register, records, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.event_results import RESULT_FIELDS, RESULT_SELECT

@@ -6,8 +6,6 @@ enriched with its warranty end and depreciation valuation on
 the as-of day, optionally only the fully depreciated.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.assets import _ASSET_FIELDS, _ASSET_SELECT, _enrich
 

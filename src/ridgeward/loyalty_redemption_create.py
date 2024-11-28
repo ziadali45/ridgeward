@@ -9,8 +9,6 @@ consumed earliest-expiry first and every allocation is
 recorded, so the balance after is exact.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

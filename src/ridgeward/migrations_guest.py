@@ -10,8 +10,6 @@ Append-only like every era: a schema change is a new entry, never
 an edit to a released migration.
 """
 
-from __future__ import annotations
-
 GUEST_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         34,

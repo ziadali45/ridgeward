@@ -5,8 +5,6 @@ recording its items stay there; deriving pass or fail and
 pulling a critical-defect vehicle out of service live here.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet, records, timeutil, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError

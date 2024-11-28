@@ -7,8 +7,6 @@ a note; variance against the estimate is derived, in cents and in
 basis points rounded to nearest with ties away from zero.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import dining_common as dc

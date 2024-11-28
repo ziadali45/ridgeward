@@ -9,8 +9,6 @@ never goes negative: a line that cannot be filled from the shelf
 is refused before anything is written.
 """
 
-from __future__ import annotations
-
 SHOP_KINDS = ("ski_shop", "souvenir", "apparel", "grocery", "demo_center")
 SHOP_STATUSES = ("open", "closed", "seasonal")
 

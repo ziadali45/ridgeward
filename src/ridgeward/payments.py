@@ -4,8 +4,6 @@ A payment can never exceed the outstanding balance, and the invoice
 status follows the money: issued -> partially_paid -> paid.
 """
 
-from __future__ import annotations
-
 from ridgeward import billing, records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

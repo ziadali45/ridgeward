@@ -4,8 +4,6 @@ Split from fleet_work: opening and reading orders stay there;
 closure rules live here with the open-order guard lines use.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet_common as fc
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.fleet_work import _work_view

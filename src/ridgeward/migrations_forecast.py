@@ -7,8 +7,6 @@ supersession links keep the chain from an old bulletin to its
 replacement instead of overwriting history.
 """
 
-from __future__ import annotations
-
 FORECAST_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         19,

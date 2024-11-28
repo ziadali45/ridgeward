@@ -8,8 +8,6 @@ importers keep reading one namespace. The earned-status reasoning
 for each family sits with its tuple, as before.
 """
 
-from __future__ import annotations
-
 from ridgeward.records_core import field_tuple
 
 # Event, dining, and guest register exports carry the register inputs

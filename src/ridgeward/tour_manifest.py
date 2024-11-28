@@ -6,8 +6,6 @@ report that counts guests, unsigned waivers, or outstanding kit
 states the arithmetic once, here.
 """
 
-from __future__ import annotations
-
 from ridgeward import records
 
 

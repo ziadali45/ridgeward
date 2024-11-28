@@ -9,8 +9,6 @@ stand-down, an open action. Earned states refuse with a
 typed error rather than being fabricated by the import.
 """
 
-from __future__ import annotations
-
 from ridgeward import debrief_actions as _actions
 from ridgeward import standdowns as _standdowns
 from ridgeward import validation

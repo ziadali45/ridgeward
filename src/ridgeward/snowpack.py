@@ -6,8 +6,6 @@ profile that cannot physically exist is refused at entry. Stability
 tests record fracture behaviour against the same pit.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing

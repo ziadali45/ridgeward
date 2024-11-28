@@ -10,8 +10,6 @@ client actually chose. Menu lines never attach to a completed
 or cancelled booking; tastings live in ``banquet_tastings``.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_booking_changes import require_live_booking
@@ -32,13 +30,14 @@ _MENU_FIELDS: tuple[str, ...] = records.field_tuple(
 def list_menu_lines(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:
     """Every menu upgrade line on one booking, by course then id."""
     booking = get_booking(conn, booking_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT ml.*, b.code AS booking_code FROM banquet_menu_lines ml "
         "JOIN banquet_bookings b ON b.id = ml.booking_id "
         "WHERE ml.booking_id = ? ORDER BY ml.course, ml.id",
         (records.record_id(booking),),
-    ).fetchall()
-    return [records.row_dict(row, _MENU_FIELDS) for row in rows]
+        _MENU_FIELDS,
+    )
 
 
 def add_menu_line(

@@ -9,8 +9,6 @@ refunded anything, an outstanding-only equipment list that found
 kit still out, and an incident list carrying a serious entry.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc
@@ -32,102 +30,97 @@ from ridgeward.store import Store
 
 cmd_product_add = hc.write(
     tour_products.create_product,
-    fields=("code name kind duration_minutes capacity price_cents min_age ability_level", hc.NOTES),
+    "code name kind duration_minutes capacity price_cents min_age ability_level",
+    hc.NOTES,
 )
-cmd_product_list = hc.read(tour_products.list_products, fields=("kind status search",))
+cmd_product_list = hc.read(tour_products.list_products, "kind status search")
 cmd_product_update = hc.write(
     tour_products.update_product,
+    "name duration_minutes capacity price_cents min_age ability_level status notes",
     positional="code",
-    fields=("name duration_minutes capacity price_cents min_age ability_level status notes",),
 )
 cmd_departure_add = hc.write(
     tour_departure_create.create_departure,
-    fields=(
-        "code",
-        ("product_code", "product"),
-        ("guide_code", "guide"),
-        "starts_at",
-        ("vehicle_code", "vehicle"),
-        hc.NOTES,
-    ),
+    "code",
+    ("product_code", "product"),
+    ("guide_code", "guide"),
+    "starts_at",
+    ("vehicle_code", "vehicle"),
+    hc.NOTES,
 )
 cmd_departure_list = hc.read(
     tour_departures.list_departures,
-    fields=(
-        ("product_code", "product"),
-        ("guide_code", "guide"),
-        "kind status from_on to_on search",
-    ),
+    ("product_code", "product"),
+    ("guide_code", "guide"),
+    "kind status from_on to_on search",
 )
 cmd_departure_status = hc.write(
-    tour_departure_status.set_departure_status, positional="code status", fields=("reason",)
+    tour_departure_status.set_departure_status,
+    "reason",
+    positional="code status",
 )
 cmd_booking_add = hc.write(
     tour_bookings.create_booking,
-    fields=(
-        "code",
-        ("departure_code", "departure"),
-        ("guest_name", "guest"),
-        "party_size ability_level youngest_age waiver_signed",
-        hc.blank("contact"),
-        hc.NOTES,
-    ),
+    "code",
+    ("departure_code", "departure"),
+    ("guest_name", "guest"),
+    "party_size ability_level youngest_age waiver_signed",
+    hc.blank("contact"),
+    hc.NOTES,
 )
 cmd_booking_list = hc.read(
     tour_bookings.list_bookings,
-    fields=(("departure_code", "departure"), "status from_on to_on search"),
+    ("departure_code", "departure"),
+    "status from_on to_on search",
 )
-cmd_booking_cancel = hc.write(
-    tour_booking_status.cancel_booking, positional="code", fields=("reason at",)
-)
-cmd_booking_waiver = hc.write(tour_booking_status.sign_waiver, positional="code", fields=("at",))
-cmd_booking_check_in = hc.write(
-    tour_booking_status.check_in_booking, positional="code", fields=("at",)
-)
-cmd_booking_no_show = hc.write(
-    tour_booking_status.no_show_booking, positional="code", fields=("reason at",)
-)
+cmd_booking_cancel = hc.write(tour_booking_status.cancel_booking, "reason at", positional="code")
+cmd_booking_waiver = hc.write(tour_booking_status.sign_waiver, "at", positional="code")
+cmd_booking_check_in = hc.write(tour_booking_status.check_in_booking, "at", positional="code")
+cmd_booking_no_show = hc.write(tour_booking_status.no_show_booking, "reason at", positional="code")
 cmd_equipment_issue = hc.write(
     tour_field.issue_equipment,
-    fields=(("booking_code", "booking"), "beacon shovel probe at", hc.NOTES),
+    ("booking_code", "booking"),
+    "beacon shovel probe at",
+    hc.NOTES,
 )
 cmd_equipment_return = hc.write(
     tour_equipment_returns.return_equipment,
-    fields=(
-        ("booking_code", "booking"),
-        "beacon_returned shovel_returned probe_returned beacon_lost shovel_lost probe_lost at",
-    ),
+    ("booking_code", "booking"),
+    "beacon_returned shovel_returned probe_returned beacon_lost shovel_lost probe_lost at",
 )
 cmd_equipment_list = hc.read(
     tour_field.list_equipment,
-    fields=(("departure_code", "departure"), "status outstanding_only"),
+    ("departure_code", "departure"),
+    "status outstanding_only",
     negative=hc.flag_rows_negative("outstanding_only"),
 )
 cmd_incident_add = hc.write(
     tour_incidents.create_incident,
-    fields=(
-        "code",
-        ("departure_code", "departure"),
-        "kind severity description occurred_at guests_affected turnaround_minutes",
-        hc.NOTES,
-    ),
+    "code",
+    ("departure_code", "departure"),
+    "kind severity description occurred_at guests_affected turnaround_minutes",
+    hc.NOTES,
 )
 
 
 cmd_incident_list = hc.read(
     tour_incidents.list_incidents,
-    fields=(("departure_code", "departure"), "kind severity from_on to_on"),
+    ("departure_code", "departure"),
+    "kind severity from_on to_on",
     negative=hc.rows_where("severity", "serious", "critical"),
 )
 cmd_summary = hc.attention_read(tour_reports.summary, "as_of")
 cmd_revenue = hc.read(
     tour_reports.revenue,
-    fields=(("grouping", "by"), "from_on to_on"),
+    ("grouping", "by"),
+    "from_on to_on",
     negative=hc.key_negative("refunds_total"),
 )
 cmd_occupancy = hc.attention_read(tour_occupancy.occupancy, "from_on to_on")
 cmd_guide_load = hc.read(
-    tour_occupancy.guide_load, fields=("from_on to_on",), negative=hc.key_negative("overloaded")
+    tour_occupancy.guide_load,
+    "from_on to_on",
+    negative=hc.key_negative("overloaded"),
 )
 
 

@@ -5,8 +5,6 @@ what happened; the pipeline prices live bookings so a
 season still to come has one exact figure.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward.banquet_common import deposit_schedule, required_staffing

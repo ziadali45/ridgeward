@@ -7,8 +7,6 @@ closes the episode; listing reads handovers back per patient
 in the order they were handed over.
 """
 
-from __future__ import annotations
-
 from ridgeward import incidents, patients, records, timeutil, validation, vocab
 from ridgeward.care import _care_time, _open_patient
 from ridgeward.store import Store
@@ -86,10 +84,11 @@ def get_handover(conn: records.Connection, handover_id: int) -> dict[str, object
 
 def list_handovers(conn: records.Connection, patient_code: str) -> list[dict[str, object]]:
     patient = patients.get_patient(conn, patient_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT h.*, p.code AS patient_code FROM handovers h "
         "JOIN patients p ON p.id = h.patient_id "
         "WHERE h.patient_id = ? ORDER BY h.handed_over_at, h.id",
         (records.record_id(patient),),
-    ).fetchall()
-    return [records.row_dict(row, _HANDOVER_FIELDS) for row in rows]
+        _HANDOVER_FIELDS,
+    )

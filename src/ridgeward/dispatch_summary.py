@@ -7,8 +7,6 @@ the mean minutes to reach the scene, and the mutual-aid
 pipeline beside them.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, vocab
 
 

@@ -7,8 +7,6 @@ bookings and reservations all list by start then code,
 searched by code and guest name, stated once here.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import dining_common as dc

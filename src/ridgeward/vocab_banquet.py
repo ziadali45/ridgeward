@@ -18,8 +18,6 @@ invoice is ``settled`` only as an earned state too: the event
 completed and payments equal the invoice total to the cent.
 """
 
-from __future__ import annotations
-
 from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
 
 SPACE_KINDS = ("ballroom", "lodge", "terrace", "barn", "garden", "pavilion")

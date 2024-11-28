@@ -6,8 +6,6 @@ target -- the speed half of dispatch performance -- read
 on their own.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 
 

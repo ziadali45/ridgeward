@@ -7,8 +7,6 @@ denominator is lot spaces times window days, stated per
 lot so a full small lot is never averaged into a big one.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

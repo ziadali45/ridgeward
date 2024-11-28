@@ -6,8 +6,6 @@ ageing, deposits, receivables, unused value, loyalty, and
 the booked pipeline into one attention count reads alone.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc

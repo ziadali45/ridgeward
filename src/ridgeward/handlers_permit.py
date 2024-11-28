@@ -4,8 +4,6 @@ Declared as data through the shared handler factories; only the
 summary, whose negative answer inspects a nested list, stays explicit.
 """
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc
@@ -15,35 +13,29 @@ from ridgeward.store import Store
 
 cmd_trailhead_add = hc.write(
     trailheads.create_trailhead,
-    fields=(
-        "code name",
-        hc.ZONE,
-        "capacity_parties",
-        hc.NOTES,
-    ),
+    "code name",
+    hc.ZONE,
+    "capacity_parties",
+    hc.NOTES,
 )
-cmd_trailhead_list = hc.read(trailheads.list_trailheads, fields=("status",))
+cmd_trailhead_list = hc.read(trailheads.list_trailheads, "status")
 cmd_trailhead_show = hc.read(trailheads.get_trailhead, positional="code")
 cmd_trailhead_status = hc.write(trailheads.set_trailhead_status, positional="code status")
 cmd_permit_issue = hc.write(
     permits.issue_permit,
-    fields=(
-        "code",
-        ("trailhead_code", "trailhead"),
-        ("leader_name", "leader"),
-        "contact party_size route starts_on expected_return_at",
-        hc.blank("vehicle_plate"),
-        hc.NOTES,
-    ),
+    "code",
+    ("trailhead_code", "trailhead"),
+    ("leader_name", "leader"),
+    "contact party_size route starts_on expected_return_at",
+    hc.blank("vehicle_plate"),
+    hc.NOTES,
 )
-cmd_permit_list = hc.read(permits.list_permits, fields=("status", ("trailhead_code", "trailhead")))
+cmd_permit_list = hc.read(permits.list_permits, "status", ("trailhead_code", "trailhead"))
 cmd_permit_show = hc.read(permits.get_permit, positional="code")
-cmd_permit_advance = hc.write(
-    permit_status.advance_permit, fields=("code status members_returned",)
-)
+cmd_permit_advance = hc.write(permit_status.advance_permit, "code status members_returned")
 cmd_permit_partial = hc.write(
     permit_status.record_partial_return,
-    fields=("code members_returned",),
+    "code members_returned",
     negative=hc.always_negative,
 )
 cmd_permit_overdue = hc.read(permits.overdue_permits, negative=hc.rows_negative)

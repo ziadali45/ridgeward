@@ -7,8 +7,6 @@ the licensed-operator check assignments rely on lives here
 with the licence register it reads.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
@@ -16,16 +14,8 @@ from ridgeward.store import Store
 _LICENCE_SELECT = (
     "SELECT l.*, m.code AS member_code FROM fleet_licences l JOIN members m ON m.id = l.member_id "
 )
-_LICENCE_FIELDS = (
-    "id",
-    "code",
-    "member_code",
-    "vehicle_kind",
-    "licence_number",
-    "issued_on",
-    "expires_on",
-    "status",
-    "notes",
+_LICENCE_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code member_code vehicle_kind licence_number issued_on expires_on status notes"
 )
 
 
@@ -115,13 +105,14 @@ def list_licences(
     clean_kind = validation.optional_choice(vehicle_kind, "vehicle_kind", vocab.VEHICLE_KINDS)
     clean_status = validation.optional_choice(status, "status", vocab_fleet.LICENCE_STATUSES)
     member_pk = members.member_id(conn, member_code) if member_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _LICENCE_SELECT
         + "WHERE (? IS NULL OR l.member_id = ?) AND (? IS NULL OR l.vehicle_kind = ?) "
         "AND (? IS NULL OR l.status = ?) ORDER BY m.code, l.vehicle_kind, l.code",
         (member_pk, member_pk, clean_kind, clean_kind, clean_status, clean_status),
-    ).fetchall()
-    return [records.row_dict(row, _LICENCE_FIELDS) for row in rows]
+        _LICENCE_FIELDS,
+    )
 
 
 def licensed_operator(

@@ -9,8 +9,6 @@ averages are exact hundredths (``average_score_x100``), never
 floats, so a 4.33 average reads 433.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import guest_common as gc

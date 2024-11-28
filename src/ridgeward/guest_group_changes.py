@@ -7,8 +7,6 @@ status in order, so a group is never confirmed or completed
 without the steps before it standing on record.
 """
 
-from __future__ import annotations
-
 from ridgeward import guest_common as gc
 from ridgeward import records, timeutil, validation
 from ridgeward import vocab_guest as vocab

@@ -1,7 +1,5 @@
 """Mutual-aid requests: outside agencies supporting an incident."""
 
-from __future__ import annotations
-
 from ridgeward import incidents, records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

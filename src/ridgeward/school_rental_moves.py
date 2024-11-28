@@ -3,8 +3,6 @@
 school_rentals holds the item register and damage; this
 module moves items out on rental and back in."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, school_bookings, school_common, timeutil, validation, vocab_school
@@ -161,7 +159,8 @@ def list_rentals(
         timeutil.format_datetime(school_common.moment(as_of, "as_of")) if overdue_only else None
     )
     pattern = validation.search_pattern(search)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _RENTAL_SELECT + "WHERE (? IS NULL OR r.status = ?) AND (? IS NULL OR r.item_id = ?) "
         "AND (? IS NULL OR r.booking_id = ?) "
         "AND (? IS NULL OR (r.status = 'out' AND r.due_at < ?)) "
@@ -173,5 +172,5 @@ def list_rentals(
         + (booking_id,) * 2
         + (as_of_text,) * 2
         + (pattern,) * 4,
-    ).fetchall()
-    return [records.row_dict(row, _RENTAL_FIELDS) for row in rows]
+        _RENTAL_FIELDS,
+    )

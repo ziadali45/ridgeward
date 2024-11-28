@@ -8,8 +8,6 @@ their dests in the spec, as the handlers read ``from_on`` and
 ``to_on``.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_facilities as handlers
 from ridgeward import vocab_facilities as vocab
 from ridgeward.parser_spec import Leaf, spec_adder

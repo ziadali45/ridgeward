@@ -13,8 +13,6 @@ retiring a room never rewrites its bookings; they settle on
 their own terms and confirmation re-checks the room.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import dining_common, records, timeutil, validation

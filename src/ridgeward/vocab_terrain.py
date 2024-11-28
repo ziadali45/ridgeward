@@ -6,8 +6,6 @@ apart from ``vocab``/``vocab_ops`` so the terrain area owns its words;
 call sites import this module directly as ``vocab_terrain``.
 """
 
-from __future__ import annotations
-
 from ridgeward.vocab_common import FACILITY_STATUSES, FACILITY_TRANSITIONS
 
 # Boundary segments: the rope lines, fences, signage, gates, and netting

@@ -4,8 +4,6 @@ Split from patients: the register (create, status, list) stays
 there; aggregate triage/status counts and the outcome matrix
 live here and are re-exported by patients."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, vocab
 
 

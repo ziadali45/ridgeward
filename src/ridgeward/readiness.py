@@ -6,8 +6,6 @@ green/amber/red with explicit reasons. The one-screen roster
 summary lives in ``wellness_summary``.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import (

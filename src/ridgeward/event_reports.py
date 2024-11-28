@@ -8,8 +8,6 @@ promoted are things the desk should see in the exit code, while
 revenue always answers plainly.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import (

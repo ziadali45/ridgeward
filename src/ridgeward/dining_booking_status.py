@@ -8,8 +8,6 @@ cancelling always states why, and the stamped update leaves
 the audit trail the desk argues from later.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_status, records
 from ridgeward.dining_bookings import get_reservation
 from ridgeward.store import Store

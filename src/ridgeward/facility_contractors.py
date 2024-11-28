@@ -5,8 +5,6 @@ not active) cannot be assigned work or record a service. The expiry
 date itself is still covered; cover lapses the day after.
 """
 
-from __future__ import annotations
-
 import re
 from datetime import date, timedelta
 

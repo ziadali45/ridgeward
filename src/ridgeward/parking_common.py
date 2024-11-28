@@ -9,8 +9,6 @@ they are the same rules under a second name, and a second
 implementation would be a second chance to drift by a cent.
 """
 
-from __future__ import annotations
-
 import re
 from datetime import date
 

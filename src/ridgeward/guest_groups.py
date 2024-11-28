@@ -11,8 +11,6 @@ never charged -- with a whole-percent group discount (5 percent
 from 25 guests, 10 from 50) rounded half up to the cent.
 """
 
-from __future__ import annotations
-
 from functools import partial
 
 from ridgeward import guest_common as gc

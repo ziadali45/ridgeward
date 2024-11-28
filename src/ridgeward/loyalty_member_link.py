@@ -7,8 +7,6 @@ earned rather than typed; clearing it is explicit, and a
 closed account links nothing.
 """
 
-from __future__ import annotations
-
 from ridgeward import timeutil
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.loyalty_members import _validate_pass_link, get_member, member_view

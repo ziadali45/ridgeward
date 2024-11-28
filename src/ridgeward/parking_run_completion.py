@@ -4,8 +4,6 @@ Split from parking_runs: scheduling a run and listing runs
 stay there; finishing one, completed or cancelled, lives here.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, snowmaking_common, timeutil, validation
 from ridgeward.errors import ValidationError
 from ridgeward.parking_runs import get_run

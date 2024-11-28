@@ -8,8 +8,6 @@ rules under a second name, and a second implementation would be a
 second chance to drift by a cent.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from datetime import datetime
 

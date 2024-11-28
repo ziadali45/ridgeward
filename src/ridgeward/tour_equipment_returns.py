@@ -4,8 +4,6 @@ Split from tour_field: issuing a kit and listing issues stay
 there; accumulating returns and pricing lost units live here.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.errors import ConflictError, ValidationError

@@ -7,8 +7,6 @@ cancellation fee and refund sum to the enrolment total, and late
 pickup charges per started block at the snapshotted rate.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime
 
 from ridgeward import dining_common as dc

@@ -6,8 +6,6 @@ receipt carrying serial numbers registers one capital asset
 per serial in the same transaction, so stock and the asset
 register can never disagree about what arrived."""
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import assets, records, timeutil, validation

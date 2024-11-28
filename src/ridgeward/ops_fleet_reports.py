@@ -5,8 +5,6 @@ engine hours; workshop labour and parts carry exact cents. These
 reports divide only where the register states both sides.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 from statistics import median

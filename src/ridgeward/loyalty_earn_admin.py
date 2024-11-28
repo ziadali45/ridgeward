@@ -5,8 +5,6 @@ listing lots with remaining points and terminal voiding
 live here.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_common as dc

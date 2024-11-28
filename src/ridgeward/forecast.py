@@ -9,8 +9,6 @@ bulletins for one region may not overlap; the replacement supersedes
 the old one so the public chain stays auditable.
 """
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 
 from ridgeward import forecast_regions, records, timeutil, validation, vocab

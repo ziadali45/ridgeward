@@ -5,8 +5,6 @@ repairs, and overdue work -- while ``terrain_readiness`` answers
 the per-zone morning question and is re-exported here.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import timeutil

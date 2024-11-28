@@ -5,8 +5,6 @@ operating days. Minutes are exact; shares are hundredths of a
 percent through the shared half-up rule.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

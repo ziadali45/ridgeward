@@ -9,8 +9,6 @@ back to the public. The sync sweep states closures against
 the day they are read on.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, terrain_common, terrain_features, timeutil, validation, vocab_terrain
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store

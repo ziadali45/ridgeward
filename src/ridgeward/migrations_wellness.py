@@ -8,8 +8,6 @@ is derived from ``ends_on`` rather than stored. Append-only like every
 era: a schema change is a new entry, never an edit.
 """
 
-from __future__ import annotations
-
 WELLNESS_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         25,

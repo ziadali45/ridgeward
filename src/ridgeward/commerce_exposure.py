@@ -7,13 +7,32 @@ spent, and the booked pipeline by service month. Every
 figure is exact cents or points on a stated anchor date.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import commerce_common as cc
 from ridgeward import timeutil
 from ridgeward.banquet_common import deposit_schedule
+
+
+def _banquet_shortfall(banquet_rows: list[sqlite3.Row]) -> int:
+    """Deposit shortfall against each booking's first tranche.
+
+    Banquet has no stored deposit-due figure, so the first
+    scheduled tranche is re-derived per booking and any
+    unpaid part of it is the exposure.
+    """
+    shortfall = 0
+    for booking in banquet_rows:
+        first_tranche = int(
+            str(
+                deposit_schedule(
+                    int(booking["total_cents"]),
+                    timeutil.parse_stored_datetime(str(booking["starts_at"])),
+                )[0]["amount_cents"]
+            )
+        )
+        shortfall += max(0, first_tranche - int(booking["paid_cents"]))
+    return shortfall
 
 
 def deposit_exposure(
@@ -61,17 +80,7 @@ def deposit_exposure(
         "WHERE b.status IN ('enquiry', 'confirmed') AND date(b.starts_at) >= ?",
         (day,),
     )
-    banquet_shortfall = 0
-    for booking in banquet_rows:
-        first_tranche = int(
-            str(
-                deposit_schedule(
-                    int(booking["total_cents"]),
-                    timeutil.parse_stored_datetime(str(booking["starts_at"])),
-                )[0]["amount_cents"]
-            )
-        )
-        banquet_shortfall += max(0, first_tranche - int(booking["paid_cents"]))
+    banquet_shortfall = _banquet_shortfall(banquet_rows)
     rows.append(
         _exposure_row(
             "banquet",

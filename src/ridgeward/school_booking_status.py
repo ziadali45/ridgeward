@@ -6,8 +6,6 @@ inside the free window or refunding in full outside it.
 Creation and listing stay in ``school_bookings``.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, school_common, timeutil, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.school_bookings import get_booking

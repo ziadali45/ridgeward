@@ -5,8 +5,6 @@ Money is exact USD cents; the schedule arithmetic itself lives in
 the book value frozen at retirement.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import depreciation, equipment, records, timeutil, validation, vocab, zones
@@ -43,6 +41,32 @@ def get_asset(
     )
     when = timeutil.parse_date(as_of, "as_of") if as_of else timeutil.today_utc()
     return _enrich(records.row_dict(row, _ASSET_FIELDS), when)
+
+
+def _resolved_kind(
+    store: Store, equipment_code: str | None, kind: str | None
+) -> tuple[int | None, str]:
+    """The linked equipment id and the asset kind it settles.
+
+    A linked equipment item dictates the kind; a stated kind
+    that disagrees is refused, and with no link the kind
+    must be stated outright.
+    """
+    clean_kind = validation.optional_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
+    if not equipment_code:
+        if clean_kind is None:
+            raise ValidationError(
+                "kind is required when no equipment is linked", code="missing_field"
+            )
+        return None, clean_kind
+    linked = equipment.get_equipment(store.conn, equipment_code)
+    if clean_kind is not None and clean_kind != linked["kind"]:
+        raise ValidationError(
+            f"asset kind {clean_kind} does not match equipment "
+            f"{linked['code']} kind {linked['kind']}",
+            code="asset_kind_mismatch",
+        )
+    return records.record_id(linked), str(linked["kind"])
 
 
 def create_asset(
@@ -96,22 +120,7 @@ def create_asset(
     )
     clean_notes = validation.optional_text(notes, "notes")
     with store.write_transaction():
-        equipment_pk: int | None = None
-        clean_kind = validation.optional_choice(kind, "kind", vocab.EQUIPMENT_KINDS)
-        if equipment_code:
-            linked = equipment.get_equipment(store.conn, equipment_code)
-            equipment_pk = records.record_id(linked)
-            if clean_kind is not None and clean_kind != linked["kind"]:
-                raise ValidationError(
-                    f"asset kind {clean_kind} does not match equipment "
-                    f"{linked['code']} kind {linked['kind']}",
-                    code="asset_kind_mismatch",
-                )
-            clean_kind = str(linked["kind"])
-        if clean_kind is None:
-            raise ValidationError(
-                "kind is required when no equipment is linked", code="missing_field"
-            )
+        equipment_pk, clean_kind = _resolved_kind(store, equipment_code, kind)
         zone_pk = zones.zone_id(store.conn, zone_code) if zone_code else None
         records.ensure_code_available(
             store.conn, "assets", clean_code, "asset", "duplicate_asset_code"

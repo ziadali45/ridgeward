@@ -12,8 +12,6 @@ Returning to service afterwards is earned through the gate in
 fleet_common: a current passing inspection, no critical defect.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet, members, records, timeutil, validation, vocab_fleet
 from ridgeward import fleet_common as fc
 from ridgeward.store import Store
@@ -29,20 +27,9 @@ _SELECT = (
     "FROM fleet_inspections i JOIN vehicles v ON v.id = i.vehicle_id "
     "JOIN members m ON m.id = i.inspector_member_id "
 )
-_FIELDS = (
-    "id",
-    "code",
-    "vehicle_code",
-    "inspector_code",
-    "inspected_on",
-    "odometer_km",
-    "engine_hours",
-    "status",
-    "result",
-    "notes",
-    "items_recorded",
-    "items_failed",
-    "critical_defects",
+_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code vehicle_code inspector_code inspected_on odometer_km engine_hours status result "
+    "notes items_recorded items_failed critical_defects"
 )
 
 
@@ -111,9 +98,10 @@ def list_inspections(
     clean_status = validation.optional_choice(status, "status", vocab_fleet.INSPECTION_STATUSES)
     clean_result = validation.optional_choice(result, "result", ("pass", "fail"))
     vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id") if vehicle_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _SELECT + "WHERE (? IS NULL OR i.vehicle_id = ?) AND (? IS NULL OR i.status = ?) "
         "AND (? IS NULL OR i.result = ?) ORDER BY i.inspected_on DESC, i.id DESC",
         (vehicle_pk, vehicle_pk, clean_status, clean_status, clean_result, clean_result),
-    ).fetchall()
-    return [records.row_dict(row, _FIELDS) for row in rows]
+        _FIELDS,
+    )

@@ -4,8 +4,6 @@ debrief_actions owns the action lifecycle; this module holds
 the independent progress reviews and the reports that read
 them: overdue, owner workload, and stale actions."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import members, records, timeutil, validation, vocab_debrief
@@ -138,11 +136,12 @@ def add_review(
 
 def list_reviews(conn: records.Connection, action_code: str) -> list[dict[str, object]]:
     action = get_action(conn, action_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _REVIEW_SELECT + "WHERE r.action_id = ? ORDER BY r.reviewed_at, r.id",
         (action["id"],),
-    ).fetchall()
-    return [records.row_dict(row, _REVIEW_FIELDS) for row in rows]
+        _REVIEW_FIELDS,
+    )
 
 
 def stale_actions(conn: records.Connection, *, as_of: str | None = None) -> list[dict[str, object]]:

@@ -7,8 +7,6 @@ overdue report reads the latest inspection per facility and kind, so
 an old failure superseded by a pass never haunts the report.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import facilities, facility_holds, members, records, timeutil, validation
