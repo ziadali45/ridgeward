@@ -3,8 +3,6 @@
 Split from ``volunteers``: hour logging and the recognition
 summary; enrolment and onboarding stay there."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

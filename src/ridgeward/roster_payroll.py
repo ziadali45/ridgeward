@@ -5,8 +5,6 @@ shift assignment; payroll is exact integer arithmetic in
 USD cents, with weekly overtime at time-and-a-half.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation
 from ridgeward.store import Store
 
@@ -50,14 +48,15 @@ def list_pay_rates(
     conn: records.Connection, *, member_code: str | None = None
 ) -> list[dict[str, object]]:
     member_pk = records.record_id(members.get_member(conn, member_code)) if member_code else None
-    rows = conn.execute(
+    fields = ("id", "member_code", "hourly_rate_cents", "effective_from")
+    return records.list_rows(
+        conn,
         "SELECT p.*, m.code AS member_code FROM pay_rates p "
         "JOIN members m ON m.id = p.member_id "
         "WHERE (? IS NULL OR p.member_id = ?) ORDER BY m.code, p.effective_from",
         (member_pk, member_pk),
-    ).fetchall()
-    fields = ("id", "member_code", "hourly_rate_cents", "effective_from")
-    return [records.row_dict(row, fields) for row in rows]
+        fields,
+    )
 
 
 def payroll_summary(

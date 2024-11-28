@@ -7,8 +7,6 @@ argument binding stay there. ``handlers_common`` re-exports
 these names, so command modules keep one import.
 """
 
-from __future__ import annotations
-
 import argparse
 from collections.abc import Callable
 

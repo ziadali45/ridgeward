@@ -7,8 +7,6 @@ and one plate may not hold two live permits whose windows and
 lot coverage could both cover the same entry.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import records, timeutil

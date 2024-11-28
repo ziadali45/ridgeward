@@ -8,8 +8,6 @@ capacity, and a run that needs more water than the source holds
 is refused before anything is written.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab_snowmaking
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.snow_sources import get_source

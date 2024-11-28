@@ -6,8 +6,6 @@ temperature, and wind moved over a window, and which zones
 were closed for how long -- so the write path and the
 reporting arithmetic stay separate."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab, zones
 
 

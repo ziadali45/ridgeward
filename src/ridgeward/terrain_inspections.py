@@ -8,8 +8,6 @@ cannot be inspected. The feature register stays in
 ``terrain_features``.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab_terrain
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store

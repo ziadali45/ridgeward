@@ -3,8 +3,6 @@
 school_bookings holds the booking; this module seats the
 students on it, guardian details included."""
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab_school
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.school_bookings import get_booking
@@ -14,12 +12,13 @@ _STUDENT_FIELDS = ("id", "name", "age", "ability_level", "guardian_name", "guard
 
 
 def list_students(conn: records.Connection, booking_id: object) -> list[dict[str, object]]:
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT id, name, age, ability_level, guardian_name, guardian_phone "
         "FROM lesson_students WHERE booking_id = ? ORDER BY id",
         (booking_id,),
-    ).fetchall()
-    return [records.row_dict(row, _STUDENT_FIELDS) for row in rows]
+        _STUDENT_FIELDS,
+    )
 
 
 def add_student(

@@ -10,8 +10,6 @@ discount, session window, and late rate so later repricing
 never rewrites a sold day.
 """
 
-from __future__ import annotations
-
 from ridgeward.kids_common import (
     ConflictError,
     ValidationError,

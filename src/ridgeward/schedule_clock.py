@@ -7,8 +7,6 @@ times are strict HH:MM: seconds and 24:00 never parse,
 so a stored window always means what it reads as.
 """
 
-from __future__ import annotations
-
 from datetime import time
 
 from ridgeward import vocab

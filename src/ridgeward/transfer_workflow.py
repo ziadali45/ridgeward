@@ -12,12 +12,10 @@ state. Earned states refuse with a typed error rather than being
 fabricated by the import.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_menu_items, scheduling, validation, vocab
 from ridgeward import export_fields as ef
 from ridgeward import terrain_boundary as _boundary
-from ridgeward import terrain_features as _features
+from ridgeward import terrain_feature_create as _features
 from ridgeward.errors import ValidationError
 from ridgeward.export_fields import (
     FEATURE_FIELDS,

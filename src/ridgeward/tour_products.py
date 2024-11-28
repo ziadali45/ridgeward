@@ -10,8 +10,6 @@ tour already sold. Retiring a product stops new departures while
 leaving scheduled ones to run or cancel on their own terms.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, validation
 from ridgeward.declared_creates import creator, updater

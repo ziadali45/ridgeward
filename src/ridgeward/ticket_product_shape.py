@@ -7,8 +7,6 @@ refund cutoff only on a season product, and age bounds that
 never run backwards against the band defaults.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import validation

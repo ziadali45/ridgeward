@@ -1,7 +1,5 @@
 """Handlers for weather telemetry and snowpack."""
 
-from __future__ import annotations
-
 import argparse
 
 from ridgeward import handlers_common as hc
@@ -12,24 +10,23 @@ from ridgeward.store import Store
 
 cmd_station_add = hc.write(
     telemetry.create_station,
-    fields=("code name", ("zone_code", "zone"), "elevation_m status installed_on", hc.NOTES),
+    "code name",
+    ("zone_code", "zone"),
+    "elevation_m status installed_on",
+    hc.NOTES,
 )
-cmd_station_list = hc.read(telemetry.list_stations, fields=("status", ("zone_code", "zone")))
+cmd_station_list = hc.read(telemetry.list_stations, "status", ("zone_code", "zone"))
 cmd_station_show = hc.read(telemetry.get_station, positional="code")
 cmd_station_status = hc.write(telemetry.set_station_status, positional="code status")
 cmd_reading_add = hc.write(
     telemetry_readings.add_reading,
-    fields=(
-        ("station_code", "station"),
-        ("recorded_at", "at"),
-        "temperature_c wind_kph gust_kph humidity_pct pressure_hpa "
-        "snow_depth_cm new_snow_cm battery_pct",
-    ),
+    ("station_code", "station"),
+    ("recorded_at", "at"),
+    "temperature_c wind_kph gust_kph humidity_pct pressure_hpa "
+    "snow_depth_cm new_snow_cm battery_pct",
     negative=hc.key_negative("alerts_raised"),
 )
-cmd_reading_list = hc.read(
-    telemetry_readings.list_readings, fields=(("station_code", "station"), "limit")
-)
+cmd_reading_list = hc.read(telemetry_readings.list_readings, ("station_code", "station"), "limit")
 cmd_reading_latest = hc.read(telemetry_readings.latest_readings)
 
 
@@ -56,16 +53,14 @@ def cmd_telemetry_summary(store: Store, settings: Settings, args: argparse.Names
 
 cmd_pit_add = hc.write(
     snowpack.create_pit,
-    fields=(
-        "code aspect slope_degrees total_depth_cm",
-        ("dug_at", "at"),
-        ("zone_code", "zone"),
-        ("observer_code", "observer"),
-        "elevation_m",
-        hc.NOTES,
-    ),
+    "code aspect slope_degrees total_depth_cm",
+    ("dug_at", "at"),
+    ("zone_code", "zone"),
+    ("observer_code", "observer"),
+    "elevation_m",
+    hc.NOTES,
 )
-cmd_pit_list = hc.read(snowpack.list_pits, fields=(("zone_code", "zone"), "aspect"))
+cmd_pit_list = hc.read(snowpack.list_pits, ("zone_code", "zone"), "aspect")
 
 
 cmd_pit_show = hc.detail(
@@ -77,16 +72,16 @@ cmd_pit_show = hc.detail(
 
 cmd_layer_add = hc.write(
     snowpack.add_layer,
-    fields=(
-        ("pit_code", "pit"),
-        "depth_top_cm thickness_cm hardness grain_type temperature_c",
-        hc.NOTES,
-    ),
+    ("pit_code", "pit"),
+    "depth_top_cm thickness_cm hardness grain_type temperature_c",
+    hc.NOTES,
 )
 cmd_layer_list = hc.read(snowpack.list_layers, positional="pit")
 cmd_stability_add = hc.write(
     snowpack_stability.add_stability_test,
-    fields=(("pit_code", "pit"), "kind result score fracture_depth_cm", hc.NOTES),
+    ("pit_code", "pit"),
+    "kind result score fracture_depth_cm",
+    hc.NOTES,
     negative=hc.value_negative("result", "propagation"),
 )
 cmd_stability_list = hc.read(snowpack_stability.list_stability_tests, positional="pit")

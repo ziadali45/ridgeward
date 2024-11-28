@@ -7,8 +7,6 @@ facility through :mod:`ridgeward.facilities`. The system
 register itself stays in ``building_systems``.
 """
 
-from __future__ import annotations
-
 from ridgeward import (
     facilities,
     facility_contractors,

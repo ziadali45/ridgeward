@@ -6,8 +6,6 @@ kind, and status, deriving each schedule's due state from the
 vehicle's current meters and filtering on it when asked.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet_common as fc
 from ridgeward import records, validation, vocab_fleet
 from ridgeward.fleet_service import _SELECT, _view

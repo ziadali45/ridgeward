@@ -8,8 +8,6 @@ in ``forecast_retire``, which links the replacement to the
 bulletin it retires through these same gates.
 """
 
-from __future__ import annotations
-
 from ridgeward import forecast, members, records, timeutil, vocab
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store

@@ -11,8 +11,6 @@ response stands, and a satisfaction score, when the guest gives
 one, is a whole 1 to 5 recorded at close.
 """
 
-from __future__ import annotations
-
 from datetime import datetime, timedelta
 from functools import partial
 

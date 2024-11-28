@@ -7,8 +7,6 @@ Retired is terminal and freezes corrections. A gun cannot return
 from maintenance to ready while a critical service task is open.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, snowmaking_common, timeutil, validation, vocab_snowmaking, zones
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError, ValidationError

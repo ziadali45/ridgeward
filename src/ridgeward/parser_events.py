@@ -6,8 +6,6 @@ plus a vocab_events choice tuple, ``--flag:flag`` a switch, bare
 tokens positionals.
 """
 
-from __future__ import annotations
-
 from ridgeward import handlers_events as h
 from ridgeward import vocab_events
 from ridgeward.parser_spec import Leaf, spec_adder

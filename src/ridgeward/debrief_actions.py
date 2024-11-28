@@ -9,8 +9,6 @@ Reviews come from someone other than the owner; the latest verdict is
 what the overdue, at-risk, and stale reports read.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import debriefs, members, records, timeutil, validation, vocab_debrief

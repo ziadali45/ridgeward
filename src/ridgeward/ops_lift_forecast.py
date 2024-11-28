@@ -4,8 +4,6 @@ Split from ``ops_lift_reports``: forecast and exposure read
 inspection and capacity registers; downtime, defect aging,
 and check reliability stay there."""
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import date
 

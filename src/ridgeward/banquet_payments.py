@@ -11,8 +11,6 @@ still takes its final payment, because settling the invoice
 is earned only once the balance reaches exactly zero.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.banquet_bookings import get_booking
@@ -29,13 +27,14 @@ _PAYMENT_FIELDS: tuple[str, ...] = records.field_tuple(
 def list_payments(conn: records.Connection, *, booking_code: str) -> list[dict[str, object]]:
     """Every payment on one booking, oldest first."""
     booking = get_booking(conn, booking_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT pay.*, b.code AS booking_code FROM banquet_payments pay "
         "JOIN banquet_bookings b ON b.id = pay.booking_id "
         "WHERE pay.booking_id = ? ORDER BY pay.paid_on, pay.id",
         (records.record_id(booking),),
-    ).fetchall()
-    return [records.row_dict(row, _PAYMENT_FIELDS) for row in rows]
+        _PAYMENT_FIELDS,
+    )
 
 
 def add_payment(

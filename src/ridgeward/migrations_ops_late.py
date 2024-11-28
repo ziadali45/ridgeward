@@ -6,8 +6,6 @@ is verbatim and append-only, as every migration module states.
 checks contiguity before applying anything.
 """
 
-from __future__ import annotations
-
 OPS_LATE_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         9,

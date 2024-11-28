@@ -7,8 +7,6 @@ exact-cent fee and a booked/confirmed status; their fees are
 summed on the booking view but never folded into its total.
 """
 
-from __future__ import annotations
-
 from sqlite3 import Connection
 
 from ridgeward import dining_common as dc
@@ -26,13 +24,14 @@ _VENDOR_FIELDS: tuple[str, ...] = records.field_tuple(
 def list_vendors(conn: Connection, *, booking_code: str) -> list[dict[str, object]]:
     """Every vendor coordinated for one booking, by kind then id."""
     booking = get_booking(conn, booking_code)
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT v.*, b.code AS booking_code FROM banquet_vendors v "
         "JOIN banquet_bookings b ON b.id = v.booking_id "
         "WHERE v.booking_id = ? ORDER BY v.kind, v.id",
         (records.record_id(booking),),
-    ).fetchall()
-    return [records.row_dict(row, _VENDOR_FIELDS) for row in rows]
+        _VENDOR_FIELDS,
+    )
 
 
 def add_vendor(

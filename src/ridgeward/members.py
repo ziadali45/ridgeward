@@ -1,7 +1,5 @@
 """Patrol members and their certifications."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

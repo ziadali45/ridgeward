@@ -8,8 +8,6 @@ inspection or a blocking closure either. Retired is terminal and a
 retired feature cannot be inspected.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import records, timeutil, validation, vocab_terrain, zones

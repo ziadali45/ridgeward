@@ -3,8 +3,6 @@
 Split from ``grooming``: plan setting and the summary
 roll-up; run creation and advance stay there."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ValidationError
 from ridgeward.grooming import _PLAN_FIELDS

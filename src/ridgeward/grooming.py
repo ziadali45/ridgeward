@@ -6,8 +6,6 @@ out-of-service machine cannot groom, and completing a run records the
 passes and fuel actually used.
 """
 
-from __future__ import annotations
-
 from ridgeward import fleet, members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.register_lists import listing

@@ -8,8 +8,6 @@ be replayed and audited. Stock can never go negative: issuing or using
 more than is on hand is refused inside the write transaction.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.store import Store
 

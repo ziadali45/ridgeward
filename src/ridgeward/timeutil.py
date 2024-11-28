@@ -6,8 +6,6 @@ instead of guessing: a wrong shift time on a patrol roster is worse than a
 loud error at entry time.
 """
 
-from __future__ import annotations
-
 from datetime import UTC, date, datetime, timedelta
 
 from ridgeward.errors import ValidationError

@@ -7,8 +7,6 @@ live here once, as single bound queries, so dogs, deployments, and
 readiness can never drift into different definitions of ready.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import records, timeutil, vocab_k9

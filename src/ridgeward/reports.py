@@ -1,7 +1,5 @@
 """Operational reports, aggregated in SQL rather than in Python loops."""
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import timedelta
 

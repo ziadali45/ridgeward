@@ -5,8 +5,6 @@ points, spa package sessions, and parking permits guests hold
 but have not spent. Receivables ageing stays there.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import timedelta
 

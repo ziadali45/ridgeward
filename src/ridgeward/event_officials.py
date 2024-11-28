@@ -6,8 +6,6 @@ its last holder of either required role cannot be removed, so an
 open event never quietly loses the people who made it openable.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_register, members, records, validation
 from ridgeward import vocab_events as vocab
 from ridgeward.errors import ConflictError, DuplicateError, NotFoundError
@@ -38,12 +36,13 @@ def list_officials(
 ) -> list[dict[str, object]]:
     clean_role = validation.optional_choice(role, "role", vocab.OFFICIAL_ROLES)
     event_pk = records.record_id(event_register.get_event(conn, event_code)) if event_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         _OFFICIAL_SELECT + "WHERE (? IS NULL OR o.event_id = ?) AND (? IS NULL OR o.role = ?) "
         "ORDER BY e.starts_at, o.role, m.code",
         (event_pk, event_pk, clean_role, clean_role),
-    ).fetchall()
-    return [records.row_dict(row, _OFFICIAL_FIELDS) for row in rows]
+        _OFFICIAL_FIELDS,
+    )
 
 
 def _official_row(

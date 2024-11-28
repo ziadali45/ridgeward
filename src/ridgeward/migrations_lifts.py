@@ -8,8 +8,6 @@ unique indexes make "one open day per lift" and "one active hold per
 day" database facts, not just application hopes.
 """
 
-from __future__ import annotations
-
 LIFTS_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         31,

@@ -7,8 +7,6 @@ one kind are refused so validity never has two answers. The
 member register itself stays in ``members``.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import records, timeutil, validation, vocab

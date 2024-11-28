@@ -6,8 +6,6 @@ open venue for a stated number of covers, walk-in or
 against a reservation, which opening the tab seats.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.dining_bookings import get_reservation

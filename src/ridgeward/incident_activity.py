@@ -5,8 +5,6 @@ machine stay there; who leads, what was noted, and reading
 the case back live here.
 """
 
-from __future__ import annotations
-
 from ridgeward import members, records, timeutil, validation, vocab, zones
 from ridgeward.errors import ConflictError
 from ridgeward.incidents import _INCIDENT_SELECT, _add_event, _incident_dict, get_incident

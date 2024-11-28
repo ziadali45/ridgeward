@@ -9,8 +9,6 @@ maintenance, out-of-range checks, unchecked pools -- as documented
 there.
 """
 
-from __future__ import annotations
-
 import sqlite3
 
 from ridgeward import dining_reports_common as drc

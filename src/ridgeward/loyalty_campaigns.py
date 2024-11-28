@@ -10,8 +10,6 @@ are at most a leap year long, so a forgotten campaign cannot
 bonus forever.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import dining_common as dc

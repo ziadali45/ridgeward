@@ -4,8 +4,6 @@ A line states what one order buys from its supplier, in exact
 cents, against the product register. Suppliers, order opening,
 and listing stay in retail_orders."""
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation
 from ridgeward.retail_common import refuse
 from ridgeward.retail_orders import get_order, order_lines

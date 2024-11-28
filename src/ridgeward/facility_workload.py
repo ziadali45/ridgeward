@@ -5,8 +5,6 @@ contractor, idle ones included, over the same spend window the
 spend report uses. Summary and spend stay in ``facility_reports``.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 from ridgeward import facilities, records, timeutil

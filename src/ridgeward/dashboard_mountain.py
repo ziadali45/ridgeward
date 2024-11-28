@@ -14,8 +14,6 @@ latest-draft counts reading from one definition each; every value
 still arrives as a bound parameter.
 """
 
-from __future__ import annotations
-
 _LIVE_BULLETIN = (
     "EXISTS (SELECT 1 FROM forecast_bulletins b WHERE b.region_id = r.id "
     "AND b.status = 'published' AND b.valid_from <= :moment AND b.valid_until > :moment)"

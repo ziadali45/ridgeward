@@ -7,8 +7,6 @@ guide standing assigned, and completed only from confirmed,
 never reached directly from requested.
 """
 
-from __future__ import annotations
-
 from ridgeward import guest_common as gc
 from ridgeward import members, records, timeutil, validation
 from ridgeward import vocab_guest as vocab

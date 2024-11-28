@@ -7,8 +7,6 @@ verdict for every member considered so an unfilled seat can
 explain itself instead of merely being empty.
 """
 
-from __future__ import annotations
-
 import json
 
 from ridgeward import (

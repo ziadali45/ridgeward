@@ -6,8 +6,6 @@ entry races under the number it was checked in with. Entry
 creation and listing stay in ``event_entries``.
 """
 
-from __future__ import annotations
-
 from ridgeward import event_register, event_updates, records, timeutil, validation
 from ridgeward import ticketing_common as tc
 from ridgeward import vocab_events as vocab

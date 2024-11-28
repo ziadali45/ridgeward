@@ -6,8 +6,6 @@ recorded as counts; issuing and overdue sweeps stay in
 permits.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.permits import get_permit

@@ -10,8 +10,6 @@ protest; cancelling refunds every live entry exactly what it paid
 less what it was already refunded, in one transaction.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation, zones

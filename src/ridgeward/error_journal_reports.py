@@ -8,8 +8,6 @@ errors are broken out separately in both: they are bugs, not
 operator refusals.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import records, timeutil, validation

@@ -5,8 +5,6 @@ takes no new traffic; restricted channels refuse routine traffic
 so emergency capacity stays clear.
 """
 
-from __future__ import annotations
-
 import re
 
 from ridgeward import members, records, validation, vocab

@@ -4,8 +4,6 @@ Totals clip each exposure window to the reporting window and
 accumulate exact minutes. Recording and listing exposure stay
 in exposure."""
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import members, records, timeutil, wellness, wellness_sleep

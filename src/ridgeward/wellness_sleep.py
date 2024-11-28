@@ -6,8 +6,6 @@ by day over a window, so a short week is visible before it
 becomes a fatigue finding. Day boundaries are UTC, stated
 once in day_start for the exposure arithmetic that shares them."""
 
-from __future__ import annotations
-
 from datetime import date, datetime, time, timedelta
 
 from ridgeward import records, validation

@@ -7,8 +7,6 @@ credentials. The default level is WARNING; ``--log-level info`` (or
 ``RIDGEWARD_LOG_LEVEL``) turns on per-command lifecycle events.
 """
 
-from __future__ import annotations
-
 import json
 import logging
 import sqlite3

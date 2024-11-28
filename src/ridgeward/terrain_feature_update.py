@@ -6,8 +6,6 @@ and notes may be corrected while a feature lives; a retired
 feature is frozen history and refuses every update.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab_terrain
 from ridgeward.errors import ConflictError
 from ridgeward.store import Store

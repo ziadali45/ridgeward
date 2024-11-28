@@ -7,8 +7,6 @@ probability, so the next search goes where it earns most.
 Both read the operation as stored and write nothing.
 """
 
-from __future__ import annotations
-
 from ridgeward import records
 from ridgeward.searchops import get_operation
 

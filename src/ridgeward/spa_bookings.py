@@ -20,8 +20,6 @@ and returns a redeemed package session only at 24 hours or
 more; a no-show keeps 75 percent and forfeits the session.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.register_window import booking_listing

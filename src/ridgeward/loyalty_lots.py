@@ -8,8 +8,6 @@ lots with their FIFO redemption allocations attached.
 states, campaign choice, and FIFO plans on top of them.
 """
 
-from __future__ import annotations
-
 import calendar
 import sqlite3
 from datetime import date, timedelta

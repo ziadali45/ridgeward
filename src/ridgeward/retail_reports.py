@@ -16,8 +16,6 @@ overdue purchase orders, and any shrinkage in its window, exit
 1 so the desk sees them in the exit code.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil
 from ridgeward.retail_common import MONEY_KEYS, line_money, margin_bps

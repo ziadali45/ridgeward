@@ -7,8 +7,6 @@ dog, so clearance is a recorded decision, never an assumption from
 time passing. Weight is logged in exact tenths of a kilogram.
 """
 
-from __future__ import annotations
-
 from datetime import timedelta
 
 from ridgeward import k9_common, records, timeutil, validation, vocab_k9

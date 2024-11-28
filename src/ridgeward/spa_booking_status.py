@@ -6,8 +6,6 @@ cancelling or no-showing settles the exact-cent terms -- with
 a package session returned only when notice earns it -- in the
 same transaction as the status change."""
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import records, stem_booking_status, timeutil, tour_common

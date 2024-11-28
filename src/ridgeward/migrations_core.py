@@ -1,7 +1,5 @@
 """Schema migrations 1-5: core patrol operations."""
 
-from __future__ import annotations
-
 CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         1,

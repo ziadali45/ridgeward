@@ -9,8 +9,6 @@ declarations live in ``transfer_registers``, workflow imports
 extraction in ``transfer_fields``.
 """
 
-from __future__ import annotations
-
 import csv
 import io
 import json

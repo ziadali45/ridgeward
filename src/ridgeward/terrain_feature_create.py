@@ -6,8 +6,6 @@ terrain-park zone, with its kind, difficulty, and built-on
 rules, reads on its own.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab_terrain, zones
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

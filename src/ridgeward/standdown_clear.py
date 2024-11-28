@@ -7,8 +7,6 @@ order still active on the cleared date can be cleared:
 an expired order stays expired, never backdated.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.standdowns import _SELECT, _dict, _require_lead, get_standdown

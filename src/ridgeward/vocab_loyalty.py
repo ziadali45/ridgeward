@@ -19,8 +19,6 @@ is earned only against unexpired lots, consumed first-expiry
 first, and the balance can never go negative.
 """
 
-from __future__ import annotations
-
 TIER_STATUSES = ("active", "retired")
 TIER_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
 MAX_THRESHOLD_POINTS = 10_000_000

@@ -6,8 +6,6 @@ the path register and its listing live here where the mission
 module and the reports read them directly.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, validation, vocab, zones
 from ridgeward.declared_creates import creator
 from ridgeward.register_lists import listing

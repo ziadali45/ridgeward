@@ -7,8 +7,6 @@ attendance is recorded. ``vocab`` re-exports these names, so
 call sites keep reading one namespace.
 """
 
-from __future__ import annotations
-
 TEAM_KINDS = ("patrol", "rescue", "medical", "avalanche", "search", "lift")
 TEAM_STATUSES = ("active", "standby", "off_duty", "disbanded")
 TEAM_MEMBER_ROLES = ("lead", "medic", "patroller", "rope_tech", "searcher", "driver")

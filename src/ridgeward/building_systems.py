@@ -6,8 +6,6 @@ critical system restricts the facility through
 :mod:`ridgeward.facilities`, which owns the hold rules.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 from ridgeward import facilities, facility_holds, records, timeutil, validation

@@ -8,8 +8,6 @@ audited states import must not fabricate. No reservation, booking,
 or loyalty point travels with these registers.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from ridgeward import (

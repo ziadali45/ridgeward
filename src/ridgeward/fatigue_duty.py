@@ -8,8 +8,6 @@ counts once. ``fatigue`` judges the measured periods against
 each member's rest rule; this module only measures.
 """
 
-from __future__ import annotations
-
 import itertools
 from datetime import date, datetime, timedelta
 

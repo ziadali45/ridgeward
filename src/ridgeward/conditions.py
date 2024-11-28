@@ -4,8 +4,6 @@ Trail closures live in ``trail_closures`` and are re-exported here
 so condition commands keep one import home.
 """
 
-from __future__ import annotations
-
 from ridgeward import records, timeutil, validation, vocab, zones
 from ridgeward.errors import ValidationError
 from ridgeward.store import Store

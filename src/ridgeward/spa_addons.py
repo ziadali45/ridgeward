@@ -11,8 +11,6 @@ a later cancellation tier applies to the whole total the guest
 actually paid. Settled bookings take no add-ons.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import records, timeutil, validation
 from ridgeward.errors import ConflictError
@@ -36,13 +34,14 @@ def list_addons(
 ) -> list[dict[str, object]]:
     """Add-on lines, optionally for one booking, oldest first."""
     booking_pk = records.record_id(get_booking(conn, booking_code)) if booking_code else None
-    rows = conn.execute(
+    return records.list_rows(
+        conn,
         "SELECT a.*, b.code AS booking_code FROM spa_booking_addons a "
         "JOIN spa_bookings b ON b.id = a.booking_id "
         "WHERE (? IS NULL OR a.booking_id = ?) ORDER BY a.id",
         (booking_pk, booking_pk),
-    ).fetchall()
-    return [records.row_dict(row, _ADDON_FIELDS) for row in rows]
+        _ADDON_FIELDS,
+    )
 
 
 def add_addon(

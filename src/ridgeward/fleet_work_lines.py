@@ -5,8 +5,6 @@ the lines its total is built from. Parts settle quantity
 times exact unit cents and labour exact minutes at an exact
 hourly rate, rounded half up to the cent."""
 
-from __future__ import annotations
-
 from ridgeward import fleet_common as fc
 from ridgeward import timeutil, validation, vocab_fleet
 from ridgeward.errors import ValidationError

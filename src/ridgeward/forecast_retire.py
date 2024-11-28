@@ -8,8 +8,6 @@ the expiry sweep moves bulletins whose validity has run out
 into expired instead of leaving them looking live.
 """
 
-from __future__ import annotations
-
 from ridgeward import forecast, records, timeutil, vocab
 from ridgeward.errors import ConflictError
 from ridgeward.forecast_publish import _mark_published, _publish_checks

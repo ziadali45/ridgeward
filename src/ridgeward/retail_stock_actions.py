@@ -7,8 +7,6 @@ adjustment whose kind and sign must agree, the loss family
 always stating why.
 """
 
-from __future__ import annotations
-
 from ridgeward import dining_common as dc
 from ridgeward import timeutil, validation
 from ridgeward.retail_common import refuse

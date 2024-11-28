@@ -7,8 +7,6 @@ status, validity window, blackout date, zone scope, duplicate
 inside the gate window, and finally the points balance.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import records, ticket_blackouts, ticketing_common, timeutil

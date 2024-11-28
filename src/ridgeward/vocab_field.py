@@ -5,8 +5,6 @@ Defined here and re-exported by ``vocab``, which stays the one
 namespace every call site reads.
 """
 
-from __future__ import annotations
-
 # Weather-station telemetry and threshold alerts.
 STATION_STATUSES = ("active", "maintenance", "retired")
 ALERT_KINDS = ("high_wind", "extreme_cold", "low_battery", "heavy_snowfall")

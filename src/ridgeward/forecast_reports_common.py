@@ -7,8 +7,6 @@ naming the next scheduled bulletin are the mechanics the current,
 public, stale, and problem reports all share.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from datetime import datetime, timedelta
 

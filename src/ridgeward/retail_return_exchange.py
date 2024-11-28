@@ -8,8 +8,6 @@ refund: a positive net is money back to the customer, a
 negative net is money collected at the till.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 
 from ridgeward import dining_common as dc
