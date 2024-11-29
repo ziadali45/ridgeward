@@ -5,6 +5,13 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Optional Sentry error tracking: setting `RIDGEWARD_SENTRY_DSN`
+  reports unexpected internal failures (exception type and command
+  only, payloads scrubbed) while the local error journal remains the
+  record of every refusal.
+
 ## [0.20.0] - 2023-12-26
 
 ## [0.19.0] - 2023-12-25

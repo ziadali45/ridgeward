@@ -291,6 +291,7 @@ carry a stable `error` code in JSON mode.
 | Actor | `--actor` | `RIDGEWARD_ACTOR` | none (required for mutations) |
 | JSON output | `--json` | — | text tables |
 | Log level | `--log-level` | `RIDGEWARD_LOG_LEVEL` | `warning` (structured JSON on stderr) |
+| Error tracking | — | `RIDGEWARD_SENTRY_DSN` | off (local journal only) |
 
 Datetimes are UTC, written as `2026-12-25T08:00`. Dates are `YYYY-MM-DD`.
 
@@ -315,7 +316,10 @@ version with evidence attached, including recent error-tracking counts.
 `--format prometheus` emits Prometheus text exposition. Error tracking
 is built in and local: every refusal and unexpected failure is
 journalled with its stable code, leaf command, and actor, and
-`ridgeward errors list|summary|trend|prune` is the triage surface. The shipped `Dockerfile` runs as a non-root user, installs
+`ridgeward errors list|summary|trend|prune` is the triage surface.
+Setting `RIDGEWARD_SENTRY_DSN` additionally reports unexpected
+internal failures to Sentry (exception type and command only; record
+contents, user info, and stack-frame variables are never sent). The shipped `Dockerfile` runs as a non-root user, installs
 from the committed `uv.lock`, stores the database on a `/data` volume,
 and healthchecks with `ridgeward health`. See `.env.example` for the
 environment variables.

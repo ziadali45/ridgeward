@@ -18,7 +18,9 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Utilities",
 ]
-dependencies = []
+dependencies = [
+    "sentry-sdk>=3.1",
+]
 
 [project.optional-dependencies]
 dev = [
