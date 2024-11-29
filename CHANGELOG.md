@@ -11,6 +11,7 @@ Keep a Changelog, and versions follow semantic versioning.
   reports unexpected internal failures (exception type and command
   only, payloads scrubbed) while the local error journal remains the
   record of every refusal.
+- `.editorconfig` whitespace contract, enforced by a guard test.
 
 ## [0.20.0] - 2026-12-26
 
