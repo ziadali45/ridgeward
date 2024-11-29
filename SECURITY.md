@@ -75,6 +75,15 @@ files still reveal operational tempo, so handle them accordingly. Do
 not commit a database, backup, or `.env` file to version control; the
 shipped `.gitignore` and the hygiene test guard against that.
 
+External error tracking is opt-in via `RIDGEWARD_SENTRY_DSN`. Only
+unexpected internal failures are reported to Sentry, with the
+exception type, leaf command, and release; automatic collection of
+user info, stack-frame variables, and database query data is disabled
+and event payloads are scrubbed before sending, so record contents
+never leave the machine through this path. Typed refusals stay local
+in the error journal.
+
+
 ## Reporting a vulnerability
 
 Open a private security advisory on the project host, or contact the

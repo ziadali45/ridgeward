@@ -25,6 +25,7 @@ from ridgeward import (
 )
 from ridgeward.cli_commands import add_all_commands
 from ridgeward.config import LOG_LEVELS, resolve_settings
+from ridgeward.error_tracking import capture_internal_error, init_error_tracking
 from ridgeward.errors import RidgewardError
 from ridgeward.observability import configure_logging, log_event
 from ridgeward.render import render
@@ -60,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     settings = resolve_settings(args.db, args.actor, args.json, log_level=args.log_level)
     logger = configure_logging(settings.log_level)
+    init_error_tracking(settings.sentry_dsn, settings.sentry_environment)
     path = cli_journal.command_path(args)
     log_event(logger, logging.INFO, "command_started", command=path)
     store: Store | None = None
@@ -115,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
             command=path,
             error=type(exc).__name__,
         )
+        capture_internal_error(exc, path)
         cli_journal.journal_best_effort(
             store,
             logger,
