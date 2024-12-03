@@ -8,14 +8,13 @@ from test_forecast_bulletins import (
     add_problem,
     adjacent_bulletin,
     draft,
-    evidence_error,
     fill,
-    problem_error,
     publish,
     publish_error,
     published_bulletin,
     rate,
 )
+from test_forecast_problems import evidence_error, problem_error
 
 
 def test_publish_gates_in_order(forecast_cli: Cli) -> None:
