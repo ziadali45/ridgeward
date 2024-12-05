@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-26
+
 ### Added
 
 - Optional Sentry error tracking: setting `RIDGEWARD_SENTRY_DSN`
