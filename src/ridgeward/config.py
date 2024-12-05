@@ -10,6 +10,12 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from ridgeward.error_tracking import (
+    DEFAULT_ENVIRONMENT,
+    SENTRY_DSN_ENV_VAR,
+    SENTRY_ENVIRONMENT_ENV_VAR,
+    validate_dsn,
+)
 from ridgeward.errors import ValidationError
 
 DB_ENV_VAR = "RIDGEWARD_DB"
@@ -26,6 +32,8 @@ class Settings:
     actor: str | None
     json_output: bool
     log_level: str = DEFAULT_LOG_LEVEL
+    sentry_dsn: str | None = None
+    sentry_environment: str = DEFAULT_ENVIRONMENT
 
 
 def default_db_path() -> Path:
@@ -54,6 +62,16 @@ def resolve_settings(
             f"log level must be one of {', '.join(LOG_LEVELS)}, got {raw_level!r}",
             code="invalid_choice",
         )
+    raw_dsn = (env.get(SENTRY_DSN_ENV_VAR) or "").strip() or None
+    sentry_dsn = validate_dsn(raw_dsn) if raw_dsn is not None else None
+    sentry_environment = (
+        env.get(SENTRY_ENVIRONMENT_ENV_VAR) or DEFAULT_ENVIRONMENT
+    ).strip() or DEFAULT_ENVIRONMENT
     return Settings(
-        db_path=path, actor=resolved_actor, json_output=json_output, log_level=resolved_level
+        db_path=path,
+        actor=resolved_actor,
+        json_output=json_output,
+        log_level=resolved_level,
+        sentry_dsn=sentry_dsn,
+        sentry_environment=sentry_environment,
     )

@@ -1,4 +1,4 @@
-"""Radio discipline and incident cost recovery in exact cents."""
+"""Radio discipline: channels, traffic rules, checks, and summaries."""
 
 from conftest import Cli, answer, flag_values, flags, seed_member, seed_open_incident
 
@@ -8,16 +8,6 @@ def _message_flags(message: str, **extra: str) -> tuple[str, ...]:
     return flags(channel="CH-01", from_call="Summit", to_call="Base", message=message, **extra)
 
 
-def _seed_rescue_rate(cli: Cli) -> None:
-    """RATE-RES: rescue at 15000 cents an hour from 2026-01-01."""
-    cli.ok(
-        "billing",
-        "rate-add",
-        "RATE-RES",
-        *flags(service="rescue", unit="hour", rate_cents="15000", effective_from="2026-01-01"),
-    )
-
-
 def seed_incident(cli: Cli, code: str = "INC-01") -> None:
     cli.ok(
         "incident",
@@ -25,6 +15,35 @@ def seed_incident(cli: Cli, code: str = "INC-01") -> None:
         code,
         *flags(title="Skier fall", severity="serious", zone="T-01", reported_at="2026-01-10T10:00"),
     )
+
+
+def _channel(cli: Cli, code: str = "CH-01", **overrides: str) -> object:
+    values = flag_values(overrides, name=f"Channel {code}", frequency="146.520")
+    return cli.ok("radio", "channel-add", code, *flags(**values))
+
+
+def _message(cli: Cli, exit_code: int = 0, **overrides: str) -> object:
+    values = flag_values(
+        overrides,
+        channel="CH-01",
+        from_call="Summit",
+        to_call="Base",
+        message="All clear on the ridge",
+        at="2026-01-10T09:00:00",
+    )
+    return answer(cli, exit_code, "radio", "log-add", *flags(**values))
+
+
+def _message_refusal(cli: Cli, exit_code: int = 2, **overrides: str) -> str:
+    values = flag_values(
+        overrides,
+        channel="CH-01",
+        from_call="Summit",
+        to_call="Base",
+        message="Refused traffic",
+        at="2026-01-10T09:00:00",
+    )
+    return cli.error("radio", "log-add", *flags(**values), exit_code=exit_code)
 
 
 def test_radio_channel_frequency_and_restricted_traffic(cli: Cli) -> None:
@@ -92,143 +111,6 @@ def test_emergency_traffic_and_radio_checks(zone_member_cli: Cli) -> None:
     assert isinstance(summary, dict)
     assert summary["traffic_by_kind"] == {"emergency": 1}
     assert summary["unreachable_members"][0]["member_code"] == "M-01"
-
-
-def test_invoice_lifecycle_exact_cents(zone_cli: Cli) -> None:
-    seed_incident(zone_cli)
-    _seed_rescue_rate(zone_cli)
-    current = zone_cli.ok("billing", "rate-current", "--service", "rescue", "--on", "2026-01-10")
-    assert isinstance(current, dict) and current["rate_cents"] == 15000
-    invoice = zone_cli.ok(
-        "billing",
-        "invoice-add",
-        "INV-01",
-        *flags(payer="Alex Skier", incident="INC-01", payer_email="alex@example.com"),
-    )
-    assert isinstance(invoice, dict) and invoice["balance_cents"] == 0
-    assert zone_cli.validation_error("billing", "invoice-issue", "INV-01") == "invoice_empty"
-    line = zone_cli.ok(
-        "billing",
-        "line-add",
-        *flags(
-            invoice="INV-01",
-            service="rescue",
-            description="Toboggan rescue, two patrollers",
-            quantity="2",
-            rate_card="RATE-RES",
-        ),
-    )
-    assert isinstance(line, dict) and line["amount_cents"] == 30000
-    zone_cli.ok(
-        "billing",
-        "line-add",
-        *flags(
-            invoice="INV-01",
-            service="transport",
-            description="Snowmobile transport",
-            unit_rate_cents="7500",
-        ),
-    )
-    issued = zone_cli.ok(
-        "billing", "invoice-issue", "INV-01", "--issued-on", "2026-01-12", "--due-days", "30"
-    )
-    assert isinstance(issued, dict)
-    assert issued["total_cents"] == 37500
-    assert issued["due_on"] == "2026-02-11"
-    assert (
-        zone_cli.error(
-            "billing",
-            "line-add",
-            *flags(
-                invoice="INV-01", service="rescue", description="Late line", unit_rate_cents="100"
-            ),
-        )
-        == "invoice_not_draft"
-    )
-    assert (
-        zone_cli.validation_error(
-            "billing", "invoice-pay", *flags(invoice="INV-01", amount_cents="37501", method="card")
-        )
-        == "payment_exceeds_balance"
-    )
-    payment = zone_cli.ok(
-        "billing",
-        "invoice-pay",
-        *flags(
-            invoice="INV-01",
-            amount_cents="20000",
-            method="insurance",
-            paid_at="2026-01-20",
-            reference="CLM-9",
-        ),
-    )
-    assert isinstance(payment, dict)
-    assert payment["invoice_status"] == "partially_paid"
-    assert payment["balance_cents"] == 17500
-    assert zone_cli.error("billing", "invoice-void", "INV-01") == "invalid_state_transition"
-    final = zone_cli.ok(
-        "billing",
-        "invoice-pay",
-        *flags(invoice="INV-01", amount_cents="17500", method="card", paid_at="2026-01-25"),
-    )
-    assert isinstance(final, dict) and final["invoice_status"] == "paid"
-    summary = zone_cli.ok("billing", "summary")
-    assert isinstance(summary, dict)
-    assert summary["billed_cents"] == 37500
-    assert summary["collected_cents"] == 37500
-    assert summary["outstanding_cents"] == 0
-
-
-def test_rate_card_mismatch_and_void(cli: Cli) -> None:
-    _seed_rescue_rate(cli)
-    cli.ok("billing", "invoice-add", "INV-02", "--payer", "Sam")
-    assert (
-        cli.validation_error(
-            "billing",
-            "line-add",
-            *flags(
-                invoice="INV-02", service="search", description="Search hours", rate_card="RATE-RES"
-            ),
-        )
-        == "rate_card_service_mismatch"
-    )
-    voided = cli.ok("billing", "invoice-void", "INV-02")
-    assert isinstance(voided, dict) and voided["status"] == "void"
-    assert (
-        cli.error(
-            "billing", "invoice-pay", *flags(invoice="INV-02", amount_cents="100", method="cash")
-        )
-        == "invoice_not_payable"
-    )
-
-
-def _channel(cli: Cli, code: str = "CH-01", **overrides: str) -> object:
-    values = flag_values(overrides, name=f"Channel {code}", frequency="146.520")
-    return cli.ok("radio", "channel-add", code, *flags(**values))
-
-
-def _message(cli: Cli, exit_code: int = 0, **overrides: str) -> object:
-    values = flag_values(
-        overrides,
-        channel="CH-01",
-        from_call="Summit",
-        to_call="Base",
-        message="All clear on the ridge",
-        at="2026-01-10T09:00:00",
-    )
-    return answer(cli, exit_code, "radio", "log-add", *flags(**values))
-
-
-def _message_refusal(cli: Cli, exit_code: int = 2, **overrides: str) -> str:
-    values = flag_values(
-        overrides,
-        channel="CH-01",
-        from_call="Summit",
-        to_call="Base",
-        message="Refused traffic",
-        at="2026-01-10T09:00:00",
-    )
-    return cli.error("radio", "log-add", *flags(**values), exit_code=exit_code)
 
 
 def test_channel_status_filters_and_no_changes(cli: Cli) -> None:

@@ -9,8 +9,10 @@ uv sync --locked --extra dev
 This is the same locked environment CI and the Dockerfile use; do not
 install the dev extra with pip, which would drift from `uv.lock`.
 
-The runtime has no third-party dependencies; the dev extra pins pytest,
-ruff, mypy, and coverage.
+The only runtime dependency is `sentry-sdk`, used solely for opt-in
+error tracking; the dev extra pins pytest, ruff, mypy, and coverage.
+Editors should honour `.editorconfig`; a guard test enforces its
+whitespace contract on the tracked tree.
 
 ## Checks
 

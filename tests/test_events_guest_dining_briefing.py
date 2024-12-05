@@ -1,104 +1,13 @@
-"""Dashboard, metrics, and briefing surface for the round-09 areas.
+"""Morning briefing attention for events, guest services, and dining."""
 
-Register exports and imports live in test_round09_integration; this
-file pins how events, guest services, and dining appear in the
-shared operational counts and the morning attention list.
-"""
-
-import pytest
-
-from conftest import Cli, briefing_payload, day_offset, flags, seed_member, seed_zone, seeded_cli
-from dining_support import seed_item, seed_menu, seed_reservation, seed_tab, seed_venue
+from conftest import Cli, briefing_payload, day_offset, flags, seed_member, seed_zone
+from dining_support import seed_venue
 from event_support import add_event, assign_required, enter, open_event, start_event
+from events_guest_dining_support import hill
 from guest_support import seed_access, seed_feedback, seed_lost
+from test_events_guest_dining_dashboard import _NEW_COUNTS
 
-_NEW_COUNTS_TEXT = (
-    "events_open events_running venues_open tabs_open lost_items_unclaimed "
-    "complaints_open sla_overdue"
-)
-_NEW_COUNTS: tuple[str, ...] = tuple(_NEW_COUNTS_TEXT.split())
-
-
-def _seed_operational(cli: Cli) -> None:
-    """A working hill with exactly one problem of each new kind.
-
-    RACE-01 is open today, RACE-02 is running today with one checked
-    in; Summit House is open with one tab standing, while the North
-    venue closed with tomorrow's reservation still live against it.
-    One glove sits seventy days past retention, one critical
-    complaint is past both SLA deadlines (a low praise report is
-    not), and tomorrow's adaptive lesson has no guide yet.
-    """
-    seed_zone(cli)
-    seed_member(cli, certs=())
-    seed_member(cli, "M-02", role="patroller", certs=())
-    today = day_offset(0)
-    open_event(cli, starts_at=f"{today}T09:00", ends_at=f"{today}T12:00")
-    add_event(cli, "RACE-02", starts_at=f"{today}T10:00", ends_at=f"{today}T13:00")
-    assign_required(cli, "RACE-02")
-    cli.ok("event", "status", "RACE-02", "open")
-    enter(cli, "ENT-01", "Ana Senior", "1990-05-01", "female", event="RACE-02")
-    cli.ok("event", "check-in", "ENT-01", *flags(bib="11", at=f"{today}T08:15"))
-    start_event(cli, "RACE-02")
-    seed_venue(cli, zone="T-01", name="Summit House")
-    seed_menu(cli)
-    seed_item(cli)
-    cli.ok("dining", "venue-update", "SUMMIT", "--status", "open")
-    seed_tab(cli, opened_at=f"{today}T12:05")
-    seed_venue(cli, "NORTH", zone="T-01", name="North Lodge", status="seasonal")
-    seed_reservation(cli, venue="NORTH", starts_at=f"{day_offset(1)}T19:00")
-    cli.ok("dining", "venue-update", "NORTH", "--status", "closed")
-    seed_lost(
-        cli,
-        kind="glove",
-        description="Single red glove",
-        detail="Torn thumb seam",
-        zone="T-01",
-        storage="Lost property bin 3",
-        found_at=f"{day_offset(-100)}T10:00",
-    )
-    seed_feedback(cli, received_at=f"{day_offset(-2)}T09:00")
-    seed_feedback(
-        cli,
-        "FB-02",
-        kind="praise",
-        severity="low",
-        summary="Patrol helped our daughter",
-        received_at=f"{day_offset(-2)}T09:00",
-    )
-    seed_access(cli, starts_at=f"{day_offset(1)}T09:00", ends_at=f"{day_offset(1)}T11:00")
-
-
-@pytest.fixture()
-def hill(cli: Cli) -> Cli:
-    """The round-09 operational hill every count/briefing test starts from."""
-    return seeded_cli(cli, _seed_operational)
-
-
-def test_dashboard_counts_new_areas(hill: Cli) -> None:
-    board = hill.ok("dashboard")
-    expected = {
-        "events_open": 1,
-        "events_running": 1,
-        "venues_open": 1,
-        "tabs_open": 1,
-        "lost_items_unclaimed": 1,
-        "complaints_open": 1,
-        "sla_overdue": 1,
-    }
-    assert {key: board[key] for key in expected} == expected
-
-
-def test_metrics_gauges_new_areas(hill: Cli) -> None:
-    gauges = hill.ok("metrics")["gauges"]
-    assert gauges["events_running"] == 1
-    assert gauges["venues_open"] == 1
-    assert gauges["complaints_open"] == 1
-    code, out, err = hill.run("metrics", "--format", "prometheus")
-    assert code == 0, err
-    assert "ridgeward_events_running 1" in out
-    assert "ridgeward_venues_open 1" in out
-    assert "ridgeward_complaints_open 1" in out
+__all__ = ["hill"]
 
 
 def test_briefing_attention_exact(hill: Cli) -> None:
@@ -164,44 +73,6 @@ def test_round09_counts_start_at_zero_and_briefing_is_quiet(cli: Cli) -> None:
     assert payload["attention"] == []
     assert payload["header"]["events_running"] == 0
     assert payload["header"]["sla_overdue"] == 0
-
-
-def test_dashboard_counts_exclude_settled_work(hill: Cli) -> None:
-    """Full, seasonal, claimed, and responded are not the open counts."""
-    # A second complaint, answered inside its response window but
-    # still unclosed past resolution: open, and still SLA-overdue.
-    seed_feedback(
-        hill,
-        "FB-03",
-        severity="high",
-        summary="Gondola queue moved slowly",
-        received_at=f"{day_offset(-10)}T09:00",
-    )
-    hill.ok(
-        "guest",
-        "feedback-respond",
-        "FB-03",
-        *flags(response="We added queue staff", at=f"{day_offset(-10)}T12:00"),
-    )
-    board = hill.ok("dashboard")
-    assert board["complaints_open"] == 2
-    assert board["sla_overdue"] == 2
-    # Claiming the glove takes it out of the unclaimed count.
-    hill.ok(
-        "guest",
-        "lost-claim",
-        "LF-01",
-        *flags(claimant="Ben Osei", proof="Torn thumb seam", at=f"{day_offset(-1)}T09:00"),
-    )
-    assert hill.ok("dashboard")["lost_items_unclaimed"] == 0
-    # The seasonal-to-closed North venue never counted as open, and
-    # closing Summit House drops the open-venue count to zero even
-    # though its tab still stands open against it.
-    hill.ok("dining", "venue-update", "SUMMIT", "--status", "closed")
-    board = hill.ok("dashboard")
-    assert board["venues_open"] == 0
-    assert board["tabs_open"] == 1
-    assert hill.ok("metrics")["gauges"]["venues_open"] == 0
 
 
 def test_briefing_for_a_past_date_judges_that_day(hill: Cli) -> None:
@@ -324,38 +195,3 @@ def test_multi_day_running_event_covers_briefing_day(cli: Cli) -> None:
     ]
     assert payload["header"]["events_running"] == 1
     assert payload["header"]["events_open"] == 0
-
-
-def test_metrics_table_counts_cover_round09_tables(hill: Cli) -> None:
-    """Every round-09 table is counted, with the seeded row counts."""
-    counts = hill.ok("metrics")["table_counts"]
-    expected = {
-        "events": 2,
-        "event_officials": 4,
-        "event_entries": 1,
-        "event_results": 0,
-        "event_protests": 0,
-        "guest_lost_items": 1,
-        "guest_feedback": 2,
-        "guest_access_requests": 1,
-        "guest_groups": 0,
-        "dining_venues": 2,
-        "dining_menus": 1,
-        "dining_items": 1,
-        "dining_reservations": 1,
-        "dining_tabs": 1,
-        "dining_tab_lines": 0,
-        "dining_tab_adjustments": 0,
-        "dining_tab_payments": 0,
-        "dining_ingredients": 0,
-        "dining_stock_movements": 0,
-        "dining_roster_shifts": 0,
-    }
-    assert {table: counts[table] for table in expected} == expected
-    code, out, err = hill.run("metrics", "--format", "prometheus")
-    assert code == 0, err
-    assert "# HELP ridgeward_events_running Open-work gauge: events_running." in out
-    assert "# TYPE ridgeward_venues_open gauge" in out
-    assert "# HELP ridgeward_complaints_open Open-work gauge: complaints_open." in out
-    assert 'ridgeward_table_rows{table="events"} 2' in out
-    assert 'ridgeward_table_rows{table="dining_tabs"} 1' in out

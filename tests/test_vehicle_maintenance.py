@@ -1,95 +1,43 @@
-"""Grooming runs and fleet maintenance rules."""
+"""Vehicle maintenance, fuel logs, status, and retirement."""
 
-from conftest import Cli, answer, flag_values, flags, seed_zone
-
-
-def seed_cat(cli: Cli, code: str = "CAT-01", odometer: int = 12000) -> None:
-    cli.ok(
-        "fleet",
-        "vehicle-add",
-        code,
-        *flags(name="PistenBully 1", kind="snowcat", odometer_km=str(odometer)),
-    )
+from conftest import Cli, answer, flag_values, flags
+from test_grooming_runs import seed_cat
 
 
-def test_grooming_run_lifecycle_and_overlap(zone_member_cli: Cli) -> None:
-    seed_cat(zone_member_cli)
-    run = zone_member_cli.ok(
-        "grooming",
-        "run-add",
-        "GR-01",
-        *flags(zone="T-01", planned_start="2026-01-10T18:00", vehicle="CAT-01", operator="M-01"),
-    )
-    assert isinstance(run, dict) and run["status"] == "planned"
-    zone_member_cli.ok(
-        "grooming",
-        "run-add",
-        "GR-02",
-        *flags(zone="T-01", planned_start="2026-01-10T20:00", vehicle="CAT-01"),
-    )
-    zone_member_cli.ok(
-        "grooming", "run-advance", "GR-01", "in_progress", "--at", "2026-01-10T18:05"
-    )
-    assert (
-        zone_member_cli.error(
-            "grooming", "run-advance", "GR-02", "in_progress", "--at", "2026-01-10T18:30"
-        )
-        == "grooming_overlap"
-    )
-    assert (
-        zone_member_cli.validation_error(
-            "grooming", "run-advance", "GR-01", "completed", "--at", "2026-01-10T21:00"
-        )
-        == "pass_count_required"
-    )
-    done = zone_member_cli.ok(
-        "grooming",
-        "run-advance",
-        "GR-01",
-        "completed",
-        *flags(at="2026-01-10T21:00", pass_count="3", fuel_litres_tenths="450"),
-    )
-    assert isinstance(done, dict) and done["pass_count"] == 3
-    assert (
-        zone_member_cli.error("grooming", "run-advance", "GR-01", "in_progress")
-        == "invalid_state_transition"
-    )
-    code, summary, _ = zone_member_cli.json("grooming", "summary")
-    assert code == 1  # the January run is stale against the real clock
-    assert isinstance(summary, dict) and summary["completed_passes"] == 3
+def _vehicle(cli: Cli, code: str = "V-01", **overrides: str) -> object:
+    values = flag_values(overrides, name=f"Vehicle {code}", kind="snowcat", odometer_km="12000")
+    return cli.ok("fleet", "vehicle-add", code, *flags(**values))
 
 
-def test_grooming_rejects_wrong_zone_and_vehicle(cli: Cli) -> None:
-    seed_zone(cli, "L-01", kind="lift")
-    seed_zone(cli)
-    cli.ok("fleet", "vehicle-add", "SM-01", "--name", "Sled", "--kind", "snowmobile")
-    assert (
-        cli.validation_error(
-            "grooming", "run-add", "GR-01", "--zone", "L-01", "--planned-start", "2026-01-10T18:00"
-        )
-        == "zone_not_groomable"
+def _maintenance(cli: Cli, vehicle: str = "V-01", **overrides: str) -> dict[str, object]:
+    values = flag_values(overrides, vehicle=vehicle, kind="service", due_on="2026-02-01")
+    payload = cli.ok("fleet", "maintenance-schedule", *flags(**values))
+    assert isinstance(payload, dict)
+    return payload
+
+
+def _fuel(cli: Cli, vehicle: str = "V-01", **overrides: str) -> object:
+    values = flag_values(
+        overrides,
+        vehicle=vehicle,
+        litres_tenths="450",
+        odometer_km="12100",
+        cost_cents="7200",
+        at="2026-01-10T08:00:00",
     )
-    assert (
-        cli.validation_error(
-            "grooming",
-            "run-add",
-            "GR-01",
-            *flags(zone="T-01", planned_start="2026-01-10T18:00", vehicle="SM-01"),
-        )
-        == "vehicle_not_groomer"
+    return cli.ok("fleet", "fuel-log", *flags(**values))
+
+
+def _fuel_refusal(cli: Cli, exit_code: int = 2, **overrides: str) -> str:
+    values = flag_values(
+        overrides,
+        vehicle="V-01",
+        litres_tenths="100",
+        odometer_km="12100",
+        cost_cents="900",
+        at="2026-01-10T08:00:00",
     )
-    plan = cli.ok(
-        "grooming",
-        "plan-set",
-        *flags(zone="T-01", weekday="friday", target_time="17:30", priority="1"),
-    )
-    assert isinstance(plan, dict) and plan["target_time"] == "17:30"
-    assert (
-        cli.validation_error(
-            "grooming", "plan-set", *flags(zone="T-01", weekday="friday", target_time="25:00")
-        )
-        == "invalid_time"
-    )
+    return cli.error("fleet", "fuel-log", *flags(**values), exit_code=exit_code)
 
 
 def test_maintenance_due_and_completion(cli: Cli) -> None:
@@ -152,42 +100,6 @@ def test_fuel_log_odometer_only_moves_forward(cli: Cli) -> None:
     assert cli.error("fleet", "vehicle-status", "CAT-01", "in_service") == "vehicle_retired"
     summary = cli.ok("fleet", "summary")
     assert isinstance(summary, dict) and summary["fuel_cost_cents"] == 9600
-
-
-def _vehicle(cli: Cli, code: str = "V-01", **overrides: str) -> object:
-    values = flag_values(overrides, name=f"Vehicle {code}", kind="snowcat", odometer_km="12000")
-    return cli.ok("fleet", "vehicle-add", code, *flags(**values))
-
-
-def _maintenance(cli: Cli, vehicle: str = "V-01", **overrides: str) -> dict[str, object]:
-    values = flag_values(overrides, vehicle=vehicle, kind="service", due_on="2026-02-01")
-    payload = cli.ok("fleet", "maintenance-schedule", *flags(**values))
-    assert isinstance(payload, dict)
-    return payload
-
-
-def _fuel(cli: Cli, vehicle: str = "V-01", **overrides: str) -> object:
-    values = flag_values(
-        overrides,
-        vehicle=vehicle,
-        litres_tenths="450",
-        odometer_km="12100",
-        cost_cents="7200",
-        at="2026-01-10T08:00:00",
-    )
-    return cli.ok("fleet", "fuel-log", *flags(**values))
-
-
-def _fuel_refusal(cli: Cli, exit_code: int = 2, **overrides: str) -> str:
-    values = flag_values(
-        overrides,
-        vehicle="V-01",
-        litres_tenths="100",
-        odometer_km="12100",
-        cost_cents="900",
-        at="2026-01-10T08:00:00",
-    )
-    return cli.error("fleet", "fuel-log", *flags(**values), exit_code=exit_code)
 
 
 def test_retired_vehicle_refuses_everything(cli: Cli) -> None:
