@@ -9,7 +9,15 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
-from conftest import Cli
+import pytest
+
+from conftest import Cli, seed_zone
+
+
+@pytest.fixture(autouse=True)
+def asset_zone(cli: Cli) -> None:
+    """Asset imports in the importing module land in zone T-01."""
+    seed_zone(cli)
 
 
 def write_records(tmp_path: Path, name: str, records: object) -> Path:
