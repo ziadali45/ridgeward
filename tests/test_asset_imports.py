@@ -8,19 +8,17 @@ import pytest
 from conftest import Cli, seed_zone
 from ridgeward import transfer
 from ridgeward.errors import RidgewardError
+
+__all__ = ["asset_zone"]
+
 from transfer_support import (
     asset_record,
+    asset_zone,
     import_records,
     other_cli,
     radio_record,
     write_records,
 )
-
-
-@pytest.fixture(autouse=True)
-def _zone(cli: Cli) -> None:
-    """Asset imports here land in zone T-01."""
-    seed_zone(cli)
 
 
 def test_asset_export_import_round_trip(cli: Cli, tmp_path: Path) -> None:
