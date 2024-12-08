@@ -5,6 +5,12 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-26
+
+### Fixed
+
+- Split asset import suites share their autouse zone fixture again.
+
 ## [0.21.0] - 2026-12-26
 
 ### Added
