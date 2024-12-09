@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from conftest import TEST_SECRET, Cli, answer
-from ridgeward import auth, zones
+from ridgeward import auth, auth_secrets, zones
 from ridgeward.errors import RidgewardError
 from ridgeward.store import Store
 
@@ -230,3 +230,14 @@ def test_reads_are_open_local_trust_model(cli: Cli, monkeypatch: pytest.MonkeyPa
     code, out, _ = cli.run("export", "members")
     assert code == 0
     assert '"kind": "members"' in out
+
+
+def test_verified_cache_is_bounded() -> None:
+    """The process verified-principal cache clears at its limit."""
+    auth_secrets._VERIFIED.clear()
+    try:
+        for index in range(auth_secrets.VERIFIED_CACHE_LIMIT + 5):
+            auth_secrets.remember_verified(("db", f"actor-{index}", b"x" * 32, "t"))
+        assert len(auth_secrets._VERIFIED) == 5
+    finally:
+        auth_secrets._VERIFIED.clear()

@@ -21,6 +21,7 @@ from ridgeward.auth_secrets import (
     Principal,
     _hash_secret,
     credential_count,
+    remember_verified,
 )
 from ridgeward.errors import AuthorizationError
 from ridgeward.store import Store
@@ -72,7 +73,7 @@ def authenticate_conn(
                 f"secret does not match actor {clean_actor}",
                 code="authentication_failed",
             )
-        _VERIFIED.add(cache_key)
+        remember_verified(cache_key)
     return Principal(clean_actor, str(row["role"]))
 
 

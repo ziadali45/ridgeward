@@ -5,6 +5,12 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The verified-principal cache is bounded at 256 entries and clears
+  wholesale at the limit instead of growing without bound.
+- The sentry-sdk runtime dependency is pinned exactly in the manifest.
+
 ## [0.21.1] - 2023-12-26
 
 ### Fixed
