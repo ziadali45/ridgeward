@@ -5,6 +5,8 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.22.0] - 2023-12-26
+
 ### Changed
 
 - The verified-principal cache is bounded at 256 entries and clears
