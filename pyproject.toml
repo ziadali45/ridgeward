@@ -19,7 +19,7 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "sentry-sdk>=3.1",
+    "sentry-sdk==3.1.0",
 ]
 
 [project.optional-dependencies]

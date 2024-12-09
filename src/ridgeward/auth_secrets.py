@@ -26,7 +26,18 @@ _SALT_BYTES = 16
 # Verified (database, actor, secret digest, credential updated_at) for
 # this process, so a long-lived embedding does not re-run PBKDF2 on
 # every command. The secret itself is never kept, only its digest.
+# The cache is bounded: at the limit it clears wholesale rather than
+# growing without bound in a long-lived embedding; the next command
+# simply re-verifies through PBKDF2.
 _VERIFIED: set[tuple[str, str, bytes, str]] = set()
+VERIFIED_CACHE_LIMIT = 256
+
+
+def remember_verified(key: tuple[str, str, bytes, str]) -> None:
+    """Cache one verified principal, clearing the cache at its limit."""
+    if len(_VERIFIED) >= VERIFIED_CACHE_LIMIT:
+        _VERIFIED.clear()
+    _VERIFIED.add(key)
 
 
 @dataclass(frozen=True)
