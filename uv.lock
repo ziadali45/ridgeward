@@ -925,7 +925,7 @@ wheels = [
 
 [[package]]
 name = "ridgeward"
-version = "0.21.1"
+version = "0.22.0"
 source = { editable = "." }
 dependencies = [
     { name = "sentry-sdk" },
@@ -947,7 +947,7 @@ requires-dist = [
     { name = "pip-audit", marker = "extra == 'dev'", specifier = "==2.10.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = "==9.2.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.8" },
-    { name = "sentry-sdk", specifier = ">=3.1" },
+    { name = "sentry-sdk", specifier = "==3.1.0" },
 ]
 provides-extras = ["dev"]
 

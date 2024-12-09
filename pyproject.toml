@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ridgeward"
-version = "0.21.1"
+version = "0.22.0"
 description = "Ski patrol and mountain rescue operations command line tool"
 readme = "README.md"
 license = { text = "MIT" }
@@ -19,7 +19,7 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "sentry-sdk>=3.1",
+    "sentry-sdk==3.1.0",
 ]
 
 [project.optional-dependencies]
