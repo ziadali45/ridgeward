@@ -3,8 +3,12 @@
 from pathlib import Path
 
 from conftest import Cli, flags
+
+__all__ = ["asset_zone"]
+
 from transfer_support import (
     asset_record,
+    asset_zone,
     import_records,
     radio_record,
     requirement_record,
