@@ -7,7 +7,7 @@ the licensed-operator check assignments rely on lives here
 with the licence register it reads.
 """
 
-from ridgeward import members, records, timeutil, validation, vocab_fleet
+from ridgeward import members, records, timeutil, validation, vocab, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -31,7 +31,6 @@ def create_licence(
     expires_on: str,
     notes: str = "",
 ) -> dict[str, object]:
-    from ridgeward import vocab
 
     clean_code = validation.require_code(code, "licence code")
     clean_kind = validation.require_choice(vehicle_kind, "vehicle_kind", vocab.VEHICLE_KINDS)
@@ -100,7 +99,6 @@ def list_licences(
     vehicle_kind: str | None = None,
     status: str | None = None,
 ) -> list[dict[str, object]]:
-    from ridgeward import vocab
 
     clean_kind = validation.optional_choice(vehicle_kind, "vehicle_kind", vocab.VEHICLE_KINDS)
     clean_status = validation.optional_choice(status, "status", vocab_fleet.LICENCE_STATUSES)

@@ -24,9 +24,7 @@ def list_schedules(
     clean_state = validation.optional_choice(state, "state", ("ok", "due_soon", "overdue"))
     vehicle_pk = None
     if vehicle_code:
-        from ridgeward import fleet
-
-        vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id")
+        vehicle_pk = fc.num(fc.get_vehicle(conn, vehicle_code), "id")
     rows = conn.execute(
         _SELECT + "WHERE (? IS NULL OR s.vehicle_id = ?) AND (? IS NULL OR s.kind = ?) "
         "AND (? IS NULL OR s.status = ?) ORDER BY v.code, s.kind, s.code",
