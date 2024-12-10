@@ -6,20 +6,15 @@ the exact cost in USD cents. Overdue safety checks surface in the due
 report instead of being silently rescheduled.
 """
 
-from ridgeward import records, timeutil, validation, vocab
+from ridgeward import fleet_common, records, timeutil, validation, vocab
 from ridgeward.declared_creates import creator
 from ridgeward.errors import ConflictError
 from ridgeward.register_lists import listing
 from ridgeward.store import Store
 
-_VEHICLE_FIELDS: tuple[str, ...] = records.field_tuple(
-    "id code name kind status odometer_km engine_hours acquired_on notes"
-)
+_VEHICLE_FIELDS = fleet_common.VEHICLE_FIELDS
 
-
-get_vehicle = records.code_getter(
-    "SELECT * FROM vehicles WHERE code = ?", _VEHICLE_FIELDS, "vehicle", "vehicle_not_found"
-)
+get_vehicle = fleet_common.get_vehicle
 
 
 create_vehicle = creator(
@@ -54,8 +49,6 @@ def _vehicle_guard(store: Store, vehicle: dict[str, object], status: str) -> Non
             code="vehicle_retired",
         )
     if status == "in_service":
-        from ridgeward import fleet_common
-
         fleet_common.require_in_service_gate(store.conn, vehicle)
 
 

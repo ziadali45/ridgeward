@@ -8,6 +8,8 @@ every open obligation lives in ``commerce_summary``.
 import sqlite3
 
 from ridgeward import commerce_common as cc
+from ridgeward import timeutil
+from ridgeward.vocab_commerce import LEAD_BUCKETS
 
 # Lead sources: area, then (booked_day, service_day) rows.
 # Ticketing leads from sale to first validity and events
@@ -67,9 +69,6 @@ def lead_time(
     same-day, 1-7, 8-30, 31-90, and 91-plus days, with mean
     and median stated in tenths beside the extremes.
     """
-    from ridgeward import timeutil
-    from ridgeward.vocab_commerce import LEAD_BUCKETS
-
     start, end = cc.window(from_on, to_on)
     rows: list[dict[str, object]] = []
     for area, sql in _LEAD_SOURCES:

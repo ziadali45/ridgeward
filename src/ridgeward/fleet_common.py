@@ -13,7 +13,7 @@ and report modules; only the shared mechanics live here.
 
 from datetime import date, datetime, timedelta
 
-from ridgeward import fleet, records, snowmaking_common, timeutil, validation, vocab_fleet
+from ridgeward import records, snowmaking_common, timeutil, validation, vocab_fleet
 from ridgeward.errors import ConflictError, ValidationError
 from ridgeward.store import Store
 
@@ -26,6 +26,14 @@ MAX_ENGINE_HOURS = 1_000_000
 
 
 num = records.int_field
+
+VEHICLE_FIELDS: tuple[str, ...] = records.field_tuple(
+    "id code name kind status odometer_km engine_hours acquired_on notes"
+)
+
+get_vehicle = records.code_getter(
+    "SELECT * FROM vehicles WHERE code = ?", VEHICLE_FIELDS, "vehicle", "vehicle_not_found"
+)
 ratio_round = snowmaking_common.ratio_round
 
 
@@ -46,7 +54,7 @@ def clean_moment(value: str | None, field: str) -> datetime:
 
 def workshop_vehicle(conn: records.Connection, code: str, action: str) -> dict[str, object]:
     """A vehicle that may take new workshop records: exists, not retired."""
-    vehicle = fleet.get_vehicle(conn, code)
+    vehicle = get_vehicle(conn, code)
     if vehicle["status"] == "retired":
         raise ConflictError(
             f"vehicle {vehicle['code']} is retired; no {action}", code="vehicle_retired"
@@ -176,4 +184,4 @@ def record_reading(
             num(vehicle, "id"),
             {"code": vehicle["code"], "odometer_km": clean_km, "engine_hours": clean_hours},
         )
-    return fleet.get_vehicle(store.conn, code)
+    return get_vehicle(store.conn, code)

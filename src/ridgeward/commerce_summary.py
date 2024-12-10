@@ -6,9 +6,18 @@ ageing, deposits, receivables, unused value, loyalty, and
 the booked pipeline into one attention count reads alone.
 """
 
+import calendar
 import sqlite3
 
 from ridgeward import commerce_common as cc
+from ridgeward import (
+    commerce_exposure,
+    commerce_loyalty,
+    commerce_receivables,
+    commerce_refund_ageing,
+    commerce_revenue,
+    commerce_unused,
+)
 from ridgeward.commerce_pipeline import pipeline
 
 
@@ -25,17 +34,6 @@ def summary(
     its own leaf's derivation, with attention summed so the
     summary exits 1 whenever any part of it would.
     """
-    import calendar
-
-    from ridgeward import (
-        commerce_exposure,
-        commerce_loyalty,
-        commerce_receivables,
-        commerce_refund_ageing,
-        commerce_revenue,
-        commerce_unused,
-    )
-
     anchor = cc.as_of_day(as_of)
     if from_on or to_on:
         start, end = cc.window(from_on, to_on)
