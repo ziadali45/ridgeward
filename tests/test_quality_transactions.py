@@ -26,7 +26,11 @@ def test_outer_rollback_discards_nested_domain_writes_and_audit(store: Store) ->
         zones.create_zone(store, "dispatch", code="T-01", name="North", kind="trail")
         raise RuntimeError("injected failure after the write")
     assert zones.list_zones(store.conn) == []
-    audit_rows = store.conn.execute("SELECT COUNT(*) AS n FROM audit_log").fetchone()
+    # The bootstrap credential audit row predates the transaction;
+    # the rolled-back zone write must leave no audit row of its own.
+    audit_rows = store.conn.execute(
+        "SELECT COUNT(*) AS n FROM audit_log WHERE entity = 'zone'"
+    ).fetchone()
     assert audit_rows["n"] == 0
 
 
