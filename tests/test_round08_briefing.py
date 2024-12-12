@@ -35,7 +35,9 @@ def _seed(cli: Cli) -> None:
     for code in ("LIFT-01", "LIFT-02", "LIFT-03", "LIFT-04", "LIFT-05"):
         seed_lift(cli, code)
     inspect(cli, on=day_offset(-1))
-    open_day(cli, day=day_offset(0))
+    # Start-of-day times: a fixed morning hour is in the future
+    # when the suite runs before it (UTC).
+    open_day(cli, day=day_offset(0), at="00:30", check_at="00:00")
     cli.ok("lift", "lift-status", "LIFT-02", "maintenance")
     defect(
         cli,
@@ -65,7 +67,7 @@ def _seed(cli: Cli) -> None:
         cli,
         "RNT-02",
         item="HEL-01",
-        out_at=f"{day_offset(0)}T08:00",
+        out_at=f"{day_offset(0)}T00:00",
         due_at=f"{day_offset(1)}T08:00",
     )
     seed_ticket_product(cli)
@@ -74,8 +76,8 @@ def _seed(cli: Cli) -> None:
     sell_pass(cli, "PASS-02", sold_on=day_offset(-10), valid_from=day_offset(-10))
     sell_pass(cli, "PASS-03", sold_on=day_offset(0), valid_from=day_offset(0))
     cli.ok("ticket", "pass-status", "PASS-03", "suspended")
-    scan_pass(cli, 1, pass_code="PASS-03", at=f"{day_offset(0)}T09:00")
-    scan_pass(cli, 1, pass_code="PASS-02", at=f"{day_offset(0)}T09:05")
+    scan_pass(cli, 1, pass_code="PASS-03", at=f"{day_offset(0)}T00:00")
+    scan_pass(cli, 1, pass_code="PASS-02", at=f"{day_offset(0)}T00:05")
 
 
 def test_dashboard_counts_new_areas(cli: Cli) -> None:

@@ -108,7 +108,7 @@ def test_dashboard_and_gauges_nonzero(cli: Cli) -> None:
         "k9",
         "deploy-add",
         "DEP-01",
-        *flags(dog="D-01", incident="INC-01", deployed_at=f"{day_offset(0)}T08:00"),
+        *flags(dog="D-01", incident="INC-01", deployed_at=f"{day_offset(0)}T00:00"),
     )
     board = cli.ok("dashboard")
     expected_board = {

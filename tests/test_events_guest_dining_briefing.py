@@ -157,7 +157,7 @@ def test_assigned_guide_and_answered_complaint_clear_attention(cli: Cli) -> None
     seed_zone(cli)
     seed_member(cli, certs=())
     seed_access(cli, starts_at=f"{day_offset(1)}T09:00", ends_at=f"{day_offset(1)}T11:00")
-    seed_feedback(cli, severity="low", received_at=f"{day_offset(0)}T08:00")
+    seed_feedback(cli, severity="low", received_at=f"{day_offset(0)}T00:00")
     payload = briefing_payload(cli, 1)
     assert [(row["area"], row["item"]) for row in payload["attention"]] == [("guest", "AC-01")]
     cli.ok("guest", "access-assign", "AC-01", *flags(guide="M-01"))
