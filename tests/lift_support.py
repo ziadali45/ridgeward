@@ -156,10 +156,11 @@ def open_day(
     lift: str = "LIFT-01",
     day: str = "2026-01-10",
     at: str = "08:00",
+    check_at: str = "07:30",
     wind: str | None = None,
 ) -> object:
     """Check then open one operating day; inspection must already pass."""
-    check(cli, lift=lift, at=f"{day}T07:30")
+    check(cli, lift=lift, at=f"{day}T{check_at}")
     values = flag_values(
         operator="M-01",
         at=f"{day}T{at}",
