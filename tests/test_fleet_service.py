@@ -176,7 +176,7 @@ def _fill(fleet: Cli, litres: str, km: str, hours: str, cost: str) -> object:
         odometer_km=km,
         engine_hours=hours,
         cost_cents=cost,
-        at=f"{TODAY}T08:00",
+        at=f"{TODAY}T00:00",
     )
 
 
