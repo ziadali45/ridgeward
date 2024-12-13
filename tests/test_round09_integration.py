@@ -418,7 +418,7 @@ def test_round09_export_field_tuples_are_exact() -> None:
     }
     for name, text in texts.items():
         assert getattr(exports, name) == tuple(text.split()), name
-    assert len(exports.EXPORT_KINDS) == 52
+    assert len(exports.EXPORT_KINDS) == 70
     assert len(exports.EVENT_FIELDS) == 14
     assert len(exports.VENUE_FIELDS) == 7
     assert len(exports.MENU_ITEM_FIELDS) == 10
