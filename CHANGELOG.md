@@ -5,6 +5,18 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-26
+
+### Fixed
+
+- Full-suite failures found after the 0.22.0 shipment: function-local
+  imports hoisted to module level (the vehicle getter now lives in
+  `fleet_common`, breaking the fleet import cycle), fleet leaf
+  commands documented in full, and stale test expectations corrected
+  (rollback audit scope, export/import kind registries at 70/54).
+- Time-of-day test seeds that used fixed morning hours now seed at
+  start of day UTC, so the suite passes before 08:00 UTC too.
+
 ## [0.22.0] - 2026-12-26
 
 ### Changed

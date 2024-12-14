@@ -9,6 +9,7 @@ owning area's money definition and states its denominator.
 import sqlite3
 
 from ridgeward import commerce_common as cc
+from ridgeward import ticket_reports, validation
 
 
 def ticket_yield(
@@ -23,8 +24,6 @@ def ticket_yield(
     acceptance rate and duplicate share state whether the
     yield was actually admitted to the mountain.
     """
-    from ridgeward import ticket_reports, validation
-
     grouping = validation.require_choice(by, "by", ("channel", "product"))
     start, end = cc.window(from_on, to_on)
     revenue = ticket_reports.revenue(conn, by=grouping, from_on=start, to_on=end)

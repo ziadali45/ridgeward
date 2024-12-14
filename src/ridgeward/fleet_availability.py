@@ -7,7 +7,7 @@ readiness from its stored state over the window.
 
 import sqlite3
 
-from ridgeward import fleet
+from ridgeward import fleet, fleet_service_completion, fleet_wear, validation, vocab
 from ridgeward import fleet_common as fc
 
 
@@ -15,8 +15,6 @@ def _holds_by_vehicle(
     conn: sqlite3.Connection,
 ) -> tuple[dict[str, list[str]], dict[str, list[str]], dict[str, list[str]]]:
     """Overdue services, critical work orders, and critical wear by vehicle."""
-    from ridgeward import fleet_service_completion, fleet_wear
-
     overdue: dict[str, list[str]] = {}
     for view in fleet_service_completion.service_due(conn):
         if view["state"] == "overdue":
@@ -45,8 +43,6 @@ def availability_report(conn: sqlite3.Connection, *, kind: str | None = None) ->
     exactly as in service-due; the handler exits 1 while any
     vehicle is held back.
     """
-    from ridgeward import validation, vocab
-
     clean_kind = validation.optional_choice(kind, "kind", vocab.VEHICLE_KINDS)
     overdue, critical_work, critical_wear = _holds_by_vehicle(conn)
     vehicles = []
