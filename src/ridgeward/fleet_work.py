@@ -110,9 +110,7 @@ def list_work_orders(
     clean_priority = validation.optional_choice(priority, "priority", vocab_fleet.WORK_PRIORITIES)
     vehicle_pk = None
     if vehicle_code:
-        from ridgeward import fleet
-
-        vehicle_pk = fc.num(fleet.get_vehicle(conn, vehicle_code), "id")
+        vehicle_pk = fc.num(fc.get_vehicle(conn, vehicle_code), "id")
     rows = conn.execute(
         _SELECT + "WHERE (? IS NULL OR w.vehicle_id = ?) AND (? IS NULL OR w.status = ?) "
         "AND (? IS NULL OR w.priority = ?) "

@@ -6,6 +6,8 @@ temperature, and wind moved over a window, and which zones
 were closed for how long -- so the write path and the
 reporting arithmetic stay separate."""
 
+from datetime import timedelta
+
 from ridgeward import records, timeutil, validation, vocab, zones
 
 
@@ -25,8 +27,6 @@ def observation_trends(
     negative while any avalanche observation in the window rated
     danger 4 or 5, so a quiet summary cannot bury a high day.
     """
-    from datetime import timedelta
-
     span = validation.require_int(days, "days", minimum=1, maximum=365)
     end = timeutil.parse_datetime(as_of, "as_of") if as_of else timeutil.now_utc()
     start = end - timedelta(days=span)

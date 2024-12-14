@@ -171,7 +171,7 @@ def test_cost_report_settles_exactly(fleet: Cli) -> None:
         odometer_km="12000",
         engine_hours="2000",
         cost_cents="14400",
-        at=f"{TODAY}T08:00",
+        at=f"{TODAY}T00:00",
     )
     report = ok(fleet, "cost-report", vehicle="CAT-01", from_on=TODAY, to_on=TODAY)
     row = report["vehicles"][0]

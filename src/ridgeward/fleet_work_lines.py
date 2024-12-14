@@ -6,7 +6,7 @@ times exact unit cents and labour exact minutes at an exact
 hourly rate, rounded half up to the cent."""
 
 from ridgeward import fleet_common as fc
-from ridgeward import timeutil, validation, vocab_fleet
+from ridgeward import members, timeutil, validation, vocab_fleet
 from ridgeward.errors import ValidationError
 from ridgeward.fleet_work import _work_view
 from ridgeward.fleet_work_close import _open_order
@@ -101,8 +101,6 @@ def add_labour(
             )
         member_pk = None
         if member_code:
-            from ridgeward import members
-
             member_pk = members.active_member_id(store.conn, member_code, "mechanic")
         line_id = store.insert_audited(
             actor,
