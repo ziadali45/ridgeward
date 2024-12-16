@@ -351,6 +351,11 @@ def test_export_and_import_kind_registries_are_exact() -> None:
     """The shared kind lists carry every area exactly once, in order."""
     from ridgeward import exports, transfer
 
+    round12_kinds = (
+        "fleetservices fleetlicences lodgeproperties lodgeroomtypes lodgerooms "
+        "lodgeseasons banquetspaces banquetpackages banquetcoordinators "
+        "loyaltytiers loyaltymembers loyaltyrewards loyaltycampaigns"
+    )
     export_text = (
         "members zones equipment certifications teams patients courses materials "
         "stations vehicles volunteers signs invoices alerts permits bulletins "
@@ -359,10 +364,7 @@ def test_export_and_import_kind_registries_are_exact() -> None:
         "facilities workorders contractors dogs deployments lifts instructors "
         "lessonproducts rentalitems ticketproducts gates events venues menuitems "
         "lostitems groups lots routes shops retailproducts tourproducts "
-        "kidsrooms kidsprogrammes sparooms spatreatments spatherapists "
-        "fleetservices fleetlicences lodgeproperties lodgeroomtypes lodgerooms "
-        "lodgeseasons banquetspaces banquetpackages banquetcoordinators "
-        "loyaltytiers loyaltymembers loyaltyrewards loyaltycampaigns"
+        "kidsrooms kidsprogrammes sparooms spatreatments spatherapists " + round12_kinds
     )
     assert tuple(export_text.split()) == exports.EXPORT_KINDS
     import_text = (
@@ -371,10 +373,7 @@ def test_export_and_import_kind_registries_are_exact() -> None:
         "snowguns snowsources facilities contractors dogs gates instructors "
         "lessonproducts lifts rentalitems ticketproducts events groups "
         "lostitems menuitems venues lots routes shops retailproducts tourproducts "
-        "kidsrooms kidsprogrammes sparooms spatreatments spatherapists "
-        "fleetservices fleetlicences lodgeproperties lodgeroomtypes lodgerooms "
-        "lodgeseasons banquetspaces banquetpackages banquetcoordinators "
-        "loyaltytiers loyaltymembers loyaltyrewards loyaltycampaigns"
+        "kidsrooms kidsprogrammes sparooms spatreatments spatherapists " + round12_kinds
     )
     assert tuple(import_text.split()) == transfer.IMPORT_KINDS
     assert len(exports.EXPORT_KINDS) == 70
