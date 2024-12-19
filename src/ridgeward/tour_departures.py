@@ -123,9 +123,15 @@ def get_departure(conn: records.Connection, code: str) -> dict[str, object]:
 
 
 def list_departures(
-    conn: records.Connection, *, product_code: str | None = None, guide_code: str | None = None,
-    kind: str | None = None, status: str | None = None, search: str | None = None,
-    from_on: str | None = None, to_on: str | None = None
+    conn: records.Connection,
+    *,
+    product_code: str | None = None,
+    guide_code: str | None = None,
+    kind: str | None = None,
+    status: str | None = None,
+    search: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,

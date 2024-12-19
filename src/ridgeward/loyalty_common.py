@@ -53,8 +53,6 @@ register, move_status, apply_register_update, apply_inline_update, creator, upda
 )
 
 
-
-
 def require_active_member(member: dict[str, object], action: str) -> None:
     """Only an active account earns or redeems; others refuse."""
     if member["status"] != "active":

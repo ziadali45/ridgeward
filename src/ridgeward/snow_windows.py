@@ -93,8 +93,11 @@ def create_window(
 
 
 def list_windows(
-    conn: records.Connection, *, verdict: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    verdict: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     clean_verdict = validation.optional_choice(verdict, "verdict", vocab_snowmaking.WINDOW_VERDICTS)
     start_day, end_day = snowmaking_common.date_range(from_on, to_on)

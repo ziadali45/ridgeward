@@ -20,9 +20,16 @@ from ridgeward.register_lists import (
 
 
 def window_rows(
-    conn: records.Connection, select_sql: str, *, equals: tuple[tuple[str, object], ...],
-    date_column: str, from_on: str | None, to_on: str | None, order_by: str,
-    search: str | None = None, search_columns: tuple[str, ...] = ()
+    conn: records.Connection,
+    select_sql: str,
+    *,
+    equals: tuple[tuple[str, object], ...],
+    date_column: str,
+    from_on: str | None,
+    to_on: str | None,
+    order_by: str,
+    search: str | None = None,
+    search_columns: tuple[str, ...] = (),
 ) -> list[records.Row]:
     """Rows of a tour list query: equality filters, a date window
     on one column, and an optional name search.
@@ -48,6 +55,7 @@ def window_rows(
         pattern_slots=len(search_columns),
     )
     return conn.execute(sql, params).fetchall()
+
 
 def window_listing(
     select_sql: str,
@@ -84,6 +92,7 @@ def window_listing(
         return postprocess(conn, mapped, kw)
 
     return list_window
+
 
 def booking_listing(
     select_sql: str,

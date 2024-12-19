@@ -15,9 +15,13 @@ from ridgeward.vocab_dining import REVENUE_GROUPINGS
 def _blank_bucket() -> dict[str, int]:
     return {"tabs": 0, "covers": 0, "waste_cents": 0, **dict.fromkeys(_MONEY_FIELDS, 0)}
 
+
 def revenue(
-    conn: records.Connection, *, by: str = "venue", from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    by: str = "venue",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Paid-tab revenue and covers by venue or by closing day.
 

@@ -15,6 +15,7 @@ def _range_bounds(from_on: str | None, to_on: str | None) -> tuple[str | None, s
     end = school_common.day_end_text(end_day) if end_day else None
     return start, end
 
+
 _REVENUE_AGGREGATES = (
     "COUNT(*) AS bookings, COALESCE(SUM(b.students_count), 0) AS students, "
     "COALESCE(SUM(CASE WHEN b.status != 'cancelled' THEN b.total_cents END), 0) "
@@ -27,6 +28,7 @@ _REVENUE_AGGREGATES = (
     "SUM(b.status = 'completed') AS completed, "
     "SUM(b.status = 'no_show') AS no_shows "
 )
+
 
 def _revenue_row(row: records.Row, key_fields: tuple[str, ...]) -> dict[str, object]:
     result = records.row_dict(
@@ -46,9 +48,13 @@ def _revenue_row(row: records.Row, key_fields: tuple[str, ...]) -> dict[str, obj
     result["net_cents"] = int(str(result["gross_cents"])) + int(str(result["cancel_fees_cents"]))
     return result
 
+
 def revenue(
-    conn: records.Connection, *, group_by: str = "product", from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    group_by: str = "product",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Lesson revenue by product or by lesson day, exact cents."""
     clean_by = validation.require_choice(group_by, "by", vocab_school.REVENUE_GROUPINGS)

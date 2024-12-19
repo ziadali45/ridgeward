@@ -103,8 +103,12 @@ create_campaign = creator(
 
 
 def list_campaigns(
-    conn: records.Connection, *, status: str | None = None, source_kind: str | None = None,
-    from_on: str | None = None, to_on: str | None = None
+    conn: records.Connection,
+    *,
+    status: str | None = None,
+    source_kind: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     """Campaigns overlapping a window, with earn totals."""
     rows = window_rows(

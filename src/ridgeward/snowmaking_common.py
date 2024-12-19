@@ -47,7 +47,6 @@ def pct_x10(part: int, whole: int) -> int | None:
     return ratio_round(part * 1_000, whole)
 
 
-
 def average_x10(total: int, count: int) -> int:
     """A signed average in tenths, half up on magnitude.
 

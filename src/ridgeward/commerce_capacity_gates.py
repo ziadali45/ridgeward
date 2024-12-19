@@ -13,8 +13,11 @@ from ridgeward import ticket_reports, validation
 
 
 def ticket_yield(
-    conn: sqlite3.Connection, *, by: str = "channel", from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    by: str = "channel",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Net ticket yield per sale, by channel or product.
 

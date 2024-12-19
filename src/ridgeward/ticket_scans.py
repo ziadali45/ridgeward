@@ -109,9 +109,14 @@ def record_scan(
 
 
 def list_scans(
-    conn: records.Connection, *, pass_code: str | None = None, gate_code: str | None = None,
-    result: str | None = None, reason: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    pass_code: str | None = None,
+    gate_code: str | None = None,
+    result: str | None = None,
+    reason: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     clean_result = validation.optional_choice(result, "result", vocab.SCAN_RESULTS)
     clean_reason = validation.optional_choice(reason, "reason", vocab.SCAN_REASONS)

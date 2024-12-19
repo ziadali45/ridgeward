@@ -40,6 +40,7 @@ def assign_lead(store: Store, actor: str, code: str, member_code: str) -> dict[s
         )
     return get_incident(store.conn, code)
 
+
 def add_note(store: Store, actor: str, code: str, note: str) -> dict[str, object]:
     clean_note = validation.require_text(note, "note", max_length=1000)
     with store.write_transaction():
@@ -49,6 +50,7 @@ def add_note(store: Store, actor: str, code: str, note: str) -> dict[str, object
             actor, "note", "incident", records.record_id(incident), {"code": incident["code"]}
         )
     return get_incident(store.conn, code)
+
 
 def list_incidents(
     conn: records.Connection,
@@ -67,6 +69,7 @@ def list_incidents(
         (clean_status, clean_status, clean_severity, clean_severity, zone_pk, zone_pk, limit),
     ).fetchall()
     return [_incident_dict(row) for row in rows]
+
 
 def timeline(conn: records.Connection, code: str) -> list[dict[str, object]]:
     incident = get_incident(conn, code)

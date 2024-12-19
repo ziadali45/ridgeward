@@ -59,9 +59,7 @@ def _parse_json_payload(text: str, kind: str) -> list[dict[str, object]]:
     parsed: list[dict[str, object]] = []
     for index, record in enumerate(records, start=1):
         if not isinstance(record, dict):
-            raise ValidationError(
-                f"record {index} is not an object", code="invalid_import_shape"
-            )
+            raise ValidationError(f"record {index} is not an object", code="invalid_import_shape")
         parsed.append({str(key): value for key, value in record.items()})
     return parsed
 

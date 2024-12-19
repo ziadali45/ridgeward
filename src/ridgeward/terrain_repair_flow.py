@@ -61,6 +61,7 @@ def advance_repair(
         )
     return get_repair(store.conn, code)
 
+
 def assign_repair(
     store: Store, actor: str, code: str, *, assigned_member_code: str
 ) -> dict[str, object]:

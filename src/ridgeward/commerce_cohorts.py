@@ -115,8 +115,11 @@ _CANCEL_SOURCES: tuple[tuple[str, str, str], ...] = (
 
 
 def cancellation(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
-    threshold_bps: int = 3000
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    threshold_bps: int = 3000,
 ) -> dict[str, object]:
     """Bookings lost to cancellation and no-show, by service cohort.
 

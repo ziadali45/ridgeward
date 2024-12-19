@@ -79,9 +79,15 @@ def get_run(conn: records.Connection, code: str) -> dict[str, object]:
 
 
 def list_runs(
-    conn: records.Connection, *, gun_code: str | None = None, source_code: str | None = None,
-    operator_code: str | None = None, window_code: str | None = None, status: str | None = None,
-    from_on: str | None = None, to_on: str | None = None
+    conn: records.Connection,
+    *,
+    gun_code: str | None = None,
+    source_code: str | None = None,
+    operator_code: str | None = None,
+    window_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", vocab_snowmaking.RUN_STATUSES)
     start_day, end_day = snowmaking_common.date_range(from_on, to_on)

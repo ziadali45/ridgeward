@@ -114,7 +114,7 @@ def approve_plan(store: Store, actor: str, code: str, *, force: bool = False) ->
             records.record_id(plan),
             "UPDATE schedule_plans SET status = 'approved', force_approved = ?, "
             "approved_at = ?, updated_at = ? WHERE id = ?",
-            (1 if force and blocking else 0,  stamp),
+            (1 if force and blocking else 0, stamp),
             {"code": plan["code"], "force": force, "shifts": created_shifts},
             stamp=stamp,
         )

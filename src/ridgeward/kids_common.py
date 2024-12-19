@@ -151,4 +151,3 @@ def clean_day(value: str | None, field: str) -> date:
 
 
 window = dc.window_bounds
-

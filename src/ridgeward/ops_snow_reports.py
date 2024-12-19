@@ -14,8 +14,11 @@ _COMPLETED = "r.status = 'completed' AND r.actual_started_at IS NOT NULL"
 
 
 def snow_gun_efficiency(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
-    max_litres_per_cm: int | None = None
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    max_litres_per_cm: int | None = None,
 ) -> dict[str, object]:
     """Water and energy per centimetre of snow, per gun.
 

@@ -63,10 +63,6 @@ _INT_BOUNDS = {
 }
 
 
-
-
-
-
 create_product = creator(
     "tour_products",
     "tour_product",

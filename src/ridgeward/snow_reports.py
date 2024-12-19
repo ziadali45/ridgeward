@@ -36,8 +36,11 @@ def _totals_row(row: records.Row, key: str | None) -> dict[str, object]:
 
 
 def production(
-    conn: records.Connection, *, by: str = "zone", from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    by: str = "zone",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     """Completed production grouped by zone, gun, or start day."""
     grouping = validation.require_choice(by, "by", vocab_snowmaking.PRODUCTION_GROUPINGS)

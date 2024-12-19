@@ -22,6 +22,7 @@ def _check_space_mix(capacity: int, ev_spaces: int, accessible_spaces: int) -> N
             code="spaces_exceed_capacity",
         )
 
+
 def _check_max_stay(max_stay_minutes: int) -> int:
     clean = validation.require_int(
         max_stay_minutes, "max_stay_minutes", minimum=0, maximum=MAX_MAX_STAY_MINUTES
@@ -33,8 +34,10 @@ def _check_max_stay(max_stay_minutes: int) -> int:
         )
     return clean
 
+
 def _rate(value: int, field: str, maximum: int) -> int:
     return validation.require_int(value, field, minimum=0, maximum=maximum)
+
 
 def _lot_midcheck(cleaned: dict[str, object]) -> None:
     _check_space_mix(
@@ -42,6 +45,7 @@ def _lot_midcheck(cleaned: dict[str, object]) -> None:
         int(str(cleaned["ev_spaces"])),
         int(str(cleaned["accessible_spaces"])),
     )
+
 
 def _lot_guard(
     _store: Store, lot: dict[str, object], updates: dict[str, object], _kw: dict[str, object]

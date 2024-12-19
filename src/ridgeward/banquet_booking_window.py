@@ -24,6 +24,7 @@ def _event_window(starts_at: str, ends_at: str) -> tuple[datetime, datetime]:
         )
     return starts, ends
 
+
 def check_holds(
     conn: records.Connection,
     *,

@@ -14,8 +14,11 @@ from ridgeward.vocab_parking import LATE_RUN_MINUTES, ON_TIME_RUN_MINUTES
 
 
 def shuttle_report(
-    conn: sqlite3.Connection, *, route_code: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    route_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Runs, passengers, and delay per route against its schedules."""
     start, end = dc.window_bounds(from_on, to_on)

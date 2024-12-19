@@ -62,8 +62,11 @@ def _rental_row(conn: sqlite3.Connection, start: str | None, end: str | None) ->
 
 
 def reconciliation(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
-    area: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    area: str | None = None,
 ) -> dict[str, object]:
     """Every trading area's stated, refunded, other, and net cents.
 

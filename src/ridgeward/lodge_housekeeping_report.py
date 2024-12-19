@@ -12,8 +12,11 @@ from ridgeward.vocab_lodge import HOUSEKEEPING_KINDS
 
 
 def housekeeping(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
-    as_of: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    as_of: str | None = None,
 ) -> dict[str, object]:
     """Housekeeping load by kind over a due-date window.
 

@@ -26,10 +26,6 @@ _INT_BOUNDS: dict[str, tuple[int, int]] = {
 }
 
 
-
-
-
-
 def _lift_midcheck(cleaned: dict[str, object]) -> None:
     if int(str(cleaned["vertical_m"])) > int(str(cleaned["length_m"])):
         raise ValidationError(

@@ -143,8 +143,13 @@ def create_group(
 
 
 def list_groups(
-    conn: records.Connection, *, status: str | None = None, kind: str | None = None,
-    from_on: str | None = None, to_on: str | None = None, search: str | None = None
+    conn: records.Connection,
+    *,
+    status: str | None = None,
+    kind: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     start, end = snowmaking_common.date_range(from_on, to_on)
     rows = records.filtered_rows(

@@ -99,9 +99,14 @@ def latest_checkins(
 
 
 def list_checkins(
-    conn: records.Connection, *, member_code: str | None = None, on_date: str | None = None,
-    from_on: str | None = None, to_on: str | None = None, illness_only: bool = False,
-    min_fatigue: int | None = None
+    conn: records.Connection,
+    *,
+    member_code: str | None = None,
+    on_date: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    illness_only: bool = False,
+    min_fatigue: int | None = None,
 ) -> list[dict[str, object]]:
     member_pk = members.member_id(conn, member_code) if member_code else None
     clean_min_fatigue = validation.optional_int(

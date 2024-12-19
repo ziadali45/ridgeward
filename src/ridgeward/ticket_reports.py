@@ -150,8 +150,11 @@ def _revenue_by_day(
 
 
 def revenue(
-    conn: sqlite3.Connection, *, by: str = "product", from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    by: str = "product",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     grouping = validation.require_choice(by, "by", vocab.REVENUE_GROUPINGS)
     start, end = snowmaking_common.window_bounds(from_on, to_on)

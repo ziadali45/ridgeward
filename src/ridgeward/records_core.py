@@ -81,9 +81,7 @@ def int_field(record: Mapping[str, object], field: str) -> int:
     return int(str(record[field]))
 
 
-def row_totals(
-    rows: list[dict[str, object]], fields: tuple[str, ...]
-) -> dict[str, int]:
+def row_totals(rows: list[dict[str, object]], fields: tuple[str, ...]) -> dict[str, int]:
     """Each named integer figure summed over record rows, exactly."""
     return {field: sum(int_field(row, field) for row in rows) for field in fields}
 

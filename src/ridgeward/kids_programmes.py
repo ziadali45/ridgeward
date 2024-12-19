@@ -69,10 +69,6 @@ _INT_BOUNDS = {
 }
 
 
-
-
-
-
 def _check_shape(kind: str, min_age: int, max_age: int, start: int, end: int) -> None:
     """Age bounds ordered; window length matches the kind sold."""
     if max_age < min_age:

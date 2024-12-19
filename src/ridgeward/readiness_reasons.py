@@ -23,9 +23,7 @@ def checkin_reasons(
         return red, amber
     age = (on - timeutil.parse_stored_date(str(checkin["on_date"]))).days
     if age > vw.CHECKIN_RECENT_DAYS:
-        amber.append(
-            {"reason": "checkin_stale", "on_date": checkin["on_date"], "age_days": age}
-        )
+        amber.append({"reason": "checkin_stale", "on_date": checkin["on_date"], "age_days": age})
         return red, amber
     if checkin["illness"]:
         red.append({"reason": "illness", "on_date": checkin["on_date"]})
@@ -60,5 +58,3 @@ def duty_reasons(
         ):
             amber.append({"reason": f"rest_{violation['rule']}", **violation})
     return red, amber
-
-

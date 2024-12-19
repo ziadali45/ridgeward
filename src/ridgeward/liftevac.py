@@ -38,9 +38,7 @@ def start_event(
                 f"evacuation plan {plan['code']} is {plan['status']}", code="plan_retired"
             )
         lead = members.active_member(store.conn, lead_member_code, "member")
-        held = valid_certification_kinds(
-            store.conn, records.record_id(lead), started.date()
-        )
+        held = valid_certification_kinds(store.conn, records.record_id(lead), started.date())
         if "lift_evacuation" not in held:
             raise CertificationError(
                 f"evacuation lead {lead['code']} lacks valid lift_evacuation "

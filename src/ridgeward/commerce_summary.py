@@ -22,8 +22,11 @@ from ridgeward.commerce_pipeline import pipeline
 
 
 def summary(
-    conn: sqlite3.Connection, *, as_of: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    as_of: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """One commerce answer: window net and every open obligation.
 

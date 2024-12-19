@@ -47,9 +47,7 @@ def _checked_provider(
     if member_code is None:
         return None
     member = members.active_member(store.conn, member_code, "member")
-    held = valid_certification_kinds(
-        store.conn, records.record_id(member), when.date()
-    )
+    held = valid_certification_kinds(store.conn, records.record_id(member), when.date())
     if "first_aid" not in held:
         raise CertificationError(
             f"{role_label} {member['code']} lacks valid first_aid certification "

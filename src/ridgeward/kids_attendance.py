@@ -110,8 +110,13 @@ def check_in(
 
 
 def list_attendance(
-    conn: records.Connection, *, status: str | None = None, room_code: str | None = None,
-    from_on: str | None = None, to_on: str | None = None, search: str | None = None
+    conn: records.Connection,
+    *,
+    status: str | None = None,
+    room_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     """Attendance rows in a session window, present or collected."""
     room_filter = int(str(get_room(conn, room_code)["id"])) if room_code else None

@@ -28,6 +28,7 @@ get_supplier = records.code_getter(
     _SUPPLIER_SELECT + "WHERE u.code = ?", _SUPPLIER_FIELDS, "retail supplier", "supplier_not_found"
 )
 
+
 def create_supplier(
     store: Store,
     actor: str,

@@ -21,8 +21,11 @@ _MONEY_FIELDS: tuple[str, ...] = field_tuple(
 
 
 def revenue(
-    conn: sqlite3.Connection, *, grouping: str = "programme", from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    grouping: str = "programme",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Enrolment revenue by programme, kind, room, or day.
 

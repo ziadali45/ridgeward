@@ -18,12 +18,14 @@ def _declaration_covers(declaration: dict[str, object], slot: Slot) -> bool:
     end = schedule_clock.parse_clock(str(declaration["end_time"]), "end_time")
     return start <= slot.starts.time() and slot.ends.time() <= end
 
+
 def _declaration_overlaps(declaration: dict[str, object], slot: Slot) -> bool:
     if declaration["start_time"] is None:
         return True
     start = schedule_clock.parse_clock(str(declaration["start_time"]), "start_time")
     end = schedule_clock.parse_clock(str(declaration["end_time"]), "end_time")
     return start < slot.ends.time() and slot.starts.time() < end
+
 
 def _availability_verdict(
     inputs: PlannerInputs, member_pk: int, slot: Slot
@@ -43,6 +45,7 @@ def _availability_verdict(
     preferred = any(item["kind"] == "preferred" for item in covering)
     detail = "declared preferred" if preferred else "available"
     return None, preferred, detail
+
 
 def _rest_verdict(intervals: list[Interval], slot: Slot, rule: dict[str, object]) -> str | None:
     min_rest = timedelta(hours=int(str(rule["min_rest_hours"])))
@@ -68,6 +71,7 @@ def _rest_verdict(intervals: list[Interval], slot: Slot, rule: dict[str, object]
         return f"would be day {run} in a row (max {rule['max_consecutive_days']})"
     return None
 
+
 def _hours_verdict(intervals: list[Interval], slot: Slot, rule: dict[str, object]) -> str | None:
     limit_minutes = int(str(rule["max_hours_7d"])) * 60
     for offset in range(7):
@@ -84,6 +88,7 @@ def _hours_verdict(intervals: list[Interval], slot: Slot, rule: dict[str, object
                 f"(max {rule['max_hours_7d']}h)"
             )
     return None
+
 
 def evaluate_candidate(
     inputs: PlannerInputs, member: dict[str, object], slot: Slot, rule: dict[str, object]

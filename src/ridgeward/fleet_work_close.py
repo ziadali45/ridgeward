@@ -22,6 +22,7 @@ def _open_order(store: Store, code: str, action: str) -> dict[str, object]:
         )
     return entry
 
+
 def close_work_order(
     store: Store,
     actor: str,
