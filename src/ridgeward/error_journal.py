@@ -117,8 +117,6 @@ def list_events(
     )
 
 
-
-
 def prune(store: Store, actor: str, *, older_than_days: int) -> dict[str, object]:
     """Delete events older than the retention window, audited."""
     clean_days = validation.require_int(

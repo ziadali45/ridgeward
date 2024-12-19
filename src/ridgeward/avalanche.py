@@ -58,9 +58,7 @@ def create_mission(
                 f"control path {path['code']} is {path['status']}", code="path_retired"
             )
         lead = members.active_member(store.conn, lead_member_code, "member")
-        held = valid_certification_kinds(
-            store.conn, records.record_id(lead), planned.date()
-        )
+        held = valid_certification_kinds(store.conn, records.record_id(lead), planned.date())
         if "avalanche_level_2" not in held:
             raise CertificationError(
                 f"mission lead {lead['code']} lacks valid avalanche_level_2 "

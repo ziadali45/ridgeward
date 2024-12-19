@@ -70,8 +70,13 @@ def get_redemption(conn: sqlite3.Connection, code: str) -> dict[str, object]:
 
 
 def list_redemptions(
-    conn: sqlite3.Connection, *, member_code: str | None = None, reward_code: str | None = None,
-    status: str | None = None, from_on: str | None = None, to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    member_code: str | None = None,
+    reward_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     member_id = int(str(get_member(conn, member_code)["id"])) if member_code else None
     reward_id = int(str(get_reward(conn, reward_code)["id"])) if reward_code else None

@@ -53,6 +53,7 @@ def list_orders(
         grouped[int(line_row["order_id"])].append(records.row_dict(line_row, _LINE_FIELDS))
     return [_enrich_order(row, grouped[records.record_id(row)]) for row in rows]
 
+
 def advance_order(
     store: Store, actor: str, code: str, *, status: str, on: str | None = None
 ) -> dict[str, object]:

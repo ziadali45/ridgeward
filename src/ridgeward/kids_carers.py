@@ -117,9 +117,14 @@ def assign_carer(
 
 
 def list_carers(
-    conn: records.Connection, *, room_code: str | None = None, member_code: str | None = None,
-    role: str | None = None, status: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    room_code: str | None = None,
+    member_code: str | None = None,
+    role: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     room_filter = int(str(get_room(conn, room_code)["id"])) if room_code else None
     member_filter = members.member_id(conn, member_code) if member_code else None

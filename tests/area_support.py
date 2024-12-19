@@ -19,6 +19,7 @@ def area_ok(area: str) -> Callable[..., object]:
 
     return ok
 
+
 def area_error(area: str) -> Callable[..., None]:
     """The error wrapper for one area, asserting the exact code."""
 
@@ -26,6 +27,7 @@ def area_error(area: str) -> Callable[..., None]:
         assert cli.error(area, *args, exit_code=exit_code) == expected
 
     return error
+
 
 def validation_error(error: Callable[..., object]) -> Callable[..., object]:
     """The exit-2 form of an area error wrapper.
@@ -40,6 +42,7 @@ def validation_error(error: Callable[..., object]) -> Callable[..., object]:
 
     return wrapper
 
+
 def area_raw_error(area: str) -> Callable[..., str]:
     """The raw error wrapper for one area, returning the code."""
 
@@ -48,6 +51,7 @@ def area_raw_error(area: str) -> Callable[..., str]:
 
     return raw_error
 
+
 def area_answer(area: str) -> Callable[..., object]:
     """The answer wrapper for one area, exit code part of the answer."""
 
@@ -55,6 +59,7 @@ def area_answer(area: str) -> Callable[..., object]:
         return answer(cli, expected, area, *args)
 
     return answer_in
+
 
 def leaf_helpers(
     area: str,
@@ -85,6 +90,7 @@ def leaf_helpers(
 
     return ok, error, answer_in
 
+
 def coded_seed(
     area: str, leaf: str, default_code: str | None, **defaults: str | bool | None
 ) -> Callable[..., object]:
@@ -107,6 +113,7 @@ def coded_seed(
 
     return seed
 
+
 def area_helpers(
     area: str,
 ) -> tuple[Callable[..., object], Callable[..., None], Callable[..., object], Callable[..., str]]:
@@ -117,6 +124,7 @@ def area_helpers(
     near-identical forwarding functions.
     """
     return area_ok(area), area_error(area), area_answer(area), area_raw_error(area)
+
 
 def flag_error_factory(error: Callable[..., object]) -> Callable[..., None]:
     """A refused-leaf helper stated as flag keywords, not raw argv."""
@@ -134,6 +142,7 @@ def flag_error_factory(error: Callable[..., object]) -> Callable[..., None]:
 
     return flag_error
 
+
 def refused_factory(
     error: Callable[..., object],
 ) -> Callable[[str, dict[str, str]], Callable[..., None]]:
@@ -146,6 +155,7 @@ def refused_factory(
         return refuse
 
     return refused
+
 
 def flag_seed(area: str, leaf: str, **defaults: str | bool | None) -> Callable[..., object]:
     """A codeless seed builder: exact flag defaults, overrides win."""

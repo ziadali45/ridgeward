@@ -26,6 +26,7 @@ def cmd_export(store: Store, settings: Settings, args: argparse.Namespace) -> Re
         return {"written": args.output, "kind": args.kind, "format": args.format}, 0
     return text, 0
 
+
 def cmd_import(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     actor_name = actor(settings)
     source = Path(args.file)
@@ -39,6 +40,7 @@ def cmd_import(store: Store, settings: Settings, args: argparse.Namespace) -> Re
     records = transfer.parse_import_payload(source.read_text(encoding="utf-8"), args.kind, fmt)
     result = transfer.import_records(store, actor_name, args.kind, records)
     return result, 1 if int(str(result["failed_count"])) else 0
+
 
 def cmd_backup(store: Store, settings: Settings, args: argparse.Namespace) -> Result:
     return backup.backup_database(store, Path(args.destination), force=args.force), 0

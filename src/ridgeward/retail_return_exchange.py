@@ -48,9 +48,7 @@ def ring_exchange(
                 "product_wrong_shop",
             )
         if exchange["status"] != "active":
-            refuse(
-                f"exchange product {exchange['code']} is discontinued", "product_discontinued"
-            )
+            refuse(f"exchange product {exchange['code']} is discontinued", "product_discontinued")
         exchange_cents = line_money(
             exchange_quantity,
             dc.num(exchange, "price_cents"),

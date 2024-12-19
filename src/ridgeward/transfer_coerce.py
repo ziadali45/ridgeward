@@ -24,6 +24,7 @@ def _text_field(record: dict[str, object], field: str, default: str = "") -> str
         _refuse_type(field, "text", value)
     return value
 
+
 def _optional_text_field(record: dict[str, object], field: str) -> str | None:
     value = record.get(field)
     if value is None or value == "":
@@ -31,6 +32,7 @@ def _optional_text_field(record: dict[str, object], field: str) -> str | None:
     if not isinstance(value, str):
         _refuse_type(field, "text", value)
     return value
+
 
 def _optional_int_field(record: dict[str, object], field: str) -> int | None:
     value = record.get(field)
@@ -49,11 +51,13 @@ def _optional_int_field(record: dict[str, object], field: str) -> int | None:
             ) from None
     _refuse_type(field, "an integer", value)
 
+
 def _required_int_field(record: dict[str, object], field: str) -> int:
     value = _optional_int_field(record, field)
     if value is None:
         raise ValidationError(f"{field} is required", code="missing_field")
     return value
+
 
 def _weekdays_field(record: dict[str, object]) -> str | None:
     """Weekdays as the export comma list, or a JSON list of day codes."""
@@ -66,6 +70,7 @@ def _weekdays_field(record: dict[str, object]) -> str | None:
         return ",".join(value) or None
     _refuse_type("weekdays", "text or a list of day codes", value)
 
+
 def _bool_field(record: dict[str, object], field: str, default: bool = False) -> bool:
     value = record.get(field, default)
     if isinstance(value, bool):
@@ -73,6 +78,7 @@ def _bool_field(record: dict[str, object], field: str, default: bool = False) ->
     if isinstance(value, str) and value.strip().lower() in ("true", "false", "1", "0", ""):
         return value.strip().lower() in ("true", "1")
     _refuse_type(field, "a boolean", value)
+
 
 def _set_field(record: dict[str, object], field: str) -> tuple[str, ...]:
     """A vocabulary set as the export comma list, or a JSON list."""

@@ -32,9 +32,7 @@ def _segment_issues(
             issues.append(f"segment {segment['code']} needs_repair")
             boundary_blocked = True
         if segment["check_overdue"]:
-            issues.append(
-                f"segment {segment['code']} check overdue by {segment['overdue_days']}d"
-            )
+            issues.append(f"segment {segment['code']} check overdue by {segment['overdue_days']}d")
             boundary_blocked = True
     return issues, boundary_blocked
 
@@ -52,9 +50,7 @@ def _repair_issues(code: str, repairs: list[dict[str, object]]) -> list[str]:
     return issues
 
 
-def _feature_issues(
-    conn: sqlite3.Connection, own_features: list[dict[str, object]]
-) -> list[str]:
+def _feature_issues(conn: sqlite3.Connection, own_features: list[dict[str, object]]) -> list[str]:
     """Closed-after-failure and overdue-inspection feature issues."""
     issues: list[str] = []
     for feature in own_features:
@@ -100,9 +96,7 @@ def readiness(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str
         code = str(zone["code"])
         own_segments = [s for s in segments if s["zone_code"] == code]
         own_features = [f for f in features if f["zone_code"] == code]
-        issues, boundary_blocked = _zone_issues(
-            conn, code, own_segments, own_features, repairs
-        )
+        issues, boundary_blocked = _zone_issues(conn, code, own_segments, own_features, repairs)
         if zone["status"] == "open" and boundary_blocked:
             failures += 1
         zones_out.append(

@@ -72,8 +72,11 @@ def summary(conn: sqlite3.Connection, *, as_of: str | None = None) -> dict[str, 
 
 
 def downtime(
-    conn: sqlite3.Connection, *, lift_code: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    lift_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift operating, hold, and running minutes over a period."""
     start, end = lift_moves.period_params(from_on, to_on)
@@ -135,8 +138,11 @@ def downtime(
 
 
 def wind_holds(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
-    lift_code: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    lift_code: str | None = None,
 ) -> list[dict[str, object]]:
     """Per-lift wind-hold totals over a period; only lifts held."""
     start, end = lift_moves.period_params(from_on, to_on)

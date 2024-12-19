@@ -63,6 +63,7 @@ def summary(conn: records.Connection, *, as_of: str | None = None) -> dict[str, 
         "problems": len(unready_operational) + len(expiring) + len(vet_overdue),
     }
 
+
 def handler_workload(
     conn: records.Connection,
     *,

@@ -27,8 +27,11 @@ def _blank_bucket() -> dict[str, object]:
 
 
 def revenue(
-    conn: records.Connection, *, by: str = "shop", from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    by: str = "shop",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Completed-sale revenue and margin by shop, category, or day.
 

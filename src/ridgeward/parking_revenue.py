@@ -21,8 +21,11 @@ def _blank_bucket() -> dict[str, int]:
 
 
 def revenue(
-    conn: sqlite3.Connection, *, by: str = "lot", from_on: str | None = None,
-    to_on: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    by: str = "lot",
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Permit, exit, and tow money by lot or by day, refunds netted.
 

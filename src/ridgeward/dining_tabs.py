@@ -109,8 +109,13 @@ def settle_if_covered(
 
 
 def list_tabs(
-    conn: records.Connection, *, status: str | None = None, venue_code: str | None = None,
-    from_on: str | None = None, to_on: str | None = None, search: str | None = None
+    conn: records.Connection,
+    *,
+    status: str | None = None,
+    venue_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", TAB_STATUSES)
     venue_pk = records.record_id(get_venue(conn, venue_code)) if venue_code else None

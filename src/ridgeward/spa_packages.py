@@ -88,8 +88,13 @@ create_package = creator(
 
 
 def list_packages(
-    conn: records.Connection, *, status: str | None = None, guest_name: str | None = None,
-    guest_search: str | None = None, from_on: str | None = None, to_on: str | None = None
+    conn: records.Connection,
+    *,
+    status: str | None = None,
+    guest_name: str | None = None,
+    guest_search: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,

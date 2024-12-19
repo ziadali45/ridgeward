@@ -44,8 +44,11 @@ def record_waste(
 
 
 def waste_report(
-    conn: records.Connection, *, venue_code: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    venue_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> dict[str, object]:
     """Waste, spoilage, breakage, and expiry by venue and kind."""
     venue_pk = records.record_id(dining_venues.get_venue(conn, venue_code)) if venue_code else None

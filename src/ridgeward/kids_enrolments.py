@@ -52,9 +52,14 @@ get_enrolment = records.code_getter(
 
 
 def list_enrolments(
-    conn: records.Connection, *, programme_code: str | None = None, room_code: str | None = None,
-    status: str | None = None, from_on: str | None = None, to_on: str | None = None,
-    search: str | None = None
+    conn: records.Connection,
+    *,
+    programme_code: str | None = None,
+    room_code: str | None = None,
+    status: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     programme_filter = (
         int(str(get_programme(conn, programme_code)["id"])) if programme_code else None

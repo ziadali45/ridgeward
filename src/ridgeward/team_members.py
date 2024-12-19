@@ -42,9 +42,7 @@ def add_team_member(
         if team["status"] == "disbanded":
             raise ConflictError(f"team {team['code']} is disbanded", code="team_disbanded")
         member = members.active_member(store.conn, member_code, "member")
-        held = valid_certification_kinds(
-            store.conn, records.record_id(member), joining
-        )
+        held = valid_certification_kinds(store.conn, records.record_id(member), joining)
         missing = [
             kind for kind in vocab.TEAM_ROLE_REQUIRED_CERTIFICATIONS[clean_role] if kind not in held
         ]

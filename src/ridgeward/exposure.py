@@ -106,9 +106,14 @@ def add_exposure(
 
 
 def list_exposure(
-    conn: records.Connection, *, member_code: str | None = None, zone_code: str | None = None,
-    kind: str | None = None, from_on: str | None = None, to_on: str | None = None,
-    min_minutes: int | None = None
+    conn: records.Connection,
+    *,
+    member_code: str | None = None,
+    zone_code: str | None = None,
+    kind: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    min_minutes: int | None = None,
 ) -> list[dict[str, object]]:
     member_pk = members.member_id(conn, member_code) if member_code else None
     clean_min = validation.optional_int(min_minutes, "min_minutes", minimum=1, maximum=960)

@@ -101,8 +101,11 @@ def create_shift(
 
 
 def list_shifts(
-    conn: records.Connection, *, therapist_code: str | None = None, from_on: str | None = None,
-    to_on: str | None = None
+    conn: records.Connection,
+    *,
+    therapist_code: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
 ) -> list[dict[str, object]]:
     rows = window_rows(
         conn,

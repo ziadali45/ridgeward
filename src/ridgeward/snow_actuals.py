@@ -41,6 +41,7 @@ def validate_actuals(
         )
     return wet_bulb, water, energy, depth
 
+
 def _draw_for_run(
     store: Store,
     actor: str,

@@ -12,8 +12,11 @@ from ridgeward.dining_reports_common import dc, timeutil
 
 
 def pipeline(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
-    as_of: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    as_of: str | None = None,
 ) -> dict[str, object]:
     """Live bookings priced with every gap that blocks them.
 

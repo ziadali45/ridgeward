@@ -85,4 +85,3 @@ def spec_adder(
         add_spec_leaves(group.add_subparsers(dest=f"{name}_command", required=True), leaves, vocab)
 
     return add
-

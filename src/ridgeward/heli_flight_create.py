@@ -91,6 +91,7 @@ def create_flight(
         )
     return get_flight(store.conn, clean_code)
 
+
 def _usable_lz(conn: records.Connection, code: str | None) -> int | None:
     if not code:
         return None

@@ -39,9 +39,7 @@ def record_signoff(
             raise ValidationError(
                 "a member cannot sign off their own competency", code="self_signoff"
             )
-        held = valid_certification_kinds(
-            store.conn, records.record_id(assessor), signed
-        )
+        held = valid_certification_kinds(store.conn, records.record_id(assessor), signed)
         if clean_kind not in held:
             raise ConflictError(
                 f"assessor {assessor['code']} does not hold valid {clean_kind} "

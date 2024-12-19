@@ -155,9 +155,14 @@ def create_entry(
 
 
 def list_entries(
-    conn: records.Connection, *, lot_code: str | None = None, status: str | None = None,
-    plate: str | None = None, from_on: str | None = None, to_on: str | None = None,
-    search: str | None = None
+    conn: records.Connection,
+    *,
+    lot_code: str | None = None,
+    status: str | None = None,
+    plate: str | None = None,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, object]]:
     clean_status = validation.optional_choice(status, "status", ENTRY_STATUSES)
     lot_pk = lot_id(conn, lot_code)

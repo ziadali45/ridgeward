@@ -59,7 +59,7 @@ def cancel_debrief(store: Store, actor: str, code: str, *, reason: str) -> dict[
             records.record_id(debrief),
             "UPDATE debriefs SET status = 'cancelled', cancelled_at = ?, "
             "cancel_reason = ?, updated_at = ? WHERE id = ?",
-            ( clean_reason, timeutil.now_stamp()),
+            (clean_reason, timeutil.now_stamp()),
             {"code": debrief["code"], "reason": clean_reason},
         )
     return get_debrief(store.conn, code)

@@ -49,9 +49,7 @@ def _project(row: dict[str, object], fields: tuple[str, ...]) -> dict[str, objec
     return record
 
 
-def _field_rows(
-    rows: list[dict[str, object]], fields: tuple[str, ...]
-) -> list[dict[str, object]]:
+def _field_rows(rows: list[dict[str, object]], fields: tuple[str, ...]) -> list[dict[str, object]]:
     """Project register rows onto a fixed export field tuple."""
     return [{field: row[field] for field in fields} for row in rows]
 

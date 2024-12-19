@@ -33,8 +33,11 @@ _DISCOUNT_FIELDS: dict[str, tuple[tuple[str, ...], str | None]] = {
 
 
 def discount_leakage(
-    conn: sqlite3.Connection, *, from_on: str | None = None, to_on: str | None = None,
-    threshold_bps: int = 2000
+    conn: sqlite3.Connection,
+    *,
+    from_on: str | None = None,
+    to_on: str | None = None,
+    threshold_bps: int = 2000,
 ) -> dict[str, object]:
     """Discounts and comps as basis points of the undiscounted base.
 

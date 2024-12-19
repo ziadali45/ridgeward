@@ -29,11 +29,13 @@ def _standdown(
         *flags(member=member, ordered_by=ordered_by, starts_on=starts, ends_on=ends, reason=reason),
     )
 
+
 def _standdown_seed(cli: Cli) -> None:
     seed_zone(cli)
     seed_member(cli)
     seed_member(cli, "M-02", role="patroller")
     seed_member(cli, "M-05", certs=())
+
 
 def test_standdown_lifecycle_and_derived_expiry(cli: Cli) -> None:
     _standdown_seed(cli)
@@ -67,6 +69,7 @@ def test_standdown_lifecycle_and_derived_expiry(cli: Cli) -> None:
     assert cleared["cleared_on"] == "2026-12-29"
     audit = cli.ok("audit", "list", *flags(entity="stand_down"))
     assert [entry["action"] for entry in audit] == ["clear", "create", "create"]
+
 
 def test_standdown_refusals(cli: Cli) -> None:
     _standdown_seed(cli)
@@ -122,6 +125,7 @@ def test_standdown_refusals(cli: Cli) -> None:
         == "standdown_self_clear"
     )
 
+
 def test_standdown_blocks_shift_assignment(cli: Cli) -> None:
     _standdown_seed(cli)
     _standdown(cli)
@@ -141,6 +145,7 @@ def test_standdown_blocks_shift_assignment(cli: Cli) -> None:
     _ok(cli, "standdown-clear", "SD-01", *flags(cleared_by="M-01", cleared_on="2026-12-28"))
     freed = cli.ok("shift", "assign", "S-01", "M-02", *flags(role="patroller"))
     assert freed["status"] == "assigned"
+
 
 def test_standdown_reason_filter_and_notes(cli: Cli) -> None:
     _standdown_seed(cli)

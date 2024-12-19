@@ -23,6 +23,7 @@ def tax_cents(taxable_cents: int, tax_bps: int) -> int:
         return 0
     return ratio_round(taxable_cents * tax_bps, 10_000)
 
+
 def split_shares(total_cents: int, ways: int) -> list[int]:
     """Split a total into exact-cent shares, remainder cents first.
 
@@ -33,6 +34,7 @@ def split_shares(total_cents: int, ways: int) -> list[int]:
     """
     base, remainder = divmod(total_cents, ways)
     return [base + 1 if index < remainder else base for index in range(ways)]
+
 
 def tab_money(
     subtotal_cents: int, comp_cents: int, tax_bps: int, tip_cents: int, paid_cents: int
