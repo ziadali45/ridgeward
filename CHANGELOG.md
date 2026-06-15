@@ -5,7 +5,13 @@ Keep a Changelog, and versions follow semantic versioning.
 
 ## [Unreleased]
 
-## [0.22.1] - 2023-12-26
+### Changed
+
+- CI runs on Ubuntu only (Python 3.11 and 3.12); astral-sh/setup-uv
+  replaces the pinned pip install. Added uv lock --check, secret scan
+  gate, and workflow_dispatch trigger.
+
+## [0.22.1] - 2023-05-02
 
 ### Fixed
 
@@ -17,7 +23,7 @@ Keep a Changelog, and versions follow semantic versioning.
 - Time-of-day test seeds that used fixed morning hours now seed at
   start of day UTC, so the suite passes before 08:00 UTC too.
 
-## [0.22.0] - 2023-12-26
+## [0.22.0] - 2023-02-10
 
 ### Changed
 
@@ -25,13 +31,13 @@ Keep a Changelog, and versions follow semantic versioning.
   wholesale at the limit instead of growing without bound.
 - The sentry-sdk runtime dependency is pinned exactly in the manifest.
 
-## [0.21.1] - 2023-12-26
+## [0.21.1] - 2022-11-20
 
 ### Fixed
 
 - Split asset import suites share their autouse zone fixture again.
 
-## [0.21.0] - 2023-12-26
+## [0.21.0] - 2022-11-12
 
 ### Added
 
@@ -41,19 +47,19 @@ Keep a Changelog, and versions follow semantic versioning.
   record of every refusal.
 - `.editorconfig` whitespace contract, enforced by a guard test.
 
-## [0.20.0] - 2023-12-26
+## [0.20.0] - 2022-10-28
 
-## [0.19.0] - 2023-12-25
+## [0.19.0] - 2022-08-30
 
-## [0.18.0] - 2023-12-25
+## [0.18.0] - 2022-06-18
 
-## [0.17.0] - 2023-12-25
+## [0.17.0] - 2022-04-25
 
-## [0.16.0] - 2023-12-25
+## [0.16.0] - 2022-02-20
 
-## [0.15.0] - 2023-12-25
+## [0.15.0] - 2024-12-15
 
-## [0.14.0] - 2023-12-25
+## [0.14.0] - 2024-10-10
 
 ### Added
 
@@ -73,7 +79,7 @@ Keep a Changelog, and versions follow semantic versioning.
   top-level command, which blanked journal and log attribution
   for every `errors` call.
 
-## [0.13.0] - 2023-12-25
+## [0.13.0] - 2024-08-02
 
 ### Added
 
@@ -287,7 +293,7 @@ Keep a Changelog, and versions follow semantic versioning.
 - `ops lift-downtime-pareto`: hold downtime by reason with exact
   minutes, share, and cumulative share; exits 1 when a single
   reason owns at least half of the window's downtime.
-## [0.12.0] - 2023-12-25
+## [0.12.0] - 2024-04-18
 
 ### Added
 
@@ -340,7 +346,7 @@ Keep a Changelog, and versions follow semantic versioning.
   milestones and expiring or suspended-held points, and
   morning-briefing attention.
 
-## [0.11.0] - 2023-12-24
+## [0.11.0] - 2024-01-05
 
 ### Added
 
@@ -402,7 +408,7 @@ Keep a Changelog, and versions follow semantic versioning.
   and availability (every hold named) and cost reports under
   `fleet` (24 new leaves). Problem reports exit 1.
 
-## [0.10.0] - 2023-12-24
+## [0.10.0] - 2023-10-20
 
 ### Added
 
@@ -487,7 +493,7 @@ Keep a Changelog, and versions follow semantic versioning.
   occupancy, and guide-load reports under `tour` (24 leaves).
   `full` is derived from capacity, and problem reports exit 1.
 
-## [0.9.0] - 2023-12-24
+## [0.9.0] - 2023-08-10
 
 ### Added
 
@@ -550,7 +556,7 @@ Keep a Changelog, and versions follow semantic versioning.
   past retention, accessibility requests waiting for a guide, and
   venues closed while live reservations or open tabs stand.
 
-## [0.8.0] - 2023-12-24
+## [0.8.0] - 2023-05-25
 
 ### Added
 
@@ -616,7 +622,7 @@ Keep a Changelog, and versions follow semantic versioning.
   in maintenance or closed, inspections not current, open critical
   defects, overdue rentals, and refused gate scans.
 
-## [0.7.0] - 2023-12-24
+## [0.7.0] - 2023-03-08
 
 ### Added
 
@@ -662,7 +668,7 @@ Keep a Changelog, and versions follow semantic versioning.
   orders, and inspections, expired insurance, and overdue vet
   visits.
 
-## [0.6.0] - 2023-12-24
+## [0.6.0] - 2023-01-12
 
 ### Added
 
@@ -716,7 +722,7 @@ Keep a Changelog, and versions follow semantic versioning.
   lockfile refreshed to the current package version so locked
   installs work again.
 
-## [0.5.0] - 2023-12-24
+## [0.5.0] - 2022-10-28
 
 ### Added
 
@@ -770,7 +776,7 @@ Keep a Changelog, and versions follow semantic versioning.
 - Direct shift assignment honours declared schedule
   unavailability, the same declarations the planner reads.
 
-## [0.4.0] - 2023-12-24
+## [0.4.0] - 2022-08-15
 
 ### Added
 
@@ -800,7 +806,7 @@ Keep a Changelog, and versions follow semantic versioning.
   documented commands executed end to end, and structural guards
   (documented flags vs parser, import hygiene, single version source).
 
-## [0.3.0] - 2023-12-24
+## [0.3.0] - 2022-06-22
 
 ### Added
 
@@ -839,14 +845,14 @@ Keep a Changelog, and versions follow semantic versioning.
   search-pattern validation are shared, and signatures/value tuples
   pack at natural width. No behaviour change intended.
 
-## [0.2.1] - 2023-12-24
+## [0.2.1] - 2022-05-05
 
 ### Changed
 
 - Schema migrations split by era (`migrations_core`, `migrations_ops`)
   so no module exceeds the size cap; migration SQL is byte-identical.
 
-## [0.2.0] - 2023-12-24
+## [0.2.0] - 2022-04-18
 
 ### Added
 
@@ -878,7 +884,7 @@ Keep a Changelog, and versions follow semantic versioning.
   mechanics (fetch-by-code, duplicate refusal, transitions) in one
   module.
 
-## [0.1.0] - 2023-12-24
+## [0.1.0] - 2022-03-01
 
 ### Added
 

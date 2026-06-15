@@ -19,11 +19,10 @@ whitespace contract on the tracked tree.
 All of these must pass before a change lands:
 
 ```bash
-.venv/bin/flake8 src tests
-.venv/bin/flake8 --statistics src tests
-.venv/bin/mypy
-PYTHONPATH=src .venv/bin/python -m pytest
-PYTHONPATH=src .venv/bin/coverage run -m pytest && .venv/bin/coverage report
+flake8 src tests scripts
+flake8 --statistics src tests scripts
+mypy
+coverage run -m pytest && coverage report
 ```
 
 ## Ground rules

@@ -84,6 +84,12 @@ never leave the machine through this path. Typed refusals stay local
 in the error journal.
 
 
+## CI supply-chain checks
+
+Every push runs `pip-audit` against the locked dependency set and a
+`git grep` secret scan; both gates fail the pipeline on a hit so
+vulnerable or leaked material cannot land on main unnoticed.
+
 ## Reporting a vulnerability
 
 Open a private security advisory on the project host, or contact the
