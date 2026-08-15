@@ -46,7 +46,6 @@ line-length = 100
 target-version = "py311"
 src = ["src", "tests"]
 
-[tool.ruff]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PIE", "RET", "PTH", "ERA", "PLR1714", "DTZ"]
 ignore = ["DTZ001", "DTZ003", "DTZ005", "DTZ011", "DTZ007"]
 

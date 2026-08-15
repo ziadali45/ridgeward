@@ -28,7 +28,7 @@ jobs:
       - name: Mypy strict
         run: mypy
       - name: Duplication gate
-        run: uv run python scripts/check_duplication.py
+        run: python scripts/check_duplication.py
       - name: Dependency audit
         run: pip-audit
       - name: Secret scan
