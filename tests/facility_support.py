@@ -47,7 +47,7 @@ add_contractor = coded_seed(
     "CON-01",
     name="Contractor {code}",
     trade="hvac",
-    insurance_expires_on="2027-01-01",
+    insurance_expires_on="2028-01-01",
     email="crew@example.com",
 )
 
